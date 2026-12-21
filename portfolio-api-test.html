@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portfolio API test</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f6f7f9; --fg:#1b1f24; --card:#fff; --line:#d8dce2; --pass:#12803c; --warn:#a15c00; --fail:#c62828; --mute:#5b6570; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#14171a; --fg:#e8eaed; --card:#1d2125; --line:#33393f; --pass:#4cc37a; --warn:#f0a53a; --fail:#ff6b6b; --mute:#9aa4af; } }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:16px; font:15px/1.45 -apple-system, system-ui, sans-serif; background:var(--bg); color:var(--fg); max-width:720px; margin-inline:auto; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  p.sub { margin:0 0 14px; color:var(--mute); }
+  label { display:block; font-size:13px; color:var(--mute); margin:10px 0 3px; }
+  input { width:100%; padding:10px; font:inherit; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--fg); }
+  .row { display:flex; gap:10px; } .row > div { flex:1; }
+  button { font:inherit; padding:11px 16px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--fg); cursor:pointer; }
+  button.primary { background:#1a73e8; color:#fff; border-color:#1a73e8; }
+  button:disabled { opacity:.5; }
+  .actions { display:flex; gap:10px; margin:14px 0; flex-wrap:wrap; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; margin:10px 0; }
+  .card h2 { font-size:15px; margin:0 0 2px; display:flex; justify-content:space-between; gap:8px; }
+  .card .desc { font-size:13px; color:var(--mute); margin-bottom:6px; }
+  .card .out { font-size:13px; white-space:pre-wrap; word-break:break-word; font-family:ui-monospace, Menlo, monospace; }
+  .badge { font-size:12px; font-weight:600; padding:2px 8px; border-radius:99px; border:1px solid currentColor; white-space:nowrap; align-self:flex-start; }
+  .idle { color:var(--mute); } .run { color:#1a73e8; } .pass { color:var(--pass); } .warn { color:var(--warn); } .fail { color:var(--fail); }
+  .note { font-size:13px; color:var(--mute); }
+  textarea { width:100%; height:180px; font:12px ui-monospace, Menlo, monospace; padding:10px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--fg); }
+</style>
+</head>
+<body>
+<h1>Portfolio API test</h1>
+<p class="sub">Checks which price and exchange-rate feeds work from your own browser. Keys are used only for these requests and are never saved.</p>
+
+<div class="row">
+  <div><label for="fkey">Finnhub API key</label><input id="fkey" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="from finnhub.io (free)"></div>
+  <div><label for="tkey">Twelve Data API key</label><input id="tkey" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="from twelvedata.com (free)"></div>
+</div>
+<label for="tickers">Your US tickers (comma separated, up to 15)</label>
+<input id="tickers" value="AAPL,MSFT,NVDA" autocapitalize="characters" spellcheck="false">
+<div class="row">
+  <div><label for="cad">Canadian ticker</label><input id="cad" value="SHOP" autocapitalize="characters" spellcheck="false"></div>
+  <div><label for="cadx">Exchange</label><input id="cadx" value="TSX" autocapitalize="characters" spellcheck="false"></div>
+</div>
+
+<div class="actions">
+  <button class="primary" id="run">Run all tests</button>
+  <button id="copy" disabled>Copy results</button>
+</div>
+<p class="note">Takes about 20 seconds. US markets are closed on weekends, so stock trades may not arrive; the crypto stream is the control test for the live connection.</p>
+
+<div id="cards"></div>
+
+<h2 style="font-size:15px;margin-top:18px">Summary (paste this back to Claude)</h2>
+<textarea id="summary" readonly placeholder="Results appear here after the run."></textarea>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const cardsEl = $("cards");
+const cards = {};
+const results = [];
+
+function makeCard(id, title, desc) {
+  const el = document.createElement("div");
+  el.className = "card";
+  const h = document.createElement("h2");
+  const t = document.createElement("span"); t.textContent = title;
+  const b = document.createElement("span"); b.className = "badge idle"; b.textContent = "not run";
+  h.append(t, b);
+  const d = document.createElement("div"); d.className = "desc"; d.textContent = desc;
+  const o = document.createElement("div"); o.className = "out";
+  el.append(h, d, o);
+  cardsEl.append(el);
+  cards[id] = { b, o, title };
+}
+function setState(id, state, text) {
+  const c = cards[id];
+  c.b.className = "badge " + state;
+  c.b.textContent = { run: "running", pass: "works", warn: "partly", fail: "blocked / failed", idle: "not run" }[state];
+  c.o.textContent = text || "";
+}
+
+function ageText(sec) {
+  if (!sec) return "unknown";
+  const s = Math.max(0, Math.round(Date.now() / 1000 - sec));
+  if (s < 90) return s + " sec ago";
+  if (s < 5400) return Math.round(s / 60) + " min ago";
+  if (s < 172800) return Math.round(s / 3600) + " hours ago";
+  return Math.round(s / 86400) + " days ago";
+}
+
+// Fetch helper that separates "browser blocked it" from "server answered with an error".
+async function get(url) {
+  const t0 = performance.now();
+  let r;
+  try { r = await fetch(url, { cache: "no-store" }); }
+  catch (e) { return { blocked: true, err: String(e && e.message || e) }; }
+  const ms = Math.round(performance.now() - t0);
+  const text = await r.text();
+  let json = null;
+  try { json = JSON.parse(text); } catch (_) {}
+  return { blocked: false, ok: r.ok, status: r.status, json, text, ms };
+}
+const BLOCKED = "Browser could not read the response (blocked by CORS, network or an ad/privacy blocker).";
+
+function tickers() {
+  return $("tickers").value.split(",").map(s => s.trim().toUpperCase()).filter(Boolean).slice(0, 15);
+}
+
+const tests = [];
+
+// 1. Finnhub WebSocket
+tests.push({
+  id: "fws", title: "Finnhub live stream (WebSocket)",
+  desc: "Free real-time US trades, up to 50 symbols. Also subscribes to BTC as a 24/7 control.",
+  run: () => new Promise(resolve => {
+    const key = $("fkey").value.trim();
+    if (!key) return resolve({ state: "fail", text: "Enter a Finnhub key first." });
+    const syms = tickers();
+    const crypto = "BINANCE:BTCUSDT";
+    const counts = {}, last = {};
+    let opened = false, done = false, msgs = 0, errText = "";
+    let ws;
+    const finish = () => {
+      if (done) return; done = true;
+      try { ws.close(); } catch (_) {}
+      const lines = [];
+      const all = [...syms, crypto];
+      let any = false;
+      for (const s of all) {
+        if (counts[s]) { any = true; lines.push(s + ": " + counts[s] + " trades, last price " + last[s].p + ", trade time " + ageText(last[s].t / 1000)); }
+        else lines.push(s + ": no trades in 15 sec");
+      }
+      if (!opened) return resolve({ state: "fail", text: "Could not connect. " + (errText || "Check the key, or the connection is blocked.") });
+      const stockTrades = syms.some(s => counts[s]);
+      const state = stockTrades ? "pass" : (counts[crypto] ? "warn" : "warn");
+      const head = stockTrades ? "Connected and receiving live stock trades."
+        : counts[crypto] ? "Connected and streaming (crypto trades arrived). No stock trades: the US market is probably closed. Re-run during market hours to confirm stocks."
+        : "Connected, but no trades arrived in 15 sec. Try again, or re-run during US market hours.";
+      resolve({ state, text: head + "\n" + lines.join("\n") });
+    };
+    try { ws = new WebSocket("wss://ws.finnhub.io?token=" + encodeURIComponent(key)); }
+    catch (e) { return resolve({ state: "fail", text: "WebSocket not allowed here: " + e.message }); }
+    ws.onopen = () => {
+      opened = true;
+      [...syms, crypto].forEach(s => ws.send(JSON.stringify({ type: "subscribe", symbol: s })));
+      setTimeout(finish, 15000);
+    };
+    ws.onmessage = ev => {
+      msgs++;
+      try {
+        const m = JSON.parse(ev.data);
+        if (m.type === "trade" && Array.isArray(m.data)) {
+          for (const d of m.data) { counts[d.s] = (counts[d.s] || 0) + 1; last[d.s] = d; }
+        } else if (m.type === "error") { errText = m.msg || "error message from server"; }
+      } catch (_) {}
+    };
+    ws.onerror = () => { errText = errText || "Connection error."; };
+    ws.onclose = () => { if (!opened) finish(); };
+  })
+});
+
+// 2. Finnhub REST quote
+tests.push({
+  id: "frest", title: "Finnhub price lookup (REST)",
+  desc: "One request per stock. Tests whether the browser may call it directly.",
+  run: async () => {
+    const key = $("fkey").value.trim();
+    if (!key) return { state: "fail", text: "Enter a Finnhub key first." };
+    const s = tickers()[0] || "AAPL";
+    const r = await get("https://finnhub.io/api/v1/quote?symbol=" + encodeURIComponent(s) + "&token=" + encodeURIComponent(key));
+    if (r.blocked) return { state: "fail", text: BLOCKED + "\n" + r.err };
+    if (!r.ok) return { state: "warn", text: "Reachable (browser allowed it) but HTTP " + r.status + ": " + r.text.slice(0, 150) };
+    const q = r.json || {};
+    return { state: q.c ? "pass" : "warn", text: s + " price " + q.c + ", quote time " + ageText(q.t) + ", " + r.ms + " ms" };
+  }
+});
+
+// 3. Coinbase
+tests.push({
+  id: "cb", title: "Coinbase crypto prices (no key)",
+  desc: "Public spot price in USD and directly in AUD.",
+  run: async () => {
+    const [a, b] = await Promise.all([
+      get("https://api.coinbase.com/v2/prices/BTC-USD/spot"),
+      get("https://api.coinbase.com/v2/prices/BTC-AUD/spot")
+    ]);
+    if (a.blocked || b.blocked) return { state: "fail", text: BLOCKED + "\n" + (a.err || b.err) };
+    const usd = a.json && a.json.data && a.json.data.amount;
+    const aud = b.json && b.json.data && b.json.data.amount;
+    if (usd && aud) return { state: "pass", text: "BTC-USD " + usd + "\nBTC-AUD " + aud + "\n" + a.ms + " ms" };
+    return { state: "warn", text: "Reachable but unexpected reply: " + (a.text || "").slice(0, 120) + " | " + (b.text || "").slice(0, 120) };
+  }
+});
+
+// 4. CoinGecko
+tests.push({
+  id: "cg", title: "CoinGecko crypto prices (no key)",
+  desc: "Direct AUD prices for many coins in one call.",
+  run: async () => {
+    const r = await get("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=aud,usd");
+    if (r.blocked) return { state: "fail", text: BLOCKED + "\n" + r.err };
+    if (!r.ok) return { state: "warn", text: "Reachable but HTTP " + r.status + " (rate limit?): " + r.text.slice(0, 120) };
+    const j = r.json || {};
+    return { state: j.bitcoin ? "pass" : "warn", text: "BTC " + (j.bitcoin && j.bitcoin.aud) + " AUD, ETH " + (j.ethereum && j.ethereum.aud) + " AUD, " + r.ms + " ms" };
+  }
+});
+
+// 5. Frankfurter (ECB) latest + history
+tests.push({
+  id: "fx", title: "Exchange rates, free ECB feed (Frankfurter)",
+  desc: "Daily AUD and CAD rates, latest and last ~10 days. No key.",
+  run: async () => {
+    const hosts = ["https://api.frankfurter.dev/v1", "https://api.frankfurter.app"];
+    let note = "";
+    for (const h of hosts) {
+      const r = await get(h + "/latest?base=USD&symbols=AUD,CAD");
+      if (r.blocked) { note += h + ": blocked\n"; continue; }
+      if (!r.ok || !r.json || !r.json.rates) { note += h + ": HTTP " + r.status + "\n"; continue; }
+      const from = new Date(Date.now() - 12 * 864e5).toISOString().slice(0, 10);
+      const to = new Date().toISOString().slice(0, 10);
+      const hist = await get(h + "/" + from + ".." + to + "?base=USD&symbols=AUD");
+      const days = hist.json && hist.json.rates ? Object.keys(hist.json.rates).length : 0;
+      const aud = r.json.rates.AUD, cad = r.json.rates.CAD;
+      return { state: days ? "pass" : "warn", text: note + h + "\nrate date " + r.json.date + " (daily, not live)\n1 USD = " + aud + " AUD, " + cad + " CAD\n1 CAD = " + (aud / cad).toFixed(4) + " AUD\nhistory days returned: " + days };
+    }
+    return { state: "fail", text: note + BLOCKED };
+  }
+});
+
+// 6. Twelve Data - stock quote
+tests.push({
+  id: "tdq", title: "Twelve Data stock quote",
+  desc: "Shows whether the free plan price is live or delayed.",
+  run: async () => {
+    const key = $("tkey").value.trim();
+    if (!key) return { state: "fail", text: "Enter a Twelve Data key first." };
+    const s = tickers()[0] || "AAPL";
+    const r = await get("https://api.twelvedata.com/quote?symbol=" + encodeURIComponent(s) + "&apikey=" + encodeURIComponent(key));
+    if (r.blocked) return { state: "fail", text: BLOCKED + "\n" + r.err };
+    const j = r.json || {};
+    if (j.status === "error") return { state: "warn", text: "Reachable (browser allowed it) but API said: " + j.message };
+    return { state: "pass", text: s + " close " + j.close + ", market open: " + j.is_market_open + ", quote time " + ageText(j.timestamp) + ", " + r.ms + " ms\n(Compare the quote time with the real market to judge delay.)" };
+  }
+});
+
+// 7. Twelve Data - history
+tests.push({
+  id: "tdh", title: "Twelve Data price history",
+  desc: "Daily closes for charts, adjusted for splits.",
+  run: async () => {
+    const key = $("tkey").value.trim();
+    if (!key) return { state: "fail", text: "Enter a Twelve Data key first." };
+    const s = tickers()[0] || "AAPL";
+    const r = await get("https://api.twelvedata.com/time_series?symbol=" + encodeURIComponent(s) + "&interval=1day&outputsize=400&apikey=" + encodeURIComponent(key));
+    if (r.blocked) return { state: "fail", text: BLOCKED + "\n" + r.err };
+    const j = r.json || {};
+    if (j.status === "error") return { state: "warn", text: "Reachable but API said: " + j.message };
+    const n = (j.values || []).length;
+    return { state: n ? "pass" : "warn", text: s + ": " + n + " daily rows, newest " + (j.values && j.values[0] && j.values[0].datetime) + ", oldest " + (j.values && j.values[n - 1] && j.values[n - 1].datetime) };
+  }
+});
+
+// 8. Twelve Data - forex
+tests.push({
+  id: "tdfx", title: "Twelve Data exchange rates",
+  desc: "AUD/USD and CAD/AUD from the same key.",
+  run: async () => {
+    const key = $("tkey").value.trim();
+    if (!key) return { state: "fail", text: "Enter a Twelve Data key first." };
+    const pairs = ["AUD/USD", "CAD/AUD"];
+    const out = []; let okCount = 0;
+    for (const p of pairs) {
+      const r = await get("https://api.twelvedata.com/price?symbol=" + encodeURIComponent(p) + "&apikey=" + encodeURIComponent(key));
+      if (r.blocked) return { state: "fail", text: BLOCKED + "\n" + r.err };
+      const j = r.json || {};
+      if (j.price) { okCount++; out.push(p + " = " + j.price); } else out.push(p + ": " + (j.message || "no data"));
+    }
+    return { state: okCount === pairs.length ? "pass" : okCount ? "warn" : "warn", text: out.join("\n") };
+  }
+});
+
+// 9. Twelve Data - Canadian stock
+tests.push({
+  id: "tdc", title: "Twelve Data Canadian stock",
+  desc: "Checks whether your TSX stock is available on the free plan, and how fresh.",
+  run: async () => {
+    const key = $("tkey").value.trim();
+    if (!key) return { state: "fail", text: "Enter a Twelve Data key first." };
+    const s = $("cad").value.trim().toUpperCase(), x = $("cadx").value.trim().toUpperCase();
+    const r = await get("https://api.twelvedata.com/quote?symbol=" + encodeURIComponent(s) + "&exchange=" + encodeURIComponent(x) + "&apikey=" + encodeURIComponent(key));
+    if (r.blocked) return { state: "fail", text: BLOCKED + "\n" + r.err };
+    const j = r.json || {};
+    if (j.status === "error") return { state: "warn", text: "Reachable but API said: " + j.message + "\n(Likely needs a paid plan, or try the US-listed ticker.)" };
+    return { state: "pass", text: s + " on " + x + ": close " + j.close + " " + (j.currency || "") + ", quote time " + ageText(j.timestamp) };
+  }
+});
+
+tests.forEach(t => makeCard(t.id, t.title, t.desc));
+
+$("run").addEventListener("click", async () => {
+  $("run").disabled = true; $("copy").disabled = true;
+  $("summary").value = "Running...";
+  results.length = 0;
+  tests.forEach(t => setState(t.id, "idle", ""));
+  // Run the WebSocket test alongside the others.
+  await Promise.all(tests.map(async t => {
+    setState(t.id, "run", "Running...");
+    let res;
+    try { res = await t.run(); }
+    catch (e) { res = { state: "fail", text: "Unexpected error: " + (e && e.message || e) }; }
+    setState(t.id, res.state, res.text);
+    results.push({ id: t.id, title: t.title, state: res.state, text: res.text });
+  }));
+  const order = tests.map(t => t.id);
+  results.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+  const lines = ["Portfolio API test " + new Date().toString(), "Browser: " + navigator.userAgent, ""];
+  const label = { pass: "WORKS", warn: "PARTLY", fail: "FAILED" };
+  for (const r of results) lines.push("[" + label[r.state] + "] " + r.title + "\n" + r.text + "\n");
+  $("summary").value = lines.join("\n");
+  $("run").disabled = false; $("copy").disabled = false;
+});
+
+$("copy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("summary").value); $("copy").textContent = "Copied"; }
+  catch (_) { $("summary").select(); $("copy").textContent = "Select and copy"; }
+  setTimeout(() => $("copy").textContent = "Copy results", 2000);
+});
+</script>
+</body>
+</html>
