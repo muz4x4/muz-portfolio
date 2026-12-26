@@ -1,102 +1,421 @@
 # Portfolio tracker: project brief
 
-A personal, private replacement for the Yahoo Finance app. It tracks US stock holdings and a crypto watchlist, with live prices, everything valued in AUD, and price history charts. Single user, runs on an iPad (Chrome and Safari) and desktop.
+A private replacement for the Yahoo Finance app: no ads, no tracking, only the parts that matter. It shows live stock prices, gains and losses, and total net worth, valued in Australian dollars.
 
-Read this file first. Facts marked VERIFIED came from a real test run on 2026-12-19. Everything marked UNVERIFIED is an assumption to test before building on it.
+Muz owns the project and is its first user. The app is public, so design every feature for any user: nothing about one person's accounts, assets, broker or holdings belongs in the code, the help or this brief.
 
-## Design constraints
+**Status: on hold. Do not write app code until Muz says "build".**
 
-- Times shown in Brisbane time (AEST, UTC+10, no daylight saving). Australian English and AUD.
-- No trading through the app. It is for monitoring only: current prices and holding values.
-- Support up to 15 US stocks, plus manual holdings for anything the free feeds do not cover. The user types their tickers into the app; they are never written in this repo.
-- Crypto is a watchlist only: Bitcoin and Solana.
-- Privacy is a high priority. No accounts, no tracking, no data sent to any server of ours.
-- Wants short, direct answers, no flattery, and numbered lists. Challenge weak assumptions.
+Read this file first. Updated 27 December 2026; it replaces the 21 December version.
 
-## Requirements
+- **VERIFIED**: seen working in a real browser on 19 December 2026.
+- **DOCUMENTED**: stated in the provider's own documentation, checked 27 December 2026, but not run.
+- **UNVERIFIED**: an assumption. Test it before building on it.
 
-1. Near-live US stock prices, updating every second or faster (half second is fine) for actively traded stocks.
-2. Every holding shown in USD and in AUD. Portfolio total in AUD.
-3. Bitcoin and Solana watchlist, priced in AUD.
-4. Holdings and transactions recorded in the app (units, date, price, currency, exchange rate on the day).
-5. Profit and loss in AUD using the AUD cost base (exchange rate at each purchase date).
-6. Charts of price history (5 years, or all available) and of portfolio value over time in AUD.
-7. Backup: a button to export all data to a file, a banner reminding the user when a backup is due (over 24 hours old or after changes), and an import button to restore. A file download is the only reliable method on iPad; background or silent backup is not possible in a browser.
-8. A "last updated" age on each price, so stale data (dropped connection, sleeping iPad) is obvious.
+## 1. Scope
 
-## Architecture (decided)
+1. Each user runs their own private copy of the data on their own device. One stock portfolio each. Monitoring only: the app never trades.
+2. Sized for about 15 stocks held, plus a watchlist of about 5.
+3. Left out by decision: tax and capital gains, realised gains and share parcels, withdrawal tracking, debts, transaction fees, dividends, news, and more than one portfolio. The help says so, because some users will expect them.
+4. Users type or import their own names, tickers, units and values. They never appear in this repo, and the app starts empty.
 
-- Static web app hosted on GitHub Pages, no back-end. The repo must be public (free GitHub plan). Nothing sensitive may ever be committed.
-- All user data stays in the browser (IndexedDB preferred over localStorage). API keys are typed in by the user and stored in the browser only, never in the repo and never in the backup file.
-- Plain HTML, CSS and JavaScript, no build step, unless a build step clearly earns its place. Keep it readable.
-- The app must work in iPad Safari and Chrome. Chrome on iPad uses the Safari engine, so treat them as the same.
-- Reconnect the live stream automatically when the iPad wakes or the tab returns to the foreground.
+## 2. Screens
 
-## Data sources
+### Home: holdings
+This is the main screen, because stocks change the most.
 
-### Live US stock prices: Finnhub WebSocket (free plan)
-- VERIFIED: `wss://ws.finnhub.io?token=KEY`, send `{"type":"subscribe","symbol":"AAPL"}`. Messages: `{"type":"trade","data":[{"s":symbol,"p":price,"t":ms,"v":volume}]}`. Test showed AAPL 18, MSFT 7, NVDA 21 trades in 15 seconds, last trade 1 to 2 seconds old.
-- Free plan limit: 50 symbols on the WebSocket, 60 REST calls per minute. Personal, non-commercial use only.
-- WebSockets are not subject to CORS, which is why this works from a browser.
-- VERIFIED: Finnhub REST `/quote` also works from the browser (CORS allowed). Quote was 25 seconds old. Usable as a fallback or for a first price on load.
-- Finnhub free plan does NOT provide historical candles (the endpoint returns 403). Use Twelve Data for history.
-- UNVERIFIED: whether free trades include after-hours and the new overnight session. Test during the evening and overnight in Brisbane time.
+1. Each row: live price, day change ($ and %), pre-market or after-hours change, market value, total gain ($ and %), average cost, and the age of the price.
+2. Totals at the top: portfolio value, day gain and total gain, in $ and %. Green for up, red for down.
+3. Watchlist items can be pinned here. They never count towards a total.
+4. An eye button hides dollar amounts.
 
-### Crypto live prices
-- VERIFIED: Finnhub stream carries `BINANCE:BTCUSDT` (40 trades in 15 seconds). USDT is a dollar-linked token, close to USD but not exactly.
-- VERIFIED: Coinbase `https://api.coinbase.com/v2/prices/BTC-AUD/spot` works from the browser with no key. BTC-AUD 70503 at test time.
-- VERIFIED: CoinGecko `https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=aud,usd` works with no key. BTC 70487 AUD, within 0.02% of Coinbase. Free Demo plan is about 10,000 calls a month and 100 a minute, so poll sparingly (every few minutes).
-- UNVERIFIED: Solana. Try Coinbase `SOL-AUD`, CoinGecko id `solana`, Finnhub `BINANCE:SOLUSDT`.
-- UNVERIFIED: crypto history depth on free plans.
+### How values roll up
+1. Stock positions add up to the **portfolio**.
+2. Portfolio + cash + other assets = **total assets**.
+3. **Net worth** equals total assets, because the app does not track debts. A user with a loan can enter an asset's value after the loan.
 
-### Exchange rates
-- VERIFIED: Twelve Data `price?symbol=AUD/USD` works. AUD/USD = 0.64712, CAD/AUD = 1.07176.
-- VERIFIED: Frankfurter (daily ECB rates, no key) works from the browser: `https://api.frankfurter.dev/v1/latest?base=USD&symbols=AUD,CAD` and date ranges `/v1/2025-12-01..2025-12-12?base=USD&symbols=AUD`. Daily only, not live. 1 USD = 1.546 AUD at test time, consistent with Twelve Data.
-- Refresh the live rate about every 5 minutes. Twelve Data's free plan allows 800 requests a day, so one call a minute would exceed it.
+Tapping a total or a row opens its chart and breakdown.
 
-### History: Twelve Data (free plan)
-- VERIFIED: `https://api.twelvedata.com/time_series?symbol=AAPL&interval=1day&outputsize=400&apikey=KEY` returned 400 daily rows back to 2025-05-19. CORS works from the browser.
-- Limits: 8 requests a minute, 800 a day. 15 stocks is 15 requests, so the first load takes a couple of minutes. Cache history in the browser and only add new days afterwards.
-- Error responses arrive as HTTP 200 with `{"status":"error","message":...}`. Check the body, not just the status.
-- The `/quote` response `timestamp` field appears to be the start of the daily bar, not the freshness of the price. The close matched Finnhub within 3 cents, so the price looks near-live.
-- UNVERIFIED: whether `outputsize=5000` works on the free plan (5 years is about 1,260 rows), how far back "all time" goes per stock, and whether prices are split-adjusted by default.
+### Cash
+One figure that the user types in, usually rounded. Trades and withdrawals never change it. There is no cash ledger.
 
-## Tested results summary (2026-12-19, iPad, Chrome)
+### Watchlist
+A separate list of about 5 items, such as Bitcoin and Solana in AUD, the AUD/USD rate, or a stock not held. The user edits it in the app.
 
-All of these returned data from the browser with no proxy: Finnhub WebSocket, Finnhub REST quote, Coinbase, CoinGecko, Frankfurter (latest and history), Twelve Data quote, history and forex. Only the Canadian stock test failed (symbol invalid, see below). No CORS proxy is needed for the current plan. If a provider later blocks browser calls, the fallback is a small free serverless proxy (for example a Cloudflare Worker) that also keeps keys off the page.
+### Assets and net worth
+1. The user adds each asset in the app and gives it any name. Assets can be renamed at any time, and a rename keeps the past values. The app ships with none, and no asset type is built in.
+2. Each has a value and a date. A new value adds a point to that asset's chart; it never overwrites the old one.
+3. The net worth chart covers everything entered, with a breakdown by part.
 
-## Open questions
+### Charts
+1. Ranges at every level: 1D, 5D, 1M, 6M, YTD, 1Y, 5Y, ALL.
+2. **Portfolio:** a Value/Return switch, and a gain label that follows the chosen range.
+3. **Stock:** previous close line, high, low, volume, after-hours, and a "My holdings" box.
+4. Keep them simple. RSI, Bollinger Bands and similar are a later item: ask Muz once the rest runs well.
 
-1. (Settled) Tickers are entered in the app, never listed here.
-2. Stocks listed outside the US. The free feeds may not cover them, so support a manual holding with a hand-entered price and its own currency.
-3. Whether the user has full transaction history to enter, or wants daily value snapshots from now on only. Prefer recording transactions, because charts of portfolio value need them.
-4. Whether the free Finnhub stream carries after-hours and overnight trades.
+### First-run setup
+A step-by-step guide opens on first use, for every user. One step per screen, in plain words, with a tick when each is done.
 
-## Market hours (Brisbane time)
+1. **Add to Home Screen.** Comes first, because data entered in Safari may not carry over to the Home Screen app (UNVERIFIED). Skipped if the app already runs from there.
+2. **New here, or restoring?** Restoring asks for the backup and its passphrase, then only for what a backup leaves out: the price keys.
+3. **Finnhub key** for live US stock prices. Links to the sign-up page, then tests the pasted key. UNVERIFIED: which personal details sign-up asks for.
+4. **Twelve Data key** for price history and the live exchange rate. Tested the same way.
+5. **Backup passphrase.** Typed twice, with a clear warning that it cannot be recovered.
+6. **Choose where backups go:** a file on the device or iCloud Drive, which needs no account, or Google Drive.
+7. **Positions and cash:** by hand or from a file.
+8. **Assets and watchlist.**
+9. **First backup.** Ends on the holdings screen.
 
-US exchanges now trade about 23 hours a day on weekdays (overnight session since 6 December 2026). Regular session is 9:30am to 4pm New York time, which is about 12:30am to 7am Brisbane from November to March and about 11:30pm to 6am the rest of the year. Overnight volume is under 1% of the total, so prices then are thin. Show a label for regular, after-hours or overnight, and use the regular-session close for valuations.
+Rules:
+- Every step can be skipped and finished later from Settings. Closing the app loses nothing.
+- Say what works without each step. Without a Finnhub key, for example, only crypto is live.
+- Explain what each company will learn before sending the user to it.
+- The same screens are used in Settings, so there is one version of each form.
 
-## Currency and tax notes
+### Look and devices
+1. Dark theme.
+2. iPhone portrait first. iPhone landscape and iPad in both directions must also work.
+3. Runs as a Home Screen web app. No in-app lock: the device's own Face ID or passcode is enough.
+4. A$ everywhere. A stock's own currency (US$ or C$) appears on its detail page.
+5. Times in the device's own time zone. Australian English.
+6. Keep the home currency (AUD) in one setting in the code, not scattered through it, so another could be offered later. AUD is the only choice for now.
 
-- Each holding has a currency (USD, or CAD for a Canadian listing). Convert to AUD at the live rate for display.
-- For cost base and profit, store the exchange rate on each transaction date (auto-filled from history, editable). Australian capital gains tax generally uses AUD at the transaction date. Do not give tax advice in the app; label outputs as informational.
+## 3. Calculation rules
 
-## Build plan
+1. A position is units, average cost in AUD, and average cost in its own currency.
+2. Total gain = market value in AUD now, less units × average AUD cost. It therefore includes currency movement.
+3. A buy adds units and re-averages the cost. A sell reduces units and leaves the average cost alone. Reject a sell larger than the position.
+4. Day gain = units × (price − previous close), at the current exchange rate. *Proposed default: Yahoo may calculate this differently, so compare the two.*
+5. Market value uses the latest regular-session price. Pre-market and after-hours moves are shown separately.
+6. Return measures stocks only and must not count a purchase as a gain or a sale as a loss. Document the formula beside the code.
+7. Log every change in units, cash and asset values with its date. The value charts are rebuilt from that log and daily prices, so days when the app was not opened are still filled in.
+8. **Limit:** portfolio history starts from the first import. Earlier values are not known from current positions alone. Never draw a guess as if it were history.
 
-1. Update the test page (`portfolio-api-test.html`, already written) to also test: tickers typed in by the user, `SOL-AUD`, `BINANCE:SOLUSDT`, 5-year history (`outputsize=1300` and `5000`), and an extended-hours check. Report oldest date and row count per stock.
-2. Prove the live price panel: one screen, WebSocket, 15 stocks plus BTC and SOL, flash green or red on change, "last updated" age, auto-reconnect.
-3. Add holdings and transactions, AUD conversion, cost base, profit and loss.
-4. Add history fetch and cache, and the charts.
-5. Add backup and restore, with the banner and last-backup tracking.
-6. Run alongside Yahoo for a few weeks before relying on it.
+## 4. Getting positions in
 
-## Rules for Claude Code
+There are three ways in. All of them show a preview, then apply everything or nothing.
 
-- Never put API keys, holdings or personal data in the repo, in code, in commit messages or in test fixtures. Use obviously fake sample data.
-- Keep the app static and dependency-light. Explain any added library.
-- Test in a real browser against the real APIs, and report what was and was not verified. Free plans change, so re-check limits when something fails.
-- Keep Australian English and short, clear explanations.
+### By hand
+A short form adds or corrects a position or a trade. This is the way that works for every user and every broker.
+
+### From a file
+1. The app's own import file is versioned JSON, documented with a made-up example so that anyone can produce one.
+2. A Yahoo Finance portfolio export (CSV) can supply the starting positions. DOCUMENTED: Yahoo offers it only on a desktop browser. UNVERIFIED: which columns it holds.
+3. The first load records an "as at" date. Warn about any later trade dated on or before it, because it is probably already counted.
+
+### From a photo of a broker's trade slip
+The app does not read photos. The user gives the slip to an AI assistant such as Claude, checks the fields it read, and loads the import file it makes.
+
+Each broker's slip is one documented format, so others can be added without changing the app. Every format must give: security name and ISIN, buy or sell, units, price and its currency, total cost in AUD, trade date, and a reference number. ISIN + reference identifies a trade, and one already loaded is skipped. The user confirms the ticker the first time, because slips often lack it.
+
+**First supported format: IG-style slips**
+1. The price is in US cents, so divide by 100. Check that units × price ÷ 100 matches Consideration (US$).
+2. A SELL shows a negative quantity.
+3. Total Value is in AUD. Use it for the AUD cost, not a market exchange rate.
+4. The slip is in US$ even when the price feed quotes the stock in C$. Never mix the two.
+5. The trade date can be a day different from other records because of time zones.
+
+Slips and import files hold personal data and never go in this repo.
+
+## 5. Privacy
+
+No company should need to know more about a user than a phone number and email address.
+
+1. Prefer data sources that need no account. Next best is an account needing only an email. Do not add a source that wants more without Muz's yes.
+2. No analytics, trackers, ads, or scripts, fonts or images from other sites. Enforce it with a Content Security Policy that lists only the data hosts in use.
+3. Price requests carry ticker symbols only. Never send units, values, costs, names or any identity.
+4. All data stays on the device, except the encrypted backup.
+5. API keys are typed into Settings on each device. They are never in the repo, the logs, an import file or a backup.
+
+What this cannot hide:
+- A provider sees the device's internet address and which tickers are requested. Where an API key is needed, it can link those tickers to the account's email.
+- Google or Apple sees that a backup kept with them exists, its name, size and time, but not its contents.
+- An AI assistant sees any slip or screenshot given to it. Crop out names and account numbers first.
+
+## 6. Data sources
+
+Aim: real time, as cheap as possible. Bitcoin and bitcoin ETFs matter most (faster than once a second if the feed allows); about once a second is fine for the rest. Do not sign up for a paid plan without Muz's yes.
+
+### Provider interface
+Muz may change sources later, Kraken included. No screen or calculation may know which provider is in use.
+
+1. Each provider is one module behind a shared interface: what it covers, subscribe, unsubscribe, latest quote, history, and connection status.
+2. Every provider returns the same quote shape: symbol, price, currency, time, session, previous close where known, and whether it is live or delayed.
+3. One config file maps each kind of data to a main provider and a fallback. Swapping one means adding a module and changing that file.
+4. The same tests run against every provider, using made-up responses.
+
+### Starting plan
+
+| Data | First choice | Fallback | Account |
+| --- | --- | --- | --- |
+| Bitcoin, Solana live | Kraken WebSocket | Coinbase | None |
+| US stocks live | Finnhub WebSocket | Finnhub REST quote | Email and key |
+| Price history | Twelve Data | None yet | Email and key |
+| Exchange rates | Twelve Data (about every 5 minutes) | Frankfurter (daily) | Email and key; none for Frankfurter |
+| Anything not covered | Price typed by hand, with its date | | None |
+
+### Kraken
+- DOCUMENTED: `wss://ws.kraken.com/v2`, channel `ticker`. Send `{"method":"subscribe","params":{"channel":"ticker","symbol":["BTC/AUD"]}}`. By default it updates on every trade; `event_trigger: "bbo"` updates whenever the best bid or offer moves.
+- UNVERIFIED: that it works from the browser, that SOL/AUD is offered, and how often the AUD pairs trade. A quiet AUD pair may update less often than BTC in US$ converted to AUD, so compare them.
+
+### Coinbase
+- VERIFIED: `https://api.coinbase.com/v2/prices/BTC-AUD/spot` works from the browser with no key.
+- DOCUMENTED: the live feed `wss://ws-feed.exchange.coinbase.com` needs no login.
+- UNVERIFIED: whether that feed carries BTC or SOL in AUD.
+- Spare: CoinGecko (`https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=aud`) is VERIFIED with no key, but suits a check every few minutes, not live prices.
+
+### Finnhub (US stocks)
+- VERIFIED: `wss://ws.finnhub.io?token=KEY`, send `{"type":"subscribe","symbol":"AAPL"}`. Messages look like `{"type":"trade","data":[{"s":symbol,"p":price,"t":ms,"v":volume}]}`. In 15 seconds AAPL had 18 trades, MSFT 7 and NVDA 21, the last 1 to 2 seconds old.
+- VERIFIED: REST `/quote` works from the browser. The price was 25 seconds old.
+- Free plan, as noted on 19 December: 50 symbols on the WebSocket, 60 REST calls a minute, personal use only, and no price history (403).
+- The REST fallback cannot match the live stream: 12 stocks at 60 calls a minute is one update every 12 seconds each.
+- UNVERIFIED: pre-market, after-hours and overnight trades; whether an iPhone and an iPad can both stream on one key; newer listings; and Canadian listings, which may be delayed or missing.
+
+### Twelve Data (history and exchange rates)
+- VERIFIED: `https://api.twelvedata.com/time_series?symbol=AAPL&interval=1day&outputsize=400&apikey=KEY` returned 400 daily rows. `price?symbol=AUD/USD` also works.
+- DOCUMENTED: the free plan allows 8 credits a minute and 800 a day. It **excludes pre-market and after-hours data** (that starts at US$99 a month) and does not list Canada.
+- Errors arrive as HTTP 200 with `{"status":"error","message":...}`, so check the body.
+- The `/quote` `timestamp` looks like the start of the daily bar, not the age of the price.
+- 12 stocks take about 2 minutes to load the first time. Cache history on the device and fetch only what is new.
+- UNVERIFIED: `outputsize=5000`, how far back ALL goes, split adjustment, and intraday bars for the 1D and 5D charts.
+
+### Frankfurter (daily exchange rates)
+- VERIFIED: `https://api.frankfurter.dev/v1/latest?base=USD&symbols=AUD,CAD`, and date ranges such as `/v1/2025-12-01..2025-12-12?base=USD&symbols=AUD`. No key.
+
+### Stale prices
+1. Show the age of every price. Mark delayed, hand-typed and stale prices clearly.
+2. Reconnect on waking, on returning to the app and after a dropped connection, waiting longer between repeated tries.
+3. A missing price is shown as missing, never as zero. Totals say when they include a stale price or leave one out.
+
+### Market hours
+US exchanges trade about 23 hours on weekdays (overnight session since 6 December 2026). The regular session is 9:30am to 4pm in New York: about 12:30am to 7am in Brisbane from November to March, and 11:30pm to 6am otherwise. Work this out from the New York time zone, not fixed hours. Overnight trading is thin.
+
+## 7. Backup, restore and updates
+
+### Every backup
+1. The user picks where backups go: **a file on the device** (including iCloud Drive) or **Google Drive**. One button then does the job.
+2. Everything is encrypted on the device first, with the browser's built-in Web Crypto and a passphrase the user chooses. Both places get the same file, and either can be restored.
+3. A forgotten passphrase cannot be recovered. Say so when it is set.
+4. File names hold the local date and time, for example `portfolio-2026-01-31-0915.backup`.
+
+### Backup to a file, including iCloud Drive
+1. The button opens the iPhone or iPad share sheet. The user taps Save to Files and picks a folder. One in iCloud Drive can also be opened on their other devices. No account with us or Google is needed.
+2. Where sharing files is not available, download the file instead.
+3. **The app cannot tidy this folder.** A web app cannot see or delete files there, so keeping only 7 is up to the user. The help says so.
+4. **The app cannot tell whether the file was really saved.** Ask "Did it save?" and turn the light green only on a yes. If the user cancels, nothing changes.
+5. Restore opens the file picker, and the user chooses the file.
+6. DOCUMENTED: sharing must start from a tap, and browsers limit which file types can be shared. UNVERIFIED on iPhone: whether encrypting first uses up the tap, and whether the `.backup` ending is accepted. If not, prepare the file first and offer a second tap, or change the ending.
+
+### Backup to Google Drive
+1. Keep the newest 7. Delete the oldest only after the new upload is confirmed, and only files this app made.
+2. Use Google's `drive.file` permission, which covers only files the app created. Give the app its own OAuth client ID, limited to the Pages address.
+3. Sign in by redirect, without loading Google's script (see Privacy). UNVERIFIED: whether this works in an iPhone Home Screen app.
+4. Google sign-in in a browser app is short-lived, so expect to be asked again.
+
+### Google sign-in for other users
+Everyone who uses the app at Muz's address signs in through one Google project that Muz owns. Each user's backups go to their own Drive, and Muz cannot see them.
+
+- DOCUMENTED: `drive.file` is a non-sensitive permission, so it avoids Google's review for sensitive access and its 100-user limit on unapproved apps.
+- DOCUMENTED: while the project is in **Testing**, only 100 named people can sign in, they see a warning, and access lapses after 7 days. That is enough for Muz alone. Opening it to everyone means switching to **In production**.
+- DOCUMENTED: until Google verifies the app's branding, the sign-in screen shows only the web address, not the app's name or logo. Verification needs a home page and a privacy policy on a domain the owner has verified.
+- DOCUMENTED: **the sign-in screen shows a support email address to every user.** It must be the owner's Google account or a Google Group they manage. Muz chooses which before others are let in.
+- UNVERIFIED: whether Google accepts a `github.io` address for branding, and whether unverified branding shows users a warning with this permission.
+- Whatever happens with Google, backup to a file must work without it.
+
+### Traffic light on the backup button
+- **Green:** nothing has changed since the last backup.
+- **Yellow:** something has changed.
+- **Red:** a change has gone 3 days without a backup.
+
+A change means a position, cash, asset, watchlist or setting. Price movements do not count.
+
+### Restore
+1. From Google Drive, list the backups by date and let the user pick one. From a file, open the file picker.
+2. Decrypt and check it fully before touching current data. Then replace everything or nothing.
+3. Older backup formats must always open.
+
+### Two devices
+Each device holds its own copy, and nothing syncs by itself. Until Muz decides otherwise, moving data means backing up on one and restoring on the other. Warn before restoring over changes that are not backed up, and before a backup when Drive holds a newer one from the other device.
+
+### Version and update
+1. Show the version number. Keep it in one place.
+2. The update button checks for a new version, says whether there is one, and suggests a backup first unless the light is green.
+3. An update never loses data. Test it with data saved by the previous version.
+
+## 8. Architecture and code
+
+React is Muz's choice (27 December 2026). The rest of this stack was proposed to Muz the same day and is open to change until the build starts.
+
+### Stack
+
+| Part | Choice | Why |
+| --- | --- | --- |
+| Screens | React | The most widely known, so the easiest to hand over |
+| Language | TypeScript, strict | Catches mistakes before they reach the phone |
+| Build | Vite | Turns the source into plain static files |
+| Storage | IndexedDB | On the device, and holds years of history |
+| Charts | TradingView Lightweight Charts | Open source and built for price charts |
+| Tests | Vitest | Shares its setup with Vite |
+| Hosting | GitHub Pages | Static files; no server and no accounts of ours |
+
+### Structure
+1. Separate concerns. Each folder has one job:
+
+   | Folder | Job | May use |
+   | --- | --- | --- |
+   | `src/domain` | Money maths and rules, as plain functions | Nothing else |
+   | `src/providers` | One module per price source | `domain` |
+   | `src/storage` | Saved data and its upgrades | `domain` |
+   | `src/backup` | Encryption, Google Drive, restore | `domain`, `storage` |
+   | `src/services` | Joins the parts, such as the price service | All of the above |
+   | `src/features` | One folder per screen: holdings, stock, watchlist, assets, settings | `services`, `domain`, `ui` |
+   | `src/ui` | Shared buttons, rows and charts | Nothing else |
+
+   A lint rule enforces the last column. Tests sit beside the code they test.
+2. One price service feeds the whole app. Screens never talk to a provider (see section 6).
+3. Prices arrive faster than a screen needs. Group updates and redraw only the rows that changed, never the whole list on every trade.
+4. Store daily closing prices per ticker, and daily exchange rates. Portfolio and net worth charts are worked out from these and the change log (section 3), so they load at once.
+5. A service worker lets the app open offline with the last known prices, marked with their age. It must never hold the app on an old version.
+
+### Code rules
+1. Write it for the next programmer: small modules, clear names, and comments that explain why. Use one word for one idea everywhere (for example always `quote`, never also `tick` or `priceUpdate`), and list those words in `docs/glossary.md`.
+2. Every library is bundled into the app at build time. Nothing loads from another site when the app runs.
+3. Add a library only if it clearly earns its place, and explain why. Commit the lock file, and install from it exactly.
+4. Lightweight Charts requires its NOTICE text and a link to TradingView on a page users can open. DOCUMENTED: the logo on the chart may be turned off once that is done elsewhere, so both go on the in-app help page. The link opens only if tapped, and must not pass on the app's address.
+5. Money: keep full precision in calculations and round only for display. Test rounding, zero units, missing prices and currency conversion.
+6. Keep it light: load charts and backup code only when first used, and stop price feeds when the app is hidden.
+
+### Saved data
+1. If data cannot be read, stop and say so. Never replace it with empty or sample data.
+2. Ask the browser for persistent storage. Number the data format, and test each upgrade with data from the previous version.
+3. All Muz's apps share the address `muz4x4.github.io`, so they can read each other's browser storage. Use a unique database name, and never clear storage broadly.
+
+### Testing: fast by default
+Muz wants quick versions to try, so match the testing to the risk.
+
+| Change | What runs |
+| --- | --- |
+| Every change | Type checks, lint, unit tests and build. Aim for under a minute. |
+| Looks only (layout, colour, wording) | The above, plus one quick look at iPhone size |
+| Money maths, imports, saved data, backup or providers | The above, plus new tests for that change. **Never skipped.** |
+| Milestone | The full set |
+
+The full set is every screen on iPhone and iPad in both directions, the real price feeds, backup and restore, and an upgrade from the previous version. Run it before Muz first relies on real data, before stopping Yahoo, and when Muz asks.
+
+Where the shared release steps for Muz's apps ask for more testing or help updates on each change, this section and the help section below win. Say in each pull request what was not tested. Every browser on an iPhone or iPad here runs on Safari's engine, so a pass in desktop Chrome is not proof.
+
+### Releases
+1. Small, frequent versions. Merging to `main` updates the live app, and GitHub deploys only when the checks pass. Muz then taps Update in the app.
+2. **Claude may squash-merge small changes without asking, once the checks pass** (Muz, 27 December 2026). This replaces the rule in the shared release steps that every merge needs a yes.
+3. **Ask Muz first for a really big change.** Treat these as big: changing how saved data or backups are stored, removing a feature, changing how money is calculated, adding a paid service, account or permission, replacing a main part of the stack, or anything that weakens privacy. If unsure, ask.
+4. **Rolling back** means releasing the earlier code again as a new version. It does not undo changes to saved data, so a new data format must keep the old data until the new version is proven. That is why those changes are always big.
+5. The version number lives in `package.json` only, and the build copies it into the app. Each release adds a line or two to `CHANGELOG.md`. The update button reads a small version file published with the app.
+6. Vite must be set to serve from `/muz-portfolio/`. Renaming the repo would change the address and leave saved data behind.
+
+### Help
+**One basic page, from the first version.** Written for someone who has never met Muz. It covers:
+1. What the app does, what it leaves out, and that prices may be wrong or late.
+2. Where data is kept, and that clearing browser data or losing the device loses it unless there is a backup.
+3. Backing up to a file, iCloud Drive or Google Drive, restoring, deleting old backup files, and that a forgotten passphrase cannot be recovered.
+4. What the green, yellow and red backup light means.
+5. Adding and renaming assets, and updating cash.
+6. Adding positions and trades, by hand or from a file.
+7. Getting free price keys, connecting Google Drive, and reopening the setup guide.
+8. Using a second device, and updating the app.
+9. The TradingView credit and link.
+
+Keep it to one page. During development, change it only when one of these facts changes. Describe only what the version really does.
+
+**The full help file comes near the end.** Order: the benefits, then the features, then detailed sections, with pictures throughout.
+
+Both are part of the app and work offline. Every picture and example uses made-up holdings and values.
+
+### Public repo
+Muz has decided the repo will be public, so that others can use the app. It is still private today.
+
+1. **Licence:** MIT (see `LICENSE`), as the working choice. Muz can change it before the repo goes public. It lets anyone use, change or sell copies, with no warranty. Keep the licence notices of bundled libraries, which stay under their own licences.
+2. **Before and after the switch:** follow section 12.
+3. **Then:** turn on GitHub Pages.
+4. **Other users** bring their own price keys, and their data stays on their own devices. A public copy needs its own Google sign-in setup if it is hosted at another address.
+5. **Not advice:** state in the app and the README that prices may be wrong or late, and that nothing in it is financial advice.
+
+## 9. Build plan (after Muz says "build")
+
+Before that: finish the architecture decisions with Muz, then agree on screen designs.
+
+1. **Test the data.** Extend the API test page with typed-in tickers, Kraken, Coinbase's live feed, extended hours, intraday and 5-year history, and two devices on one key. Report the gaps and costs to Muz before going on.
+2. **Set up the personal-data checks and audit the history (section 12). Then make the repo public and set up GitHub Pages and Google Drive** with Muz, securely, one step at a time. Keep the Google project in Testing.
+3. **Project skeleton:** React, TypeScript, tests, checks and automatic deploy, with an empty dark home screen on both devices and the basic help page.
+4. **Live prices:** the provider interface and the holdings screen.
+5. **Positions:** entry by hand, import file, calculations, roll-up, cash and watchlist.
+6. **Backup, restore and update.** Backup to a file first, because it is simpler, then Google Drive. Finish this before Muz relies on any data.
+7. **Charts, assets and net worth.**
+8. **First-run setup guide,** joining the forms built above. Muz tries it from an empty app.
+9. **Run beside Yahoo** for a few weeks and explain any difference.
+10. **Full tests and the full help file.**
+11. **Open to other users:** privacy policy page, support email, Google project to In production.
+
+Later:
+- Ask Muz about RSI, Bollinger Bands and similar.
+- Help with pairs trading: selling some of one stock to buy another. Ratio charts and a "sell X, buy Y" what-if. Information only, never advice.
+
+## 10. Open questions
+
+Ask Muz one at a time, when each matters.
+
+1. If the free feeds miss a stock, or its pre-market and after-hours prices: accept the gap, type a price, or pay?
+2. Is backup and restore enough to keep the iPhone and iPad in step?
+3. Which support email should other users see on the Google sign-in screen? Needed before step 11.
+
+## 11. Working rules
+
+1. Keep personal data out of the repo, and check every pull request for it (section 12).
+2. Merge as set out under Releases (section 8). Never rename the repo, make it public, or delete anything without Muz's yes for that step.
+3. When Muz has a task to do, first give the full list of steps, then go through them one at a time.
+4. Short, direct answers with numbered points. No flattery. Challenge weak assumptions, and say plainly what is untested.
+5. Free plans change. Check the limits again when something fails.
+
+## 12. Keeping personal data out of the repo
+
+**A standing rule for every change, by anyone, including Claude.** Once something reaches a public repo, treat it as copied. Deleting it later does not take it back: DOCUMENTED, old commits stay reachable through pull requests until GitHub Support removes them.
+
+### Never in the repo
+1. Real names, email addresses, account or fund names, account numbers and trade references.
+2. Which stocks a user holds, and any real units, costs, values or dates of trades.
+3. Slips, screenshots of a real portfolio, Yahoo exports, import files and backups, even encrypted ones.
+4. API keys, passphrases and Google client secrets. (The app's public Google client ID is not a secret.)
+
+This covers code, tests, comments, commit messages, branch names, pull requests, issues, build logs and pictures.
+
+### Made-up data only
+1. Tests, examples and help pictures use invented companies and round numbers, such as ticker `DEMO1`, 100 units at $10. Never start from a real file and change it.
+2. A bug seen with real data is reproduced with made-up data. The real case stays in the private chat.
+
+### Checks, in the order they catch things
+1. **`.gitignore`** blocks the usual file names. It is a net, not a guarantee.
+2. **A script run before every push** looks for key patterns, email addresses and a private word list (names, account and fund names, account numbers). This is the check that matters most, because once a push reaches a public repo, it is too late.
+3. **The word list lives outside the repo,** in an ignored file and as a GitHub Actions secret. It is itself personal data. If the list is missing, the script says so and fails.
+4. **The same script runs on every pull request** and blocks a merge. It reports the file and line only, never the words it found, because logs are public. DOCUMENTED: GitHub does not give secrets to pull requests from outside copies, so those get the pattern checks alone and must be read by a person.
+5. **GitHub's own tools:** secret scanning and push protection (DOCUMENTED: on by default for public repos), and Dependabot alerts for unsafe libraries. UNVERIFIED: whether they recognise Finnhub or Twelve Data keys, so the script must.
+6. **Claude reads the full diff** and the pull request text before each push, and says in the pull request that it did. A word list cannot spot a real portfolio with the names removed.
+
+### Settings
+1. Squash merges only, so drafts do not reach `main`. Drafts still show in the pull request, so this does not hide a mistake.
+2. `main` is protected: changes need a pull request with green checks.
+3. Commits use GitHub no-reply email addresses.
+
+### Before the repo goes public
+1. Search every commit, branch, pull request (including edits) and issue, using the full word list.
+2. Give Muz the results and wait for a yes to go public.
+3. If anything personal is found, start again from one clean commit in a new repo with the same name. This is cheap only before the app is live, and needs Muz's yes because the old repo is deleted.
+
+### If something gets out
+1. Tell Muz straight away.
+2. Replace a leaked key first. That fixes it; deleting the commit does not.
+3. For personal data, stop pushing, then ask Muz about making the repo private while GitHub Support removes it. That takes the live app offline on the free plan.
 
 ## Files
 
-- `portfolio-api-test.html`: the working browser test page (Finnhub, Coinbase, CoinGecko, Frankfurter, Twelve Data). Keep it as `tests/api-test.html` and extend it first.
+- `portfolio-api-test.html`: browser test page for Finnhub, Coinbase, CoinGecko, Frankfurter and Twelve Data. Move it to `tests/api-test.html` when step 1 starts.
+- `LICENSE`: MIT licence.
+- `.gitignore`: files that must never be committed.

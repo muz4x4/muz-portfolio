@@ -1,0 +1,27 @@
+# This repo is meant to be public. Nothing personal belongs in it.
+# See "Keeping personal data out of the repo" in CLAUDE.md.
+
+# Personal data: exports, import files, backups, slips and screenshots
+/private/
+*.backup
+portfolio-20*
+import-*.json
+quotes*.csv
+*.heic
+IMG_*
+
+# Keys and local settings
+.env
+.env.*
+*.pem
+*.key
+client_secret*.json
+
+# Words the personal-data check looks for. Never commit this list.
+.personal-words*
+
+# Build output and tools
+node_modules/
+dist/
+coverage/
+.DS_Store
