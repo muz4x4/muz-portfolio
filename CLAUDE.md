@@ -402,10 +402,10 @@ This covers code, tests, comments, commit messages, branch names, pull requests,
 ### Settings
 1. Squash merges only, so drafts do not reach `main`. Drafts still show in the pull request, so this does not hide a mistake.
 2. `main` is protected: changes need a pull request with green checks.
-3. Commits use GitHub no-reply email addresses.
+3. Commits use GitHub no-reply email addresses. GitHub stamps the account's real address on a merge unless "Keep my email addresses private" is on in the account's email settings, so check that before merging.
 
 ### Before the repo goes public
-1. Search every commit, branch, pull request (including edits) and issue, using the full word list.
+1. Search every commit (including the author and committer email, which a search of the files misses), branch, pull request (including edits) and issue, using the full word list.
 2. Give Muz the results and wait for a yes to go public.
 3. If anything personal is found, start again from one clean commit in a new repo with the same name. This is cheap only before the app is live, and needs Muz's yes because the old repo is deleted.
 
