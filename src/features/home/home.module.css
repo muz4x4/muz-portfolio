@@ -1,0 +1,46 @@
+.statusBar { display: flex; align-items: center; gap: 2px; padding: 6px 8px 2px 12px; }
+.spacer { flex: 1; }
+.version { height: 44px; display: flex; align-items: center; }
+.version span { height: 30px; padding: 0 12px; border-radius: 15px; display: flex; align-items: center; font-size: 13px; font-weight: 700; white-space: nowrap; background: var(--card); color: var(--muted); }
+.version[data-stage='ready'] span { background: var(--buy); color: var(--ink-dark); }
+.version[data-stage='downloading'] span { color: var(--buy); }
+.small { width: 40px; height: 44px; display: grid; place-items: center; }
+.demo { height: 44px; padding: 0 10px; font-size: 14px; font-weight: 700; color: #ffb469; }
+
+.overdue { margin: 2px 12px 10px; border-radius: 20px; background: var(--danger); padding: 10px 10px 10px 14px; display: flex; align-items: center; gap: 10px; }
+.overdue div { flex: 1; min-width: 0; line-height: 1.25; font-size: 14px; }
+.overdue strong { display: block; font-size: 17px; }
+.overdue button { flex: none; height: 44px; padding: 0 16px; border-radius: 22px; background: #fff; color: #a81c12; font-weight: 700; }
+
+.hero { margin: 0 12px; border-radius: 26px; background: var(--brand); padding: 14px 18px 16px; }
+.hero h1 { font: 600 15px 'Figtree Variable', system-ui, sans-serif; color: var(--on-brand); }
+.total { font: 700 46px/1.05 var(--heading); margin-top: 4px; white-space: nowrap; }
+.gain { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; margin-top: 4px; font-weight: 700; font-size: 20px; }
+.gain[data-direction='up'] { color: #9dffce; }
+.gain[data-direction='down'] { color: #ffb0a6; }
+.gain small { font-size: 14px; font-weight: 500; color: var(--on-brand); }
+.heroNote { margin-top: 6px; font-size: 14px; color: #ffe9a8; }
+.ranges { margin: 8px 12px; }
+
+.holding { width: 100%; height: 55px; padding: 0 16px; text-align: left; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 1fr 92px 104px; gap: 8px; align-items: center; }
+.holding[aria-current='true'] { background: var(--card); }
+.holding b { display: block; font-size: 17px; font-weight: 700; }
+.holding small { display: block; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.right { text-align: right; }
+.right small { font-size: 14px; font-weight: 600; color: inherit; }
+.missing { color: var(--warn); grid-column: 2 / 4; text-align: right; font-size: 14px; font-weight: 600; }
+
+.watching { margin: 18px 12px 14px; border-radius: 22px; background: var(--card); padding: 4px 0 8px; }
+.watching header { display: flex; align-items: center; padding: 0 6px 0 16px; }
+.watching h2 { flex: 1; font-size: 19px; }
+.watching header button { height: 44px; padding: 0 12px; font-weight: 600; color: var(--accent); }
+.watch { width: 100%; height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 16px; text-align: left; border-top: 1px solid var(--card-raised); font-size: 16px; font-weight: 700; }
+.watch span:first-child { flex: 1; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.watch span:last-child { width: 62px; text-align: right; }
+.empty { padding: 8px 16px 10px; color: var(--muted); }
+
+/* A phone on its side: the total on the left, the lists on the right. */
+@media (max-height: 499px) and (min-width: 600px) {
+  .home { display: grid; grid-template-columns: 330px 1fr; height: 100%; }
+  .home > div { min-height: 0; overflow-y: auto; }
+}

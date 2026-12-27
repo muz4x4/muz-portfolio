@@ -1,0 +1,20 @@
+import type { ChangeLog, Portfolio, Timestamp } from './types';
+
+/**
+ * Notes when each part of the user's data last changed, so copies on two devices can be
+ * merged. Cash and typed prices need no note, because each already holds its own time.
+ */
+export function logChanges(before: Portfolio, after: Portfolio, at: Timestamp): Portfolio {
+  const trades: ChangeLog['trades'] = {};
+  const known = new Map(before.trades.map((trade) => [trade.id, trade]));
+  for (const trade of after.trades) {
+    // An untouched trade is still the very same object.
+    trades[trade.id] = known.get(trade.id) === trade ? (before.changes.trades[trade.id] ?? at) : at;
+  }
+  const deletedTrades = { ...before.changes.deletedTrades };
+  for (const id of known.keys()) {
+    if (!Object.hasOwn(trades, id)) deletedTrades[id] = at;
+  }
+  const watchlist = after.watchlist === before.watchlist ? before.changes.watchlist : at;
+  return { ...after, changes: { trades, deletedTrades, watchlist } };
+}

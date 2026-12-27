@@ -4,9 +4,9 @@ A private replacement for the Yahoo Finance app: no ads, no tracking, only the p
 
 Muz owns the project and is its first user. The app is public, so design every feature for any user: nothing about one person's accounts, assets, broker or holdings belongs in the code, the help or this brief.
 
-**Status: on hold. Do not write app code until Muz says "build".**
+**Status: Muz said "build" on 27 December 2026. Version 1 is being released.** The repo is public.
 
-Read this file first. Updated 27 December 2026; it replaces the 21 December version.
+Read this file first, then `docs/glossary.md` for the words the code uses. Updated 27 December 2026.
 
 - **VERIFIED**: seen working in a real browser on 19 December 2026.
 - **DOCUMENTED**: stated in the provider's own documentation, checked 27 December 2026, but not run.
@@ -19,15 +19,31 @@ Read this file first. Updated 27 December 2026; it replaces the 21 December vers
 3. Left out by decision: tax and capital gains, realised gains and share parcels, withdrawal tracking, debts, transaction fees, dividends, news, and more than one portfolio. The help says so, because some users will expect them.
 4. Users type or import their own names, tickers, units and values. They never appear in this repo, and the app starts empty.
 
+### What comes when
+Agreed with Muz on 27 December 2026. Sections below describe the whole app, so check this list before assuming something exists.
+
+1. **Version 1:** setup guide, demo, Home (total, holdings, watchlist, live prices), stock chart, trades entered by hand, cash, backup to a file, and working offline.
+2. **Straight after:** Google Drive backup with sync between devices (section 7), slip photos, assets and net worth, and Yahoo import.
+3. **Later:** help with raising cash, and pairs trading.
+
 ## 2. Screens
 
-### Home: holdings
-This is the main screen, because stocks change the most.
+### Home
+This is the main screen, because stocks change the most. Muz agreed the designs on 27 December 2026.
 
-1. Each row: live price, day change ($ and %), pre-market or after-hours change, market value, total gain ($ and %), average cost, and the age of the price.
-2. Totals at the top: portfolio value, day gain and total gain, in $ and %. Green for up, red for down.
-3. Watchlist items can be pinned here. They never count towards a total.
-4. An eye button hides dollar amounts.
+1. **Total** at the top: the whole portfolio, with its change in $ and %. Green for up, red for down. The range buttons change it and every row together, starting at 1D.
+2. **Holdings,** largest value first. Each row: ticker, price and its age, value, and change in % and $.
+3. **Cash,** then the **watchlist** in the user's own order. Watched items never count towards a total.
+4. **Top line:** the version, which changes colour when a new one is ready; a small backup light; the demo button; an eye that hides dollar amounts; and settings.
+5. When a backup is overdue, the small light becomes a large red bar, and a pop-up must be answered once a day.
+6. Tabs: Home, Trade, Cash. Assets joins them later.
+7. A wide screen shows Home and the open screen side by side. A phone on its side has its tabs down the edge.
+
+### Trades of one stock
+Opened from the stock. Newest first, each with its own profit in $ and %, below a summary of the holding. A new trade is always shown for checking before it is added.
+
+### Demo
+Fifteen invented companies with moving prices, for trying the app or showing someone. It uses no network and never touches real data. An orange bar and purple cards make it obvious, and a button in the bar goes back.
 
 ### How values roll up
 1. Stock positions add up to the **portfolio**.
@@ -37,10 +53,10 @@ This is the main screen, because stocks change the most.
 Tapping a total or a row opens its chart and breakdown.
 
 ### Cash
-One figure that the user types in, usually rounded. Trades and withdrawals never change it. There is no cash ledger.
+One figure that the user types in, usually rounded. A trade changes it only if the user leaves "Update cash too" ticked when approving the trade. Past balances are kept and listed, but there is no cash ledger.
 
 ### Watchlist
-A separate list of about 5 items, such as Bitcoin and Solana in AUD, the AUD/USD rate, or a stock not held. The user edits it in the app.
+A list on Home of about 5 items, such as Bitcoin and Solana in AUD, the AUD/USD rate, or a stock not held. The user edits it in the app.
 
 ### Assets and net worth
 1. The user adds each asset in the app and gives it any name. Assets can be renamed at any time, and a rename keeps the past values. The app ships with none, and no asset type is built in.
@@ -51,7 +67,9 @@ A separate list of about 5 items, such as Bitcoin and Solana in AUD, the AUD/USD
 1. Ranges at every level: 1D, 5D, 1M, 6M, YTD, 1Y, 5Y, ALL.
 2. **Portfolio:** a Value/Return switch, and a gain label that follows the chosen range.
 3. **Stock:** previous close line, high, low, volume, after-hours, and a "My holdings" box.
-4. Keep them simple. RSI, Bollinger Bands and similar are a later item: ask Muz once the rest runs well.
+4. The space under the line is shaded. Vertical lines mark the times, with strong contrast above and below the line. The high and low are marked with an arrow and their value, placed to fit any screen shape.
+5. 1D is the default and includes the hours outside the main session. Free history leaves those hours out, so the app fills them with prices it saw while open.
+6. Keep them simple. RSI, Bollinger Bands and similar are a later item: ask Muz once the rest runs well.
 
 ### First-run setup
 A step-by-step guide opens on first use, for every user. One step per screen, in plain words, with a tick when each is done.
@@ -87,13 +105,18 @@ Rules:
 3. A buy adds units and re-averages the cost. A sell reduces units and leaves the average cost alone. Reject a sell larger than the position.
 4. Day gain = units × (price − previous close), at the current exchange rate. *Proposed default: Yahoo may calculate this differently, so compare the two.*
 5. Market value uses the latest regular-session price. Pre-market and after-hours moves are shown separately.
-6. Return measures stocks only and must not count a purchase as a gain or a sale as a loss. Document the formula beside the code.
+6. Return measures stocks only and must not count a purchase as a gain or a sale as a loss:
+   - Gain over a range = value now − value at the start − purchases + sales. Its percentage is that gain ÷ (value at the start + purchases).
+   - 1D uses the previous close, at the current exchange rate. ALL compares the units still held with what they cost.
+   - Stocks sold completely during the range still count. Cash never does, although the total includes it.
+   - A sale takes the same share from each earlier buy, so the profits of the buys add up to the profit still held.
+   - A position entered as "Already hold" counts from its entered date, and the screen says "since" that date.
 7. Log every change in units, cash and asset values with its date. The value charts are rebuilt from that log and daily prices, so days when the app was not opened are still filled in.
 8. **Limit:** portfolio history starts from the first import. Earlier values are not known from current positions alone. Never draw a guess as if it were history.
 
 ## 4. Getting positions in
 
-There are three ways in. All of them show a preview, then apply everything or nothing.
+There are three ways in, and version 1 has the first. All of them show a preview, then apply everything or nothing.
 
 ### By hand
 A short form adds or corrects a position or a trade. This is the way that works for every user and every broker.
@@ -104,7 +127,7 @@ A short form adds or corrects a position or a trade. This is the way that works 
 3. The first load records an "as at" date. Warn about any later trade dated on or before it, because it is probably already counted.
 
 ### From a photo of a broker's trade slip
-The app does not read photos. The user gives the slip to an AI assistant such as Claude, checks the fields it read, and loads the import file it makes.
+The app reads the photo on the device if that proves reliable, shows the trade for approval, adds it, and never stores the photo. The fallback is to give the slip to an AI assistant such as Claude, check the fields it read, and load the import file it makes.
 
 Each broker's slip is one documented format, so others can be added without changing the app. Every format must give: security name and ISIN, buy or sell, units, price and its currency, total cost in AUD, trade date, and a reference number. ISIN + reference identifies a trade, and one already loaded is skipped. The user confirms the ticker the first time, because slips often lack it.
 
@@ -156,12 +179,14 @@ Muz may change sources later, Kraken included. No screen or calculation may know
 
 ### Kraken
 - DOCUMENTED: `wss://ws.kraken.com/v2`, channel `ticker`. Send `{"method":"subscribe","params":{"channel":"ticker","symbol":["BTC/AUD"]}}`. By default it updates on every trade; `event_trigger: "bbo"` updates whenever the best bid or offer moves.
-- UNVERIFIED: that it works from the browser, that SOL/AUD is offered, and how often the AUD pairs trade. A quiet AUD pair may update less often than BTC in US$ converted to AUD, so compare them.
+- VERIFIED 27 December 2026 (by its REST service): BTC, ETH, SOL, XRP, ADA, DOGE and LINK are all offered in AUD.
+- VERIFIED the same day: **AUD pairs trade rarely.** BTC/AUD averaged a trade every 85 seconds and SOL/AUD every 4 minutes. The best bid and offer on BTC/AUD moved every few seconds, 0.08% apart (SOL/AUD: 0.13%, and slower). So the app uses the middle of the bid and offer, with `event_trigger: "bbo"`, and the last trade only when they are far apart.
+- UNVERIFIED: the live feed from the browser.
 
 ### Coinbase
 - VERIFIED: `https://api.coinbase.com/v2/prices/BTC-AUD/spot` works from the browser with no key.
 - DOCUMENTED: the live feed `wss://ws-feed.exchange.coinbase.com` needs no login.
-- UNVERIFIED: whether that feed carries BTC or SOL in AUD.
+- VERIFIED 27 December 2026: that feed has no BTC or SOL in AUD (only USDC-AUD), so the app uses the spot price above, which has both.
 - Spare: CoinGecko (`https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=aud`) is VERIFIED with no key, but suits a check every few minutes, not live prices.
 
 ### Finnhub (US stocks)
@@ -235,16 +260,44 @@ A change means a position, cash, asset, watchlist or setting. Price movements do
 3. Older backup formats must always open.
 
 ### Two devices
-Each device holds its own copy, and nothing syncs by itself. Until Muz decides otherwise, moving data means backing up on one and restoring on the other. Warn before restoring over changes that are not backed up, and before a backup when Drive holds a newer one from the other device.
+**In version 1,** each device holds its own copy and nothing syncs by itself. Moving data means backing up on one and restoring on the other. Warn before restoring over changes that are not backed up.
+
+**Straight after version 1,** devices sync through Google Drive. Muz agreed the rules on 27 December 2026 and asked for it to work like Cadence (`muz4x4/Cadence`), improved where something is more reliable, secure or faster.
+
+Rules:
+1. Fetch anything newer when the app opens, on returning to it, and just before a change is made, if online. Send each change about a second after it is saved.
+2. Merge record by record, never file by file. The latest change to a record wins, without asking. A deletion is a change too.
+3. A trade that reached both devices is one trade. ISIN + reference identifies it, or the reference alone.
+4. Never overwrite newer data.
+5. Ask the user only when it is unclear, such as the same record changed on both devices since they last matched, or a merge that would sell more than is held. Until answered, keep both versions.
+6. Offline, changes are saved on the device as usual and merged on reconnecting.
+7. If the saved data can't be read, sync stops until a good copy is loaded.
+
+Kept from Cadence: a change time on every record, one sync at a time with later requests joined into one more run, a tiny version check before any download, sign-in by redirect with `drive.file`, and a sync status on the main screen.
+
+Different from Cadence, and why:
+
+| Cadence | Here | Why |
+| --- | --- | --- |
+| One shared file that every device writes | One file per device, written only by that device. Each reads the others' files and merges them | Two devices saving at the same moment cannot overwrite each other |
+| Plain JSON | Encrypted like every backup, with the same passphrase on each device | Google never sees holdings or values |
+| A clash means both changed since this device's last sync, by the clock | A clash means both differ from the copy last merged, which is kept on the device | Does not depend on two clocks agreeing |
+| Checks every 2 seconds | Checks at the moments in rule 1, and about every 30 seconds while open | Saves battery and data |
+
+**Sync status on Home,** beside the version, with the same words as Cadence: Synced (with how long ago), Saving, Syncing, Sign in, Offline, Sync problem. Tapping it syncs, or opens the fix. It does not appear until Drive is connected. The backup light stays, because a sync copies mistakes too and is not a backup.
+
+To settle when it is built: what restoring an old backup does to the other device. Merging would bring the newer records straight back, so the app must ask whether to replace the data everywhere. UNVERIFIED: that files made on one device are listed on another with `drive.file` and one client ID.
+
+The saved data already holds what this needs: a time on every cash balance and typed price, and `changes` in the portfolio, which times each trade, each deletion and the watchlist. `PortfolioStore` writes it on every edit, so no screen can forget.
 
 ### Version and update
 1. Show the version number. Keep it in one place.
-2. The update button checks for a new version, says whether there is one, and suggests a backup first unless the light is green.
+2. New versions download by themselves. The version on Home changes colour when one is ready, and the user chooses when to switch. The app suggests a backup first unless the light is green.
 3. An update never loses data. Test it with data saved by the previous version.
 
 ## 8. Architecture and code
 
-React is Muz's choice (27 December 2026). The rest of this stack was proposed to Muz the same day and is open to change until the build starts.
+React is Muz's choice (27 December 2026).
 
 ### Stack
 
@@ -275,7 +328,7 @@ React is Muz's choice (27 December 2026). The rest of this stack was proposed to
 2. One price service feeds the whole app. Screens never talk to a provider (see section 6).
 3. Prices arrive faster than a screen needs. Group updates and redraw only the rows that changed, never the whole list on every trade.
 4. Store daily closing prices per ticker, and daily exchange rates. Portfolio and net worth charts are worked out from these and the change log (section 3), so they load at once.
-5. A service worker lets the app open offline with the last known prices, marked with their age. It must never hold the app on an old version.
+5. **The app must work offline** (Muz, 27 December 2026). A service worker opens it, and everything except new prices, new history and stock search keeps working: the last prices and exchange rate, marked with their age; stored charts; trades, cash and file backups; and the demo. Home says when the device is offline. The service worker must never hold the app on an old version.
 
 ### Code rules
 1. Write it for the next programmer: small modules, clear names, and comments that explain why. Use one word for one idea everywhere (for example always `quote`, never also `tick` or `priceUpdate`), and list those words in `docs/glossary.md`.
@@ -291,7 +344,7 @@ React is Muz's choice (27 December 2026). The rest of this stack was proposed to
 3. All Muz's apps share the address `muz4x4.github.io`, so they can read each other's browser storage. Use a unique database name, and never clear storage broadly.
 
 ### Testing: fast by default
-Muz wants quick versions to try, so match the testing to the risk.
+Muz wants quick versions to try, so match the testing to the risk. Rules about money, data and prices are written test first.
 
 | Change | What runs |
 | --- | --- |
@@ -331,17 +384,16 @@ Keep it to one page. During development, change it only when one of these facts 
 Both are part of the app and work offline. Every picture and example uses made-up holdings and values.
 
 ### Public repo
-Muz has decided the repo will be public, so that others can use the app. It is still private today.
+The repo has been public since 27 December 2026, so that others can use the app.
 
-1. **Licence:** MIT (see `LICENSE`), as the working choice. Muz can change it before the repo goes public. It lets anyone use, change or sell copies, with no warranty. Keep the licence notices of bundled libraries, which stay under their own licences.
-2. **Before and after the switch:** follow section 12.
-3. **Then:** turn on GitHub Pages.
-4. **Other users** bring their own price keys, and their data stays on their own devices. A public copy needs its own Google sign-in setup if it is hosted at another address.
-5. **Not advice:** state in the app and the README that prices may be wrong or late, and that nothing in it is financial advice.
+1. **Licence:** MIT (see `LICENSE`). It lets anyone use, change or sell copies, with no warranty. Keep the licence notices of bundled libraries, which stay under their own licences.
+2. **Every push is visible to anyone at once,** branches included. Follow section 12.
+3. **Other users** bring their own price keys, and their data stays on their own devices. A public copy needs its own Google sign-in setup if it is hosted at another address.
+4. **Not advice:** state in the app and the README that prices may be wrong or late, and that nothing in it is financial advice.
 
-## 9. Build plan (after Muz says "build")
+## 9. Build plan
 
-Before that: finish the architecture decisions with Muz, then agree on screen designs.
+The first version covers steps 2 to 8, without Google Drive, assets and net worth. Step 1 could not be done from the build environment, which cannot reach the price providers, so the feeds are written from their documentation and tested with made-up replies. **Treat every UNVERIFIED line in section 6 as still open.**
 
 1. **Test the data.** Extend the API test page with typed-in tickers, Kraken, Coinbase's live feed, extended hours, intraday and 5-year history, and two devices on one key. Report the gaps and costs to Muz before going on.
 2. **Set up the personal-data checks and audit the history (section 12). Then make the repo public and set up GitHub Pages and Google Drive** with Muz, securely, one step at a time. Keep the Google project in Testing.
@@ -393,8 +445,8 @@ This covers code, tests, comments, commit messages, branch names, pull requests,
 
 ### Checks, in the order they catch things
 1. **`.gitignore`** blocks the usual file names. It is a net, not a guarantee.
-2. **A script run before every push** looks for key patterns, email addresses and a private word list (names, account and fund names, account numbers). This is the check that matters most, because once a push reaches a public repo, it is too late.
-3. **The word list lives outside the repo,** in an ignored file and as a GitHub Actions secret. It is itself personal data. If the list is missing, the script says so and fails.
+2. **A script run before every push** (`npm run privacy`, which `npm install` sets up as a Git hook) looks for key patterns, email addresses and a private word list (names, account and fund names, account numbers). This is the check that matters most, because once a push reaches a public repo, it is too late.
+3. **The word list lives outside the repo,** in the ignored file `.personal-words` and as the GitHub Actions secret `PERSONAL_WORDS`. It is itself personal data. If the list is missing, the script says so and fails.
 4. **The same script runs on every pull request** and blocks a merge. It reports the file and line only, never the words it found, because logs are public. DOCUMENTED: GitHub does not give secrets to pull requests from outside copies, so those get the pattern checks alone and must be read by a person.
 5. **GitHub's own tools:** secret scanning and push protection (DOCUMENTED: on by default for public repos), and Dependabot alerts for unsafe libraries. UNVERIFIED: whether they recognise Finnhub or Twelve Data keys, so the script must.
 6. **Claude reads the full diff** and the pull request text before each push, and says in the pull request that it did. A word list cannot spot a real portfolio with the names removed.
@@ -404,7 +456,7 @@ This covers code, tests, comments, commit messages, branch names, pull requests,
 2. `main` is protected: changes need a pull request with green checks.
 3. Commits use GitHub no-reply email addresses. GitHub stamps the account's real address on a merge unless "Keep my email addresses private" is on in the account's email settings, so check that before merging.
 
-### Before the repo goes public
+### Before the repo goes public (done 27 December 2026)
 1. Search every commit (including the author and committer email, which a search of the files misses), branch, pull request (including edits) and issue, using the full word list.
 2. Give Muz the results and wait for a yes to go public.
 3. If anything personal is found, start again from one clean commit in a new repo with the same name. This is cheap only before the app is live, and needs Muz's yes because the old repo is deleted.
@@ -416,6 +468,11 @@ This covers code, tests, comments, commit messages, branch names, pull requests,
 
 ## Files
 
-- `portfolio-api-test.html`: browser test page for Finnhub, Coinbase, CoinGecko, Frankfurter and Twelve Data. Move it to `tests/api-test.html` when step 1 starts.
+- `src/`: the app. Section 8 says what each folder is for.
+- `docs/glossary.md`: the words the code uses.
+- `CHANGELOG.md`: what each version changed, for users.
+- `scripts/`: the personal-data check, and the licence list made by the build.
+- `.github/workflows/checks.yml`: the checks on every pull request, and the release when `main` changes.
+- `tests/api-test.html`: browser test page for Finnhub, Coinbase, CoinGecko, Frankfurter and Twelve Data.
 - `LICENSE`: MIT licence.
 - `.gitignore`: files that must never be committed.

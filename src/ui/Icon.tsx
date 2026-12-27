@@ -1,0 +1,35 @@
+const PATHS = {
+  back: 'M15 5l-7 7 7 7',
+  next: 'M9 5l7 7-7 7',
+  up: 'M12 19V5M6 11l6-6 6 6',
+  down: 'M12 5v14M6 13l6 6 6-6',
+  home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
+  trade: 'M7 4v14M3 14l4 4 4-4M17 20V6M13 10l4-4 4 4',
+  cash: 'M3 7h18v11H3zM12 10a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5M6 10.500v4M18 10.500v4',
+  backup: 'M7 18a4.500 4.500 0 0 1 0-9 5.500 5.500 0 0 1 10.500 1.500A3.800 3.800 0 0 1 17 18M12 20v-8M9 15l3-3 3 3',
+  eye: 'M2 12s3.600-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12ZM12 9.200a2.800 2.800 0 1 0 0 5.600 2.800 2.800 0 0 0 0-5.600',
+  eyeOff: 'M2 12s3.600-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12ZM4 4l16 16',
+  settings: 'M4 8h9M19 8h1M4 16h1M11 16h9M16 5.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5M8 13.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5',
+  file: 'M6 3h8l4 4v14H6zM14 3v4h4',
+  key: 'M14 10a4.500 4.500 0 1 0-4.300 4.500L12 12h2.500v2.500H17V17h3v-3l-6-4',
+  list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
+  help: 'M9 9a3 3 0 1 1 4 2.800c-.8.400-1 1-1 1.700M12 17h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18',
+  guide: 'M5 4h11l3 3v13H5zM9 11l2 2 4-4',
+  play: 'M8 5l11 7-11 7z',
+  tick: 'M5 13l5 5 9-11',
+  close: 'M6 6l12 12M18 6L6 18',
+  warning: 'M12 4l9 16H3zM12 10v4M12 17h.01',
+} as const;
+
+export type IconName = keyof typeof PATHS;
+
+export function Icon({ name, size = 22, weight = 2 }: { name: IconName; size?: number; weight?: number }) {
+  return (
+    <svg
+      aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth={weight} strokeLinecap="round" strokeLinejoin="round"
+    >
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}

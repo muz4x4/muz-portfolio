@@ -1,0 +1,130 @@
+import { useState } from 'react';
+import {
+  buildPosition, RANGE_NAMES, removeFromWatchlist, sessionAt, type Instrument, type Quote, type Range,
+} from '../../domain';
+import {
+  Actions, Button, Card, formatDate, formatMoney, formatMove, formatPercent, formatPrice, formatUnits, IconButton, MASK, Move, moveColour, ScreenHeader,
+} from '../../ui';
+import { currencySymbol } from '../currencySymbol';
+import { useApp, useNow, usePortfolio, useQuote, useStore, useSummary, useWorkspace } from '../hooks';
+import { RangePicker } from '../RangePicker';
+import { goBack, go, goInstead } from '../router';
+import { StockChart } from './StockChart';
+import styles from './stock.module.css';
+import { useChart } from './useChart';
+
+/** One stock, coin or exchange rate: live price, chart, and what the user holds. */
+export function StockScreen({ instrument, isBeside }: { instrument: Instrument; isBeside: boolean }) {
+  const [range, setRange] = useState<Range>('1D');
+  const { market, portfolio: store } = useWorkspace();
+  const portfolio = usePortfolio();
+  const quote = useQuote(instrument.id);
+  const state = useChart(instrument, range);
+  const { id, kind, currency } = instrument;
+
+  const position = buildPosition(portfolio.trades.filter((trade) => trade.instrumentId === id));
+  const isWatched = portfolio.watchlist.includes(id);
+  const hasTrades = portfolio.trades.some((trade) => trade.instrumentId === id);
+  const rate = kind === 'currency' ? 1 : market.view.rateOf(currency);
+  const { change, changeBase } = state.chart;
+  const since = range === 'ALL' && !hasTrades ? 'since records start' : RANGE_NAMES[range];
+
+  return (
+    <>
+      <ScreenHeader title={kind === 'stock' ? instrument.symbol : instrument.name} subtitle={kind === 'stock' ? instrument.name : 'Watching'} onBack={isBeside ? undefined : goBack}>
+        <Neighbours id={id} />
+      </ScreenHeader>
+      <div className={styles.top}>
+        <div className={styles.price}>
+          {!quote || rate === null ? 'No price yet' : kind === 'currency' ? quote.price.toFixed(4) : formatPrice(quote.price * rate, 'A$')}
+        </div>
+        <div className={styles.change}>
+          <Move direction={moveColour(change)}>
+            {change !== null && changeBase !== null && (
+              <>{formatMove(change, { decimals: kind === 'currency' ? 4 : 2, symbol: kind === 'currency' ? '' : '$' })} ({formatPercent((change / changeBase) * 100)}) {since}</>
+            )}
+          </Move>
+          {quote && kind !== 'currency' && currency !== 'AUD' && <span className={styles.own}>{formatPrice(quote.price, currencySymbol(currency))}</span>}
+        </div>
+        {kind === 'stock' && quote && rate !== null && <ExtendedPrice quote={quote} rate={rate} />}
+        <StockChart instrument={instrument} range={range} state={state} />
+      </div>
+      <div className={styles.ranges}><RangePicker range={range} onChange={setRange} /></div>
+      {position.units > 0 && <PositionFacts instrument={instrument} />}
+      <Actions>
+        {hasTrades && <Button look="plain" onClick={() => go({ screen: 'trades', id })}>My buys and sells</Button>}
+        {kind !== 'currency' && <Button look="plain" onClick={() => go({ screen: 'trade-in', id })}>{hasTrades ? 'Add a trade' : 'I bought some, add a trade'}</Button>}
+        {(instrument.priceSource === 'typed' || !quote || quote.delivery === 'typed') && kind !== 'currency' && (
+          <Button look="link" onClick={() => go({ screen: 'typed-price', id })}>Type a price myself</Button>
+        )}
+        {isWatched && (
+          <Button look="danger" onClick={() => void store.edit((current) => removeFromWatchlist(current, id)).then(() => hasTrades || goInstead({ screen: 'home' }))}>
+            Remove from watchlist
+          </Button>
+        )}
+      </Actions>
+      {quote?.delivery === 'typed' && <p className={styles.reference} style={{ padding: '0 16px 16px' }}>You typed this price on {formatDate(new Date(quote.time).toISOString().slice(0, 10))}.</p>}
+    </>
+  );
+}
+
+function ExtendedPrice({ quote, rate }: { quote: Quote; rate: number }) {
+  const { extended } = quote;
+  const now = useNow(60_000);
+  if (!extended) return sessionAt(now) === 'regular' ? null : <div className={styles.own}>No trades outside the main session yet</div>;
+  const name = { 'pre-market': 'Pre-market', 'after-hours': 'After hours', overnight: 'Overnight', closed: 'After hours', regular: 'Late' }[extended.session];
+  return (
+    <div className={styles.late}>
+      <i aria-hidden="true" />
+      <span>{name} {formatPrice(extended.price * rate, 'A$')} ({formatPercent((extended.price / quote.price - 1) * 100)})</span>
+    </div>
+  );
+}
+
+/** Steps through the holdings in the same order as Home. */
+function Neighbours({ id }: { id: string }) {
+  const ids = useSummary('1D').holdings.map((holding) => holding.instrument.id);
+  const at = ids.indexOf(id);
+  if (at < 0 || ids.length < 2) return null;
+  const step = (by: number) => {
+    const next = ids[(at + by + ids.length) % ids.length];
+    if (next) goInstead({ screen: 'stock', id: next });
+  };
+  return (
+    <>
+      <IconButton icon="back" label="Previous stock" isFilled onClick={() => step(-1)} />
+      <IconButton icon="next" label="Next stock" isFilled onClick={() => step(1)} />
+    </>
+  );
+}
+
+/** The user's own numbers: what they paid, hold and have made. */
+export function PositionFacts({ instrument }: { instrument: Instrument }) {
+  const portfolio = usePortfolio();
+  const { market } = useWorkspace();
+  const isHidden = useStore(useApp().areAmountsHidden);
+  const quote = useQuote(instrument.id);
+  const { units, costHome, averageHome, averageOwn } = buildPosition(portfolio.trades.filter((trade) => trade.instrumentId === instrument.id));
+  const rate = market.view.rateOf(instrument.currency);
+  const value = quote && rate !== null ? units * quote.price * rate : null;
+  const profit = value === null ? null : value - costHome;
+  return (
+    <Card isBrand>
+      <dl className={styles.facts} style={{ margin: 0 }}>
+        <div>
+          <dt>Average price paid</dt>
+          <dd>{averageHome === null ? '–' : formatPrice(averageHome)}</dd>
+          {averageOwn !== null && instrument.currency !== 'AUD' && <dt>{formatPrice(averageOwn, currencySymbol(instrument.currency))}</dt>}
+        </div>
+        <div><dt>Total value</dt><dd>{value === null ? 'No price yet' : formatMoney(value, { isHidden })}</dd></div>
+        <div><dt>Units held</dt><dd>{isHidden ? MASK : formatUnits(units)}</dd></div>
+        <div>
+          <dt>Total profit</dt>
+          <dd data-direction={moveColour(profit)}>
+            {profit === null ? '–' : `${formatMove(profit, { isHidden })} (${formatPercent(costHome > 0 ? (profit / costHome) * 100 : null)})`}
+          </dd>
+        </div>
+      </dl>
+    </Card>
+  );
+}

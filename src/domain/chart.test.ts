@@ -1,0 +1,103 @@
+import { describe, expect, it } from 'vitest';
+import { buildChart, highAndLow, type ChartInputs } from './chart';
+import { createInstrument } from './instrument';
+import { extendedDay } from './marketHours';
+import type { PricePoint, Quote } from './types';
+
+const at = (iso: string) => Date.parse(iso);
+const stock = createInstrument('stock', 'DEMO1', 'Demo Company 1', 'USD');
+const coin = createInstrument('crypto', 'DEMO', 'Demo Coin', 'AUD');
+const quote: Quote = { price: 110, time: at('2026-01-05T18:00:00Z'), previousClose: 100, delivery: 'live', extended: null };
+
+const inputs: ChartInputs = {
+  instrument: stock,
+  quote,
+  rate: 2,
+  rateOn: () => 2,
+  daily: { currency: 'USD', closes: [{ date: '2025-12-05', close: 80 }, { date: '2025-12-31', close: 90 }, { date: '2026-01-02', close: 100 }] },
+  intraday: [
+    { time: at('2026-01-02T20:55:00Z'), price: 99 },
+    { time: at('2026-01-05T14:30:00Z'), price: 101 },
+    { time: at('2026-01-05T17:55:00Z'), price: 109 },
+  ],
+  samples: [],
+  averageCost: 150,
+  firstTradeDate: '2025-12-31',
+  now: at('2026-01-05T18:00:01Z'),
+  today: '2026-01-06',
+};
+const prices = (points: PricePoint[]) => points.map((p) => p.price);
+
+describe('one-day stock chart', () => {
+  it('shows today only, in the home currency, ending at the live price', () => {
+    const chart = buildChart(inputs, '1D');
+    expect(prices(chart.points)).toEqual([202, 218, 220]);
+    expect(chart.reference).toEqual({ kind: 'previous-close', value: 200 });
+    expect(chart.change).toBe(20);
+  });
+
+  it('spans pre-market to after hours, whatever has traded', () => {
+    const chart = buildChart(inputs, '1D');
+    const day = extendedDay('2026-01-05');
+    expect(chart.day).toEqual(day);
+  });
+
+  it('draws trades outside the main session as a separate line', () => {
+    const late = { ...quote, price: 112, time: at('2026-01-05T21:00:00Z'), extended: { price: 115, time: at('2026-01-05T22:30:00Z'), session: 'after-hours' as const } };
+    const chart = buildChart({ ...inputs, quote: late, samples: [{ time: at('2026-01-05T22:00:00Z'), price: 114 }], now: at('2026-01-05T22:30:01Z') }, '1D');
+    expect(prices(chart.extendedPoints)).toEqual([224, 228, 230]);
+    expect(chart.points.at(-1)?.price).toBe(224);
+  });
+
+  it('moves to the new day in pre-market, measured from the last close', () => {
+    const preMarket = { ...quote, price: 112, time: at('2026-01-05T21:00:00Z'), extended: { price: 115, time: at('2026-01-06T12:00:00Z'), session: 'pre-market' as const } };
+    const chart = buildChart({ ...inputs, quote: preMarket, now: at('2026-01-06T12:00:01Z') }, '1D');
+    expect(chart.points).toEqual([]);
+    expect(prices(chart.extendedPoints)).toEqual([230]);
+    expect(chart.reference?.value).toBe(224);
+  });
+});
+
+describe('longer charts', () => {
+  it('starts from the close at the start of the range and ends live', () => {
+    const chart = buildChart(inputs, '1M');
+    expect(prices(chart.points)).toEqual([160, 180, 200, 220]);
+    expect(chart.reference).toEqual({ kind: 'average-cost', value: 150 });
+    expect(chart.change).toBe(60);
+  });
+  it('converts each day at that day’s exchange rate', () => {
+    const chart = buildChart({ ...inputs, rateOn: (date) => (date < '2026' ? 1.5 : 2) }, '1M');
+    expect(prices(chart.points)).toEqual([120, 135, 200, 220]);
+  });
+  it('starts ALL at the first purchase', () => {
+    expect(prices(buildChart(inputs, 'ALL').points)).toEqual([180, 200, 220]);
+  });
+  it('is empty, not flat, when there is no history', () => {
+    const chart = buildChart({ ...inputs, daily: null }, '1Y');
+    expect(chart.points).toEqual([]);
+    expect(chart.change).toBeNull();
+  });
+  it('thins five years to weeks but keeps the last day', () => {
+    const closes = Array.from({ length: 1000 }, (_, i) => ({ date: new Date(at('2022-01-01') + i * 86_400_000).toISOString().slice(0, 10), close: i }));
+    const chart = buildChart({ ...inputs, daily: { currency: 'USD', closes } }, '5Y');
+    expect(chart.points.length).toBeLessThan(220);
+    expect(chart.points.at(-1)?.price).toBe(220);
+  });
+});
+
+describe('crypto', () => {
+  it('shows the last 24 hours, with no sessions', () => {
+    const now = at('2026-01-05T18:00:00Z');
+    const chart = buildChart({ ...inputs, instrument: coin, rate: 1, now, intraday: [{ time: now - 25 * 3_600_000, price: 1 }, { time: now - 3_600_000, price: 105 }] }, '1D');
+    expect(prices(chart.points)).toEqual([105, 110]);
+    expect(chart.day).toBeNull();
+  });
+});
+
+describe('highAndLow', () => {
+  it('finds both across every line', () => {
+    const points = [3, 1, 4, 2].map((price, time) => ({ time, price }));
+    expect(highAndLow(points)).toEqual({ high: { time: 2, price: 4 }, low: { time: 1, price: 1 } });
+  });
+  it('has none for fewer than two points', () => expect(highAndLow([{ time: 1, price: 1 }])).toBeNull());
+});

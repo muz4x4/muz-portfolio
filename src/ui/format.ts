@@ -1,0 +1,70 @@
+/** Turns numbers into text. Rounding happens here and nowhere else. */
+
+export const MASK = '••••';
+const LOCALE = 'en-AU';
+const MINUS = '\u2212';
+
+interface MoneyOptions {
+  symbol?: string;
+  decimals?: number;
+  isHidden?: boolean;
+}
+
+function digits(value: number, decimals: number): string {
+  return Math.abs(value).toLocaleString(LOCALE, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+}
+
+function isZeroOnceRounded(value: number, decimals: number): boolean {
+  return Math.abs(value) < 0.5 / 10 ** decimals;
+}
+
+export function formatMoney(value: number, { symbol = 'A$', decimals = 0, isHidden = false }: MoneyOptions = {}): string {
+  if (isHidden) return `${symbol}${MASK}`;
+  const sign = value < 0 && !isZeroOnceRounded(value, decimals) ? MINUS : '';
+  return `${sign}${symbol}${digits(value, decimals)}`;
+}
+
+/** A price of one unit. Cheap things get more decimals, and dear ones none. */
+export function formatPrice(price: number, symbol = '$'): string {
+  const decimals = price >= 10_000 ? 0 : price >= 1 ? 2 : 4;
+  return `${symbol}${digits(price, decimals)}`;
+}
+
+/** A change in value, always with its direction. */
+export function formatMove(value: number, { symbol = '$', decimals = 0, isHidden = false }: MoneyOptions = {}): string {
+  if (isHidden) return MASK;
+  return `${signOf(value, decimals)}${symbol}${digits(value, decimals)}`;
+}
+
+export function formatPercent(value: number | null): string {
+  return value === null ? '–' : `${signOf(value, 1)}${digits(value, 1)}%`;
+}
+
+export function formatUnits(units: number): string {
+  return units.toLocaleString(LOCALE, { maximumFractionDigits: 8 });
+}
+
+function signOf(value: number, decimals: number): string {
+  if (isZeroOnceRounded(value, decimals)) return '';
+  return value < 0 ? MINUS : '+';
+}
+
+/** `2026-01-31` as `31 Jan 2026`. */
+export function formatDate(isoDate: string): string {
+  return new Date(`${isoDate}T00:00:00Z`).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+}
+
+/** A moment, in the device's time zone. */
+export function formatDateTime(time: number): string {
+  const day = new Date(time).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' });
+  return `${day}, ${formatTime(time)}`;
+}
+
+export function formatTime(time: number): string {
+  return new Date(time).toLocaleTimeString(LOCALE, { hour: 'numeric', minute: '2-digit' });
+}
+
+export function moveColour(value: number | null): 'up' | 'down' | 'flat' {
+  if (value === null || value === 0) return 'flat';
+  return value < 0 ? 'down' : 'up';
+}

@@ -1,0 +1,101 @@
+import { useState } from 'react';
+import { gainPercent, latestCash, RANGE_NAMES, type PortfolioSummary, type Range } from '../../domain';
+import { Button, formatDate, formatMoney, formatMove, formatPercent, moveColour, Row, SectionTitle } from '../../ui';
+import { describeSince } from '../describeSince';
+import { useApp, useIsOffline, useNow, usePortfolio, useStore, useSummary, useWorkspace } from '../hooks';
+import { RangePicker } from '../RangePicker';
+import { go } from '../router';
+import { HoldingRow } from './HoldingRow';
+import styles from './home.module.css';
+import { OverdueBar, StatusBar } from './StatusBar';
+import { WatchRow } from './WatchRow';
+
+/** The main screen: what it's all worth, then each holding, largest first. */
+export function HomeScreen({ openId }: { openId: string | null }) {
+  const [range, setRange] = useState<Range>('1D');
+  const summary = useSummary(range);
+  const { market } = useWorkspace();
+  const portfolio = usePortfolio();
+  const isHidden = useStore(useApp().areAmountsHidden);
+  const now = useNow(60_000);
+  const cash = latestCash(portfolio);
+  const isEmpty = summary.holdings.length === 0;
+
+  return (
+    <div className={styles.home}>
+      <div>
+        <StatusBar />
+        <OverdueBar />
+        <Hero summary={summary} range={range} isHidden={isHidden} />
+        <div className={styles.ranges}><RangePicker range={range} onChange={setRange} /></div>
+      </div>
+      <div>
+        <SectionTitle title="My holdings" note={isEmpty ? '' : 'Largest first'} />
+        {isEmpty && (
+          <div className={styles.empty}>
+            <p style={{ marginBottom: 12 }}>Nothing here yet. Add a stock you hold, or try the demo.</p>
+            <Button look="plain" onClick={() => go({ screen: 'trade' })}>Add a stock</Button>
+          </div>
+        )}
+        {summary.holdings.map(({ instrument, value, gain }) => (
+          <HoldingRow
+            key={instrument.id} id={instrument.id} symbol={instrument.symbol} kind={instrument.kind}
+            rate={market.view.rateOf(instrument.currency)}
+            value={value === null ? null : formatMoney(value, { symbol: '$', isHidden })}
+            percent={formatPercent(gain && gainPercent(gain))}
+            gain={gain ? formatMove(gain.amount, { isHidden }) : 'No history yet'}
+            direction={moveColour(gain?.amount ?? null)}
+            isOpen={instrument.id === openId}
+          />
+        ))}
+        <Row
+          title="Cash" detail={cash ? describeSince('Set', cash.enteredAt, now) : 'Not set yet'}
+          end={<strong style={{ fontSize: 17 }}>{cash ? formatMoney(cash.balance, { isHidden }) : 'Set'}</strong>}
+          onClick={() => go({ screen: 'cash' })}
+        />
+        <section className={styles.watching}>
+          <header>
+            <h2>Watching</h2>
+            <button type="button" onClick={() => go({ screen: 'watchlist' })}>Edit</button>
+          </header>
+          {portfolio.watchlist.length === 0 && <p className={styles.empty}>Add prices to follow, such as Bitcoin.</p>}
+          {portfolio.watchlist.map((id) => {
+            const instrument = portfolio.instruments[id];
+            return instrument && <WatchRow key={id} instrument={instrument} />;
+          })}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function Hero({ summary, range, isHidden }: { summary: PortfolioSummary; range: Range; isHidden: boolean }) {
+  const { gain, total, missingPrices, holdings } = summary;
+  const { market } = useWorkspace();
+  const connection = useStore(market.connection);
+  const isOffline = useIsOffline();
+  const newest = Math.max(0, ...holdings.map(({ instrument }) => market.view.quoteOf(instrument.id)?.time ?? 0));
+  const isGainKnown = holdings.length > 0 && gain.missing < holdings.length;
+  const period = gain.since ? `since ${formatDate(gain.since)}` : RANGE_NAMES[range];
+
+  return (
+    <section className={styles.hero}>
+      <h1>Portfolio</h1>
+      <div className={styles.total}>{formatMoney(total, { isHidden })}</div>
+      {isGainKnown && (
+        <div className={styles.gain} data-direction={moveColour(gain.amount)}>
+          <span>{formatMove(gain.amount, { symbol: 'A$', isHidden })}</span>
+          <span>{formatPercent(gainPercent(gain))}</span>
+          <small>{period}</small>
+        </div>
+      )}
+      {missingPrices > 0 && <p className={styles.heroNote}>{missingPrices} without a price, left out of the total.</p>}
+      {missingPrices === 0 && isGainKnown && gain.missing > 0 && <p className={styles.heroNote}>{gain.missing} without history yet, left out of the change.</p>}
+      {(isOffline || connection === 'down') && (
+        <p className={styles.heroNote} role="status">
+          {isOffline ? 'You’re offline.' : 'Can’t reach the price feeds.'} {newest > 0 && 'These are the last known prices.'} It reconnects by itself.
+        </p>
+      )}
+    </section>
+  );
+}

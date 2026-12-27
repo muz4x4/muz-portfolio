@@ -1,0 +1,127 @@
+import type { ProviderKeys } from '../providers';
+import { testFinnhubKey, testTwelveDataKey } from '../providers';
+import {
+  createHistoryCache, createPortfolioRepository, createSettingsStore, openDatabase, type SettingsStore,
+} from '../storage';
+import { createBackups, type Backups } from './backups';
+import { createStore, type Store, type WritableStore } from './store';
+import { createUpdates, type Updates } from './updates';
+import { openDemoWorkspace, openRealWorkspace, withNewKeys, type Workspace } from './workspace';
+
+export type KeyName = 'finnhub' | 'twelveData';
+
+/** Everything the screens can use. */
+export interface AppServices {
+  workspace: Store<Workspace>;
+  enterDemo(): Promise<void>;
+  leaveDemo(): Promise<void>;
+  keys: Store<Record<KeyName, boolean>>;
+  /** Tries the key first and rejects if it doesn't work, so a bad key is never saved. */
+  saveKey(name: KeyName, key: string): Promise<void>;
+  removeKey(name: KeyName): Promise<void>;
+  /** The setup guide's current step, or `done`. */
+  setupStep: Store<number | 'done'>;
+  setSetupStep(step: number | 'done'): void;
+  areAmountsHidden: Store<boolean>;
+  toggleAmounts(): void;
+  backups: Backups;
+  updates: Updates;
+}
+
+const SETTING = { finnhub: 'finnhubKey', twelveData: 'twelveDataKey' } as const;
+
+/** Opens the user's data and starts prices. Throws if the data can't be read, and changes nothing. */
+export async function startApp(version: string): Promise<AppServices> {
+  const database = await openDatabase();
+  const settings = createSettingsStore(database);
+  const cache = createHistoryCache(database);
+  const providerKeys = await readKeys(settings);
+
+  let real = await openRealWorkspace(createPortfolioRepository(database), cache, settings, providerKeys);
+  let demo: Workspace | null = null;
+  const workspace = createStore(real);
+  const keys = createStore(whichKeys(providerKeys));
+  const setupStep = createStore((await settings.get('setupStep')) ?? 0);
+  const areAmountsHidden = createStore((await settings.get('hideAmounts')) ?? false);
+
+  // Asks the browser not to clear this app's data when space runs low.
+  void navigator.storage?.persist?.().catch(() => false);
+
+  followVisibility(workspace);
+
+  async function show(next: Workspace): Promise<void> {
+    await workspace.get().market.stop();
+    next.market.start();
+    workspace.set(next);
+  }
+
+  async function changeKeys(): Promise<void> {
+    const next = await readKeys(settings);
+    const isShowingReal = workspace.get() === real;
+    real = await withNewKeys(real, cache, settings, next);
+    keys.set(whichKeys(next));
+    if (isShowingReal) await show(real);
+  }
+
+  return {
+    workspace,
+    async enterDemo() {
+      demo ??= await openDemoWorkspace();
+      await show(demo);
+    },
+    leaveDemo: () => show(real),
+    keys,
+    async saveKey(name, key) {
+      const tidy = key.trim();
+      await (name === 'finnhub' ? testFinnhubKey(tidy) : testTwelveDataKey(tidy));
+      await settings.set(SETTING[name], tidy);
+      await changeKeys();
+    },
+    async removeKey(name) {
+      await settings.remove(SETTING[name]);
+      await changeKeys();
+    },
+    setupStep,
+    setSetupStep: remember(setupStep, (step) => settings.set('setupStep', step)),
+    areAmountsHidden,
+    toggleAmounts() {
+      const isHidden = !areAmountsHidden.get();
+      areAmountsHidden.set(isHidden);
+      void settings.set('hideAmounts', isHidden);
+    },
+    backups: await createBackups(settings, version),
+    updates: createUpdates(version),
+  };
+}
+
+/** Prices run only while the app can be seen, to save battery and data. */
+function followVisibility(workspace: Store<Workspace>): void {
+  const follow = () => {
+    const { market } = workspace.get();
+    if (document.hidden) void market.stop();
+    else market.start();
+  };
+  document.addEventListener('visibilitychange', follow);
+  // Reconnect at once when the phone comes back online, rather than waiting for the next try.
+  window.addEventListener('online', () => {
+    void workspace.get().market.stop();
+    follow();
+  });
+  follow();
+}
+
+async function readKeys(settings: SettingsStore): Promise<ProviderKeys> {
+  const [finnhub, twelveData] = await Promise.all([settings.get('finnhubKey'), settings.get('twelveDataKey')]);
+  return { finnhub: finnhub ?? null, twelveData: twelveData ?? null };
+}
+
+function whichKeys(keys: ProviderKeys): Record<KeyName, boolean> {
+  return { finnhub: keys.finnhub !== null, twelveData: keys.twelveData !== null };
+}
+
+function remember<T>(store: WritableStore<T>, save: (value: T) => Promise<void>): (value: T) => void {
+  return (value) => {
+    store.set(value);
+    void save(value);
+  };
+}

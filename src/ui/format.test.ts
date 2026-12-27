@@ -1,0 +1,27 @@
+import { expect, it } from 'vitest';
+import { formatMoney, formatMove, formatPercent, formatPrice, formatUnits, MASK } from './format';
+
+it('rounds money for display only', () => {
+  expect(formatMoney(1234.5)).toBe('A$1,235');
+  expect(formatMoney(-0.4)).toBe('A$0');
+  expect(formatMoney(1234.5, { isHidden: true })).toBe(`A$${MASK}`);
+});
+it('gives small prices more decimals', () => {
+  expect(formatPrice(171.2)).toBe('$171.20');
+  expect(formatPrice(0.04512)).toBe('$0.0451');
+  expect(formatPrice(100_000.4)).toBe('$100,000');
+  expect(formatPrice(5, 'US$')).toBe('US$5.00');
+});
+it('always shows which way something moved', () => {
+  expect(formatMove(12.3)).toBe('+$12');
+  expect(formatMove(-12.3)).toBe('−$12');
+  expect(formatMove(-0.2)).toBe('$0');
+  expect(formatPercent(1.25)).toBe('+1.3%');
+  expect(formatPercent(-1.21)).toBe('−1.2%');
+  expect(formatPercent(0.01)).toBe('0.0%');
+  expect(formatPercent(null)).toBe('–');
+});
+it('shows whole and part units', () => {
+  expect(formatUnits(1500)).toBe('1,500');
+  expect(formatUnits(0.12345678)).toBe('0.12345678');
+});

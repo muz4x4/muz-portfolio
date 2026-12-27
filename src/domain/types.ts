@@ -1,0 +1,104 @@
+/** The words used for every idea in the app. See docs/glossary.md. */
+
+/** A calendar date with no time, such as `2026-01-31`. Sorts correctly as text. */
+export type IsoDate = string;
+
+/** A moment in time, in milliseconds since 1970. */
+export type Timestamp = number;
+
+export type CurrencyCode = 'AUD' | 'USD' | 'CAD';
+
+export type InstrumentKind = 'stock' | 'crypto' | 'currency';
+
+/** Something with a price: a stock, a coin or an exchange rate. */
+export interface Instrument {
+  /** Unique, and made from the kind and symbol, such as `stock:DEMO1`. */
+  id: string;
+  kind: InstrumentKind;
+  symbol: string;
+  name: string;
+  /** The currency the price is quoted in. */
+  currency: CurrencyCode;
+  /** `typed` means no feed covers it, so the user enters the price by hand. */
+  priceSource: 'feed' | 'typed';
+}
+
+/**
+ * `opening` is a position the user already held when they started using the app.
+ * Its date is the day it was entered, not the day it was bought.
+ */
+export type TradeSide = 'opening' | 'buy' | 'sell';
+
+export interface Trade {
+  id: string;
+  instrumentId: string;
+  side: TradeSide;
+  /** Always positive, also for a sale. */
+  units: number;
+  /** Price of one unit in the instrument's own currency. Unknown for some opening positions. */
+  priceEach: number | null;
+  /** What was paid or received in the home currency. Always positive. */
+  totalHome: number;
+  date: IsoDate;
+  /** The broker's reference. Stops the same trade being added twice. */
+  reference: string | null;
+  enteredAt: Timestamp;
+}
+
+export interface CashEntry {
+  id: string;
+  /** The new balance in the home currency, not the change. */
+  balance: number;
+  enteredAt: Timestamp;
+  note: string | null;
+}
+
+export interface TypedPrice {
+  price: number;
+  enteredAt: Timestamp;
+}
+
+/** Everything the user has entered. This is what a backup holds. */
+export interface Portfolio {
+  instruments: Record<string, Instrument>;
+  trades: Trade[];
+  cashEntries: CashEntry[];
+  /** Instrument ids, in the order the user chose. */
+  watchlist: string[];
+  typedPrices: Record<string, TypedPrice>;
+  changes: ChangeLog;
+}
+
+/** When things last changed. Needed to merge the copies on two devices. */
+export interface ChangeLog {
+  /** By trade id. */
+  trades: Record<string, Timestamp>;
+  /** Trades deleted here, by id. Without this, another device would bring them back. */
+  deletedTrades: Record<string, Timestamp>;
+  watchlist: Timestamp | null;
+}
+
+export type MarketSession = 'pre-market' | 'regular' | 'after-hours' | 'overnight' | 'closed';
+
+/** The latest price of an instrument, in the same shape whichever provider it came from. */
+export interface Quote {
+  /** The latest regular-session price. Used for every total. */
+  price: number;
+  time: Timestamp;
+  previousClose: number | null;
+  /** `delayed` prices are shown with a warning. */
+  delivery: 'live' | 'delayed' | 'typed';
+  /** The latest trade outside the regular session, if newer than `price`. Never used in totals. */
+  extended: { price: number; time: Timestamp; session: MarketSession } | null;
+}
+
+/** Closing prices, oldest first. */
+export interface DailySeries {
+  currency: CurrencyCode;
+  closes: { date: IsoDate; close: number }[];
+}
+
+export interface PricePoint {
+  time: Timestamp;
+  price: number;
+}
