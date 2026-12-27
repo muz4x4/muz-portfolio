@@ -11,7 +11,8 @@ export function logChanges(before: Portfolio, after: Portfolio, at: Timestamp): 
     // An untouched trade is still the very same object.
     trades[trade.id] = known.get(trade.id) === trade ? (before.changes.trades[trade.id] ?? at) : at;
   }
-  const deletedTrades = { ...before.changes.deletedTrades };
+  // Undoing a deletion brings a trade back, so it is no longer deleted.
+  const deletedTrades = Object.fromEntries(Object.entries(before.changes.deletedTrades).filter(([id]) => !Object.hasOwn(trades, id)));
   for (const id of known.keys()) {
     if (!Object.hasOwn(trades, id)) deletedTrades[id] = at;
   }

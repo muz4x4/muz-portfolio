@@ -15,6 +15,8 @@ export interface AppServices {
   workspace: Store<Workspace>;
   enterDemo(): Promise<void>;
   leaveDemo(): Promise<void>;
+  /** Starts the demo again from its first data. */
+  resetDemo(): Promise<void>;
   keys: Store<Record<KeyName, boolean>>;
   /** Tries the key first and rejects if it doesn't work, so a bad key is never saved. */
   saveKey(name: KeyName, key: string): Promise<void>;
@@ -70,6 +72,11 @@ export async function startApp(version: string): Promise<AppServices> {
       await show(demo);
     },
     leaveDemo: () => show(real),
+    async resetDemo() {
+      await demo?.close();
+      demo = await openDemoWorkspace();
+      await show(demo);
+    },
     keys,
     async saveKey(name, key) {
       const tidy = key.trim();

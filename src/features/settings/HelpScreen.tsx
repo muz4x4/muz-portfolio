@@ -14,6 +14,7 @@ const TOPICS: [title: string, text: ReactNode][] = [
   ['Restoring', 'Settings, Restore. Pick the file and type its passphrase. You see what’s in it before anything is replaced. Price keys aren’t in backups, so add those again.'],
   ['Adding stocks and trades', 'Tap Trade. Choose Already hold for something you owned before using this app, and Buy or Sell for new trades. Use the A$ total from your broker.'],
   ['Gains over time', 'A holding added with Already hold counts from the day you choose, because the app can’t know what it did before. To see further back, add the real buys with their dates.'],
+  ['Undo and redo', 'After a change, Undo and Redo appear beside the tabs. They last until you close the app, and don’t cover a restore.'],
   ['A share split', 'Units don’t change by themselves. Edit the trades to the new number of units and keep the totals.'],
   ['Cash', 'Tap Cash and type the new balance. A trade changes it only if you tick Update cash too.'],
   ['Price keys', 'Free keys from Finnhub and Twelve Data give live US prices and charts. Settings, Price keys shows how to get them.'],

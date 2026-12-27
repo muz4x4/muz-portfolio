@@ -17,9 +17,14 @@ export function PassphraseForm({ onDone }: { onDone(): void }) {
     if (first.trim().length < SHORTEST) return setProblem(`Use at least ${SHORTEST} letters. Four random words work well.`);
     if (first !== second) return setProblem('The two don’t match.');
     setIsSaving(true);
-    await backups.setPassphrase(first);
-    setIsSaving(false);
-    onDone();
+    try {
+      await backups.setPassphrase(first);
+      onDone();
+    } catch {
+      setProblem('It could not be saved. Close and reopen the app, then try again.');
+    } finally {
+      setIsSaving(false);
+    }
   }
 
   return (

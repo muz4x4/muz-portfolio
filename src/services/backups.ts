@@ -47,7 +47,8 @@ export async function createBackups(settings: SettingsStore, appVersion: string)
     share: ({ fileName, text }) => shareOrDownload(fileName, text),
     open: openBackup,
     async restore(store, opened) {
-      await store.restore(opened.portfolio);
+      const problem = await store.restore(opened.portfolio);
+      if (problem) throw new Error(problem);
       if (!lock) await keepLock(opened.lock);
     },
   };

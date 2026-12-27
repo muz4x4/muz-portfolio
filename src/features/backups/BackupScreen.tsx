@@ -73,7 +73,7 @@ export function BackupSteps({ onSaved }: { onSaved?: () => void }) {
 
   async function confirm(): Promise<void> {
     if (!prepared) return;
-    await portfolio.confirmBackup(prepared.madeAt);
+    if (await portfolio.confirmBackup(prepared.madeAt)) return;
     setStage('saved');
     onSaved?.();
   }
