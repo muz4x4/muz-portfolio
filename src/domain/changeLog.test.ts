@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { logChanges } from './changeLog';
+import { lastChange, logChanges } from './changeLog';
 import { createInstrument } from './instrument';
-import { addToWatchlist, deleteTrade, EMPTY_PORTFOLIO, moveInWatchlist, saveTrade, setCash, type EditResult } from './portfolio';
+import { addToWatchlist, deleteTrade, EMPTY_PORTFOLIO, moveInWatchlist, saveTrade, setCash, setTypedPrice, type EditResult } from './portfolio';
 import type { Portfolio, Trade } from './types';
 
 const demo = createInstrument('stock', 'DEMO1', '', 'USD');
@@ -34,4 +34,13 @@ it('notes when the watchlist or its order changed', () => {
 it('leaves cash alone, because every balance already has its own time', () => {
   const after = logChanges(start, setCash(start, { id: 'c', balance: 1, enteredAt: 60, note: null }), 60);
   expect(after.changes).toEqual(start.changes);
+});
+
+it('finds the last change of any kind, so an older backup can be spotted', () => {
+  expect(lastChange(EMPTY_PORTFOLIO)).toBeNull();
+  expect(lastChange(start)).toBe(10);
+  expect(lastChange(logChanges(start, must(deleteTrade(start, 'a')), 30))).toBe(30);
+  expect(lastChange(logChanges(start, addToWatchlist(start, coin), 40))).toBe(40);
+  expect(lastChange(setCash(start, { id: 'c', balance: 1, enteredAt: 50, note: null }))).toBe(50);
+  expect(lastChange(setTypedPrice(start, demo.id, { price: 1, enteredAt: 60 }))).toBe(60);
 });

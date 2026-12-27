@@ -19,3 +19,10 @@ export function logChanges(before: Portfolio, after: Portfolio, at: Timestamp): 
   const watchlist = after.watchlist === before.watchlist ? before.changes.watchlist : at;
   return { ...after, changes: { trades, deletedTrades, watchlist } };
 }
+
+/** When anything in the user's data last changed. Null if nothing ever has. */
+export function lastChange({ changes, cashEntries, typedPrices }: Portfolio): Timestamp | null {
+  const entered = [...cashEntries, ...Object.values(typedPrices)].map((entry) => entry.enteredAt);
+  const latest = Math.max(changes.watchlist ?? 0, ...Object.values(changes.trades), ...Object.values(changes.deletedTrades), ...entered);
+  return latest || null;
+}
