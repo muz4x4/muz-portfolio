@@ -260,13 +260,31 @@ A change means a position, cash, asset, watchlist or setting. Price movements do
 ### Two devices
 **In version 1,** each device holds its own copy and nothing syncs by itself. Moving data means backing up on one and restoring on the other. Warn before restoring over changes that are not backed up.
 
-**Straight after version 1,** devices sync through the encrypted Google Drive backup. Muz agreed these rules on 27 December 2026:
-1. Fetch anything newer when the app opens and just before a change is made, if online. Send each change soon after it is saved.
+**Straight after version 1,** devices sync through Google Drive. Muz agreed the rules on 27 December 2026 and asked for it to work like Cadence (`muz4x4/Cadence`), improved where something is more reliable, secure or faster.
+
+Rules:
+1. Fetch anything newer when the app opens, on returning to it, and just before a change is made, if online. Send each change about a second after it is saved.
 2. Merge record by record, never file by file. The latest change to a record wins, without asking. A deletion is a change too.
 3. A trade that reached both devices is one trade. ISIN + reference identifies it, or the reference alone.
-4. Never overwrite newer data. Before sending, check that Drive still holds the version last fetched. If not, fetch and merge first.
-5. Ask the user only when it is unclear, such as the same record changed on both devices since they last matched, or a merge that would sell more than is held.
+4. Never overwrite newer data.
+5. Ask the user only when it is unclear, such as the same record changed on both devices since they last matched, or a merge that would sell more than is held. Until answered, keep both versions.
 6. Offline, changes are saved on the device as usual and merged on reconnecting.
+7. If the saved data can't be read, sync stops until a good copy is loaded.
+
+Kept from Cadence: a change time on every record, one sync at a time with later requests joined into one more run, a tiny version check before any download, sign-in by redirect with `drive.file`, and a sync status on the main screen.
+
+Different from Cadence, and why:
+
+| Cadence | Here | Why |
+| --- | --- | --- |
+| One shared file that every device writes | One file per device, written only by that device. Each reads the others' files and merges them | Two devices saving at the same moment cannot overwrite each other |
+| Plain JSON | Encrypted like every backup, with the same passphrase on each device | Google never sees holdings or values |
+| A clash means both changed since this device's last sync, by the clock | A clash means both differ from the copy last merged, which is kept on the device | Does not depend on two clocks agreeing |
+| Checks every 2 seconds | Checks at the moments in rule 1, and about every 30 seconds while open | Saves battery and data |
+
+**Sync status on Home,** beside the version, with the same words as Cadence: Synced (with how long ago), Saving, Syncing, Sign in, Offline, Sync problem. Tapping it syncs, or opens the fix. It does not appear until Drive is connected. The backup light stays, because a sync copies mistakes too and is not a backup.
+
+To settle when it is built: what restoring an old backup does to the other device. Merging would bring the newer records straight back, so the app must ask whether to replace the data everywhere. UNVERIFIED: that files made on one device are listed on another with `drive.file` and one client ID.
 
 The saved data already holds what this needs: a time on every cash balance and typed price, and `changes` in the portfolio, which times each trade, each deletion and the watchlist. `PortfolioStore` writes it on every edit, so no screen can forget.
 
