@@ -1,0 +1,15 @@
+.what { display: flex; align-items: center; gap: 10px; padding-bottom: 8px; }
+.what strong { flex: 1; font: 700 24px var(--heading); }
+.side { border-radius: 9px; padding: 4px 12px; font-weight: 700; color: var(--ink-dark); background: var(--buy); }
+.side[data-side='sell'] { background: var(--sell); }
+.side[data-side='opening'] { background: #c5f04a; }
+.facts, .changes { margin: 0; font-size: 16px; }
+.facts div, .changes div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; }
+.facts div { border-top: 1px solid var(--card-raised); }
+.changes div { padding: 4px 0; }
+.facts dt { color: var(--muted); }
+.changes dt { color: var(--on-brand); }
+.facts dd, .changes dd { margin: 0; font-weight: 700; text-align: right; }
+.cashChoice { min-height: 44px; display: flex; align-items: center; gap: 10px; font-size: 16px; }
+.cashChoice span { flex: 1; }
+.cashChoice input { width: 24px; height: 24px; accent-color: var(--up); }

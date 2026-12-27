@@ -1,0 +1,59 @@
+@import '@fontsource-variable/figtree/wght.css';
+@import '@fontsource-variable/gabarito/wght.css';
+
+:root {
+  --ground: #15161c;
+  --card: #25272f;
+  --card-raised: #3a3d49;
+  --line: #2c2e38;
+  --field-line: #4a4e5d;
+  --ink: #fff;
+  --ink-dark: #15161c;
+  --muted: #b0b4c0;
+  --accent: #aab5ff;
+  --up: #45e397;
+  --down: #ff8278;
+  --warn: #ffc928;
+  --mark: #ffd23f;
+  --buy: #5ad7ff;
+  --sell: #ff9f45;
+  --danger: #d92d20;
+  --brand: #2a3ce8;
+  --on-brand: #dfe3ff;
+  --nav: #25272f;
+  --heading: 'Gabarito Variable', system-ui, sans-serif;
+  color-scheme: dark;
+}
+
+/* Purple in place of blue is one of the signs that the demo is on. */
+[data-mode='demo'] {
+  --brand: #7a2fd0;
+  --nav: #3b2456;
+}
+
+* { box-sizing: border-box; }
+
+html, body, #root { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: 400 15px/1.3 'Figtree Variable', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+h1, h2, h3 { margin: 0; font-family: var(--heading); font-weight: 700; line-height: 1.15; }
+p { margin: 0; }
+a { color: var(--accent); }
+
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
+button:disabled { opacity: 0.45; cursor: default; }
+:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}

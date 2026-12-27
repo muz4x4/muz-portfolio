@@ -1,0 +1,103 @@
+import { useEffect, useState } from 'react';
+import { backupStatus, OVERDUE_AFTER } from '../../domain';
+import type { PreparedBackup } from '../../services';
+import { Actions, Button, Card, formatDateTime, Message, Note, Row, ScreenHeader } from '../../ui';
+import { useApp, useNow, useStore, useWorkspace } from '../hooks';
+import { go, goBack } from '../router';
+import { PassphraseForm } from './PassphraseForm';
+
+export function BackupScreen() {
+  const { mode } = useWorkspace();
+  return (
+    <>
+      <ScreenHeader title="Back up" onBack={goBack} />
+      {mode === 'demo'
+        ? <Note>There is nothing to back up in the demo. Go back to your data first.</Note>
+        : <><BackupLight /><BackupSteps /><Actions><Button look="link" onClick={() => go({ screen: 'restore' })}>Restore a backup</Button></Actions></>}
+    </>
+  );
+}
+
+function BackupLight() {
+  const { backup } = useStore(useWorkspace().portfolio);
+  const now = useNow(60_000);
+  const status = backupStatus(backup, now);
+  const colour = { 'backed-up': 'var(--up)', due: 'var(--warn)', overdue: 'var(--danger)' }[status];
+  const title = { 'backed-up': backup.lastBackupAt ? 'Backed up' : 'Nothing to back up yet', due: 'Backup due', overdue: 'Backup overdue' }[status];
+  const detail = backup.firstUnsavedChangeAt !== null
+    ? `Changed since ${formatDateTime(backup.firstUnsavedChangeAt)}.${status === 'due' ? ` Turns red ${formatDateTime(backup.firstUnsavedChangeAt + OVERDUE_AFTER)}.` : ''}`
+    : backup.lastBackupAt ? `Last backup ${formatDateTime(backup.lastBackupAt)}. Nothing has changed since.` : 'Add something first.';
+  return (
+    <Card>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+        <span aria-hidden="true" style={{ flex: 'none', width: 40, height: 40, borderRadius: '50%', background: colour }} />
+        <div><strong style={{ fontSize: 18 }}>{title}</strong><div style={{ color: 'var(--muted)' }}>{detail}</div></div>
+      </div>
+    </Card>
+  );
+}
+
+/**
+ * Backing up to a file: passphrase, share sheet, then "did it save?". The file is made
+ * before the tap, because an iPhone opens the share sheet only straight after one.
+ */
+export function BackupSteps({ onSaved }: { onSaved?: () => void }) {
+  const { backups } = useApp();
+  const { portfolio } = useWorkspace();
+  const { portfolio: data } = useStore(portfolio);
+  const hasPassphrase = useStore(backups.hasPassphrase);
+  const [prepared, setPrepared] = useState<PreparedBackup | null>(null);
+  const [stage, setStage] = useState<'ready' | 'asking' | 'saved' | 'not-saved'>('ready');
+  const [isChanging, setIsChanging] = useState(false);
+
+  useEffect(() => {
+    if (!hasPassphrase || isChanging) return;
+    let isCurrent = true;
+    void backups.prepare(portfolio).then((next) => {
+      if (isCurrent) setPrepared(next);
+    });
+    return () => {
+      isCurrent = false;
+    };
+  }, [backups, portfolio, data, hasPassphrase, isChanging]);
+
+  if (!hasPassphrase || isChanging) {
+    return <><Note>First, choose a passphrase. It locks your backups before they leave this device.</Note><PassphraseForm onDone={() => setIsChanging(false)} /></>;
+  }
+
+  async function share(): Promise<void> {
+    if (!prepared) return;
+    const outcome = await backups.share(prepared);
+    setStage(outcome === 'cancelled' ? 'ready' : 'asking');
+  }
+
+  async function confirm(): Promise<void> {
+    if (!prepared) return;
+    await portfolio.confirmBackup(prepared.madeAt);
+    setStage('saved');
+    onSaved?.();
+  }
+
+  return (
+    <>
+      <Row icon="file" title="To a file" detail="iCloud Drive or this device. On the share sheet, tap Save to Files." end={<span />} />
+      <Actions><Button disabled={!prepared} onClick={() => void share()}>Back up to a file</Button></Actions>
+      {stage === 'asking' && (
+        <Card>
+          <strong style={{ fontSize: 16 }}>Did it save?</strong>
+          <p style={{ color: 'var(--muted)', margin: '4px 0 10px' }}>The app can’t see your files, so tell it. The light turns green on yes.</p>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <Button look="light" onClick={() => void confirm()}>Yes, it saved</Button>
+            <Button look="raised" onClick={() => setStage('not-saved')}>No</Button>
+          </div>
+        </Card>
+      )}
+      <div style={{ padding: '0 12px' }}>
+        {stage === 'saved' && <Message tone="good">Backed up. Old backup files stay until you delete them yourself.</Message>}
+        {stage === 'not-saved' && <Message tone="warning">Nothing was marked as backed up. Try again when you’re ready.</Message>}
+      </div>
+      <Note>Locked with your passphrase before it leaves this device. Price keys are never included.</Note>
+      <Actions><Button look="link" onClick={() => setIsChanging(true)}>Change the passphrase</Button></Actions>
+    </>
+  );
+}

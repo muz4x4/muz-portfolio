@@ -1,0 +1,29 @@
+# Glossary
+
+One word for one idea. Use these words in code, tests and comments. The types are in `src/domain/types.ts`.
+
+| Word | Meaning |
+| --- | --- |
+| **instrument** | Anything with a price: a stock, a coin or an exchange rate. |
+| **home currency** | The currency totals are in: AUD. Names ending in `Home`, such as `totalHome`, are in it. |
+| **trade** | One buy, sale or opening. |
+| **opening** | A position held before the user started using the app. On screen: "Already hold". |
+| **position** | The units held of one instrument and what they cost, worked out from its trades. |
+| **holding** | A position as Home shows it, with its value and gain. |
+| **portfolio** | Everything the user has entered. This is what a backup holds. |
+| **change log** | When each trade, deletion and the watchlist last changed. Used to merge two devices. |
+| **quote** | The latest price of an instrument, in the same shape from every provider. Never "tick" or "price update". |
+| **extended** | A price from outside the main session: pre-market, after hours or overnight. Never in a total. |
+| **typed price** | A price the user enters, for something no feed covers. |
+| **close** | The last price of a day's main session. |
+| **daily series** | Closes for many days. |
+| **intraday** | Prices a few minutes apart, for the 1D and 5D charts. |
+| **sample** | A price kept from the live feed every five minutes, to fill the hours intraday history leaves out. |
+| **rate** | Home currency for one unit of another currency. |
+| **range** | The period being looked at: 1D, 5D, 1M, 6M, YTD, 1Y, 5Y or ALL. |
+| **gain** | How much the stocks made or lost over a range, leaving out money added or taken out. |
+| **provider** | One company's price service, behind a shared interface. |
+| **covered** | Offered by a provider. |
+| **workspace** | One set of data with its own prices. There are two: the user's own, and the demo. |
+| **lock** | The key made from the backup passphrase. |
+| **due / overdue** | Something has changed since the last backup, and for three days or more. |

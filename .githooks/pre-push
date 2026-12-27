@@ -1,0 +1,3 @@
+#!/bin/sh
+# Once a push reaches a public repo it is too late, so check first.
+exec npm run --silent privacy

@@ -1,0 +1,63 @@
+import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
+import type { BackupRecord, CurrencyCode, DailySeries, IsoDate, PricePoint, Timestamp } from '../domain';
+
+/**
+ * All of Muz's apps share one web address, and so one browser storage area.
+ * This name must stay unique to this app, and nothing may clear storage broadly.
+ */
+const DATABASE_NAME = 'muz-portfolio';
+const DATABASE_VERSION = 1;
+
+export interface SavedPortfolio {
+  format: number;
+  /** Goes up by one on every save, so two open copies of the app can't overwrite each other. */
+  revision: number;
+  portfolio: unknown;
+  backup: BackupRecord;
+}
+
+export interface SavedSeries {
+  series: DailySeries;
+  /** The day it was last downloaded. */
+  checkedOn: IsoDate;
+}
+
+export interface SavedSamples {
+  points: PricePoint[];
+  savedAt: Timestamp;
+}
+
+export interface SavedIntraday {
+  currency: CurrencyCode;
+  points: PricePoint[];
+}
+
+interface PortfolioDatabase extends DBSchema {
+  portfolio: { key: 'current'; value: SavedPortfolio };
+  /** Device-only settings and secrets, such as price keys. Never in a backup. */
+  settings: { key: string; value: unknown };
+  /** Downloaded price history. Can always be downloaded again. */
+  dailySeries: { key: string; value: SavedSeries };
+  samples: { key: string; value: SavedSamples };
+  /** The last 1D and 5D prices downloaded for each chart opened, for use offline. */
+  intraday: { key: string; value: SavedIntraday };
+}
+
+export type Database = IDBPDatabase<PortfolioDatabase>;
+
+export async function openDatabase(name = DATABASE_NAME): Promise<Database> {
+  const database = await openDB<PortfolioDatabase>(name, DATABASE_VERSION, {
+    upgrade(db, oldVersion) {
+      if (oldVersion < 1) {
+        db.createObjectStore('portfolio');
+        db.createObjectStore('settings');
+        db.createObjectStore('dailySeries');
+        db.createObjectStore('samples');
+        db.createObjectStore('intraday');
+      }
+    },
+    // Another copy of the app needs a newer database, so let go of this one.
+    blocking: (_current, _blocked, event) => (event.target as IDBDatabase).close(),
+  });
+  return database;
+}

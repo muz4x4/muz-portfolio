@@ -1,0 +1,63 @@
+import { backupStatus } from '../../domain';
+import { Button, Card, Message, Row, ScreenHeader } from '../../ui';
+import { useApp, useNow, usePortfolio, useStore, useWorkspace } from '../hooks';
+import { go, goBack } from '../router';
+
+export function SettingsScreen() {
+  const app = useApp();
+  const { mode, portfolio } = useWorkspace();
+  const keys = useStore(app.keys);
+  const { watchlist } = usePortfolio();
+  const { backup } = useStore(portfolio);
+  const status = backupStatus(backup, useNow(60_000));
+  const statusText = { 'backed-up': 'Up to date', due: 'Due now', overdue: 'Overdue' }[status];
+
+  return (
+    <>
+      <ScreenHeader title="Settings" onBack={goBack} />
+      {mode === 'real' && (
+        <>
+          <Row icon="backup" title="Backup" detail={statusText} onClick={() => go({ screen: 'backup' })} />
+          <Row icon="file" title="Restore" detail="From a backup file" onClick={() => go({ screen: 'restore' })} />
+          <Row icon="key" title="Price keys" detail={`${Number(keys.finnhub) + Number(keys.twelveData)} of 2 saved`} onClick={() => go({ screen: 'keys' })} />
+          <Row icon="guide" title="Setup guide" detail="Run it again any time" onClick={() => app.setSetupStep(0)} />
+        </>
+      )}
+      <Row icon="list" title="Watchlist" detail={`${watchlist.length} ${watchlist.length === 1 ? 'item' : 'items'}`} onClick={() => go({ screen: 'watchlist' })} />
+      <Row icon="help" title="Help" detail="One page" onClick={() => go({ screen: 'help' })} />
+      {mode === 'real' && <Row icon="play" title="Demo" detail="Look around with made-up data" onClick={() => void app.enterDemo().then(() => go({ screen: 'home' }))} />}
+      <div style={{ height: 14 }} />
+      <VersionCard isBackupNeeded={mode === 'real' && status !== 'backed-up'} />
+      <div style={{ height: 16 }} />
+    </>
+  );
+}
+
+function VersionCard({ isBackupNeeded }: { isBackupNeeded: boolean }) {
+  const { updates } = useApp();
+  const update = useStore(updates.state);
+  return (
+    <Card>
+      <h2 style={{ fontSize: 18 }}>App version {updates.version}</h2>
+      <p style={{ color: 'var(--muted)', margin: '4px 0 12px' }}>
+        {update.stage === 'current' && 'Up to date, as far as it knows. New versions download by themselves.'}
+        {update.stage === 'downloading' && 'Getting a new version…'}
+        {update.stage === 'ready' && `${update.version ? `Version ${update.version}` : 'A new version'} has downloaded. Your data stays when you switch.`}
+      </p>
+      {update.stage === 'ready' && (
+        <>
+          {isBackupNeeded && (
+            <>
+              <Message tone="warning">Something has changed since your last backup. Back up before you switch, to be safe.</Message>
+              <div style={{ height: 10 }} />
+              <Button look="light" onClick={() => go({ screen: 'backup' })}>Back up first</Button>
+              <div style={{ height: 8 }} />
+            </>
+          )}
+          <Button look={isBackupNeeded ? 'raised' : 'primary'} onClick={updates.switchNow}>Switch now</Button>
+        </>
+      )}
+      {update.stage === 'current' && <Button look="raised" onClick={() => void updates.check()}>Check for a new version</Button>}
+    </Card>
+  );
+}

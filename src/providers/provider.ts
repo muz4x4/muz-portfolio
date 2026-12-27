@@ -1,0 +1,63 @@
+import type { CurrencyCode, DailySeries, Instrument, IsoDate, PricePoint, Snapshot, Timestamp } from '../domain';
+
+/**
+ * The shared shape of every price source. Nothing outside this folder may know which
+ * provider is in use. To add one, write a module here and list it in providerConfig.ts.
+ */
+
+export type ConnectionStatus = 'connecting' | 'live' | 'down';
+
+export interface QuoteEvents {
+  /** One trade, as it happens. */
+  onTrade(instrumentId: string, trade: PricePoint): void;
+  /** The latest price with its previous close, as reported when asked. */
+  onSnapshot(instrumentId: string, snapshot: Snapshot): void;
+  onStatus(status: ConnectionStatus): void;
+  /** This provider has no price for the instrument, so a fallback should be used. */
+  onNotCovered(instrumentId: string): void;
+  /** The provider refused the user's key. */
+  onKeyRefused(): void;
+}
+
+export interface QuoteProvider {
+  readonly id: string;
+  /** May be called again at any time, with the full list of what is wanted now. */
+  setInstruments(instruments: readonly Instrument[]): void;
+  stop(): void;
+}
+
+export type QuoteProviderFactory = (events: QuoteEvents) => QuoteProvider;
+
+export interface HistoryProvider {
+  /** Daily closes, from a date or as far back as the provider goes. */
+  daily(instrument: Instrument, from: IsoDate | null): Promise<DailySeries>;
+  /** Prices a few minutes apart, for the last `days` trading days. */
+  intraday(instrument: Instrument, days: 1 | 5): Promise<{ currency: CurrencyCode; points: PricePoint[] }>;
+}
+
+export interface RateProvider {
+  /** How much `to` one unit of `from` buys. */
+  latest(from: CurrencyCode, to: CurrencyCode): Promise<{ rate: number; time: Timestamp }>;
+}
+
+export interface RateHistoryProvider {
+  daily(from: CurrencyCode, to: CurrencyCode, start: IsoDate): Promise<DailySeries>;
+}
+
+export interface SearchResult {
+  symbol: string;
+  name: string;
+}
+
+export interface SymbolSearch {
+  search(text: string): Promise<SearchResult[]>;
+}
+
+export type ProviderFailure = 'key-refused' | 'too-many-requests' | 'not-covered' | 'unreachable';
+
+export class ProviderError extends Error {
+  override name = 'ProviderError';
+  constructor(readonly reason: ProviderFailure) {
+    super(reason);
+  }
+}

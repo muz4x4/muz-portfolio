@@ -1,0 +1,93 @@
+import { checkTrades, isDuplicateReference } from './position';
+import type { CashEntry, Instrument, Portfolio, Trade, TypedPrice } from './types';
+
+/**
+ * Every change a user can make to their data. Each function returns a new portfolio and
+ * leaves the old one untouched, so a change that fails part-way can never half-apply.
+ */
+
+export const EMPTY_PORTFOLIO: Portfolio = {
+  instruments: {},
+  trades: [],
+  cashEntries: [],
+  watchlist: [],
+  typedPrices: {},
+  changes: { trades: {}, deletedTrades: {}, watchlist: null },
+};
+
+export type EditResult = { ok: true; portfolio: Portfolio } | { ok: false; problem: string };
+
+/** Adds a trade, or replaces the one with the same id. */
+export function saveTrade(portfolio: Portfolio, instrument: Instrument, trade: Trade): EditResult {
+  if (isDuplicateReference(portfolio.trades, trade)) {
+    return { ok: false, problem: `A trade with reference ${trade.reference} was already added.` };
+  }
+  const trades = [...portfolio.trades.filter((existing) => existing.id !== trade.id), trade];
+  const result = withTrades(portfolio, trades, trade.instrumentId);
+  if (!result.ok) return result;
+  const instruments = { ...result.portfolio.instruments, [instrument.id]: instrument };
+  return { ok: true, portfolio: { ...result.portfolio, instruments } };
+}
+
+export function deleteTrade(portfolio: Portfolio, tradeId: string): EditResult {
+  const trade = portfolio.trades.find((existing) => existing.id === tradeId);
+  if (!trade) return { ok: true, portfolio };
+  const result = withTrades(portfolio, portfolio.trades.filter((existing) => existing.id !== tradeId), trade.instrumentId);
+  return result.ok ? { ok: true, portfolio: dropUnused(result.portfolio, trade.instrumentId) } : result;
+}
+
+function withTrades(portfolio: Portfolio, trades: Trade[], instrumentId: string): EditResult {
+  const problem = checkTrades(trades.filter((trade) => trade.instrumentId === instrumentId));
+  if (problem) {
+    return { ok: false, problem: `That would sell ${problem.sold} units on ${problem.date}, when only ${problem.held} were held.` };
+  }
+  return { ok: true, portfolio: { ...portfolio, trades } };
+}
+
+export function setCash(portfolio: Portfolio, entry: CashEntry): Portfolio {
+  return { ...portfolio, cashEntries: [...portfolio.cashEntries, entry] };
+}
+
+export function latestCash(portfolio: Portfolio): CashEntry | null {
+  return portfolio.cashEntries.reduce<CashEntry | null>(
+    (latest, entry) => (latest === null || entry.enteredAt >= latest.enteredAt ? entry : latest),
+    null,
+  );
+}
+
+export function addToWatchlist(portfolio: Portfolio, instrument: Instrument): Portfolio {
+  if (portfolio.watchlist.includes(instrument.id)) return portfolio;
+  return {
+    ...portfolio,
+    instruments: { [instrument.id]: instrument, ...portfolio.instruments },
+    watchlist: [...portfolio.watchlist, instrument.id],
+  };
+}
+
+export function removeFromWatchlist(portfolio: Portfolio, instrumentId: string): Portfolio {
+  const watchlist = portfolio.watchlist.filter((id) => id !== instrumentId);
+  return dropUnused({ ...portfolio, watchlist }, instrumentId);
+}
+
+export function moveInWatchlist(portfolio: Portfolio, instrumentId: string, steps: number): Portfolio {
+  const from = portfolio.watchlist.indexOf(instrumentId);
+  const to = from + steps;
+  if (from < 0 || to < 0 || to >= portfolio.watchlist.length) return portfolio;
+  const watchlist = portfolio.watchlist.filter((id) => id !== instrumentId);
+  watchlist.splice(to, 0, instrumentId);
+  return { ...portfolio, watchlist };
+}
+
+export function setTypedPrice(portfolio: Portfolio, instrumentId: string, typed: TypedPrice): Portfolio {
+  return { ...portfolio, typedPrices: { ...portfolio.typedPrices, [instrumentId]: typed } };
+}
+
+/** Forgets an instrument that is neither traded nor watched. */
+function dropUnused(portfolio: Portfolio, instrumentId: string): Portfolio {
+  const isUsed =
+    portfolio.watchlist.includes(instrumentId) || portfolio.trades.some((trade) => trade.instrumentId === instrumentId);
+  if (isUsed) return portfolio;
+  const { [instrumentId]: _instrument, ...instruments } = portfolio.instruments;
+  const { [instrumentId]: _typed, ...typedPrices } = portfolio.typedPrices;
+  return { ...portfolio, instruments, typedPrices };
+}
