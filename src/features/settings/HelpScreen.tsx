@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { ScreenHeader } from '../../ui';
 import { goBack } from '../router';
 
@@ -25,7 +25,19 @@ const TOPICS: [title: string, text: ReactNode][] = [
   ['Updating', 'New versions download by themselves. When the version on Home turns blue, tap it to switch.'],
 ];
 
+/** Read into this screen, because on a Home Screen the page itself would open with no way back. */
+async function loadLicences(): Promise<string> {
+  try {
+    const file = await fetch(`${import.meta.env.BASE_URL}licences.txt`);
+    if (file.ok) return await file.text();
+  } catch {
+    // Offline before the app was stored on the device.
+  }
+  return 'The licences couldn’t be loaded. Close this and open it again when you’re online.';
+}
+
 export function HelpScreen() {
+  const [licences, setLicences] = useState('Loading…');
   return (
     <>
       <ScreenHeader title="Help" onBack={goBack} />
@@ -37,11 +49,14 @@ export function HelpScreen() {
           </div>
         ))}
       </dl>
-      <footer style={{ padding: '0 16px 24px', fontSize: 14, color: 'var(--muted)' }}>
+      <footer style={{ padding: '0 16px 24px', fontSize: 16, color: 'var(--muted)' }}>
         {/* The chart library's licence asks for this notice and link. */}
         <p>TradingView Lightweight Charts™. Copyright © 2025 <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">TradingView, Inc.</a></p>
-        <p style={{ marginTop: 6 }}><a href={`${import.meta.env.BASE_URL}licences.txt`} target="_blank" rel="noopener noreferrer">Licences of the software inside this app</a></p>
-        <p style={{ marginTop: 6 }}><a href="https://muz4x4.github.io/muz-apps/terms.html" target="_blank" rel="noopener noreferrer">Terms of use</a></p>
+        <details style={{ marginTop: 12 }} onToggle={(event) => event.currentTarget.open && void loadLicences().then(setLicences)}>
+          <summary>Licences of the software inside this app</summary>
+          <p style={{ marginTop: 8, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{licences}</p>
+        </details>
+        <p style={{ marginTop: 12 }}><a href="https://muz4x4.github.io/muz-apps/terms.html" target="_blank" rel="noopener noreferrer">Terms of use</a></p>
       </footer>
     </>
   );
