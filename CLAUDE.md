@@ -179,12 +179,14 @@ Muz may change sources later, Kraken included. No screen or calculation may know
 
 ### Kraken
 - DOCUMENTED: `wss://ws.kraken.com/v2`, channel `ticker`. Send `{"method":"subscribe","params":{"channel":"ticker","symbol":["BTC/AUD"]}}`. By default it updates on every trade; `event_trigger: "bbo"` updates whenever the best bid or offer moves.
-- UNVERIFIED: that it works from the browser, that SOL/AUD is offered, and how often the AUD pairs trade. A quiet AUD pair may update less often than BTC in US$ converted to AUD, so compare them.
+- VERIFIED 27 December 2026 (by its REST service): BTC, ETH, SOL, XRP, ADA, DOGE and LINK are all offered in AUD.
+- VERIFIED the same day: **AUD pairs trade rarely.** BTC/AUD averaged a trade every 85 seconds and SOL/AUD every 4 minutes. The best bid and offer on BTC/AUD moved every few seconds, 0.08% apart (SOL/AUD: 0.13%, and slower). So the app uses the middle of the bid and offer, with `event_trigger: "bbo"`, and the last trade only when they are far apart.
+- UNVERIFIED: the live feed from the browser.
 
 ### Coinbase
 - VERIFIED: `https://api.coinbase.com/v2/prices/BTC-AUD/spot` works from the browser with no key.
 - DOCUMENTED: the live feed `wss://ws-feed.exchange.coinbase.com` needs no login.
-- UNVERIFIED: whether that feed carries BTC or SOL in AUD.
+- VERIFIED 27 December 2026: that feed has no BTC or SOL in AUD (only USDC-AUD), so the app uses the spot price above, which has both.
 - Spare: CoinGecko (`https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=aud`) is VERIFIED with no key, but suits a check every few minutes, not live prices.
 
 ### Finnhub (US stocks)

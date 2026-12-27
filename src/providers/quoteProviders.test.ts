@@ -34,9 +34,9 @@ describe('Kraken', () => {
     provider.setInstruments([bitcoin, solana]);
     provider.setInstruments([solana]);
     expect(FakeSocket.latest().sent).toEqual([
-      { method: 'subscribe', params: { channel: 'ticker', symbol: ['BTC/AUD'] } },
-      { method: 'subscribe', params: { channel: 'ticker', symbol: ['SOL/AUD'] } },
-      { method: 'unsubscribe', params: { channel: 'ticker', symbol: ['BTC/AUD'] } },
+      { method: 'subscribe', params: { channel: 'ticker', event_trigger: 'bbo', symbol: ['BTC/AUD'] } },
+      { method: 'subscribe', params: { channel: 'ticker', event_trigger: 'bbo', symbol: ['SOL/AUD'] } },
+      { method: 'unsubscribe', params: { channel: 'ticker', event_trigger: 'bbo', symbol: ['BTC/AUD'] } },
     ]);
   });
 
@@ -54,6 +54,20 @@ describe('Kraken', () => {
     FakeSocket.latest().accept();
     FakeSocket.latest().receive({ channel: 'ticker', type: 'update', data: [{ symbol: 'BTC/AUD', last: 100_500, change: 500 }] });
     expect(events.onSnapshot).toHaveBeenCalledWith(bitcoin.id, { price: 100_500, time: Date.now(), previousClose: 100_000 });
+  });
+
+  const priceOf = (ticker: object) => {
+    createKrakenQuotes(events).setInstruments([bitcoin]);
+    FakeSocket.latest().accept();
+    FakeSocket.latest().receive({ channel: 'ticker', data: [{ symbol: 'BTC/AUD', ...ticker }] });
+    return events.onSnapshot.mock.lastCall?.[1].price;
+  };
+  it('uses the middle of the best offers, which moves between trades', () => {
+    expect(priceOf({ last: 100_500, bid: 100_000, ask: 100_100 })).toBe(100_050);
+  });
+  it('uses the last trade when the offers are far apart or missing', () => {
+    expect(priceOf({ last: 100_500, bid: 90_000, ask: 110_000 })).toBe(100_500);
+    expect(priceOf({ last: 100_500, bid: 0, ask: 100_600 })).toBe(100_500);
   });
 
   it('hands over a coin it does not offer', () => {

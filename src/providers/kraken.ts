@@ -6,12 +6,14 @@ import { createSubscriptions } from './subscriptions';
 /** Live crypto prices in the coin's quoted currency. Needs no account. Kraken sends a heartbeat every second. */
 const URL = 'wss://ws.kraken.com/v2';
 const SILENCE_LIMIT = 15_000;
+/** Offers further apart than this say little about the price. */
+const WIDEST_SPREAD = 0.01;
 
 export const createKrakenQuotes: QuoteProviderFactory = (events) => {
   const subscriptions = createSubscriptions((coin) => `${coin.symbol}/${coin.currency}`);
 
   function request(method: 'subscribe' | 'unsubscribe', symbols: string[]): void {
-    if (symbols.length > 0) socket.send({ method, params: { channel: 'ticker', symbol: symbols } });
+    if (symbols.length > 0) socket.send({ method, params: { channel: 'ticker', event_trigger: 'bbo', symbol: symbols } });
   }
 
   function receive(message: unknown): void {
@@ -24,12 +26,12 @@ export const createKrakenQuotes: QuoteProviderFactory = (events) => {
     if (channel !== 'ticker') return;
     for (const ticker of asList(data)) {
       const id = subscriptions.idOf(ticker['symbol']);
-      const price = asPrice(ticker['last']);
-      if (!id || price === null) continue;
+      const last = asPrice(ticker['last']);
+      if (!id || last === null) continue;
       // `change` is over the last 24 hours. Coins have no closing price, so that is the day's start.
-      const previousClose = typeof ticker['change'] === 'number' ? asPrice(price - ticker['change']) : null;
+      const previousClose = typeof ticker['change'] === 'number' ? asPrice(last - ticker['change']) : null;
       const sentAt = typeof ticker['timestamp'] === 'string' ? Date.parse(ticker['timestamp']) : NaN;
-      events.onSnapshot(id, { price, time: Number.isNaN(sentAt) ? Date.now() : sentAt, previousClose });
+      events.onSnapshot(id, { price: middleOfOffers(ticker) ?? last, time: Number.isNaN(sentAt) ? Date.now() : sentAt, previousClose });
     }
   }
 
@@ -51,3 +53,15 @@ export const createKrakenQuotes: QuoteProviderFactory = (events) => {
     stop: () => socket.close(),
   };
 };
+
+/**
+ * The middle of the best bid and offer. Coins trade in A$ only every few minutes, so the
+ * last trade can be well out of date while the offers keep following the world price.
+ */
+function middleOfOffers(ticker: Record<string, unknown>): number | null {
+  const bid = asPrice(ticker['bid']);
+  const ask = asPrice(ticker['ask']);
+  if (bid === null || ask === null) return null;
+  const middle = (bid + ask) / 2;
+  return ask - bid <= middle * WIDEST_SPREAD ? middle : null;
+}
