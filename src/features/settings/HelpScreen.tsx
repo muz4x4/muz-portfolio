@@ -11,7 +11,7 @@ const TOPICS: [title: string, text: ReactNode][] = [
   ['The backup light', 'Green: nothing has changed since your last backup. Yellow: something has changed. Red: a change has waited 3 days, and you’re reminded daily.'],
   ['Forgotten passphrase', 'Nobody can recover it, and backups locked with it can’t be opened. Set a new one, then make a new backup.'],
   ['Old backup files', 'The app can’t delete files in iCloud Drive. Clear out old ones yourself.'],
-  ['Restoring', 'Settings, Restore. Pick the file and type its passphrase. You see what’s in it before anything is replaced. Price keys aren’t in backups, so add those again.'],
+  ['Restoring', 'Settings, Restore. Pick the file and type its passphrase. You see what’s in it before anything is replaced, with a warning if it’s older than what’s here. Price keys aren’t in backups, so add those again.'],
   ['Adding stocks and trades', 'Tap Trade. Choose Already hold for something you owned before using this app, and Buy or Sell for new trades. Use the A$ total from your broker.'],
   ['Gains over time', 'A holding added with Already hold counts from the day you choose, because the app can’t know what it did before. To see further back, add the real buys with their dates.'],
   ['Undo and redo', 'After a change, Undo and Redo appear beside the tabs. They last until you close the app, and don’t cover a restore.'],

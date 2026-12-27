@@ -259,6 +259,7 @@ A change means a position, cash, asset, watchlist or setting. Price movements do
 1. From Google Drive, list the backups by date and let the user pick one. From a file, open the file picker.
 2. Decrypt and check it fully before touching current data. Then replace everything or nothing.
 3. Older backup formats must always open.
+4. Warn when the last change here is newer than the last change in the backup, and show both times.
 
 ### Two devices
 **In version 1,** each device holds its own copy and nothing syncs by itself. Moving data means backing up on one and restoring on the other. Warn before restoring over changes that are not backed up.

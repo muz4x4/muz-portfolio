@@ -1,5 +1,8 @@
 # Changes
 
+## 0.2.1
+- Restoring warns you when the backup is older than what's on the device.
+
 ## 0.2.0
 - Undo and redo for trades, cash, typed prices and the watchlist.
 - A message appears whenever a change can't be saved.

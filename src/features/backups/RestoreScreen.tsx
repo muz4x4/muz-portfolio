@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
-import { backupStatus, buildPosition, latestCash } from '../../domain';
+import { backupStatus, buildPosition, lastChange, latestCash } from '../../domain';
 import type { OpenedBackup } from '../../services';
 import { Actions, Button, Field, formatDateTime, formatMoney, Message, Note, Row, ScreenHeader, Stack } from '../../ui';
 import { useApp, useNow, useStore, useWorkspace } from '../hooks';
@@ -74,6 +74,9 @@ function ConfirmRestore({ opened, onCancel, onRestored }: { opened: OpenedBackup
   const held = Object.keys(portfolio.instruments).filter((id) => buildPosition(portfolio.trades.filter((trade) => trade.instrumentId === id)).units > 0).length;
   const cash = latestCash(portfolio);
   const hasUnsaved = backupStatus(backup, now) !== 'backed-up';
+  const changedHere = lastChange(current);
+  const changedInBackup = lastChange(portfolio);
+  const isOlder = changedHere !== null && changedHere > (changedInBackup ?? 0);
   const isEmpty = current.trades.length + current.cashEntries.length + current.watchlist.length === 0;
 
   async function replace(): Promise<void> {
@@ -92,7 +95,12 @@ function ConfirmRestore({ opened, onCancel, onRestored }: { opened: OpenedBackup
       <Row title="Trades" end={<strong>{portfolio.trades.length}</strong>} />
       <Row title="Cash" end={<strong>{cash ? formatMoney(cash.balance) : 'Not set'}</strong>} />
       <Row title="Watchlist" end={<strong>{portfolio.watchlist.length}</strong>} />
-      <div style={{ padding: 12 }}>
+      <div style={{ padding: 12, display: 'grid', gap: 10 }}>
+        {!isEmpty && isOlder && (
+          <Message tone="problem">
+            <strong>This backup is older than what’s here.</strong> Last change here: {formatDateTime(changedHere)}. Last change in the backup: {changedInBackup ? formatDateTime(changedInBackup) : 'none'}.
+          </Message>
+        )}
         {!isEmpty && (
           <Message tone="warning">
             <strong>This replaces everything here now.</strong> {hasUnsaved ? 'Some of it isn’t in any backup, and you’d lose it.' : 'What’s here is already backed up.'}
@@ -102,7 +110,7 @@ function ConfirmRestore({ opened, onCancel, onRestored }: { opened: OpenedBackup
       </div>
       <Actions>
         {!isEmpty && hasUnsaved && <Button onClick={() => go({ screen: 'backup' })}>Back up this device first</Button>}
-        <Button look={isEmpty ? 'primary' : 'raised'} onClick={() => void replace()}>{isEmpty ? 'Restore' : 'Replace everything'}</Button>
+        <Button look={isEmpty ? 'primary' : 'raised'} onClick={() => void replace()}>{isEmpty ? 'Restore' : isOlder ? 'Replace with the older backup' : 'Replace everything'}</Button>
         <Button look="link" onClick={onCancel}>Cancel</Button>
       </Actions>
     </>
