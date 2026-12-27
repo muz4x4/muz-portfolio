@@ -1,5 +1,8 @@
 # Changes
 
+## 0.2.2
+- Help links to the terms of use.
+
 ## 0.2.1
 - Restoring warns you when the backup is older than what's on the device.
 

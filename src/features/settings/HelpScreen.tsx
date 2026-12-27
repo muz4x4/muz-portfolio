@@ -41,6 +41,7 @@ export function HelpScreen() {
         {/* The chart library's licence asks for this notice and link. */}
         <p>TradingView Lightweight Charts™. Copyright © 2025 <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">TradingView, Inc.</a></p>
         <p style={{ marginTop: 6 }}><a href={`${import.meta.env.BASE_URL}licences.txt`} target="_blank" rel="noopener noreferrer">Licences of the software inside this app</a></p>
+        <p style={{ marginTop: 6 }}><a href="https://muz4x4.github.io/muz-apps/terms.html" target="_blank" rel="noopener noreferrer">Terms of use</a></p>
       </footer>
     </>
   );
