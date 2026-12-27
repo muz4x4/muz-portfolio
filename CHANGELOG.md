@@ -1,5 +1,8 @@
 # Changes
 
+## 0.2.3
+- The licences in Help open inside the app. On a Home Screen they used to leave you with no way back.
+
 ## 0.2.2
 - Help links to the terms of use.
 
