@@ -1,5 +1,5 @@
-import { expect, it } from 'vitest';
-import { formatMoney, formatMove, formatPercent, formatPrice, formatUnits, MASK } from './format';
+import { expect, it, vi } from 'vitest';
+import { formatDate, formatDateTime, formatMoney, formatMove, formatPercent, formatPrice, formatUnits, MASK } from './format';
 
 it('rounds money for display only', () => {
   expect(formatMoney(1234.5)).toBe('A$1,235');
@@ -24,4 +24,11 @@ it('always shows which way something moved', () => {
 it('shows whole and part units', () => {
   expect(formatUnits(1500)).toBe('1,500');
   expect(formatUnits(0.12345678)).toBe('0.12345678');
+});
+it('leaves the style of dates and times to the device', () => {
+  const styles = [vi.spyOn(Date.prototype, 'toLocaleDateString'), vi.spyOn(Date.prototype, 'toLocaleTimeString')];
+  formatDate('2026-01-31');
+  formatDateTime(0);
+  expect(styles.flatMap((style) => style.mock.calls.map(([locale]) => locale))).toEqual([undefined, undefined, undefined]);
+  vi.restoreAllMocks();
 });

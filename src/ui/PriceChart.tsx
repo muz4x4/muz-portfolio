@@ -37,7 +37,6 @@ export interface PriceChartProps {
 
 const GRID = '#7d8398';
 const LINE_WIDTH = 3;
-const LOCALE = 'en-AU';
 
 /**
  * A chart of prices over time: a filled line, bright vertical time lines, and labels on the
@@ -223,7 +222,7 @@ function toSeriesData(points: ChartPoint[], step: PriceChartProps['step'], frame
 
 function tickLabel(time: Time, type: TickMarkType): string {
   const date = new Date(Number(time) * 1000);
-  const show = (options: Intl.DateTimeFormatOptions) => date.toLocaleString(LOCALE, { ...options, timeZone: 'UTC' });
+  const show = (options: Intl.DateTimeFormatOptions) => date.toLocaleString(undefined, { ...options, timeZone: 'UTC' }).replace(/\s(?=[ap]m$)/i, '');
   switch (type) {
     case TickMarkType.Year:
       return show({ year: 'numeric' });
@@ -233,8 +232,8 @@ function tickLabel(time: Time, type: TickMarkType): string {
       return show({ day: 'numeric', month: 'short' });
     default:
       return date.getUTCMinutes() === 0
-        ? show({ hour: 'numeric' }).replace(' ', '')
-        : show({ hour: 'numeric', minute: '2-digit' }).replace(' ', '');
+        ? show({ hour: 'numeric' })
+        : show({ hour: 'numeric', minute: '2-digit' });
   }
 }
 
@@ -242,5 +241,5 @@ function momentLabel(time: Time, step: PriceChartProps['step']): string {
   const options: Intl.DateTimeFormatOptions = step === 'days'
     ? { day: 'numeric', month: 'short', year: 'numeric' }
     : { weekday: 'short', hour: 'numeric', minute: '2-digit' };
-  return new Date(Number(time) * 1000).toLocaleString(LOCALE, { ...options, timeZone: 'UTC' });
+  return new Date(Number(time) * 1000).toLocaleString(undefined, { ...options, timeZone: 'UTC' });
 }

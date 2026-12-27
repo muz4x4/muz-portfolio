@@ -43,7 +43,7 @@ This is the main screen, because stocks change the most. Muz agreed the designs 
 Opened from the stock. Newest first, each with its own profit in $ and %, below a summary of the holding. A new trade is always shown for checking before it is added.
 
 ### Demo
-Fifteen invented companies with moving prices, for trying the app or showing someone. It uses no network and never touches real data. An orange bar and purple cards make it obvious, and a button in the bar goes back.
+Fifteen invented companies with moving prices, for trying the app or showing someone. It uses no network and never touches real data. An orange bar and purple cards make it obvious, and buttons in the bar reset it or go back.
 
 ### How values roll up
 1. Stock positions add up to the **portfolio**.
@@ -95,8 +95,9 @@ Rules:
 2. iPhone portrait first. iPhone landscape and iPad in both directions must also work.
 3. Runs as a Home Screen web app. No in-app lock: the device's own Face ID or passcode is enough.
 4. A$ everywhere. A stock's own currency (US$ or C$) appears on its detail page.
-5. Times in the device's own time zone. Australian English.
-6. Keep the home currency (AUD) in one setting in the code, not scattered through it, so another could be offered later. AUD is the only choice for now.
+5. Times in the device's own time zone. Dates and times are stored in one standard form and shown in the device's own style. Australian English, and numbers in the Australian style, because the forms read typed amounts that way.
+6. Undo and Redo sit beside the tabs once something has changed. The steps last until the app closes, and a restore clears them.
+7. Keep the home currency (AUD) in one setting in the code, not scattered through it, so another could be offered later. AUD is the only choice for now.
 
 ## 3. Calculation rules
 
@@ -287,6 +288,8 @@ Different from Cadence, and why:
 **Sync status on Home,** beside the version, with the same words as Cadence: Synced (with how long ago), Saving, Syncing, Sign in, Offline, Sync problem. Tapping it syncs, or opens the fix. It does not appear until Drive is connected. The backup light stays, because a sync copies mistakes too and is not a backup.
 
 To settle when it is built: what restoring an old backup does to the other device. Merging would bring the newer records straight back, so the app must ask whether to replace the data everywhere. UNVERIFIED: that files made on one device are listed on another with `drive.file` and one client ID.
+
+Also to settle: undoing a cash balance or typed price removes it and leaves no note of that, so another device could bring it back.
 
 The saved data already holds what this needs: a time on every cash balance and typed price, and `changes` in the portfolio, which times each trade, each deletion and the watchlist. `PortfolioStore` writes it on every edit, so no screen can forget.
 

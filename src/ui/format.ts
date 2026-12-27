@@ -1,6 +1,7 @@
 /** Turns numbers into text. Rounding happens here and nowhere else. */
 
 export const MASK = '••••';
+/** Numbers stay in one style, because the forms read typed amounts that way. Dates and times follow the device. */
 const LOCALE = 'en-AU';
 const MINUS = '\u2212';
 
@@ -49,19 +50,19 @@ function signOf(value: number, decimals: number): string {
   return value < 0 ? MINUS : '+';
 }
 
-/** `2026-01-31` as `31 Jan 2026`. */
+/** `2026-01-31` as `31 Jan 2026`, or however the device's own language writes it. */
 export function formatDate(isoDate: string): string {
-  return new Date(`${isoDate}T00:00:00Z`).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  return new Date(`${isoDate}T00:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 }
 
 /** A moment, in the device's time zone. */
 export function formatDateTime(time: number): string {
-  const day = new Date(time).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' });
+  const day = new Date(time).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
   return `${day}, ${formatTime(time)}`;
 }
 
 export function formatTime(time: number): string {
-  return new Date(time).toLocaleTimeString(LOCALE, { hour: 'numeric', minute: '2-digit' });
+  return new Date(time).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 }
 
 export function moveColour(value: number | null): 'up' | 'down' | 'flat' {

@@ -1,5 +1,11 @@
 # Changes
 
+## 0.2.0
+- Undo and redo for trades, cash, typed prices and the watchlist.
+- A message appears whenever a change can't be saved.
+- Dates and times follow your device's own style.
+- The demo has a Reset button.
+
 ## 0.1.0
 The first version.
 - Home shows what your portfolio is worth, how it has moved, each holding and your watchlist.

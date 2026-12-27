@@ -14,8 +14,7 @@ export function TypedPriceScreen({ instrument }: { instrument: Instrument }) {
   async function save(): Promise<void> {
     const price = parseAmount(text);
     if (!price) return setProblem('Enter the price of one unit.');
-    await portfolio.edit((current) => setTypedPrice(current, instrument.id, { price, enteredAt: Date.now() }));
-    goBack();
+    if (!await portfolio.edit((current) => setTypedPrice(current, instrument.id, { price, enteredAt: Date.now() }))) goBack();
   }
 
   return (

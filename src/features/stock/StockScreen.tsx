@@ -58,7 +58,7 @@ export function StockScreen({ instrument, isBeside }: { instrument: Instrument; 
           <Button look="link" onClick={() => go({ screen: 'typed-price', id })}>Type a price myself</Button>
         )}
         {isWatched && (
-          <Button look="danger" onClick={() => void store.edit((current) => removeFromWatchlist(current, id)).then(() => hasTrades || goInstead({ screen: 'home' }))}>
+          <Button look="danger" onClick={() => void store.edit((current) => removeFromWatchlist(current, id)).then((problem) => problem || hasTrades || goInstead({ screen: 'home' }))}>
             Remove from watchlist
           </Button>
         )}

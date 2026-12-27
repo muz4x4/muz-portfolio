@@ -19,14 +19,10 @@ export function CashScreen() {
   async function save(): Promise<void> {
     const amount = parseAmount(balance);
     if (amount === null) return setProblem('Enter the new balance, such as 25,000.');
-    try {
-      await store.edit((data) => setCash(data, { id: crypto.randomUUID(), balance: amount, enteredAt: Date.now(), note: note.trim() || null }));
-      setBalance('');
-      setNote('');
-      setProblem(undefined);
-    } catch (error) {
-      setProblem(error instanceof Error ? error.message : 'It could not be saved.');
-    }
+    if (await store.edit((data) => setCash(data, { id: crypto.randomUUID(), balance: amount, enteredAt: Date.now(), note: note.trim() || null }))) return;
+    setBalance('');
+    setNote('');
+    setProblem(undefined);
   }
 
   return (

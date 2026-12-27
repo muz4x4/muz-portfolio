@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { AppServices } from '../services';
-import { Icon, type IconName } from '../ui';
+import { Button, Dialog, Icon, type IconName } from '../ui';
 import styles from './App.module.css';
 import { BackupReminder } from './backups/BackupReminder';
 import { BackupScreen } from './backups/BackupScreen';
@@ -42,6 +42,7 @@ function Shell() {
         : <Screens key={workspace.mode} />}
       {!isSettingUp && <Navigation />}
       {!isSettingUp && <BackupReminder />}
+      <SaveProblem />
     </div>
   );
 }
@@ -75,11 +76,11 @@ function Screen({ route, children }: { route: Route; children: ReactNode }) {
 }
 
 function Content({ route, isBeside }: { route: Route; isBeside: boolean }) {
-  const { instruments, trades } = usePortfolio();
+  const { instruments, trades, changes } = usePortfolio();
   if (route.screen === 'edit-trade') {
     const trade = trades.find((candidate) => candidate.id === route.id);
     const instrument = trade && instruments[trade.instrumentId];
-    return trade && instrument ? <EditTradeScreen key={trade.id} trade={trade} instrument={instrument} /> : <Gone />;
+    return trade && instrument ? <EditTradeScreen key={`${trade.id} ${changes.trades[trade.id]}`} trade={trade} instrument={instrument} /> : <Gone />;
   }
   if ('id' in route) {
     const instrument = instruments[route.id];
@@ -122,12 +123,28 @@ function Gone() {
 }
 
 function DemoBar() {
-  const { leaveDemo } = useApp();
+  const { leaveDemo, resetDemo } = useApp();
+  const goHome = () => go({ screen: 'home' });
   return (
     <div className={styles.demoBar}>
       <span><strong>Demo mode</strong>Nothing here is real</span>
-      <button type="button" onClick={() => void leaveDemo().then(() => go({ screen: 'home' }))}>Back to my data</button>
+      <button type="button" onClick={() => void resetDemo().then(goHome)}>Reset</button>
+      <button type="button" onClick={() => void leaveDemo().then(goHome)}>Back to my data</button>
     </div>
+  );
+}
+
+/** A change that wasn't saved must never pass unnoticed, whichever screen made it. */
+function SaveProblem() {
+  const { portfolio } = useWorkspace();
+  const problem = useStore(portfolio.saveProblem);
+  if (!problem) return null;
+  return (
+    <Dialog label="That wasn’t saved">
+      <h2 style={{ fontSize: 24 }}>That wasn’t saved</h2>
+      <p style={{ margin: '14px 0 16px', fontSize: 16, lineHeight: 1.45 }}>{problem}</p>
+      <Button onClick={portfolio.dismissSaveProblem}>OK</Button>
+    </Dialog>
   );
 }
 
@@ -139,6 +156,8 @@ const TABS: { screen: 'home' | 'trade' | 'cash'; text: string; icon: IconName; c
 
 function Navigation() {
   const route = useRoute();
+  const { portfolio } = useWorkspace();
+  const { past, undone } = useStore(portfolio.steps);
   return (
     <nav className={styles.nav}>
       {TABS.map(({ screen, text, icon, covers }) => (
@@ -147,6 +166,12 @@ function Navigation() {
           <span>{text}</span>
         </button>
       ))}
+      {past.length + undone.length > 0 && (
+        <>
+          <button type="button" disabled={past.length === 0} onClick={() => void portfolio.undo()}><Icon name="undo" /><span>Undo</span></button>
+          <button type="button" disabled={undone.length === 0} onClick={() => void portfolio.redo()}><Icon name="redo" /><span>Redo</span></button>
+        </>
+      )}
     </nav>
   );
 }

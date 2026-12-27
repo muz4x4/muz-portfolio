@@ -131,7 +131,7 @@ function StocksStep() {
     if (cash.trim() === '') return;
     const balance = parseAmount(cash);
     if (balance === null) return setCashProblem('Enter an amount, such as 25,000.');
-    await store.edit((data) => setCash(data, { id: crypto.randomUUID(), balance, enteredAt: Date.now(), note: null }));
+    if (await store.edit((data) => setCash(data, { id: crypto.randomUUID(), balance, enteredAt: Date.now(), note: null }))) return;
     setCashText('');
     setCashProblem(undefined);
   }

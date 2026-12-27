@@ -65,15 +65,10 @@ function CheckTrade({ draft, onBack }: { draft: Draft; onBack(): void }) {
     const entry = canUpdateCash && withCash && cashAfter !== null
       ? { id: crypto.randomUUID(), balance: cashAfter, enteredAt: Date.now(), note: `After ${trade.side === 'sell' ? 'selling' : 'buying'} ${formatUnits(trade.units)} ${instrument.symbol}` }
       : undefined;
-    try {
-      const refused = await store.saveTrade(instrument, trade, entry);
-      if (refused) setProblem(refused);
-      else goInstead({ screen: 'stock', id: instrument.id });
-    } catch (error) {
-      setProblem(error instanceof Error ? error.message : 'It could not be saved. Nothing was changed.');
-    } finally {
-      setIsSaving(false);
-    }
+    const refused = await store.saveTrade(instrument, trade, entry);
+    setIsSaving(false);
+    if (refused) setProblem(refused);
+    else goInstead({ screen: 'stock', id: instrument.id });
   }
 
   const facts: [string, string][] = [
@@ -132,13 +127,9 @@ export function EditTradeScreen({ instrument, trade }: { instrument: Instrument;
   const [isDeleting, setIsDeleting] = useState(false);
 
   async function finish(change: Promise<string | null>): Promise<void> {
-    try {
-      const refused = await change;
-      if (refused) setProblem(refused);
-      else goBack();
-    } catch (error) {
-      setProblem(error instanceof Error ? error.message : 'It could not be saved. Nothing was changed.');
-    }
+    const refused = await change;
+    if (refused) setProblem(refused);
+    else goBack();
   }
 
   const entry: TradeEntry = {
@@ -160,7 +151,7 @@ export function EditTradeScreen({ instrument, trade }: { instrument: Instrument;
       {problem && <div style={{ padding: '0 12px' }}><Message tone="problem">{problem}</Message></div>}
       <Actions>
         {isDeleting
-          ? <Row title="Delete this trade?" detail="It can’t be undone, except from a backup." end={<Button look="danger" style={{ width: 'auto' }} onClick={() => void finish(store.deleteTrade(trade.id))}>Delete</Button>} />
+          ? <Row title="Delete this trade?" detail="Undo brings it back until you close the app." end={<Button look="danger" style={{ width: 'auto' }} onClick={() => void finish(store.deleteTrade(trade.id))}>Delete</Button>} />
           : <Button look="danger" onClick={() => setIsDeleting(true)}>Delete this trade</Button>}
       </Actions>
       <Note>Changing or deleting recalculates your units, average price and gains. Cash stays as it is.</Note>
