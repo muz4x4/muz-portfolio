@@ -30,4 +30,4 @@ Start with [CLAUDE.md](CLAUDE.md), the project brief, then the [glossary](docs/g
 `npm run privacy` needs a file called `.personal-words` holding words that must never be published, such as your own name, one a line. Git ignores the file. Use only invented data in code, tests and issues.
 
 ## Licence
-[MIT](LICENSE). Charts by [TradingView Lightweight Charts](https://www.tradingview.com/), under the Apache 2.0 licence.
+© 2026 Muz. All rights reserved. Provided as is, with no warranty. Charts by [TradingView Lightweight Charts](https://www.tradingview.com/), under the Apache 2.0 licence.

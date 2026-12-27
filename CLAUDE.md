@@ -390,7 +390,7 @@ Both are part of the app and work offline. Every picture and example uses made-u
 ### Public repo
 The repo has been public since 27 December 2026, so that others can use the app.
 
-1. **Licence:** MIT (see `LICENSE`). It lets anyone use, change or sell copies, with no warranty. Keep the licence notices of bundled libraries, which stay under their own licences.
+1. **Licence:** none, because Muz may sell the app. All rights are reserved, so do not add an open source licence. Keep the licence notices of bundled libraries, which stay under their own licences.
 2. **Every push is visible to anyone at once,** branches included. Follow section 12.
 3. **Other users** bring their own price keys, and their data stays on their own devices. A public copy needs its own Google sign-in setup if it is hosted at another address.
 4. **Not advice:** state in the app and the README that prices may be wrong or late, and that nothing in it is financial advice.
@@ -478,5 +478,4 @@ This covers code, tests, comments, commit messages, branch names, pull requests,
 - `scripts/`: the personal-data check, and the licence list made by the build.
 - `.github/workflows/checks.yml`: the checks on every pull request, and the release when `main` changes.
 - `tests/api-test.html`: browser test page for Finnhub, Coinbase, CoinGecko, Frankfurter and Twelve Data.
-- `LICENSE`: MIT licence.
 - `.gitignore`: files that must never be committed.
