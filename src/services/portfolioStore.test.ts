@@ -17,7 +17,7 @@ it('saves a change before showing it, and turns the backup light yellow', async 
 it('notes the time of every change, so two devices can be merged later', async () => {
   const demo = createInstrument('stock', 'DEMO1', '', 'USD');
   const store = createPortfolioStore(createMemoryRepository(start), start, () => 5);
-  await store.saveTrade(demo, { id: 'a', instrumentId: demo.id, side: 'buy', units: 1, priceEach: 1, totalHome: 1, date: '2026-01-01', reference: null, enteredAt: 1 });
+  await store.saveTrade(demo, { id: 'a', instrumentId: demo.id, side: 'buy', units: 1, priceEach: 1, totalHome: 1, date: '2026-01-01', reference: null, source: 'typed', enteredAt: 1 });
   expect(store.get().portfolio.changes.trades).toEqual({ a: 5 });
   await store.deleteTrade('a');
   expect(store.get().portfolio.changes).toMatchObject({ trades: {}, deletedTrades: { a: 5 } });
@@ -38,7 +38,7 @@ it('counts nothing as changed when an edit makes no difference', async () => {
 it('passes on the reason a trade was refused', async () => {
   const demo = createInstrument('stock', 'DEMO1', '', 'USD');
   const store = createPortfolioStore(createMemoryRepository(start), start);
-  const sell = { id: 'a', instrumentId: demo.id, side: 'sell' as const, units: 1, priceEach: 1, totalHome: 1, date: '2026-01-01', reference: null, enteredAt: 1 };
+  const sell = { id: 'a', instrumentId: demo.id, side: 'sell' as const, units: 1, priceEach: 1, totalHome: 1, date: '2026-01-01', reference: null, source: 'typed' as const, enteredAt: 1 };
   expect(await store.saveTrade(demo, sell)).toMatch(/only 0 were held/);
   expect(store.get().portfolio.trades).toEqual([]);
 });
@@ -82,7 +82,7 @@ it('brings back a deleted trade, and no longer calls it deleted', async () => {
   const demo = createInstrument('stock', 'DEMO1', '', 'USD');
   let time = 0;
   const store = createPortfolioStore(createMemoryRepository(start), start, () => (time += 1));
-  await store.saveTrade(demo, { id: 'a', instrumentId: demo.id, side: 'buy', units: 1, priceEach: 1, totalHome: 1, date: '2026-01-01', reference: null, enteredAt: 1 });
+  await store.saveTrade(demo, { id: 'a', instrumentId: demo.id, side: 'buy', units: 1, priceEach: 1, totalHome: 1, date: '2026-01-01', reference: null, source: 'typed', enteredAt: 1 });
   await store.deleteTrade('a');
   await store.undo();
   expect(store.get().portfolio.instruments).toHaveProperty([demo.id]);

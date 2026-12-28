@@ -7,7 +7,7 @@ import {
 } from '../../ui';
 import { currencySymbol } from '../currencySymbol';
 import { useApp, usePortfolio, useStore, useWorkspace } from '../hooks';
-import { goBack, goInstead } from '../router';
+import { go, goBack, goInstead } from '../router';
 import { emptyEntry, TradeForm } from './TradeForm';
 import styles from './trade.module.css';
 
@@ -25,7 +25,7 @@ export function TradeScreen({ instrument }: { instrument: Instrument | null }) {
   if (draft && isChecking) return <CheckTrade draft={draft} onBack={() => setIsChecking(false)} />;
 
   function check(chosen: Instrument, values: TradeValues, entry: TradeEntry): void {
-    const trade: Trade = { ...values, id: crypto.randomUUID(), instrumentId: chosen.id, enteredAt: Date.now() };
+    const trade: Trade = { ...values, id: crypto.randomUUID(), instrumentId: chosen.id, source: 'typed', enteredAt: Date.now() };
     setDraft({ instrument: chosen, trade, entry });
     setIsChecking(true);
   }
@@ -33,6 +33,7 @@ export function TradeScreen({ instrument }: { instrument: Instrument | null }) {
   return (
     <>
       <ScreenHeader title="Add a trade" subtitle="Nothing is added until you approve it." onBack={instrument ? goBack : undefined} />
+      {!instrument && !draft && <Row icon="file" title="Load files" detail="Your whole history from IG or Yahoo" onClick={() => go({ screen: 'load-files' })} />}
       <TradeForm
         instrument={draft?.instrument ?? instrument} canChangeInstrument entry={draft?.entry ?? emptyEntry()}
         submitText="Check this trade" onSubmit={check}

@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useSyncExternalStore } from 'react';
-import { localDate, summarise, type Portfolio, type PortfolioSummary, type Quote, type Range } from '../domain';
+import {
+  localDate, summarise, summariseMoney, type MoneySummary, type Portfolio, type PortfolioSummary, type Quote, type Range,
+} from '../domain';
 import type { AppServices, Store, Workspace } from '../services';
 import { useRoute, type Route } from './router';
 
@@ -51,6 +53,11 @@ export function useSummary(range: Range): PortfolioSummary {
   const { market } = useWorkspace();
   useMarketVersion();
   return summarise(portfolio, market.view, range, useToday());
+}
+
+/** What went in, came out and was made, checked against what there is now. */
+export function useMoneySummary(): MoneySummary {
+  return summariseMoney(usePortfolio(), useSummary('ALL').holdings);
 }
 
 /** Today's date on this device. */

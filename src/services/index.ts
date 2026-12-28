@@ -9,3 +9,7 @@ export type { UpdateState, Updates } from './updates';
 export type { Workspace } from './workspace';
 export { ProviderError, type SearchResult } from '../providers';
 export { UnreadableDataError } from '../storage';
+export { openFiles, type OpenedFiles } from './fileImport';
+export {
+  ImportError, instrumentFromYahoo, planImport, type ImportChoices, type ImportPlan, type ImportQuestion, type StockName,
+} from '../imports';

@@ -12,7 +12,7 @@ let portfolio: Portfolio;
 beforeEach(() => {
   vi.useFakeTimers({ now: Date.parse('2026-01-07T02:00:00Z') });
   const result = saveTrade(addToWatchlist(EMPTY_PORTFOLIO, rate), uncovered, {
-    id: 'a', instrumentId: uncovered.id, side: 'opening', units: 1, priceEach: 2, totalHome: 2, date: '2026-01-06', reference: null, enteredAt: 1,
+    id: 'a', instrumentId: uncovered.id, side: 'opening', units: 1, priceEach: 2, totalHome: 2, date: '2026-01-06', reference: null, source: 'typed', enteredAt: 1,
   });
   if (!result.ok) throw new Error(result.problem);
   portfolio = setTypedPrice(addToWatchlist(result.portfolio, stock), uncovered.id, { price: 3, enteredAt: 9 });

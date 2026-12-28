@@ -29,6 +29,9 @@ export interface Instrument {
  */
 export type TradeSide = 'opening' | 'buy' | 'sell';
 
+/** Where a record came from. A broker's file has the final word over what was typed. */
+export type EntrySource = 'typed' | 'file';
+
 export interface Trade {
   id: string;
   instrumentId: string;
@@ -42,6 +45,24 @@ export interface Trade {
   date: IsoDate;
   /** The broker's reference. Stops the same trade being added twice. */
   reference: string | null;
+  source: EntrySource;
+  /** Also decides the order of trades on one day. For a trade from a file, it is when the trade happened. */
+  enteredAt: Timestamp;
+}
+
+export type MovementKind = 'money-in' | 'money-out' | 'dividend' | 'other';
+
+/** Cash that came into or left the portfolio for any reason except a trade. */
+export interface Movement {
+  id: string;
+  kind: MovementKind;
+  /** In the home currency. Above zero adds to cash, below zero takes from it. */
+  amount: number;
+  date: IsoDate;
+  note: string | null;
+  /** The broker's reference. Not always unique, so compare the amount too. */
+  reference: string | null;
+  source: EntrySource;
   enteredAt: Timestamp;
 }
 
@@ -63,9 +84,12 @@ export interface Portfolio {
   instruments: Record<string, Instrument>;
   trades: Trade[];
   cashEntries: CashEntry[];
+  movements: Movement[];
   /** Instrument ids, in the order the user chose. */
   watchlist: string[];
   typedPrices: Record<string, TypedPrice>;
+  /** The names a broker's files use, and the instrument id the user chose for each. */
+  brokerNames: Record<string, string>;
   changes: ChangeLog;
 }
 
@@ -75,6 +99,9 @@ export interface ChangeLog {
   trades: Record<string, Timestamp>;
   /** Trades deleted here, by id. Without this, another device would bring them back. */
   deletedTrades: Record<string, Timestamp>;
+  /** The same two for movements. */
+  movements: Record<string, Timestamp>;
+  deletedMovements: Record<string, Timestamp>;
   watchlist: Timestamp | null;
 }
 

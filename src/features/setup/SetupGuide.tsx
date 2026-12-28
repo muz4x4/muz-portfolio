@@ -5,6 +5,7 @@ import { BackupSteps } from '../backups/BackupScreen';
 import { PassphraseForm } from '../backups/PassphraseForm';
 import { RestoreSteps } from '../backups/RestoreScreen';
 import { useApp, usePortfolio, useStore, useWorkspace } from '../hooks';
+import { LoadFilesSteps } from '../load/LoadFilesSteps';
 import { go } from '../router';
 import { KeyForm } from '../settings/KeyForm';
 import { OwnRiskLine } from '../OwnRiskLine';
@@ -31,7 +32,7 @@ const STEPS: Step[] = [
   { title: 'Live US prices', intro: 'A free Finnhub key.', Body: ({ next }) => <KeyForm name="finnhub" onDone={next} />, useIsDone: () => useStore(useApp().keys).finnhub },
   { title: 'History and exchange rate', intro: 'A free Twelve Data key.', Body: ({ next }) => <KeyForm name="twelveData" onDone={next} />, useIsDone: () => useStore(useApp().keys).twelveData },
   { title: 'Choose a passphrase', intro: 'It locks your backups.', Body: PassphraseStep, useIsDone: () => useStore(useApp().backups.hasPassphrase) },
-  { title: 'Your stocks and cash', intro: 'Add what you hold today. Past trades can come later.', Body: StocksStep, useIsDone: useHasData },
+  { title: 'Your stocks and cash', intro: 'Load your broker’s files, or type in what you hold today.', Body: StocksStep, useIsDone: useHasData },
   { title: 'Watchlist', intro: 'Prices you’d like to follow but don’t hold.', Body: WatchlistEditor, useIsDone: () => usePortfolio().watchlist.length > 0 },
   { title: 'Make your first backup', intro: 'Then you’re ready to go.', Body: BackupStep, useIsDone: () => useStore(useWorkspace().portfolio).backup.lastBackupAt !== null },
 ];
@@ -117,6 +118,7 @@ function StocksStep() {
   const portfolio = usePortfolio();
   const [added, setAdded] = useState(0);
   const [isAdding, setIsAdding] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [cash, setCashText] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [cashProblem, setCashProblem] = useState<string>();
@@ -136,8 +138,18 @@ function StocksStep() {
     setCashProblem(undefined);
   }
 
+  if (isLoading) {
+    return (
+      <>
+        <LoadFilesSteps onLoaded={() => setIsLoading(false)} />
+        <Actions><Button look="link" onClick={() => setIsLoading(false)}>Back to stocks and cash</Button></Actions>
+      </>
+    );
+  }
+
   return (
     <>
+      <Row icon="file" title="Load files from IG or Yahoo" detail="Brings in your past trades too" onClick={() => setIsLoading(true)} />
       <SectionTitle title="Stocks" note={`${held.length} added`} />
       {held.map(({ instrument, units }) => <Row key={instrument.id} title={instrument.symbol} detail={instrument.name} end={<strong>{formatUnits(units)}</strong>} />)}
       {isAdding ? (
@@ -145,7 +157,7 @@ function StocksStep() {
           <TradeForm
             key={added} instrument={null} canChangeInstrument entry={emptyEntry('opening')} submitText="Add this stock"
             onSubmit={(instrument, values) => {
-              void store.saveTrade(instrument, { ...values, id: crypto.randomUUID(), instrumentId: instrument.id, enteredAt: Date.now() }).then((refused) => {
+              void store.saveTrade(instrument, { ...values, id: crypto.randomUUID(), instrumentId: instrument.id, source: 'typed', enteredAt: Date.now() }).then((refused) => {
                 setProblem(refused);
                 if (!refused) {
                   setAdded(added + 1);
@@ -156,7 +168,7 @@ function StocksStep() {
           />
           {problem && <div style={{ padding: '0 16px' }}><Message tone="problem">{problem}</Message></div>}
         </>
-      ) : <Actions><Button look="plain" onClick={() => setIsAdding(true)}>Add a stock</Button></Actions>}
+      ) : <Actions><Button look="plain" onClick={() => setIsAdding(true)}>Add a stock by hand</Button></Actions>}
       <SectionTitle title="Cash" note={currentCash ? formatMoney(currentCash.balance) : 'Not set'} />
       <Stack>
         <Field label="Cash in your portfolio, A$" inputMode="decimal" value={cash} problem={cashProblem} onChange={(event) => setCashText(event.target.value)} onBlur={() => void saveCash()} />

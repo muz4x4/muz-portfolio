@@ -1,4 +1,4 @@
-# Portfolio
+# Muz Portfolio
 
 A private stock and cash tracker for your phone. No ads, no tracking, no account.
 

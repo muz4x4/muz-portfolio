@@ -1,16 +1,28 @@
 import {
-  CURRENCIES, checkTrades, isIsoDate, type CashEntry, type ChangeLog, type Instrument, type Portfolio, type Trade, type TypedPrice,
+  CURRENCIES, checkTrades, isIsoDate, type CashEntry, type ChangeLog, type Instrument, type Movement, type Portfolio, type Trade, type TypedPrice,
 } from '../domain';
 
 /**
  * The version of the saved shape, used on the device and inside backups. To change the
  * shape, raise this, add a step to UPGRADES, and test it with data from the old version.
  */
-export const PORTFOLIO_FORMAT = 1;
+export const PORTFOLIO_FORMAT = 2;
 
 type Upgrade = (older: unknown) => unknown;
 /** UPGRADES[1] turns format 1 into format 2, and so on. */
-const UPGRADES: Record<number, Upgrade> = {};
+const UPGRADES: Record<number, Upgrade> = {
+  // Version 0.3.0 added movements, broker names, and where each trade came from.
+  1: (older) => {
+    const root = record(older, 'portfolio');
+    return {
+      ...root,
+      trades: list(root['trades'], 'trades').map((trade) => ({ ...record(trade, 'trade'), source: 'typed' })),
+      movements: [],
+      brokerNames: {},
+      changes: { ...record(root['changes'], 'change log'), movements: {}, deletedMovements: {} },
+    };
+  },
+};
 
 /** Saved data that cannot be trusted. The app must stop and say so, never replace it. */
 export class UnreadableDataError extends Error {
@@ -39,14 +51,18 @@ function checkPortfolio(value: unknown): Portfolio {
     ),
     trades: list(root['trades'], 'trades').map(readTrade),
     cashEntries: list(root['cashEntries'], 'cashEntries').map(readCashEntry),
+    movements: list(root['movements'], 'movements').map(readMovement),
     watchlist: list(root['watchlist'], 'watchlist').map((id) => text(id, 'watchlist')),
     typedPrices: Object.fromEntries(
       Object.entries(record(root['typedPrices'], 'typedPrices')).map(([id, item]) => [id, readTypedPrice(item)]),
     ),
+    brokerNames: Object.fromEntries(
+      Object.entries(record(root['brokerNames'], 'brokerNames')).map(([name, id]) => [name, text(id, 'brokerNames')]),
+    ),
     changes: readChangeLog(root['changes']),
   };
 
-  for (const id of [...portfolio.trades.map((trade) => trade.instrumentId), ...portfolio.watchlist]) {
+  for (const id of [...portfolio.trades.map((trade) => trade.instrumentId), ...portfolio.watchlist, ...Object.values(portfolio.brokerNames)]) {
     if (!Object.hasOwn(portfolio.instruments, id)) fail('an item is missing its details');
   }
   for (const id of Object.keys(portfolio.instruments)) {
@@ -72,8 +88,6 @@ function readTrade(value: unknown): Trade {
   const trade = record(value, 'trade');
   const units = amount(trade['units'], 'units');
   if (units === 0) fail('a trade has no units');
-  const date = text(trade['date'], 'date');
-  if (!isIsoDate(date)) fail('a trade has a wrong date');
   return {
     id: text(trade['id'], 'id'),
     instrumentId: text(trade['instrumentId'], 'instrumentId'),
@@ -81,8 +95,9 @@ function readTrade(value: unknown): Trade {
     units,
     priceEach: trade['priceEach'] === null ? null : amount(trade['priceEach'], 'priceEach'),
     totalHome: amount(trade['totalHome'], 'totalHome'),
-    date,
+    date: isoDate(trade['date']),
     reference: trade['reference'] === null ? null : text(trade['reference'], 'reference'),
+    source: oneOf(trade['source'], ['typed', 'file'], 'source'),
     enteredAt: amount(trade['enteredAt'], 'enteredAt'),
   };
 }
@@ -94,6 +109,20 @@ function readCashEntry(value: unknown): CashEntry {
     balance: amount(entry['balance'], 'balance'),
     enteredAt: amount(entry['enteredAt'], 'enteredAt'),
     note: entry['note'] === null ? null : text(entry['note'], 'note'),
+  };
+}
+
+function readMovement(value: unknown): Movement {
+  const movement = record(value, 'movement');
+  return {
+    id: text(movement['id'], 'id'),
+    kind: oneOf(movement['kind'], ['money-in', 'money-out', 'dividend', 'other'], 'kind'),
+    amount: number(movement['amount'], 'amount'),
+    date: isoDate(movement['date']),
+    note: movement['note'] === null ? null : text(movement['note'], 'note'),
+    reference: movement['reference'] === null ? null : text(movement['reference'], 'reference'),
+    source: oneOf(movement['source'], ['typed', 'file'], 'source'),
+    enteredAt: amount(movement['enteredAt'], 'enteredAt'),
   };
 }
 
@@ -109,6 +138,8 @@ function readChangeLog(value: unknown): ChangeLog {
   return {
     trades: times('trades'),
     deletedTrades: times('deletedTrades'),
+    movements: times('movements'),
+    deletedMovements: times('deletedMovements'),
     watchlist: log['watchlist'] === null ? null : amount(log['watchlist'], 'watchlist time'),
   };
 }
@@ -132,9 +163,22 @@ function text(value: unknown, name: string): string {
   return value;
 }
 
+/** Zero or more. */
 function amount(value: unknown, name: string): number {
-  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) fail(`${name} is not an amount`);
+  const checked = number(value, name);
+  if (checked < 0) fail(`${name} is not an amount`);
+  return checked;
+}
+
+function number(value: unknown, name: string): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) fail(`${name} is not a number`);
   return value;
+}
+
+function isoDate(value: unknown): string {
+  const date = text(value, 'date');
+  if (!isIsoDate(date)) fail('a record has a wrong date');
+  return date;
 }
 
 function oneOf<T extends string>(value: unknown, options: readonly T[], name: string): T {

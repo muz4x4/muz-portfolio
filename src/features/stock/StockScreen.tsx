@@ -1,6 +1,5 @@
-import { useState } from 'react';
 import {
-  buildPosition, RANGE_NAMES, removeFromWatchlist, sessionAt, type Instrument, type Quote, type Range,
+  buildPosition, RANGE_NAMES, removeFromWatchlist, sessionAt, type Instrument, type Quote,
 } from '../../domain';
 import {
   Actions, Button, Card, formatDate, formatMoney, formatMove, formatPercent, formatPrice, formatUnits, IconButton, MASK, Move, moveColour, ScreenHeader,
@@ -15,7 +14,7 @@ import { useChart } from './useChart';
 
 /** One stock, coin or exchange rate: live price, chart, and what the user holds. */
 export function StockScreen({ instrument, isBeside }: { instrument: Instrument; isBeside: boolean }) {
-  const [range, setRange] = useState<Range>('1D');
+  const range = useStore(useApp().range);
   const { market, portfolio: store } = useWorkspace();
   const portfolio = usePortfolio();
   const quote = useQuote(instrument.id);
@@ -49,7 +48,7 @@ export function StockScreen({ instrument, isBeside }: { instrument: Instrument; 
         {kind === 'stock' && quote && rate !== null && <ExtendedPrice quote={quote} rate={rate} />}
         <StockChart instrument={instrument} range={range} state={state} />
       </div>
-      <div className={styles.ranges}><RangePicker range={range} onChange={setRange} /></div>
+      <div className={styles.ranges}><RangePicker /></div>
       {position.units > 0 && <PositionFacts instrument={instrument} />}
       <Actions>
         {hasTrades && <Button look="plain" onClick={() => go({ screen: 'trades', id })}>My buys and sells</Button>}

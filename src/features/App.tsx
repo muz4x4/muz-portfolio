@@ -7,7 +7,10 @@ import { BackupScreen } from './backups/BackupScreen';
 import { RestoreScreen } from './backups/RestoreScreen';
 import { CashScreen } from './cash/CashScreen';
 import { HomeScreen } from './home/HomeScreen';
+import { LoadFilesScreen } from './load/LoadFilesScreen';
 import { AppContext, useApp, useMediaQuery, usePortfolio, useStore, useSummary, useWorkspace } from './hooks';
+import { AddMovementScreen, EditMovementScreen } from './money/MovementScreens';
+import { MoneyScreen } from './money/MoneyScreen';
 import { go, routeAddress, useRoute, type Route } from './router';
 import { HelpScreen } from './settings/HelpScreen';
 import { KeysScreen } from './settings/KeysScreen';
@@ -49,17 +52,19 @@ function Shell() {
 
 function Screens() {
   const route = useRoute();
+  const { instruments } = usePortfolio();
   const isWide = useMediaQuery(WIDE);
   const largest = useSummary('1D').holdings[0]?.instrument.id;
 
   if (!isWide) {
-    return <Screen route={route}>{route.screen === 'home' ? <HomeScreen openId={null} /> : <Content route={route} isBeside={false} />}</Screen>;
+    return <Screen route={route}>{route.screen === 'home' ? <HomeScreen openId={null} isChartBeside={false} /> : <Content route={route} isBeside={false} />}</Screen>;
   }
   // Beside Home there is always something open: the largest holding, until another is tapped.
   const beside: Route = route.screen !== 'home' ? route : largest ? { screen: 'stock', id: largest } : { screen: 'help' };
+  const isChartBeside = beside.screen === 'stock' && instruments[beside.id] !== undefined;
   return (
     <div className={styles.split}>
-      <main className={styles.screen}><HomeScreen openId={'id' in beside ? beside.id : null} /></main>
+      <main className={styles.screen}><HomeScreen openId={'id' in beside ? beside.id : null} isChartBeside={isChartBeside} /></main>
       <Screen route={beside}><Content route={beside} isBeside={beside.screen === 'stock'} /></Screen>
     </div>
   );
@@ -76,11 +81,15 @@ function Screen({ route, children }: { route: Route; children: ReactNode }) {
 }
 
 function Content({ route, isBeside }: { route: Route; isBeside: boolean }) {
-  const { instruments, trades, changes } = usePortfolio();
+  const { instruments, trades, movements, changes } = usePortfolio();
   if (route.screen === 'edit-trade') {
     const trade = trades.find((candidate) => candidate.id === route.id);
     const instrument = trade && instruments[trade.instrumentId];
     return trade && instrument ? <EditTradeScreen key={`${trade.id} ${changes.trades[trade.id]}`} trade={trade} instrument={instrument} /> : <Gone />;
+  }
+  if (route.screen === 'edit-movement') {
+    const movement = movements.find((candidate) => candidate.id === route.id);
+    return movement ? <EditMovementScreen key={`${movement.id} ${changes.movements[movement.id]}`} movement={movement} /> : <Gone />;
   }
   if ('id' in route) {
     const instrument = instruments[route.id];
@@ -101,6 +110,12 @@ function Content({ route, isBeside }: { route: Route; isBeside: boolean }) {
       return <TradeScreen key="new" instrument={null} />;
     case 'cash':
       return <CashScreen />;
+    case 'money':
+      return <MoneyScreen />;
+    case 'add-movement':
+      return <AddMovementScreen />;
+    case 'load-files':
+      return <LoadFilesScreen />;
     case 'watchlist':
       return <WatchlistScreen />;
     case 'backup':
@@ -150,8 +165,8 @@ function SaveProblem() {
 
 const TABS: { screen: 'home' | 'trade' | 'cash'; text: string; icon: IconName; covers: Route['screen'][] }[] = [
   { screen: 'home', text: 'Home', icon: 'home', covers: ['home', 'stock', 'trades', 'typed-price'] },
-  { screen: 'trade', text: 'Trade', icon: 'trade', covers: ['trade', 'trade-in', 'edit-trade'] },
-  { screen: 'cash', text: 'Cash', icon: 'cash', covers: ['cash'] },
+  { screen: 'trade', text: 'Trade', icon: 'trade', covers: ['trade', 'trade-in', 'edit-trade', 'load-files'] },
+  { screen: 'cash', text: 'Cash', icon: 'cash', covers: ['cash', 'money', 'add-movement', 'edit-movement'] },
 ];
 
 function Navigation() {

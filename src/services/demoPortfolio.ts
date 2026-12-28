@@ -1,6 +1,6 @@
 import {
-  addDays, addToWatchlist, closeOn, createInstrument, EMPTY_PORTFOLIO, HOME_CURRENCY, localDate, setCash,
-  type Portfolio, type Timestamp, type Trade,
+  addDays, addToWatchlist, cashRecord, closeOn, createInstrument, EMPTY_PORTFOLIO, HOME_CURRENCY, localDate, setCash,
+  type IsoDate, type Movement, type MovementKind, type Portfolio, type Timestamp, type Trade,
 } from '../domain';
 import { DEMO_COMPANIES, demoInstrument, type ProviderSet } from '../providers';
 
@@ -8,6 +8,10 @@ const HELD = 15;
 /** Two buys each, this many days ago. */
 const BUYS = [300, 165];
 const SALE = { company: 3, daysAgo: 15, units: 25 };
+/** The last payment comes out of the sale. */
+const PAYMENTS = { daysAgo: [132, 102, 72, 42, 12], amount: 4_000 };
+const DIVIDENDS = [{ daysAgo: 200, amount: 120 }, { daysAgo: 75, amount: 130 }];
+const CASH = { daysAgo: 10, balance: 5_000 };
 
 /** Round-number holdings in invented companies, at prices the demo market really had on those days. */
 export async function createDemoPortfolio(market: ProviderSet, now: Timestamp): Promise<Portfolio> {
@@ -32,6 +36,7 @@ export async function createDemoPortfolio(market: ProviderSet, now: Timestamp): 
         totalHome: Math.round(units * price * rate),
         date,
         reference: null,
+        source: 'typed',
         enteredAt: trades.length + 1,
       });
     };
@@ -42,8 +47,8 @@ export async function createDemoPortfolio(market: ProviderSet, now: Timestamp): 
     if (index === SALE.company) add('sell', SALE.daysAgo, SALE.units);
   }
 
-  portfolio = { ...portfolio, trades };
-  portfolio = setCash(portfolio, { id: 'demo-cash', balance: 5_000, enteredAt: now - 19 * 86_400_000, note: null });
+  portfolio = { ...portfolio, trades, movements: demoMovements(trades, today) };
+  portfolio = setCash(portfolio, { id: 'demo-cash', balance: CASH.balance, enteredAt: now - CASH.daysAgo * 86_400_000, note: null });
   const watched = [
     createInstrument('crypto', 'BTC', 'Bitcoin', HOME_CURRENCY),
     createInstrument('crypto', 'SOL', 'Solana', HOME_CURRENCY),
@@ -52,4 +57,31 @@ export async function createDemoPortfolio(market: ProviderSet, now: Timestamp): 
     createInstrument('currency', 'AUD/USD', 'AUD/USD', 'USD'),
   ];
   return watched.reduce(addToWatchlist, portfolio);
+}
+
+/** Payments in, before the buys they paid for, and out. They leave exactly the demo's cash. */
+function demoMovements(trades: Trade[], today: IsoDate): Movement[] {
+  const movements: Movement[] = [];
+  const add = (kind: MovementKind, daysAgo: number, amount: number, note: string) =>
+    movements.push({
+      id: `demo-movement-${movements.length + 1}`,
+      kind,
+      amount,
+      date: addDays(today, -daysAgo),
+      note,
+      reference: null,
+      source: 'typed',
+      enteredAt: movements.length + 1,
+    });
+
+  const [, latestBuys = 0] = BUYS;
+  const latestCost = trades
+    .filter(({ side, date }) => side === 'buy' && date === addDays(today, -latestBuys))
+    .reduce((total, trade) => total + trade.totalHome, 0);
+  add('money-in', latestBuys + 5, Math.ceil(latestCost / 1_000) * 1_000, 'Added to invest');
+  PAYMENTS.daysAgo.forEach((daysAgo) => add('money-out', daysAgo, -PAYMENTS.amount, 'Pension payment'));
+  DIVIDENDS.forEach(({ daysAgo, amount }) => add('dividend', daysAgo, amount, 'Demo dividend'));
+  // The first payment in is whatever makes the rest add up.
+  add('money-in', Math.max(...BUYS) + 5, CASH.balance - cashRecord({ movements, trades }).balance, 'Moved from another fund');
+  return movements;
 }

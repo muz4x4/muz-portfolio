@@ -7,7 +7,7 @@ function trade(side: Trade['side'], units: number, totalHome: number, date: stri
   nextId += 1;
   return {
     id: `t${nextId}`, instrumentId: 'stock:DEMO1', side, units, totalHome, date,
-    priceEach: null, reference: null, enteredAt: nextId, ...extra,
+    priceEach: null, reference: null, source: 'typed', enteredAt: nextId, ...extra,
   };
 }
 

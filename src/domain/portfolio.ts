@@ -1,5 +1,5 @@
 import { checkTrades, isDuplicateReference } from './position';
-import type { CashEntry, Instrument, Portfolio, Trade, TypedPrice } from './types';
+import type { CashEntry, Instrument, Movement, Portfolio, Trade, TypedPrice } from './types';
 
 /**
  * Every change a user can make to their data. Each function returns a new portfolio and
@@ -10,9 +10,11 @@ export const EMPTY_PORTFOLIO: Portfolio = {
   instruments: {},
   trades: [],
   cashEntries: [],
+  movements: [],
   watchlist: [],
   typedPrices: {},
-  changes: { trades: {}, deletedTrades: {}, watchlist: null },
+  brokerNames: {},
+  changes: { trades: {}, deletedTrades: {}, movements: {}, deletedMovements: {}, watchlist: null },
 };
 
 export type EditResult = { ok: true; portfolio: Portfolio } | { ok: false; problem: string };
@@ -55,6 +57,15 @@ export function latestCash(portfolio: Portfolio): CashEntry | null {
   );
 }
 
+/** Adds a movement, or replaces the one with the same id. */
+export function saveMovement(portfolio: Portfolio, movement: Movement): Portfolio {
+  return { ...portfolio, movements: [...portfolio.movements.filter((existing) => existing.id !== movement.id), movement] };
+}
+
+export function deleteMovement(portfolio: Portfolio, movementId: string): Portfolio {
+  return { ...portfolio, movements: portfolio.movements.filter((existing) => existing.id !== movementId) };
+}
+
 export function addToWatchlist(portfolio: Portfolio, instrument: Instrument): Portfolio {
   if (portfolio.watchlist.includes(instrument.id)) return portfolio;
   return {
@@ -83,11 +94,12 @@ export function setTypedPrice(portfolio: Portfolio, instrumentId: string, typed:
 }
 
 /** Forgets an instrument that is neither traded nor watched. */
-function dropUnused(portfolio: Portfolio, instrumentId: string): Portfolio {
+export function dropUnused(portfolio: Portfolio, instrumentId: string): Portfolio {
   const isUsed =
     portfolio.watchlist.includes(instrumentId) || portfolio.trades.some((trade) => trade.instrumentId === instrumentId);
   if (isUsed) return portfolio;
   const { [instrumentId]: _instrument, ...instruments } = portfolio.instruments;
   const { [instrumentId]: _typed, ...typedPrices } = portfolio.typedPrices;
-  return { ...portfolio, instruments, typedPrices };
+  const brokerNames = Object.fromEntries(Object.entries(portfolio.brokerNames).filter(([, id]) => id !== instrumentId));
+  return { ...portfolio, instruments, typedPrices, brokerNames };
 }

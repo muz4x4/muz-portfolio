@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { EMPTY_PORTFOLIO, NEVER_CHANGED } from '../domain';
 import { openDatabase, type Database } from './database';
+import { PORTFOLIO_FORMAT } from './portfolioFormat';
 import { ChangedElsewhereError, createPortfolioRepository } from './portfolioRepository';
 
 let database: Database;
@@ -31,6 +32,19 @@ describe('portfolio repository', () => {
     await elsewhere.save({ portfolio: cash, backup: NEVER_CHANGED });
     await expect(here.save({ portfolio: EMPTY_PORTFOLIO, backup: NEVER_CHANGED })).rejects.toThrow(ChangedElsewhereError);
     expect((await createPortfolioRepository(database).load())?.portfolio).toEqual(cash);
+  });
+
+  it('keeps the data as it was before an upgrade', async () => {
+    const { movements: _movements, brokerNames: _names, ...rest } = cash;
+    const old = { format: 1, revision: 4, portfolio: { ...rest, changes: { trades: {}, deletedTrades: {}, watchlist: null } }, backup: NEVER_CHANGED };
+    await database.put('portfolio', old, 'current');
+    const repository = createPortfolioRepository(database);
+    const loaded = await repository.load();
+    expect(loaded?.portfolio).toEqual(cash);
+    await repository.save({ portfolio: cash, backup: NEVER_CHANGED });
+    await repository.save({ portfolio: cash, backup: NEVER_CHANGED });
+    expect(await database.get('portfolio', 'format-1')).toEqual(old);
+    expect((await database.get('portfolio', 'current'))?.format).toBe(PORTFOLIO_FORMAT);
   });
 
   it('stops on data it cannot read, and leaves it in place', async () => {

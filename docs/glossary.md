@@ -12,6 +12,14 @@ One word for one idea. Use these words in code, tests and comments. The types ar
 | **holding** | A position as Home shows it, with its value and gain. |
 | **portfolio** | Everything the user has entered. This is what a backup holds. |
 | **change log** | When each trade, deletion and the watchlist last changed. Used to merge two devices. |
+| **movement** | Cash that came in or left for any reason except a trade. On screen: "Money in", "Money out", "Dividend" or "Other". |
+| **direction** | Whether a movement added to cash or took from it. |
+| **cash record** | What cash should be, worked out from every movement and trade. The cash balance is what the user typed. |
+| **money summary** | What went in, came out and was made, set against what there is now. |
+| **gap** | What there is now, less what the records explain. Balanced means less than a dollar. On screen: "unexplained". |
+| **broker name** | What a broker's files call a stock. The app remembers which instrument each one is. |
+| **import plan** | What loading some files would add, correct and skip, and what to ask first. Nothing is saved until the user agrees. |
+| **source** | Whether an entry was typed or came from a file. The file has the final word. |
 | **quote** | The latest price of an instrument, in the same shape from every provider. Never "tick" or "price update". |
 | **extended** | A price from outside the main session: pre-market, after hours or overnight. Never in a total. |
 | **typed price** | A price the user enters, for something no feed covers. |
