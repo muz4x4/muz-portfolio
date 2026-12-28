@@ -1,5 +1,8 @@
 # Changes
 
+## 0.2.4
+- The first setup screen says to use the app at your own risk, with a link to the terms.
+
 ## 0.2.3
 - The licences in Help open inside the app. On a Home Screen they used to leave you with no way back.
 
