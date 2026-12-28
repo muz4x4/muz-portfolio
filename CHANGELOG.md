@@ -1,7 +1,7 @@
 # Changes
 
 ## 0.2.5
-- Settings and Help always show the copyright, with a link to the terms.
+- The first setup screen and Help show the copyright, with a link to the terms.
 
 ## 0.2.4
 - The first setup screen says to use the app at your own risk, with a link to the terms.

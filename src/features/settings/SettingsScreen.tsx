@@ -1,7 +1,6 @@
 import { backupStatus } from '../../domain';
 import { Button, Card, Message, Row, ScreenHeader } from '../../ui';
 import { useApp, useNow, usePortfolio, useStore, useWorkspace } from '../hooks';
-import { OwnRiskLine } from '../OwnRiskLine';
 import { go, goBack } from '../router';
 
 export function SettingsScreen() {
@@ -29,7 +28,7 @@ export function SettingsScreen() {
       {mode === 'real' && <Row icon="play" title="Demo" detail="Look around with made-up data" onClick={() => void app.enterDemo().then(() => go({ screen: 'home' }))} />}
       <div style={{ height: 14 }} />
       <VersionCard isBackupNeeded={mode === 'real' && status !== 'backed-up'} />
-      <p style={{ padding: 16, color: 'var(--muted)' }}><OwnRiskLine /></p>
+      <div style={{ height: 16 }} />
     </>
   );
 }
