@@ -1,11 +1,12 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { backupStatus, buildPosition, lastChange, latestCash } from '../../domain';
 import type { OpenedBackup } from '../../services';
-import { Actions, Button, Field, formatDateTime, formatMoney, Message, Note, Row, ScreenHeader, Stack } from '../../ui';
+import { Actions, Button, formatDateTime, formatMoney, Message, Note, Row, ScreenHeader, Stack } from '../../ui';
 import { DriveBackups } from '../drive/DriveBackups';
 import { useDriveJob } from '../drive/useDriveJob';
 import { useApp, useNow, useStore, useWorkspace } from '../hooks';
 import { go, goBack, goInstead } from '../router';
+import { PassphraseField } from './PassphraseField';
 
 export function RestoreScreen() {
   const { mode } = useWorkspace();
@@ -67,7 +68,7 @@ export function RestoreSteps({ onRestored }: { onRestored(): void }) {
           {/* No file types are listed, because an iPhone would then grey out backup files. */}
           <input type="file" onChange={(event) => void choose(event)} style={{ font: 'inherit', maxWidth: '100%', minHeight: 44 }} />
         </label>
-        {file && <Field label="Passphrase for this backup" autoCapitalize="none" value={passphrase} problem={problem} onChange={(event) => { setPassphrase(event.target.value); setProblem(undefined); }} />}
+        {file && <PassphraseField label="Passphrase for this backup" value={passphrase} problem={problem} onChange={(event) => { setPassphrase(event.target.value); setProblem(undefined); }} />}
       </Stack>
       {file && <Actions><Button type="submit" disabled={isOpening || passphrase === ''}>{isOpening ? 'Unlocking…' : 'Unlock and check'}</Button></Actions>}
       <Note>Nothing changes until you’ve seen what’s in the backup and said yes.</Note>

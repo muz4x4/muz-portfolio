@@ -108,7 +108,7 @@ A step-by-step guide opens on first use, for every user. One step per screen, in
 Rules:
 - Start with an overview of every step: what it is for and how long it takes. It can be opened again from any step.
 - A step never moves on by itself after a success. It says so and waits for Next.
-- No password-type boxes, because iPads then offer to store the passphrase for the wrong thing.
+- Show the chosen passphrase in plain view, then have it typed or pasted once more in `PassphraseField`: a password box with a hidden username of "Muz Portfolio", so the device's password manager files it under the app's name and Face ID can fill it in (Muz, 29 December 2026, as in Spend Analyser). UNVERIFIED on a real iPhone or iPad.
 - Every step can be skipped and finished later from Settings. Closing the app loses nothing.
 - Say what works without each step. Without a Finnhub key, for example, only crypto is live.
 - Explain what each company will learn before sending the user to it.

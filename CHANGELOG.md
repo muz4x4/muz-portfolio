@@ -1,5 +1,9 @@
 # Changes
 
+## 0.6.3
+- Your device can now save your passphrase as “Muz Portfolio”, and fill it in with Face ID or a fingerprint when you restore, or connect another device.
+- Choosing a passphrase asks you to type or paste it once, to check that your copy is right.
+
 ## 0.6.2
 - Back up now turns into the progress bar, right where you tapped.
 - Help says that Google Drive for other users is coming soon.

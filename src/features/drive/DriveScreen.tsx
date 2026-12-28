@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { FoundInDrive } from '../../services';
-import { Actions, Button, Card, Field, Message, Note, Row, ScreenHeader, Segments, Stack } from '../../ui';
+import { Actions, Button, Card, Message, Note, Row, ScreenHeader, Segments, Stack } from '../../ui';
+import { PassphraseField } from '../backups/PassphraseField';
 import { PassphraseForm } from '../backups/PassphraseForm';
 import { useApp, useNow, usePortfolio, useStore, useWorkspace } from '../hooks';
 import { go, goBack } from '../router';
@@ -112,11 +113,11 @@ function Join({ isInGuide, onStart }: { isInGuide: boolean; onStart(work: DriveJ
   }
 
   return (
-    <form onSubmit={join} autoComplete="off">
+    <form onSubmit={join}>
       <Note>{email ? `Signed in as ${email}. ` : ''}{found.hasCopies ? 'Your other device already keeps its data here.' : 'Nothing is here yet, so this device will be the first.'}</Note>
       <Stack>
         {found.needsPassphrase && (
-          <Field label="The passphrase from your other device" autoCapitalize="none" value={passphrase} hint="It locks this device’s backups from now on too." onChange={(event) => setPassphrase(event.target.value)} />
+          <PassphraseField label="The passphrase from your other device" value={passphrase} hint="If you saved it on that device, tap the box and pick “Muz Portfolio”. It locks this device’s backups from now on too." onChange={(event) => setPassphrase(event.target.value)} />
         )}
         {mustChoose && (
           <>
@@ -212,9 +213,9 @@ function Unlock() {
   }
 
   return (
-    <form onSubmit={(event) => void unlock(event)} autoComplete="off">
+    <form onSubmit={(event) => void unlock(event)}>
       <Note>The passphrase was changed on your other device. Type the new one here to carry on syncing.</Note>
-      <Stack><Field label="New passphrase" autoCapitalize="none" value={passphrase} problem={problem} onChange={(event) => { setPassphrase(event.target.value); setProblem(undefined); }} /></Stack>
+      <Stack><PassphraseField label="New passphrase" value={passphrase} problem={problem} onChange={(event) => { setPassphrase(event.target.value); setProblem(undefined); }} /></Stack>
       <Actions><Button type="submit" disabled={isBusy || passphrase === ''}>{isBusy ? 'Checking…' : 'Carry on syncing'}</Button></Actions>
     </form>
   );

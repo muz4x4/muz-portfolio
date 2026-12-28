@@ -32,6 +32,11 @@ export function tidyPassphrase(passphrase: string): string {
   return passphrase.trim().replace(/\s+/g, ' ');
 }
 
+/** Whether two were typed the same, whatever the spacing. */
+export function isSamePassphrase(one: string, other: string): boolean {
+  return tidyPassphrase(one).normalize('NFKC') === tidyPassphrase(other).normalize('NFKC');
+}
+
 /** What to fix before this can be used, or null. */
 export function passphraseProblem(passphrase: string): string | null {
   return tidyPassphrase(passphrase).length < SHORTEST_PASSPHRASE ? `Use at least ${SHORTEST_PASSPHRASE} letters` : null;
