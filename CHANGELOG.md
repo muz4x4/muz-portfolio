@@ -1,5 +1,8 @@
 # Changes
 
+## 0.2.6
+- Setup starts with the Home Screen or bookmark steps for the device and browser you’re using, and says where your data is kept.
+
 ## 0.2.5
 - The first setup screen and Help show the copyright, with a link to the terms.
 
