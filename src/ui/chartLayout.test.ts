@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitLabels, highAndLow } from './chartLayout';
+import { fitLabels, highAndLow, widenToNear } from './chartLayout';
 
 describe('highAndLow', () => {
   it('finds both across every line', () => {
@@ -18,4 +18,11 @@ describe('fitLabels', () => {
   it('allows for labels that turn left at the edge', () => {
     expect(texts([{ x: 360, text: '+$5K' }, { x: 398, text: '+$125K' }])).toEqual(['', '+$125K']);
   });
+});
+
+describe('widenToNear', () => {
+  it('takes in what is near and leaves out what would squash the line', () => {
+    expect(widenToNear({ minValue: 100, maxValue: 120 }, [85, 125, 79, 141])).toEqual({ minValue: 85, maxValue: 125 });
+  });
+  it('changes nothing with nothing to add', () => expect(widenToNear({ minValue: 1, maxValue: 2 }, [])).toEqual({ minValue: 1, maxValue: 2 }));
 });

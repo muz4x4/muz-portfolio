@@ -1,5 +1,12 @@
 # Changes
 
+## 0.5.0
+- Analyse a stock full screen: candlesticks, volume, 50 and 200-day averages, Bollinger Bands and RSI.
+- See what your holding was worth over time. Tap a buy or sale for its details.
+- Compare a stock with up to three others, or see its price as a ratio of another's.
+- Drag a price alert onto the chart. Alerts work only while the app is open.
+- Demo companies now each move their own way.
+
 ## 0.4.1
 - Load the daily statements IG emails as PDFs: choose or paste several, then Process once. IG's Transactions and Trade history files still have the final word, and nothing is added twice.
 - Load files and Help now explain how to keep up to date.

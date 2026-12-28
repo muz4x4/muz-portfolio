@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react';
 /** Every screen, and what it needs to open. */
 export type Route =
   | { screen: 'home' | 'trade' | 'cash' | 'money' | 'add-movement' | 'load-files' | 'watchlist' | 'backup' | 'restore' | 'settings' | 'keys' | 'help' }
-  | { screen: 'stock' | 'trades' | 'typed-price' | 'trade-in'; id: string }
+  | { screen: 'stock' | 'analyse' | 'trades' | 'typed-price' | 'trade-in'; id: string }
   | { screen: 'edit-trade' | 'edit-movement'; id: string }
   | { screen: 'graph'; id: Graph };
 
@@ -13,7 +13,7 @@ const GRAPHS = new Set(['value', 'profit', 'cash']);
 
 const HOME: Route = { screen: 'home' };
 const PLAIN = new Set(['home', 'trade', 'cash', 'money', 'add-movement', 'load-files', 'watchlist', 'backup', 'restore', 'settings', 'keys', 'help']);
-const WITH_ID = new Set(['stock', 'trades', 'typed-price', 'trade-in', 'edit-trade', 'edit-movement']);
+const WITH_ID = new Set(['stock', 'analyse', 'trades', 'typed-price', 'trade-in', 'edit-trade', 'edit-movement']);
 
 /**
  * Screens live in the part of the address after `#`, so the phone's own back gesture works.

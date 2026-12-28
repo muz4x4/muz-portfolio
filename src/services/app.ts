@@ -1,4 +1,4 @@
-import { DEFAULT_CHART_OPTIONS, readRange, type ChartOptions, type Range } from '../domain';
+import { DEFAULT_ANALYSIS_OPTIONS, DEFAULT_CHART_OPTIONS, readRange, type AnalysisOptions, type ChartOptions, type Range } from '../domain';
 import type { ProviderKeys } from '../providers';
 import { testFinnhubKey, testTwelveDataKey } from '../providers';
 import {
@@ -33,6 +33,9 @@ export interface AppServices {
   /** What every chart shows, chosen by the user. */
   chartOptions: Store<ChartOptions>;
   setChartOptions(options: ChartOptions): void;
+  /** The same for the full-screen analysis chart. */
+  analysisOptions: Store<AnalysisOptions>;
+  setAnalysisOptions(options: AnalysisOptions): void;
   backups: Backups;
   updates: Updates;
 }
@@ -53,6 +56,7 @@ export async function startApp(version: string): Promise<AppServices> {
   const setupStep = createStore((await settings.get('setupStep')) ?? 0);
   const areAmountsHidden = createStore((await settings.get('hideAmounts')) ?? false);
   const chartOptions = createStore({ ...DEFAULT_CHART_OPTIONS, ...(await settings.get('chartOptions')) });
+  const analysisOptions = createStore({ ...DEFAULT_ANALYSIS_OPTIONS, ...(await settings.get('analysisOptions')) });
   const range = createStore(readRange(await settings.get('range')));
 
   // Asks the browser not to clear this app's data when space runs low.
@@ -109,6 +113,8 @@ export async function startApp(version: string): Promise<AppServices> {
     setRange: remember(range, (chosen) => settings.set('range', chosen)),
     chartOptions,
     setChartOptions: remember(chartOptions, (chosen) => settings.set('chartOptions', chosen)),
+    analysisOptions,
+    setAnalysisOptions: remember(analysisOptions, (chosen) => settings.set('analysisOptions', chosen)),
     backups: await createBackups(settings, version),
     updates: createUpdates(version),
   };

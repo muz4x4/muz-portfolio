@@ -3,6 +3,7 @@ export type { Backups, OpenedBackup, PreparedBackup } from './backups';
 export type { ExchangeRate } from './exchangeRates';
 export type { Connection } from './liveQuotes';
 export type { MarketData } from './marketData';
+export type { AlertNotice, PriceAlerts } from './priceAlerts';
 export type { PortfolioStore } from './portfolioStore';
 export type { KeyedStore, Store } from './store';
 export type { UpdateState, Updates } from './updates';

@@ -1,11 +1,14 @@
-import { RANGES } from '../domain';
+import { RANGES, type Range } from '../domain';
 import { Segments } from '../ui';
 import { useApp, useStore } from './hooks';
 
-const OPTIONS = RANGES.map((range) => ({ value: range, text: range }));
-
-/** Changes the one range that Home and the charts share. */
-export function RangePicker() {
+/**
+ * Changes the one range that Home and the charts share. A screen that can't show every range offers
+ * fewer, and says which `shown` one stands in for the rest.
+ */
+export function RangePicker({ offered = RANGES, shown }: { offered?: readonly Range[]; shown?: Range }) {
   const { range, setRange } = useApp();
-  return <Segments label="Time range" options={OPTIONS} value={useStore(range)} onChange={setRange} />;
+  const chosen = useStore(range);
+  const options = offered.map((name) => ({ value: name, text: name }));
+  return <Segments label="Time range" options={options} value={shown ?? chosen} onChange={setRange} />;
 }

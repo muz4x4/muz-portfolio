@@ -22,6 +22,8 @@ const PATHS = {
   redo: 'M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3',
   tick: 'M5 13l5 5 9-11',
   close: 'M6 6l12 12M18 6L6 18',
+  expand: 'M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5',
+  bell: 'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
   warning: 'M12 4l9 16H3zM12 10v4M12 17h.01',
 } as const;
 

@@ -10,6 +10,7 @@
 .reference { font-size: 14px; color: var(--mark); margin-top: 6px; }
 .ranges { margin: 8px 12px; }
 .tools { margin: 0 -12px; }
+.analyse { display: flex; align-items: center; justify-content: center; gap: 8px; width: calc(100% - 24px); min-height: 48px; margin: 0 12px 12px; border-radius: 24px; background: var(--card-raised); font-weight: 700; }
 .facts { display: grid; grid-template-columns: 5fr 7fr; gap: 10px 12px; }
 .facts dt { font-size: 13px; color: var(--on-brand); }
 .facts dd { margin: 0; font-size: 18px; font-weight: 700; }

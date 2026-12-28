@@ -75,7 +75,7 @@ function showRate(rate: number): string {
   return rate.toFixed(4);
 }
 
-function EmptyReason({ instrument, isLoading }: { instrument: Instrument; isLoading: boolean }) {
+export function EmptyReason({ instrument, isLoading }: { instrument: Instrument; isLoading: boolean }) {
   const { market } = useWorkspace();
   const isOffline = useIsOffline();
   if (isLoading) return <>Getting prices…</>;
