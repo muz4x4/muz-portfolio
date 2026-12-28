@@ -17,8 +17,8 @@ const SECTIONS: Section[] = [
     topics: [
       ['What it does', 'Watches your stocks and cash in Australian dollars. It never trades. Prices can be wrong or late, and nothing here is financial advice.'],
       ['What’s left out', 'Tax and debts. Dividends and fees never count in a stock’s gain. They show on Money in and out when they come from a file or you type them.'],
-      ['Where your data is', 'Only on this device. Clearing browser data or losing the device loses it, unless you have a backup.'],
-      ['Offline', 'The app opens with the last known prices and every change is saved on this device. Nothing waits to be sent. Prices catch up when you’re back online.'],
+      ['Where your data is', 'Only on this device, unless you connect Google Drive, which holds a locked copy. Clearing browser data or losing the device loses it, unless you have a backup.'],
+      ['Offline', 'The app opens with the last known prices and every change is saved on this device. Prices and any sync catch up when you’re back online.'],
       ['Updating', 'New versions download by themselves. When the version on Home turns blue, tap it to switch.'],
     ],
   },
@@ -64,13 +64,15 @@ const SECTIONS: Section[] = [
   {
     title: 'Backups and devices',
     topics: [
-      ['Backing up', 'Tap the cloud on Home, then Back up to a file. On the share sheet tap Save to Files and pick a folder, such as one in iCloud Drive. Then tell the app it saved.'],
+      ['Google Drive', 'Settings, Google Drive. Sign in once, and the app backs up by itself soon after you change something. It keeps the newest 7, one for each day you made changes, plus any you make with Back up now. Everything is locked with your passphrase first, so Google can’t read it.'],
+      ['Backing up to a file', 'Tap the cloud on Home, then Back up to a file. On the share sheet tap Save to Files and pick a folder, such as one in iCloud Drive. Then tell the app it saved.'],
       ['The backup light', 'Green: nothing has changed since your last backup. Yellow: something has changed. Red: a change has waited 3 days, and you’re reminded daily.'],
       ['Your passphrase', 'The app suggests four words. Save them in your password manager, because you need them to restore.'],
       ['Forgotten passphrase', 'Nobody can recover it, and backups locked with it can’t be opened. Set a new one, then make a new backup.'],
       ['Old backup files', 'The app can’t delete files in iCloud Drive. Clear out old ones yourself.'],
-      ['Restoring', 'Settings, Restore. Pick the file and type its passphrase. You see what’s in it before anything is replaced, with a warning if it’s older than what’s here. Price keys aren’t in backups, so add those again.'],
-      ['A second device', 'Back up on one and restore on the other, which replaces what’s there. They don’t sync by themselves yet, so change things on one device at a time.'],
+      ['Restoring', 'Settings, Restore. Pick a backup from Google Drive, or a file, and type its passphrase if asked. You see what’s in it before anything is replaced, with a warning if it’s older than what’s here. Price keys aren’t in backups, so add those again. While Google Drive is connected, a restore changes every synced device.'],
+      ['A second device', 'Connect both to the same Google Drive with the same passphrase. Changes reach the other device within about half a minute while both are open. Without Drive, back up on one and restore on the other.'],
+      ['The sync words on Home', 'Synced means both match. Offline catches up by itself. Sign in means Google wants you to sign in again, so tap it. To check means you changed the same thing on two devices, so tap it and pick the right one.'],
     ],
   },
 ];

@@ -1,5 +1,5 @@
 import {
-  backupFileName, createLock, openBackup, sealBackup, shareOrDownload, suggestPassphrase, tidyPassphrase, type BackupContents, type BackupLock, type ShareOutcome,
+  backupFileName, createLock, isSameLock, openBackup, openBackupWithLock, readEnvelope, sealBackup, shareOrDownload, suggestPassphrase, tidyPassphrase, type BackupContents, type BackupLock, type ShareOutcome,
 } from '../backup';
 import type { Timestamp } from '../domain';
 import type { SettingsStore } from '../storage';
@@ -24,7 +24,12 @@ export interface Backups {
   share(prepared: PreparedBackup): Promise<ShareOutcome>;
   /** Decrypts and fully checks a backup without changing anything. */
   open(text: string, passphrase: string): Promise<OpenedBackup>;
-  restore(portfolio: PortfolioStore, opened: OpenedBackup): Promise<void>;
+  /** The same with this device's passphrase. Null if the backup was locked with another. */
+  openHere(text: string): Promise<OpenedBackup | null>;
+  restore(portfolio: PortfolioStore, opened: OpenedBackup, everywhere?: boolean): Promise<void>;
+  /** For the sync, which shares one passphrase between devices. */
+  lock(): BackupLock | null;
+  useLock(lock: BackupLock): Promise<void>;
 }
 
 export async function createBackups(settings: SettingsStore, appVersion: string): Promise<Backups> {
@@ -58,10 +63,13 @@ export async function createBackups(settings: SettingsStore, appVersion: string)
         return openBackup(text, passphrase);
       }
     },
-    async restore(store, opened) {
-      const problem = await store.restore(opened.portfolio);
+    openHere: async (text) => (lock && isSameLock(readEnvelope(text), lock) ? openBackupWithLock(text, lock) : null),
+    async restore(store, opened, everywhere) {
+      const problem = await store.restore(opened.portfolio, everywhere);
       if (problem) throw new Error(problem);
       if (!lock) await keepLock(opened.lock);
     },
+    lock: () => lock ?? null,
+    useLock: keepLock,
   };
 }

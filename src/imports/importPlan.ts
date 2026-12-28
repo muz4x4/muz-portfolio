@@ -1,7 +1,6 @@
 import {
-  addDays, cashRecord, checkTrades, dropUnused, latestCash, setCash, type Instrument, type IsoDate, type Movement, type Portfolio, type Timestamp, type Trade,
+  addDays, cashRecord, checkTrades, dropUnused, latestCash, setCash, type Instrument, type IsoDate, type Movement, type Portfolio, type Timestamp, type Trade, isDealCode, isDealCodeOf, isSameDeal, isStatementNumberOf,
 } from '../domain';
-import { isDealCode, isDealCodeOf, isSameDeal, isStatementNumberOf } from './dealCode';
 import type { DateSpan, FileMovement, FileTrade, ImportFile } from './importedRecords';
 import { checkStatement, combineStatements, IMPORTED_CASH, showDate, toCents, type StatementCash, type StatementContents } from './statements';
 

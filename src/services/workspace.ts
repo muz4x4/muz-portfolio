@@ -1,4 +1,4 @@
-import { EMPTY_PORTFOLIO, NEVER_CHANGED } from '../domain';
+import { EMPTY_PORTFOLIO, EMPTY_SYNC_RECORD, NEVER_CHANGED } from '../domain';
 import { demoProviders, realProviders, type ProviderKeys } from '../providers';
 import {
   createMemoryHistoryCache, createMemoryRepository, createMemorySettings, type HistoryCache, type PortfolioRepository,
@@ -28,7 +28,7 @@ export async function openRealWorkspace(
   settings: SettingsStore,
   keys: ProviderKeys,
 ): Promise<Workspace> {
-  const saved = (await repository.load()) ?? { portfolio: EMPTY_PORTFOLIO, backup: NEVER_CHANGED };
+  const saved = (await repository.load()) ?? { portfolio: EMPTY_PORTFOLIO, backup: NEVER_CHANGED, sync: EMPTY_SYNC_RECORD };
   return join('real', createPortfolioStore(repository, saved), createMarketData(realProviders(keys), cache, settings), settings);
 }
 
@@ -40,7 +40,7 @@ export async function withNewKeys(workspace: Workspace, cache: HistoryCache, set
 
 export async function openDemoWorkspace(): Promise<Workspace> {
   const providers = demoProviders();
-  const state = { portfolio: await createDemoPortfolio(providers, Date.now()), backup: NEVER_CHANGED };
+  const state = { portfolio: await createDemoPortfolio(providers, Date.now()), backup: NEVER_CHANGED, sync: EMPTY_SYNC_RECORD };
   const settings = createMemorySettings();
   const market = createMarketData(providers, createMemoryHistoryCache(), settings);
   return join('demo', createPortfolioStore(createMemoryRepository(state), state), market, settings);

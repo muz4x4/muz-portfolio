@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_PORTFOLIO } from '../domain';
-import { backupFileName, BackupError, createLock, openBackup, sealBackup } from './backupFile';
+import { backupFileName, openBackup, sealBackup } from './backupFile';
+import { BackupError, createLock } from './envelope';
 
 const portfolio = { ...EMPTY_PORTFOLIO, cashEntries: [{ id: 'a', balance: 1234, enteredAt: 1, note: 'Made-up note' }] };
 const passphrase = 'four made up words';

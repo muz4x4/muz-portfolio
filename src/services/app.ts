@@ -5,6 +5,9 @@ import {
   createHistoryCache, createPortfolioRepository, createSettingsStore, openDatabase, type SettingsStore,
 } from '../storage';
 import { createBackups, type Backups } from './backups';
+import { scheduleDriveSync } from './driveSchedule';
+import { createDriveSync, type DriveSync } from './driveSync';
+import { openGoogleSignIn } from './googleSignIn';
 import { createStore, type Store, type WritableStore } from './store';
 import { createUpdates, type Updates } from './updates';
 import { openDemoWorkspace, openRealWorkspace, withNewKeys, type Workspace } from './workspace';
@@ -37,6 +40,8 @@ export interface AppServices {
   analysisOptions: Store<AnalysisOptions>;
   setAnalysisOptions(options: AnalysisOptions): void;
   backups: Backups;
+  /** Always the user's own data, even while the demo is showing. */
+  drive: DriveSync;
   updates: Updates;
 }
 
@@ -46,6 +51,7 @@ const SETTING = { finnhub: 'finnhubKey', twelveData: 'twelveDataKey' } as const;
 export async function startApp(version: string): Promise<AppServices> {
   const database = await openDatabase();
   const settings = createSettingsStore(database);
+  const { signIn, justSignedIn, problem: signInProblem } = await openGoogleSignIn(settings);
   const cache = createHistoryCache(database);
   const providerKeys = await readKeys(settings);
 
@@ -63,6 +69,10 @@ export async function startApp(version: string): Promise<AppServices> {
   void navigator.storage?.persist?.().catch(() => false);
 
   followVisibility(workspace);
+
+  const backups = await createBackups(settings, version);
+  const drive = await createDriveSync({ settings, portfolio: real.portfolio, backups, signIn, signInProblem, justSignedIn, appVersion: version });
+  if (signIn.isOffered) scheduleDriveSync(drive, signIn, workspace, real.portfolio);
 
   async function show(next: Workspace): Promise<void> {
     await workspace.get().market.stop();
@@ -115,7 +125,8 @@ export async function startApp(version: string): Promise<AppServices> {
     setChartOptions: remember(chartOptions, (chosen) => settings.set('chartOptions', chosen)),
     analysisOptions,
     setAnalysisOptions: remember(analysisOptions, (chosen) => settings.set('analysisOptions', chosen)),
-    backups: await createBackups(settings, version),
+    backups,
+    drive,
     updates: createUpdates(version),
   };
 }

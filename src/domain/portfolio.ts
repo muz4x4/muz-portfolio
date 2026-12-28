@@ -1,3 +1,4 @@
+import { timeAfter } from './changeLog';
 import { checkTrades, isDuplicateReference } from './position';
 import type { CashEntry, Instrument, Movement, Portfolio, Trade, TypedPrice } from './types';
 
@@ -47,8 +48,10 @@ function withTrades(portfolio: Portfolio, trades: Trade[], instrumentId: string)
   return { ok: true, portfolio: { ...portfolio, trades } };
 }
 
+/** The new balance always counts as the latest, even if another device with a fast clock set the last one. */
 export function setCash(portfolio: Portfolio, entry: CashEntry): Portfolio {
-  return { ...portfolio, cashEntries: [...portfolio.cashEntries, entry] };
+  const enteredAt = timeAfter(latestCash(portfolio)?.enteredAt ?? null, entry.enteredAt);
+  return { ...portfolio, cashEntries: [...portfolio.cashEntries, { ...entry, enteredAt }] };
 }
 
 export function latestCash(portfolio: Portfolio): CashEntry | null {
@@ -91,7 +94,8 @@ export function moveInWatchlist(portfolio: Portfolio, instrumentId: string, step
 }
 
 export function setTypedPrice(portfolio: Portfolio, instrumentId: string, typed: TypedPrice): Portfolio {
-  return { ...portfolio, typedPrices: { ...portfolio.typedPrices, [instrumentId]: typed } };
+  const enteredAt = timeAfter(portfolio.typedPrices[instrumentId]?.enteredAt ?? null, typed.enteredAt);
+  return { ...portfolio, typedPrices: { ...portfolio.typedPrices, [instrumentId]: { ...typed, enteredAt } } };
 }
 
 /** Forgets an instrument that is neither traded nor watched. */

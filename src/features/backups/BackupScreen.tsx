@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { backupStatus, OVERDUE_AFTER } from '../../domain';
 import type { PreparedBackup } from '../../services';
 import { Actions, Button, Card, formatDateTime, Message, Note, Row, ScreenHeader } from '../../ui';
+import { BackUpToDrive } from '../drive/DriveScreen';
 import { useApp, useNow, useStore, useWorkspace } from '../hooks';
 import { go, goBack } from '../router';
 import { PassphraseForm } from './PassphraseForm';
@@ -13,9 +14,17 @@ export function BackupScreen() {
       <ScreenHeader title="Back up" onBack={goBack} />
       {mode === 'demo'
         ? <Note>There is nothing to back up in the demo. Go back to your data first.</Note>
-        : <><BackupLight /><BackupSteps /><Actions><Button look="link" onClick={() => go({ screen: 'restore' })}>Restore a backup</Button></Actions></>}
+        : <><BackupLight /><DrivePart /><BackupSteps /><Actions><Button look="link" onClick={() => go({ screen: 'restore' })}>Restore a backup</Button></Actions></>}
     </>
   );
+}
+
+/** Google Drive first, once it's connected, because it needs no share sheet. */
+function DrivePart() {
+  const { drive } = useApp();
+  const { stage } = useStore(drive.state);
+  if (stage === 'on') return <BackUpToDrive />;
+  return drive.isOffered ? <Row icon="sync" title="Google Drive" detail="Backs up by itself, and syncs your devices" onClick={() => go({ screen: 'drive' })} /> : null;
 }
 
 function BackupLight() {
@@ -42,7 +51,8 @@ function BackupLight() {
  * before the tap, because an iPhone opens the share sheet only straight after one.
  */
 export function BackupSteps() {
-  const { backups } = useApp();
+  const { backups, drive } = useApp();
+  const isInDrive = useStore(drive.state).stage === 'on';
   const { portfolio } = useWorkspace();
   const { portfolio: data, backup } = useStore(portfolio);
   const hasPassphrase = useStore(backups.hasPassphrase);
@@ -62,7 +72,7 @@ export function BackupSteps() {
   }, [backups, portfolio, data, hasPassphrase, isChanging]);
 
   if (!hasPassphrase || isChanging) {
-    return <><Note>First, choose a passphrase. It locks your backups before they leave this device.</Note><PassphraseForm onDone={() => setIsChanging(false)} /></>;
+    return <><Note>{isInDrive ? 'Your other devices will ask for the new passphrase. Let them finish syncing before you change it.' : 'First, choose a passphrase. It locks your backups before they leave this device.'}</Note><PassphraseForm onDone={() => setIsChanging(false)} /></>;
   }
 
   // The setup guide keeps this on the page, so something may have changed since.
@@ -83,7 +93,7 @@ export function BackupSteps() {
   return (
     <>
       <Row icon="file" title="To a file" detail="iCloud Drive or this device. On the share sheet, tap Save to Files." end={<span />} />
-      <Actions><Button look={isSaved ? 'raised' : 'primary'} disabled={!prepared} onClick={() => void share()}>Back up to a file</Button></Actions>
+      <Actions><Button look={isSaved || isInDrive ? 'raised' : 'primary'} disabled={!prepared} onClick={() => void share()}>Back up to a file</Button></Actions>
       {stage === 'asking' && (
         <Card>
           <strong style={{ fontSize: 16 }}>Did it save?</strong>

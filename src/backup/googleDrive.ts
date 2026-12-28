@@ -1,0 +1,146 @@
+import type { Timestamp } from '../domain';
+
+const FILES = 'https://www.googleapis.com/drive/v3/files';
+const UPLOADS = 'https://www.googleapis.com/upload/drive/v3/files';
+const ABOUT = 'https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)';
+const FOLDER_TYPE = 'application/vnd.google-apps.folder';
+const FILE_FIELDS = 'id,name,md5Checksum,size,createdTime,appProperties';
+const APP = 'muz-portfolio';
+const TIMEOUT = 30_000;
+
+/** `device` is one device's copy for syncing. `folder` holds the rest. */
+export type DriveFileRole = 'backup' | 'device' | 'folder';
+
+export interface DriveFile {
+  id: string;
+  name: string;
+  role: DriveFileRole;
+  /** For a `device` file, which device writes it. */
+  deviceId: string | null;
+  /** Changes only when the contents do. */
+  checksum: string;
+  size: number;
+  createdAt: Timestamp;
+  /** A backup the app made by itself. Later changes on the same day replace it. */
+  isAutomatic: boolean;
+}
+
+export type DriveProblem = 'signed-out' | 'unreachable' | 'full' | 'gone' | 'busy' | 'refused';
+
+export class DriveError extends Error {
+  override name = 'DriveError';
+  constructor(readonly reason: DriveProblem) {
+    super(`Google Drive: ${reason}`);
+  }
+}
+
+/** The app's own files in the user's Google Drive. It can't see any others. */
+export interface GoogleDrive {
+  /** Every file the app has made, in one small request. */
+  list(): Promise<DriveFile[]>;
+  read(fileId: string): Promise<string>;
+  create(file: { name: string; role: 'backup' | 'device'; deviceId?: string; isAutomatic?: boolean; text: string }, folderId: string): Promise<DriveFile>;
+  createFolder(name: string): Promise<DriveFile>;
+  replace(fileId: string, text: string): Promise<DriveFile>;
+  /** Moves it to the Drive bin, where Google keeps it for 30 days. */
+  bin(fileId: string): Promise<void>;
+  /** The address of the signed-in account. */
+  email(): Promise<string | null>;
+}
+
+/** `getToken` gives null when signed out. */
+export function createGoogleDrive(getToken: () => string | null): GoogleDrive {
+  async function send(url: string, options: RequestInit = {}): Promise<Response> {
+    const token = getToken();
+    if (!token) throw new DriveError('signed-out');
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        ...options,
+        headers: { ...options.headers, Authorization: `Bearer ${token}` },
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+        cache: 'no-store',
+        signal: AbortSignal.timeout(TIMEOUT),
+      });
+    } catch {
+      throw new DriveError('unreachable');
+    }
+    if (response.ok) return response;
+    throw new DriveError(await problemIn(response));
+  }
+
+  const readFile = async (response: Response) => toFile(await response.json());
+
+  return {
+    async list() {
+      const query = new URLSearchParams({
+        q: `appProperties has { key='app' and value='${APP}' } and trashed=false`,
+        fields: `files(${FILE_FIELDS})`,
+        orderBy: 'createdTime desc',
+        pageSize: '100',
+      });
+      const { files } = (await (await send(`${FILES}?${query}`)).json()) as { files?: unknown[] };
+      return (files ?? []).map(toFile);
+    },
+    read: async (fileId) => (await send(`${FILES}/${encodeURIComponent(fileId)}?alt=media`)).text(),
+    async create({ name, role, deviceId, isAutomatic, text }, folderId) {
+      const details = {
+        name,
+        parents: [folderId],
+        mimeType: 'application/octet-stream',
+        appProperties: { app: APP, role, ...(deviceId ? { device: deviceId } : {}), ...(isAutomatic ? { automatic: 'yes' } : {}) },
+      };
+      const edge = `part-${crypto.randomUUID()}`;
+      const body = [
+        `--${edge}`, 'Content-Type: application/json; charset=UTF-8', '', JSON.stringify(details),
+        `--${edge}`, 'Content-Type: application/octet-stream', '', text,
+        `--${edge}--`,
+      ].join('\r\n');
+      return readFile(await send(`${UPLOADS}?uploadType=multipart&fields=${FILE_FIELDS}`, {
+        method: 'POST', body, headers: { 'Content-Type': `multipart/related; boundary=${edge}` },
+      }));
+    },
+    createFolder: async (name) => readFile(await send(`${FILES}?fields=${FILE_FIELDS}`, {
+      method: 'POST',
+      body: JSON.stringify({ name, mimeType: FOLDER_TYPE, appProperties: { app: APP, role: 'folder' } }),
+      headers: { 'Content-Type': 'application/json' },
+    })),
+    replace: async (fileId, text) => readFile(await send(`${UPLOADS}/${encodeURIComponent(fileId)}?uploadType=media&fields=${FILE_FIELDS}`, {
+      method: 'PATCH', body: text, headers: { 'Content-Type': 'application/octet-stream' },
+    })),
+    async bin(fileId) {
+      await send(`${FILES}/${encodeURIComponent(fileId)}?fields=id`, {
+        method: 'PATCH', body: JSON.stringify({ trashed: true }), headers: { 'Content-Type': 'application/json' },
+      });
+    },
+    async email() {
+      const { user } = (await (await send(ABOUT)).json()) as { user?: { emailAddress?: unknown } };
+      return typeof user?.emailAddress === 'string' ? user.emailAddress : null;
+    },
+  };
+}
+
+function toFile(value: unknown): DriveFile {
+  const file = value as { id: string; name: string; md5Checksum?: string; size?: string; createdTime?: string; appProperties?: Record<string, string> };
+  return {
+    id: file.id,
+    name: file.name,
+    role: (file.appProperties?.['role'] ?? 'backup') as DriveFileRole,
+    deviceId: file.appProperties?.['device'] ?? null,
+    checksum: file.md5Checksum ?? '',
+    size: Number(file.size ?? 0),
+    createdAt: Date.parse(file.createdTime ?? '') || 0,
+    isAutomatic: file.appProperties?.['automatic'] === 'yes',
+  };
+}
+
+async function problemIn(response: Response): Promise<DriveProblem> {
+  if (response.status === 401) return 'signed-out';
+  if (response.status === 404) return 'gone';
+  if (response.status === 429 || response.status >= 500) return 'busy';
+  const text = await response.text().catch(() => '');
+  if (text.includes('storageQuotaExceeded')) return 'full';
+  if (/rateLimitExceeded|userRateLimitExceeded/.test(text)) return 'busy';
+  return 'refused';
+}

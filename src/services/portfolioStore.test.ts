@@ -1,9 +1,9 @@
 import { expect, it, vi } from 'vitest';
-import { createInstrument, EMPTY_PORTFOLIO, NEVER_CHANGED, setCash } from '../domain';
+import { createInstrument, EMPTY_PORTFOLIO, EMPTY_SYNC_RECORD, NEVER_CHANGED, setCash } from '../domain';
 import { createMemoryRepository, type PortfolioRepository } from '../storage';
 import { createPortfolioStore } from './portfolioStore';
 
-const start = { portfolio: EMPTY_PORTFOLIO, backup: NEVER_CHANGED };
+const start = { portfolio: EMPTY_PORTFOLIO, backup: NEVER_CHANGED, sync: EMPTY_SYNC_RECORD };
 const cash = (balance: number) => (p: typeof EMPTY_PORTFOLIO) => setCash(p, { id: String(balance), balance, enteredAt: balance, note: null });
 
 it('saves a change before showing it, and turns the backup light yellow', async () => {
@@ -20,7 +20,7 @@ it('notes the time of every change, so two devices can be merged later', async (
   await store.saveTrade(demo, { id: 'a', instrumentId: demo.id, side: 'buy', units: 1, priceEach: 1, totalHome: 1, date: '2026-01-01', reference: null, source: 'typed', enteredAt: 1 });
   expect(store.get().portfolio.changes.trades).toEqual({ a: 5 });
   await store.deleteTrade('a');
-  expect(store.get().portfolio.changes).toMatchObject({ trades: {}, deletedTrades: { a: 5 } });
+  expect(store.get().portfolio.changes).toMatchObject({ trades: {}, deletedTrades: { a: 6 } }); // Always later than the version it replaces.
 });
 
 it('applies changes made at the same moment one after the other', async () => {
