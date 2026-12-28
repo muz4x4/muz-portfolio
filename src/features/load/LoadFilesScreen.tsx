@@ -8,7 +8,7 @@ export function LoadFilesScreen() {
   const { mode } = useWorkspace();
   return (
     <>
-      <ScreenHeader title="Load files" subtitle="From IG or Yahoo Finance" onBack={goBack} />
+      <ScreenHeader title="Load files" subtitle="IG or Yahoo files, and IG statements" onBack={goBack} />
       {mode === 'demo'
         ? <Note>Leave the demo before you load files, so they go into your own data.</Note>
         : <LoadFilesSteps onLoaded={() => goInstead({ screen: 'money' })} />}

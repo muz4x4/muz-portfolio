@@ -72,7 +72,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}', 'licences.txt'],
+        // The PDF reader's worker is the one .mjs file.
+        globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2}', 'licences.txt'],
         cleanupOutdatedCaches: true,
         // All of Muz's apps share one address, so keep this app's cache apart.
         cacheId: 'muz-portfolio',

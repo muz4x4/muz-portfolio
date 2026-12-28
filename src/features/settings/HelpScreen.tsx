@@ -1,6 +1,6 @@
 import { type ReactNode, useRef, useState } from 'react';
 import { ScreenHeader } from '../../ui';
-import { DataGuides } from '../guides';
+import { DataGuides, KeepUpToDate } from '../guides';
 import { OwnRiskLine } from '../OwnRiskLine';
 import { goBack } from '../router';
 import styles from './help.module.css';
@@ -26,7 +26,9 @@ const SECTIONS: Section[] = [
     title: 'Loading files',
     topics: [
       ['From IG or Yahoo', <>Download your history from their website, then tap Trade, Load files. Choose all the files at once, tap Process, check what it found, and save.<div className={styles.guides}><DataGuides /></div></>],
-      ['Loading again later', 'Tap Update from IG on Load files for the dates to download. You need only Transactions and Trade history. Anything already here is skipped.'],
+      ['Keeping up to date', <KeepUpToDate key="routine" />],
+      ['If a statement won’t paste', 'Some phones and tablets don’t let a web app take a pasted file. In Mail, press and hold the attachment, save it to Files, then tap Choose files.'],
+      ['Loading again later', 'Load any file or statement again, in any order. Trades you already have are skipped, and only new ones are added.'],
       ['When a file and a typed trade differ', 'The file has the final word and replaces what you typed. If the app isn’t sure they’re the same trade, it asks you.'],
     ],
   },

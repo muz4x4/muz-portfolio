@@ -32,7 +32,7 @@ export function CheckImport({ contents, saved, planFor, onSave, onTickers, onCan
   const records = planFor({ ...others, withCash: false });
   const { cash, questions, problems } = records;
   const canSetCash = cash !== null && cash.balance >= 0;
-  const withCash = canSetCash && (cashChoice ?? cash.shortOn === null);
+  const withCash = canSetCash && (cashChoice ?? cash.isSuggested);
   const choices = { ...others, withCash };
   const plan = planFor(choices);
   const unanswered = questions.filter(({ id }) => answers[id] === undefined).length;
@@ -52,7 +52,7 @@ export function CheckImport({ contents, saved, planFor, onSave, onTickers, onCan
       <Row title="New trades" end={<strong>{plan.addedTrades.length}</strong>} />
       <NewMovements movements={plan.addedMovements} isHidden={isHidden} />
       {replaced.length > 0 && (
-        <Row title="Corrected from the file" detail="Ones you’d typed, or loaded from Yahoo. The file has the final word." end={<strong>{replaced.length}</strong>} />
+        <Row title="Corrected from the file" detail="Ones you’d typed, or loaded from Yahoo or a statement. The file has the final word." end={<strong>{replaced.length}</strong>} />
       )}
       {plan.unchanged > 0 && <Row title="Already here" detail="Skipped, so nothing is added twice" end={<strong>{plan.unchanged}</strong>} />}
 
@@ -67,11 +67,23 @@ export function CheckImport({ contents, saved, planFor, onSave, onTickers, onCan
       )}
       {canSetCash && cash.balance !== currentCash && (
         <Choice isOn={withCash} onChange={setCashChoice} title={`Set cash to ${formatMoney(cash.balance, { decimals: 2, isHidden })}`}>
-          Everything in, less everything out. It should match your broker’s cash figure{currentCash === undefined ? '' : `. Now ${formatMoney(currentCash, { decimals: 2, isHidden })}`}.
+          {cash.statementOn
+            ? `The closing cash on your statement of ${formatDate(cash.statementOn)}${cash.isSuggested ? '' : ', though you’ve typed a balance since'}`
+            : 'Everything in, less everything out. It should match your broker’s cash figure'}{currentCash === undefined ? '' : `. Now ${formatMoney(currentCash, { decimals: 2, isHidden })}`}.
         </Choice>
       )}
 
+      {plan.portfolio.cashFileOn !== saved.cashFileOn && plan.portfolio.cashFileOn && (
+        <Row title="Broker’s records up to" end={<strong>{formatDate(plan.portfolio.cashFileOn)}</strong>} />
+      )}
+
       <div className={styles.message} style={{ display: 'grid', gap: 10 }}>
+        {cash !== null && cash.statementOutBy !== 0 && unanswered === 0 && (
+          <Message tone="warning">
+            Your statement’s cash is {formatMoney(Math.abs(cash.statementOutBy), { decimals: 2, isHidden })} {cash.statementOutBy > 0 ? 'more' : 'less'} than the records here come to. A statement may be missing.
+            Load any you’ve skipped, or use Update from IG.
+          </Message>
+        )}
         {cash !== null && cash.shortOn !== null && unanswered === 0 && (
           <Message tone="warning">On {formatDate(cash.shortOn)} these records spend more than there was. Something earlier may be missing, so download again from before you opened the account.</Message>
         )}
@@ -106,7 +118,7 @@ export function CheckImport({ contents, saved, planFor, onSave, onTickers, onCan
         <Button disabled={isSaving || unanswered > 0 || problems.length > 0 || isNothingNew} onClick={() => void save()}>
           {isSaving ? 'Saving…' : unanswered > 0 ? 'Answer the questions first' : 'Save'}
         </Button>
-        {!isYahoo && contents.trades.length > 0 && <Button look="raised" disabled={isSaving} onClick={onTickers}>Check the tickers again</Button>}
+        {(isYahoo ? 0 : contents.trades.length) + (contents.statements?.trades.length ?? 0) > 0 && <Button look="raised" disabled={isSaving} onClick={onTickers}>Check the tickers again</Button>}
         <Button look="link" disabled={isSaving} onClick={onCancel}>Cancel</Button>
       </Actions>
     </>

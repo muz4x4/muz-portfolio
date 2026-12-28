@@ -1,5 +1,5 @@
 import { HOME_CURRENCY, localDate, type Portfolio } from '../domain';
-import { addHomeTotals, combineFiles, ImportError, listStocks, readImportFile, type ImportContents, type ImportFile, type StockName } from '../imports';
+import { addHomeTotals, combineFiles, ImportError, listStocks, openImportFile, type ImportContents, type ImportFile, type StockName } from '../imports';
 import type { MarketData } from './marketData';
 
 export interface OpenedFiles {
@@ -14,10 +14,12 @@ export interface OpenedFiles {
 export async function openFiles(files: readonly File[], portfolio: Portfolio, rates: MarketData['rates']): Promise<OpenedFiles> {
   const today = localDate(Date.now());
   const read: ImportFile[] = [];
-  for (const file of files) read.push(readImportFile(await file.text(), { name: file.name, savedOn: file.lastModified ? localDate(file.lastModified) : null, today }));
+  for (const file of files) read.push(await openImportFile(file, today));
 
   const combined = combineFiles(read, portfolio);
-  if (combined.trades.length + combined.movements.length === 0) {
+  // A quiet day's statement holds nothing, and still says how much cash there is.
+  const hasStatement = combined.statements !== null;
+  if (!hasStatement && combined.trades.length + combined.movements.length === 0) {
     throw new ImportError(combined.leftOut[0] ? `Nothing could be used. The first problem: ${combined.leftOut[0]}.` : 'There are no trades or payments in there. Choose the Transactions and Trade history files.');
   }
   const withoutTotals = combined.trades.filter((trade) => trade.totalHome === null).map((trade) => trade.currency);
@@ -25,8 +27,8 @@ export async function openFiles(files: readonly File[], portfolio: Portfolio, ra
   if (missing.length > 0) await rates.refresh(missing);
 
   const contents = addHomeTotals(combined, rates.rateOn);
-  if (contents.trades.length + contents.movements.length === 0) {
+  if (!hasStatement && contents.trades.length + contents.movements.length === 0) {
     throw new ImportError('These need past exchange rates, which couldn’t be downloaded. Try again when you’re online.');
   }
-  return { contents, stocks: listStocks(contents.trades, portfolio, { codes: contents.tickerCodes, yahooTrades: contents.yahooHints }) };
+  return { contents, stocks: listStocks([...contents.trades, ...(contents.statements?.trades ?? [])], portfolio, { codes: contents.tickerCodes, yahooTrades: contents.yahooHints }) };
 }

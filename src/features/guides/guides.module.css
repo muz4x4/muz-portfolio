@@ -33,3 +33,6 @@
 .update dd { margin: 0; font-size: 19px; font-weight: 700; text-align: right; user-select: text; }
 .update ol { margin: 0; padding-left: 22px; display: grid; gap: 8px; }
 .update li::marker { font-weight: 700; color: var(--accent); }
+
+.routine { margin: 0; padding: 0 16px 8px 34px; display: grid; gap: 8px; max-width: 680px; font-size: 15px; line-height: 1.45; }
+.routine li::marker { color: var(--accent); }

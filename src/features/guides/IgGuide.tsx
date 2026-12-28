@@ -13,7 +13,7 @@ export function IgGuide() {
   return (
     <>
       <p className={styles.lead}>
-        This is for your first load. To catch up later, tap <strong>Update from IG</strong> on Load files. It gives the dates, and you need only Transactions and Trade history.
+        This is for your first load. To catch up later, tap <strong>Update from IG</strong> on Load files. It gives the dates, and you need only Transactions and Trade history. In between, the daily statements IG emails will do.
       </p>
       <MenuPath steps={['My IG', 'Live accounts', 'Share trading', 'History']} />
       <ol className={styles.steps}>
@@ -38,7 +38,7 @@ export function IgGuide() {
           />
         </li>
         <li>
-          Just above the list, tap <strong>Download CSV</strong>. Don’t choose PDF, because the app can’t read it.
+          Just above the list, tap <strong>Download CSV</strong>. Don’t choose PDF here. The only PDFs the app reads are the daily statements IG emails.
           <SitePicture src={download} size={[416, 70]} label="Download CSV is ringed. Download PDF is not" rings={[{ left: 2, top: 14, width: 46, height: 74 }]} />
         </li>
         <li>

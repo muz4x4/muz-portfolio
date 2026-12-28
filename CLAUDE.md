@@ -25,8 +25,8 @@ Agreed with Muz on 27 December 2026. Sections below describe the whole app, so c
 1. **Version 1:** setup guide, demo, Home (total, holdings, watchlist, live prices), stock chart, trades entered by hand, cash, backup to a file, and working offline.
 2. **0.3.0:** Money in and out, and loading IG and Yahoo files (Muz, 29 December 2026).
 3. **0.4.0:** portfolio graphs, the cash check, ticker lookup and an easier setup (Muz, 29 December 2026).
-4. **Next, in this order:** loading IG's daily statement PDFs, then the full-screen analysis chart.
-5. **After those:** Google Drive backup with sync between devices (section 7), slip photos, and assets and net worth.
+4. **0.4.1:** loading IG's daily statement PDFs (Muz, 29 December 2026).
+5. **Next:** the full-screen analysis chart, and Google Drive backup with sync between devices (section 7). Then slip photos, and assets and net worth.
 6. **Later:** help with raising cash, and pairs trading.
 
 ## 2. Screens
@@ -146,6 +146,7 @@ A short form adds or corrects a position or a trade. This is the way that works 
 **Which files.** Each is recognised by its columns, never its name.
 1. **IG, the main source:** `TransactionHistory` (the cash record) and `TradeHistory` (every trade, with its A$ total). `ActivityHistory` is optional and only gives ticker codes.
 2. **Yahoo:** `portfolio.csv`. It has no A$ totals, so the app uses that day's exchange rate, and its cash is often incomplete, so cash lines start unticked. Chosen with IG files, it only helps find tickers.
+3. **IG's daily statement PDFs,** chosen or pasted, several at once. The CSV files win over them. A statement with a line the app doesn't know, or sums that don't add up, is refused whole. Sales, deposits and fees have not been seen on one, so those are refused too, with advice to use the CSV files.
 
 **Loading again** (rules agreed with Muz, 29 December 2026)
 1. What is already here is skipped, and only new entries are added.
@@ -162,6 +163,9 @@ A short form adds or corrects a position or a trade. This is the way that works 
 3. Files give company names, not tickers, and one stock can have several names over time. The user confirms each name once, and the app remembers it.
 4. The activity file's codes can be old or differ from the ticker in use, so they are only suggestions.
 5. Yahoo can date a trade a day away from IG.
+6. Statement times are Sydney's, not UTC, and its prices are rounded to 2 decimals.
+7. A statement shows only the end of a trade's order reference, and puts an extra 2 in front of a cash reference.
+8. A statement is printed early in the morning, so it covers cash only to the day before.
 
 Another broker is one more reader in `src/imports`, giving the same records.
 
