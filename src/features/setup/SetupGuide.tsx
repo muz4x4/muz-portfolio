@@ -54,6 +54,8 @@ const STEPS: Step[] = [
   { title: 'Make your first backup', why: 'A safe copy, in case you lose this device.', minutes: '1 min', intro: 'Then you’re ready to go.', Body: FirstBackupStep, useIsDone: () => useStore(useWorkspace().portfolio).backup.lastBackupAt !== null, nextUntilDone: 'Finish without a backup' },
 ];
 
+const RESTORE_STEP = STEPS.findIndex((step) => step.Body === StartStep);
+
 /** One step per screen. Every step can be skipped, and closing the app loses nothing. */
 export function SetupGuide({ step }: { step: number }) {
   const { setSetupStep } = useApp();
@@ -100,16 +102,38 @@ function Overview({ now, onShow, onFinish }: { now: number; onShow(position: num
   const isStarted = now > 0;
   return (
     <>
-      <ScreenHeader title={isStarted ? 'All the steps' : 'Welcome to Muz Portfolio'} subtitle={isStarted ? 'Tap one to go to it.' : `${STEPS.length} short steps, about 15 to 20 minutes.`} />
+      <ScreenHeader title={isStarted ? 'All the steps' : 'Welcome to Muz Portfolio'} subtitle={isStarted ? 'Tap one to go to it.' : 'Look around first, or set it up now.'} />
       <Note>Live prices, gains and your total in A$, with no ads and no tracking. You can skip any step, stop whenever you like, and come back to it.</Note>
+      {!isStarted && <WelcomeChoices onShow={onShow} />}
+      {!isStarted && <SectionTitle title="What setup covers" note={`${STEPS.length} steps, 15 to 20 min`} />}
       <ol className={styles.overview}>
         {STEPS.map((step, position) => <OverviewRow key={step.title} step={step} position={position} isNow={isStarted && position === now} onShow={onShow} />)}
       </ol>
       <Actions>
-        <Button onClick={() => onShow(now)}>{isStarted ? `Back to step ${now + 1}` : 'Start'}</Button>
+        {isStarted && <Button onClick={() => onShow(now)}>Back to step {now + 1}</Button>}
         <Button look="link" onClick={onFinish}>Do it later, from Settings</Button>
       </Actions>
     </>
+  );
+}
+
+/** The first thing a new user sees, so the demo is as easy to find as setting up. */
+function WelcomeChoices({ onShow }: { onShow(position: number): void }) {
+  const app = useApp();
+  // Restored data belongs in the icon's own copy of the app, so a browser is sent to add the icon first.
+  const restoreFrom = installStepsHere().length > 0 ? 0 : RESTORE_STEP;
+  return (
+    <div className={styles.choices}>
+      <button type="button" data-choice="demo" onClick={() => void app.enterDemo()}>
+        <Icon name="play" size={28} /><span><strong>Try the demo</strong>See how it works with made-up data</span>
+      </button>
+      <button type="button" data-choice="setup" onClick={() => onShow(0)}>
+        <Icon name="guide" size={28} /><span><strong>Set up</strong>Use it for your own portfolio</span>
+      </button>
+      <button type="button" onClick={() => onShow(restoreFrom)}>
+        <Icon name="file" size={28} /><span><strong>Restore</strong>From a backup or your other device</span>
+      </button>
+    </div>
   );
 }
 

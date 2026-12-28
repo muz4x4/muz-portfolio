@@ -14,3 +14,10 @@
 .what strong { display: block; font-size: 17px; }
 .what > span { font-size: 14px; color: var(--muted); }
 .time { flex: none; max-width: 76px; font-size: 13px; color: var(--muted); text-align: right; }
+
+.choices { display: grid; gap: 10px; padding: 8px 16px 4px; }
+.choices button { display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 12px 16px; border-radius: 20px; text-align: left; font-size: 15px; background: var(--card-raised); }
+.choices strong { display: block; font-size: 20px; }
+/* The same orange as the demo's bar. */
+.choices [data-choice='demo'] { background: #ff9f45; color: var(--ink-dark); }
+.choices [data-choice='setup'] { background: var(--up); color: var(--ink-dark); }

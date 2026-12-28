@@ -2,6 +2,7 @@
 
 ## 0.6.4
 - New versions switch by themselves when you open the app or come back to it, never in the middle of something. You can still tap the version on Home to switch at once.
+- The Welcome screen starts with three clear choices: Try the demo, Set up, or Restore.
 
 ## 0.6.3
 - Your device can now save your passphrase as “Muz Portfolio”, and fill it in with Face ID or a fingerprint when you restore, or connect another device.
