@@ -1,32 +1,37 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { passphraseProblem } from '../../services';
+import { isSamePassphrase, passphraseProblem } from '../../services';
 import { Actions, Button, Card, Field, Message, Stack, TickBox } from '../../ui';
 import { CopyButton } from '../CopyButton';
 import { useApp } from '../hooks';
+import { PassphraseField } from './PassphraseField';
 
 /**
  * Chooses the words that lock every backup made on this device: four suggested ones, or the user's own.
- * They are always in plain view, so they can be checked and saved. A password field would hide them, and
- * makes Safari offer to save a login for an app that has none.
+ * They are always in plain view, so they can be checked and saved. Typing them once more proves the user's own
+ * copy is right, and gives the device a password box to save them from. Some ignore a box that only the page filled in.
  */
 export function PassphraseForm({ onDone }: { onDone?: () => void }) {
   const { backups } = useApp();
   const [suggested, setSuggested] = useState('');
   const [typed, setTyped] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  const [repeated, setRepeated] = useState('');
   const [isKept, setIsKept] = useState(false);
   const [problem, setProblem] = useState<string>();
   const [isSaving, setIsSaving] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
   const tickBox = useRef<HTMLInputElement>(null);
 
   const chosen = isTyping ? typed : suggested;
   const tooShort = passphraseProblem(chosen);
-  const missing = tooShort ?? (isKept ? null : 'Tick the box above to go on');
+  const isRepeated = isSamePassphrase(chosen, repeated);
+  const missing = tooShort ?? (!isRepeated ? 'Type or paste it in the box above' : isKept ? null : 'Tick the box above to go on');
 
   const suggest = useCallback(() => {
     const show = (words: string) => {
       setSuggested(words);
-      // The tick was about the words before these.
+      // These were about the words before.
+      setRepeated('');
       setIsKept(false);
     };
     // Typing their own still works if the word list can't be loaded.
@@ -36,12 +41,14 @@ export function PassphraseForm({ onDone }: { onDone?: () => void }) {
 
   function switchWay(): void {
     setIsTyping(!isTyping);
+    setRepeated('');
     setIsKept(false);
   }
 
   async function save(event: FormEvent): Promise<void> {
     event.preventDefault();
     if (tooShort) return;
+    if (!isRepeated) return form.current?.querySelector<HTMLInputElement>('[name="password"]')?.focus();
     if (!isKept) return tickBox.current?.focus();
     setIsSaving(true);
     try {
@@ -54,7 +61,7 @@ export function PassphraseForm({ onDone }: { onDone?: () => void }) {
   }
 
   return (
-    <form onSubmit={(event) => void save(event)} autoComplete="off">
+    <form ref={form} onSubmit={(event) => void save(event)}>
       {isTyping ? (
         <Stack>
           <Field
@@ -74,6 +81,12 @@ export function PassphraseForm({ onDone }: { onDone?: () => void }) {
       )}
       <Actions><Button look="link" onClick={switchWay}>{isTyping ? 'Suggest four words instead' : 'Type my own instead'}</Button></Actions>
       <Stack>
+        <PassphraseField
+          label={isTyping ? 'Type it again' : 'Now type or paste the four words here'} value={repeated}
+          problem={repeated !== '' && !isRepeated && repeated.length >= chosen.length ? 'That doesn’t match. Check it against the words above.' : undefined}
+          hint="Your device may then offer to save it as “Muz Portfolio”. Say yes, and Face ID can fill it in next time."
+          onChange={(event) => setRepeated(event.target.value)}
+        />
         <Message tone="warning"><strong>Nobody can recover it.</strong> Without it, your backups can’t be opened. Save it in a password manager, or write it down.</Message>
         <TickBox ref={tickBox} isTicked={isKept} onChange={setIsKept}>I’ve saved this passphrase in my password manager, or written it down</TickBox>
         {problem && <Message tone="problem">{problem}</Message>}

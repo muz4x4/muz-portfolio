@@ -9,7 +9,7 @@ export type { PortfolioStore } from './portfolioStore';
 export type { KeyedStore, Store } from './store';
 export type { UpdateState, Updates } from './updates';
 export type { Workspace } from './workspace';
-export { passphraseProblem } from '../backup';
+export { isSamePassphrase, passphraseProblem } from '../backup';
 export { ProviderError, type SearchResult } from '../providers';
 export { UnreadableDataError } from '../storage';
 export { openFiles, type OpenedFiles } from './fileImport';

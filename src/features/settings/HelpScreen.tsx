@@ -68,7 +68,7 @@ const SECTIONS: Section[] = [
       ['Google Drive for other users', 'Coming soon. Until then Google refuses the sign-in for anyone not on its test list, and nothing is lost. Use file backups for now.'],
       ['Backing up to a file', 'Tap the cloud on Home, then Back up to a file. On the share sheet tap Save to Files and pick a folder, such as one in iCloud Drive. Then tell the app it saved.'],
       ['The backup light', 'Green: nothing has changed since your last backup. Yellow: something has changed. Red: a change has waited 3 days, and you’re reminded daily.'],
-      ['Your passphrase', 'The app suggests four words. Save them in your password manager, because you need them to restore.'],
+      ['Your passphrase', 'The app suggests four words, and you need them to restore. Your device may offer to save them as “Muz Portfolio”. Say yes, and Face ID or your fingerprint can fill them in, also on another device that shares your saved passwords. Keep a second copy, such as on paper.'],
       ['Forgotten passphrase', 'Nobody can recover it, and backups locked with it can’t be opened. Set a new one, then make a new backup.'],
       ['Old backup files', 'The app can’t delete files in iCloud Drive. Clear out old ones yourself.'],
       ['Restoring', 'Settings, Restore. Pick a backup from Google Drive, or a file, and type its passphrase if asked. You see what’s in it before anything is replaced, with a warning if it’s older than what’s here. Price keys aren’t in backups, so add those again. While Google Drive is connected, a restore changes every synced device.'],

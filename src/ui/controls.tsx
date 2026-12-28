@@ -78,21 +78,28 @@ export function Row({ icon, title, detail, end, onClick }:
     : <div className={styles.row}>{content}</div>;
 }
 
-export function Field({ label, hint, problem, isLarge = false, ...input }:
-  { label: string; hint?: ReactNode; problem?: string | undefined; /** For a figure that must be easy to read. */ isLarge?: boolean } & InputHTMLAttributes<HTMLInputElement>) {
+export function Field({ label, hint, problem, isLarge = false, action, ...input }:
+  { label: string; hint?: ReactNode; problem?: string | undefined; /** For a figure that must be easy to read. */ isLarge?: boolean; /** A `FieldAction`, shown at the end of the box. */ action?: ReactNode } & InputHTMLAttributes<HTMLInputElement>) {
   const id = useId();
   return (
     <div className={styles.field}>
       <label className={styles.label} htmlFor={id}>{label}</label>
-      <input
-        id={id} type="text" autoComplete="off" autoCorrect="off" spellCheck={false} {...input} className={classes(styles.input, isLarge && styles.largeInput)}
-        aria-invalid={problem !== undefined} aria-describedby={`${id}-note`}
-      />
+      <div className={styles.inputRow}>
+        <input
+          id={id} type="text" autoComplete="off" autoCorrect="off" spellCheck={false} {...input} className={classes(styles.input, isLarge && styles.largeInput)}
+          aria-invalid={problem !== undefined} aria-describedby={`${id}-note`}
+        />
+        {action}
+      </div>
       <span id={`${id}-note`}>
         {problem ? <span className={styles.problem}>{problem}</span> : hint && <span className={styles.hint}>{hint}</span>}
       </span>
     </div>
   );
+}
+
+export function FieldAction({ label, onClick, children }: { label: string; onClick(): void; children: ReactNode }) {
+  return <button type="button" aria-label={label} onClick={onClick} className={styles.fieldAction}>{children}</button>;
 }
 
 /** A promise the user must tick before going on. The whole box can be tapped. */

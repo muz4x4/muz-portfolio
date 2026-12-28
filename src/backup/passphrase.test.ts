@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { passphraseProblem, pickWords, SHORTEST_PASSPHRASE, suggestPassphrase, tidyPassphrase } from './passphrase';
+import { isSamePassphrase, passphraseProblem, pickWords, SHORTEST_PASSPHRASE, suggestPassphrase, tidyPassphrase } from './passphrase';
 import { PASSPHRASE_WORDS } from './passphraseWords';
 
 /** Hands out these numbers in turn, in place of the browser's random ones. */
@@ -43,4 +43,11 @@ it('refuses a short passphrase, however many spaces it has', () => {
   expect(passphraseProblem('acorn           ')).toContain(String(SHORTEST_PASSPHRASE));
   expect(passphraseProblem('a'.repeat(SHORTEST_PASSPHRASE - 1))).not.toBeNull();
   expect(passphraseProblem('a'.repeat(SHORTEST_PASSPHRASE))).toBeNull();
+});
+
+it('compares two typings whatever the spacing, but never the letters', () => {
+  expect(isSamePassphrase('ant bee cat dog', '  ant  bee cat dog ')).toBe(true);
+  expect(isSamePassphrase('caf\u00e9 bee cat dog', 'cafe\u0301 bee cat dog')).toBe(true);
+  expect(isSamePassphrase('ant bee cat dog', 'Ant bee cat dog')).toBe(false);
+  expect(isSamePassphrase('ant bee cat dog', '')).toBe(false);
 });
