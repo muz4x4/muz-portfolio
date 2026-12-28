@@ -31,7 +31,7 @@ export function LoadFilesSteps({ onLoaded }: { onLoaded(): void }) {
   }
 
   // Undo puts back the very same lists, and then “Loaded and saved” is no longer true.
-  const isUndone = stage.name === 'loaded' && (['trades', 'movements', 'cashEntries'] as const).every((list) => stage.before[list] === portfolio[list]);
+  const isUndone = stage.name === 'loaded' && (['trades', 'movements', 'cashEntries', 'cashFileOn'] as const).every((list) => stage.before[list] === portfolio[list]);
   if (stage.name === 'choose' || isUndone) return <ChooseFiles onOpened={show} />;
   if (stage.name === 'loaded') return <LoadedMessage loaded={stage.loaded} onDone={onLoaded} />;
 

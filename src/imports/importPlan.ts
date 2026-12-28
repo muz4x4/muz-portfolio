@@ -1,7 +1,9 @@
 import {
-  addDays, cashRecord, checkTrades, dropUnused, latestCash, setCash, type Instrument, type Movement, type Portfolio, type Timestamp, type Trade,
+  addDays, cashRecord, checkTrades, dropUnused, latestCash, setCash, type Instrument, type IsoDate, type Movement, type Portfolio, type Timestamp, type Trade,
 } from '../domain';
+import { isDealCode, isDealCodeOf, isSameDeal, isStatementNumberOf } from './dealCode';
 import type { DateSpan, FileMovement, FileTrade, ImportFile } from './importedRecords';
+import { checkStatement, combineStatements, IMPORTED_CASH, showDate, toCents, type StatementCash, type StatementContents } from './statements';
 
 /** Everything in the files chosen together, with anything repeated between them taken once. */
 export interface ImportContents {
@@ -10,7 +12,9 @@ export interface ImportContents {
   movements: FileMovement[];
   watched: string[];
   tickerCodes: Map<string, string>;
-  /** Trades from a Yahoo file chosen beside a broker's. Used for their tickers only, never added. */
+  /** Daily statements, kept apart because the other files outrank them. Null without one. */
+  statements: StatementContents | null;
+  /** Trades from a Yahoo file chosen beside a broker's. They carry tickers. */
   yahooHints: FileTrade[];
   /** Lines that couldn't be used, each with its reason. */
   leftOut: string[];
@@ -19,21 +23,27 @@ export interface ImportContents {
   cashDays: DateSpan | null;
 }
 
-/** Only the broker's own files count when both are chosen, because Yahoo's would be the same trades again. */
+/**
+ * Only the broker's own files count when both are chosen, because Yahoo's would be the same trades again.
+ * A few days' statements are no full history, so beside those alone Yahoo's file still counts.
+ */
 export function combineFiles(files: readonly ImportFile[], portfolio: Portfolio): ImportContents {
   const trades = files.flatMap((file) => (file.kind === 'broker-trades' ? file.trades : []));
   const cashFiles = files.flatMap((file) => (file.kind === 'broker-cash' ? [file] : []));
   const yahoo = files.flatMap((file) => (file.kind === 'yahoo' ? [file] : []));
-  const isBroker = trades.length > 0 || cashFiles.length > 0;
+  const { statements, warnings } = combineStatements(files.flatMap((file) => (file.kind === 'broker-statement' ? [file] : [])));
+  const isBroker = trades.length > 0 || cashFiles.length > 0 || yahoo.length === 0;
   const used = isBroker ? files.filter((file) => file.kind !== 'yahoo') : files;
   const uniqueTrades = unique(isBroker ? trades : yahoo.flatMap((file) => file.trades));
 
   const cashDays = joinSpans(cashFiles.map((file) => file.covers));
-  const warnings: string[] = [];
   const tradeCash = new Map(cashFiles.flatMap((file) => [...file.tradeCash]));
   const known = new Map([...portfolio.trades.map((trade) => [trade.reference, trade.totalHome] as const),
     ...uniqueTrades.map((trade) => [trade.reference, trade.totalHome ?? 0] as const)]);
-  const missing = [...tradeCash.keys()].filter((reference) => !known.has(reference)).length;
+  const fromStatements = [...portfolio.trades, ...(statements?.trades ?? [])].filter(({ reference }) => isDealCode(reference));
+  const isOnStatement = ([reference, amount]: [string, number]) =>
+    fromStatements.some((trade) => isDealCodeOf(trade.reference, reference) && Math.abs((trade.totalHome ?? 0) - Math.abs(amount)) < 0.005);
+  const missing = [...tradeCash].filter((line) => !known.has(line[0]) && !isOnStatement(line)).length;
   if (missing > 0) warnings.push(`${count(missing, 'trade')} in your Transactions file ${missing === 1 ? 'isn’t' : 'aren’t'} in a Trade history file. Download Trade history for the same dates and choose them together.`);
   const different = [...tradeCash].filter(([reference, amount]) => Math.abs((known.get(reference) ?? Math.abs(amount)) - Math.abs(amount)) > 0.02).length;
   if (different > 0) warnings.push(`${count(different, 'trade')} ${different === 1 ? 'has a different total' : 'have different totals'} in the two files. The Trade history total is used.`);
@@ -46,17 +56,18 @@ export function combineFiles(files: readonly ImportFile[], portfolio: Portfolio)
   return {
     source: isBroker ? 'broker' : 'yahoo',
     trades: uniqueTrades,
+    statements,
     movements: unique(isBroker ? cashFiles.flatMap((file) => file.movements) : yahoo.flatMap((file) => file.movements)),
     watched: isBroker ? [] : [...new Set(yahoo.flatMap((file) => file.watched))],
     tickerCodes: new Map(files.flatMap((file) => (file.kind === 'broker-activity' ? [...file.tickers] : []))),
-    yahooHints: isBroker ? yahoo.flatMap((file) => file.trades) : [],
+    yahooHints: yahoo.flatMap((file) => file.trades),
     leftOut: used.flatMap((file) => ('leftOut' in file ? file.leftOut : [])),
     warnings,
     cashDays,
   };
 }
 
-/** Something only the user can say. A yes always means the file's version is used. */
+/** Something only the user can say. A yes means the file's version is used, except where noted. */
 export type ImportQuestion =
   /** Is this saved trade the same one as in the file? No keeps both. */
   | { id: string; kind: 'same-trade'; saved: Trade; incoming: Trade }
@@ -64,6 +75,8 @@ export type ImportQuestion =
   | { id: string; kind: 'changed-trade'; saved: Trade; incoming: Trade }
   /** The file holds the buys behind a position the user typed as already held. No keeps the typed one and leaves those trades out. */
   | { id: string; kind: 'opening'; saved: Trade; incoming: Trade[] }
+  /** A statement's trades may already be counted in a position typed as already held. Yes leaves them out, no adds them. */
+  | { id: string; kind: 'in-opening'; saved: Trade; incoming: Trade[] }
   /** Trades and cash loaded from Yahoo that the broker's files don't explain. Yes removes them, no keeps them all. */
   | { id: string; kind: 'yahoo'; trades: Trade[]; movements: Movement[] }
   | { id: string; kind: 'same-movement' | 'changed-movement'; saved: Movement; incoming: Movement };
@@ -90,8 +103,20 @@ export interface ImportPlan {
   questions: ImportQuestion[];
   /** Reasons it can't be saved. */
   problems: { instrument: Instrument; text: string }[];
-  /** What the records say cash should be. Null when the files say nothing about cash. */
-  cash: { balance: number; shortOn: string | null } | null;
+  /** What the files say cash should be. Null when they say nothing about it. */
+  cash: ImportedCash | null;
+}
+
+export interface ImportedCash {
+  balance: number;
+  /** The first day the records spend more than there was. */
+  shortOn: IsoDate | null;
+  /** The day of the statement whose closing cash this is. Null when it is worked out from the records. */
+  statementOn: IsoDate | null;
+  /** How far that statement is from the records of someone who has loaded their history. Zero when they agree. */
+  statementOutBy: number;
+  /** Safe to set unless the user says otherwise. */
+  isSuggested: boolean;
 }
 
 const DAY = 86_400_000;
@@ -110,17 +135,20 @@ export function planImport(portfolio: Portfolio, contents: ImportContents, choic
   };
 
   const instruments = { ...portfolio.instruments };
-  const incoming = contents.trades.flatMap((trade) => {
+  const toTrades = (files: readonly FileTrade[]) => files.flatMap((trade) => {
     const instrument = choices.stocks[trade.stock];
     if (!instrument) return [];
     instruments[instrument.id] ??= instrument;
     return [toTrade(trade, instruments[instrument.id] ?? instrument)];
   });
-  const trades = mergeTrades(portfolio.trades, incoming, contents.source, ask);
-  const movements = mergeMovements(
-    portfolio.movements, choices.withMovements ? contents.movements.map(toMovement) : [], ask,
-  );
+  const { statements } = contents;
+  // Statements go last, so whatever the other files settled stays settled.
+  const trades = mergeInTurn(portfolio.trades, (saved) => mergeTrades(saved, toTrades(contents.trades), contents.source, ask),
+    (saved) => mergeTrades(saved, toTrades(statements?.trades ?? []), 'statement', ask));
+  const movements = mergeInTurn(portfolio.movements, (saved) => mergeMovements(saved, choices.withMovements ? contents.movements.map(toMovement) : [], ask),
+    (saved) => mergeMovements(saved, (statements?.movements ?? []).map(toMovement), ask));
   const fromYahoo = {
+    // A statement covers a day or so, which says nothing about the rest.
     trades: contents.trades.length > 0 ? trades.records.filter(isYahoos) : [],
     movements: contents.cashDays ? movements.records.filter(isYahoos) : [],
   };
@@ -129,7 +157,8 @@ export function planImport(portfolio: Portfolio, contents: ImportContents, choic
     movements.records = movements.records.filter((movement) => !fromYahoo.movements.includes(movement));
   }
 
-  const names = Object.entries(choices.stocks).filter(([name]) => contents.source === 'broker' && contents.trades.some((trade) => trade.stock === name));
+  const brokerTrades = [...(contents.source === 'broker' ? contents.trades : []), ...(statements?.trades ?? [])];
+  const names = Object.entries(choices.stocks).filter(([name]) => brokerTrades.some((trade) => trade.stock === name));
   let result: Portfolio = {
     ...portfolio,
     instruments,
@@ -147,10 +176,11 @@ export function planImport(portfolio: Portfolio, contents: ImportContents, choic
     return problem ? [{ instrument, text: `sells ${problem.sold} on ${problem.date}, but only ${problem.held} were held by then` }] : [];
   });
 
-  const record = contents.cashDays ? cashRecord(result) : null;
-  const cash = record && { ...record, balance: Math.round(record.balance * 100) / 100 };
+  const statementCash = statements && checkStatement(result, statements);
+  if (statementCash) result = { ...result, cashFileOn: statementCash.cashFileOn };
+  const cash = cashFrom(contents, result, statementCash);
   if (cash && choices.withCash && cash.balance >= 0 && cash.balance !== latestCash(result)?.balance) {
-    result = setCash(result, { id: `import:${now}`, balance: cash.balance, enteredAt: now, note: 'From your broker’s files' });
+    result = setCash(result, { id: `${IMPORTED_CASH}${now}`, balance: cash.balance, enteredAt: now, note: cash.statementOn ? 'From your broker’s statement' : 'From your broker’s files' });
   }
 
   const isSame = trades.added.length + trades.replaced.length + movements.added.length + movements.replaced.length === 0
@@ -162,56 +192,94 @@ export function planImport(portfolio: Portfolio, contents: ImportContents, choic
     replacedTrades: trades.replaced,
     addedMovements: movements.added,
     replacedMovements: movements.replaced,
-    unchanged: trades.unchanged + movements.unchanged,
+    unchanged: trades.unchanged.size + movements.unchanged.size,
     questions,
     problems,
     cash,
   };
 }
 
+/** A statement's closing cash is the broker's own figure, so it outranks one worked out from records older than it. */
+function cashFrom(contents: ImportContents, portfolio: Portfolio, statementCash: StatementCash | null): ImportedCash | null {
+  const record = contents.cashDays && cashRecord(portfolio);
+  const shortOn = record?.shortOn ?? null;
+  if (contents.statements && statementCash) {
+    const { closing, printedOn } = contents.statements;
+    return {
+      balance: closing, shortOn, statementOn: printedOn, statementOutBy: portfolio.cashFileOn === null ? 0 : statementCash.outBy, isSuggested: !statementCash.isTypedSince,
+    };
+  }
+  return record && { balance: toCents(record.balance), shortOn, statementOn: null, statementOutBy: 0, isSuggested: shortOn === null };
+}
+
 type Ask = (question: ImportQuestion) => boolean;
 
 interface Merged<T> {
   records: T[];
+  /** The ids of saved records the files hold just the same. */
+  unchanged: Set<string>;
+}
+
+interface Changes<T> extends Merged<T> {
   added: T[];
   replaced: { saved: T; now: T }[];
-  unchanged: number;
+}
+
+/** Merges two lots, one after the other, and compares the result with what was saved before either. */
+function mergeInTurn<T extends { id: string }>(saved: readonly T[], first: (saved: readonly T[]) => Merged<T>, second: (saved: readonly T[]) => Merged<T>): Changes<T> {
+  const one = first(saved);
+  const two = second(one.records);
+  const before = new Map(saved.map((record) => [record.id, record]));
+  const replaced = two.records.flatMap((now) => {
+    const old = before.get(now.id);
+    return old && old !== now ? [{ saved: old, now }] : [];
+  });
+  const settled = new Set(replaced.map(({ now }) => now.id));
+  return {
+    records: two.records,
+    added: two.records.filter(({ id }) => !before.has(id)),
+    replaced,
+    unchanged: new Set([...one.unchanged, ...two.unchanged].filter((id) => before.has(id) && !settled.has(id))),
+  };
 }
 
 /**
  * A trade from the broker has the final word over one the user typed or read from a photo.
  * Its reference settles which is which. Without that, the stock, day, units and money do.
+ * A statement outranks what was typed too, but gives way to the broker's other files.
  */
-function mergeTrades(saved: readonly Trade[], incoming: readonly Trade[], source: ImportContents['source'], ask: Ask): Merged<Trade> {
+function mergeTrades(saved: readonly Trade[], incoming: readonly Trade[], source: ImportContents['source'] | 'statement', ask: Ask): Merged<Trade> {
   const replacements = new Map<string, Trade>();
   const dropped = new Set<string>();
-  const added: Trade[] = [];
   const unmatched: Trade[] = [];
-  let unchanged = 0;
+  const matched = new Set<Trade>();
+  const unchanged = new Set<string>();
 
   const byKey = new Map<string, Trade>();
   for (const trade of saved) for (const key of keysOf(trade)) byKey.set(key, trade);
 
   for (const trade of incoming) {
-    const match = keysOf(trade).map((key) => byKey.get(key)).find((found) => found !== undefined);
+    const match = keysOf(trade).map((key) => byKey.get(key)).find((found) => found !== undefined)
+      ?? saved.find((other) => !matched.has(other) && isSameDeal(other, trade, other.instrumentId === trade.instrumentId));
+    if (match) matched.add(match);
     if (!match) unmatched.push(trade);
-    // Yahoo's copy of a trade never outranks what the broker's file has already settled.
-    else if (hasSameValues(match, trade) || (source === 'yahoo' && match.reference !== null)) unchanged += 1;
-    else if (match.source === 'typed' || ask({ id: `changed ${match.id}`, kind: 'changed-trade', saved: match, incoming: trade })) {
+    // Yahoo's copy of a trade never outranks what the broker's file has already settled, and nor does a statement's.
+    else if (hasSameValues(match, trade) || (source === 'yahoo' && match.reference !== null) || (source === 'statement' && isSettled(match))) unchanged.add(match.id);
+    else if (match.source === 'typed' || isRoundedCopy(match, trade) || ask({ id: `changed ${match.id}`, kind: 'changed-trade', saved: match, incoming: trade })) {
       replacements.set(match.id, { ...trade, id: match.id });
-    } else unchanged += 1;
+    } else unchanged.add(match.id);
   }
 
   // Whatever has the broker's own reference is settled. The rest may be a file's trade in other words.
   const incomingKeys = new Set(incoming.flatMap(keysOf));
-  const loose = saved.filter((trade) => trade.side !== 'opening' && !keysOf(trade).some((key) => incomingKeys.has(key))
+  const loose = saved.filter((trade) => trade.side !== 'opening' && !matched.has(trade) && !keysOf(trade).some((key) => incomingKeys.has(key))
     && (source === 'yahoo' || !(trade.source === 'file' && trade.reference !== null)));
   const taken = new Set<Trade>();
   const settle = (trade: Trade, match: Trade) => {
     taken.add(match);
     // The broker's record outranks Yahoo's, so Yahoo's copy of it is simply left out.
-    if (source === 'broker') replacements.set(trade.id, { ...match, id: trade.id });
-    else unchanged += 1;
+    if (source === 'yahoo') unchanged.add(trade.id);
+    else replacements.set(trade.id, { ...match, id: trade.id });
   };
   const unsure: Trade[] = [];
   for (const trade of loose) {
@@ -227,20 +295,20 @@ function mergeTrades(saved: readonly Trade[], incoming: readonly Trade[], source
   let fresh = unmatched.filter((trade) => !taken.has(trade));
 
   for (const opening of saved.filter((trade) => trade.side === 'opening')) {
+    if (source === 'statement') {
+      // One day's trades can't stand in for the whole position, only be part of it.
+      const inside = fresh.filter((trade) => trade.instrumentId === opening.instrumentId && trade.date <= opening.date);
+      if (inside.length > 0 && ask({ id: `in-opening ${opening.id}`, kind: 'in-opening', saved: opening, incoming: inside })) fresh = fresh.filter((trade) => !inside.includes(trade));
+      continue;
+    }
     const counted = countedInOpening(opening, fresh);
     if (counted.length === 0) continue;
     if (ask({ id: `opening ${opening.id}`, kind: 'opening', saved: opening, incoming: counted })) dropped.add(opening.id);
     else fresh = fresh.filter((trade) => !counted.includes(trade));
   }
-  added.push(...fresh);
 
   return {
-    records: [...saved.filter((trade) => !dropped.has(trade.id)).map((trade) => replacements.get(trade.id) ?? trade), ...added],
-    added,
-    replaced: saved.flatMap((trade) => {
-      const replacement = replacements.get(trade.id);
-      return replacement ? [{ saved: trade, now: replacement }] : [];
-    }),
+    records: [...saved.filter((trade) => !dropped.has(trade.id)).map((trade) => replacements.get(trade.id) ?? trade), ...fresh],
     unchanged,
   };
 }
@@ -259,15 +327,17 @@ function countedInOpening(opening: Trade, trades: readonly Trade[]): Trade[] {
 function mergeMovements(saved: readonly Movement[], incoming: readonly Movement[], ask: Ask): Merged<Movement> {
   const replacements = new Map<string, Movement>();
   const unmatched: Movement[] = [];
-  let unchanged = 0;
+  const unchanged = new Set<string>();
 
   for (const movement of incoming) {
     const match = saved.find((other) => other.id === movement.id || (hasReference(other, movement) && other.amount === movement.amount));
+    const isSame = match?.amount === movement.amount && match.date === movement.date;
     if (!match) unmatched.push(movement);
     // A changed kind or note is the user's own label, so it stays.
-    else if (match.amount === movement.amount && match.date === movement.date) unchanged += 1;
+    else if (isStatementNumberOf(match.reference, movement.reference) && isSame) replacements.set(match.id, { ...match, reference: movement.reference });
+    else if (isSame || isStatementNumberOf(movement.reference, match.reference)) unchanged.add(match.id);
     else if (ask({ id: `changed ${match.id}`, kind: 'changed-movement', saved: match, incoming: movement })) replacements.set(match.id, { ...movement, id: match.id });
-    else unchanged += 1;
+    else unchanged.add(match.id);
   }
 
   const taken = new Set<Movement>();
@@ -287,14 +357,8 @@ function mergeMovements(saved: readonly Movement[], incoming: readonly Movement[
     if (match && ask({ id: `same ${movement.id} ${match.id}`, kind: 'same-movement', saved: movement, incoming: match })) settle(movement, match);
   }
 
-  const added = unmatched.filter((movement) => !taken.has(movement));
   return {
-    records: [...saved.map((movement) => replacements.get(movement.id) ?? movement), ...added],
-    added,
-    replaced: saved.flatMap((movement) => {
-      const replacement = replacements.get(movement.id);
-      return replacement ? [{ saved: movement, now: replacement }] : [];
-    }),
+    records: [...saved.map((movement) => replacements.get(movement.id) ?? movement), ...unmatched.filter((movement) => !taken.has(movement))],
     unchanged,
   };
 }
@@ -302,6 +366,16 @@ function mergeMovements(saved: readonly Movement[], incoming: readonly Movement[
 /** Loaded from Yahoo, and not since matched to the broker's own record. */
 function isYahoos({ source, reference }: Trade | Movement): boolean {
   return source === 'file' && reference === null;
+}
+
+/** Loaded from the broker's own history, which nothing outranks. */
+function isSettled({ source, reference }: Trade): boolean {
+  return source === 'file' && reference !== null && !isDealCode(reference);
+}
+
+/** A statement's record of the same trade, right but for its price, which a statement rounds to the cent. */
+function isRoundedCopy(saved: Trade, trade: Trade): boolean {
+  return isDealCode(saved.reference) && !isDealCode(trade.reference) && hasSameValues({ ...saved, priceEach: trade.priceEach }, trade);
 }
 
 /** What identifies a trade for certain. An edited trade keeps its id, and a slip shares its broker's reference. */
@@ -342,7 +416,7 @@ function daysApart(a: { date: string }, b: { date: string }): number {
 }
 
 function hasReference(a: Movement, b: Movement): boolean {
-  return a.reference !== null && a.reference === b.reference;
+  return (a.reference !== null && a.reference === b.reference) || isStatementNumberOf(a.reference, b.reference) || isStatementNumberOf(b.reference, a.reference);
 }
 
 function toTrade(trade: FileTrade, instrument: Instrument): Trade {
@@ -368,11 +442,6 @@ function joinSpans(spans: readonly DateSpan[]): DateSpan | null {
   return spans.reduce<DateSpan | null>((all, span) => all === null ? span : {
     from: span.from < all.from ? span.from : all.from, to: span.to > all.to ? span.to : all.to,
   }, null);
-}
-
-/** `31/01/2026`, as the broker's own page shows it. */
-function showDate(date: string): string {
-  return date.split('-').reverse().join('/');
 }
 
 function count(number: number, word: string): string {

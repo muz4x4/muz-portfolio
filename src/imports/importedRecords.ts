@@ -42,11 +42,25 @@ export interface FileFacts {
   today: IsoDate;
 }
 
+/** One of the statements a broker emails after each trading day. */
+export interface StatementFile {
+  kind: 'broker-statement';
+  printedAt: Timestamp;
+  /** The day printed on it, on the broker's own calendar. */
+  printedOn: IsoDate;
+  /** Cash brought forward, and at the end. One statement's end is the next one's start. */
+  opening: number;
+  closing: number;
+  trades: FileTrade[];
+  movements: FileMovement[];
+}
+
 /** What one file held. */
 export type ImportFile =
   | { kind: 'broker-trades'; trades: FileTrade[]; leftOut: string[] }
   /** `tradeCash` is what each trade did to cash, by the trade's reference. */
   | { kind: 'broker-cash'; movements: FileMovement[]; tradeCash: Map<string, number>; leftOut: string[]; covers: DateSpan }
+  | StatementFile
   /** Only worth its hints about tickers. */
   | { kind: 'broker-activity'; tickers: Map<string, string> }
   | { kind: 'yahoo'; trades: FileTrade[]; movements: FileMovement[]; watched: string[]; leftOut: string[] };

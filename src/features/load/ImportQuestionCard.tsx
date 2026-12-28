@@ -11,11 +11,12 @@ interface ImportQuestionCardProps {
   onAnswer(answer: boolean): void;
 }
 
-/** What each question says. A yes always means the file's version is used. */
+/** What each question says. */
 const WORDS: Record<ImportQuestion['kind'], { ask: string; yes: string; no: string }> = {
   'same-trade': { ask: 'Are these the same trade?', yes: 'Same, use the file', no: 'Different, keep both' },
   'changed-trade': { ask: 'You changed this trade after it was loaded. Which is right?', yes: 'The file', no: 'Mine' },
   opening: { ask: 'You added this as “Already hold”, and the file has the trades behind it. Which should count?', yes: 'The file’s trades', no: 'Mine' },
+  'in-opening': { ask: 'You added this as “Already hold”. Does it already count what’s on the statement?', yes: 'Yes, leave it out', no: 'No, add it' },
   yahoo: { ask: 'These came from Yahoo, and your broker’s files don’t show them. The broker’s files are the better record. Remove them?', yes: 'Remove them', no: 'Keep them' },
   'same-movement': { ask: 'Are these the same payment?', yes: 'Same, use the file', no: 'Different, keep both' },
   'changed-movement': { ask: 'You changed this payment after it was loaded. Which is right?', yes: 'The file', no: 'Mine' },
@@ -33,6 +34,8 @@ export function ImportQuestionCard({ question, instruments, answer, isHidden, on
       <dl>
         {question.kind === 'yahoo' ? (
           <><dt>From Yahoo</dt><dd>{describeYahoo(question.trades.length, question.movements.length)}</dd></>
+        ) : question.kind === 'in-opening' ? (
+          <><dt>Yours</dt><dd>{describeTrade(question.saved)}</dd><dt>Statement</dt>{question.incoming.map((trade) => <dd key={trade.id}>{describeTrade(trade)}</dd>)}</>
         ) : question.kind === 'opening' ? (
           <><dt>Yours</dt><dd>{describeTrade(question.saved)}</dd><dt>File</dt><dd>{question.incoming.length} trades, from {formatDate(earliest(question.incoming))}</dd></>
         ) : question.kind === 'same-trade' || question.kind === 'changed-trade' ? (

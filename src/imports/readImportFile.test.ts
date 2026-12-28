@@ -126,5 +126,5 @@ describe('Yahoo portfolio', () => {
 
 it('says what is wrong with a file it can’t use', () => {
   expect(() => read('a,b\n1,2', 'notes.csv')).toThrow(/notes.csv isn’t a file/);
-  expect(() => read('%PDF-1.7', 'TradeHistory.pdf')).toThrow(/Download the CSV/);
+  // PDFs are tested with the statements.
 });

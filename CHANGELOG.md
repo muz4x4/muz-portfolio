@@ -1,5 +1,9 @@
 # Changes
 
+## 0.4.1
+- Load the daily statements IG emails as PDFs: choose or paste several, then Process once. IG's Transactions and Trade history files still have the final word, and nothing is added twice.
+- Load files and Help now explain how to keep up to date.
+
 ## 0.4.0
 - Graphs of your whole portfolio: tap Graph on Home for its value, profit and loss, or cash, over any period. Green lines mark money in and red lines money out, added up by month or year when there isn't room.
 - Zoom and drag every graph. Buttons turn volume, highs and lows, and the other extras on and off, and the app remembers them. Reset puts them back.

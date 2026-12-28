@@ -17,6 +17,11 @@ export function tidyStockName(name: string): string {
   return name.replace(/\((?:24 Hours|All Sessions)\)/gi, '').replace(/\s+/g, ' ').trim();
 }
 
+/** What a payment or dividend was for, without the exchange rate at its end. */
+export function tidyNote(description: string): string {
+  return tidyStockName(description.replace(/\s*converted at [\d.]+\s*$/i, ''));
+}
+
 export function readIgTrades(rows: Row[]): ImportFile {
   const trades: FileTrade[] = [];
   const leftOut: string[] = [];
@@ -61,10 +66,10 @@ function priceThatFits(price: number, units: number, value: number): number | nu
   return [price / 100, price].find(fits) ?? null;
 }
 
-/** Fees make the total differ a little from the value at the exchange rate. */
-function isTotalLikely(total: number, value: number, currency: CurrencyCode, rate: number | null): boolean {
+/** Fees make the total differ a little from the value at the exchange rate, and so does a rounded price. */
+export function isTotalLikely(total: number, value: number, currency: CurrencyCode, rate: number | null, rounding = 0): boolean {
   const known = currency === HOME_CURRENCY ? 1 : rate;
-  return known === null || known === 0 || Math.abs(total - value * known) <= 30 + value * known * 0.02;
+  return known === null || known === 0 || Math.abs(total - value * known) <= 30 + (value * 0.02 + rounding) * known;
 }
 
 const KINDS: Record<string, MovementKind> = { 'Cash In': 'money-in', 'Cash Out': 'money-out', Dividend: 'dividend' };
@@ -100,7 +105,7 @@ export function readIgCash(rows: Row[], file: FileFacts): ImportFile {
       kind: KINDS[summary] ?? 'other',
       amount, date, reference,
       time: Number.isNaN(time) ? Date.parse(`${date}T00:00:00Z`) : time,
-      note: tidyStockName(description.replace(/\s*converted at [\d.]+\s*$/i, '')) || summary,
+      note: tidyNote(description) || summary,
     });
   }
   return { kind: 'broker-cash', movements, tradeCash, leftOut, covers: daysCovered(rows, file) };
