@@ -8,13 +8,13 @@ export interface OpenedFiles {
 }
 
 /**
- * Reads a broker's files on this device. Nothing is sent anywhere, though Yahoo's trades need past
+ * Reads a broker's files on this device. Reading sends nothing anywhere, though Yahoo's trades need past
  * exchange rates, which are downloaded for the currency as a whole. Throws an ImportError the user can act on.
  */
 export async function openFiles(files: readonly File[], portfolio: Portfolio, rates: MarketData['rates']): Promise<OpenedFiles> {
   const today = localDate(Date.now());
   const read: ImportFile[] = [];
-  for (const file of files) read.push(readImportFile(file.name, await file.text(), today));
+  for (const file of files) read.push(readImportFile(await file.text(), { name: file.name, savedOn: file.lastModified ? localDate(file.lastModified) : null, today }));
 
   const combined = combineFiles(read, portfolio);
   if (combined.trades.length + combined.movements.length === 0) {

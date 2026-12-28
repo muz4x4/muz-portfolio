@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { createLock, sealBackup } from '../backup';
 import { EMPTY_PORTFOLIO, NEVER_CHANGED, setCash } from '../domain';
 import { createMemoryRepository, createMemorySettings } from '../storage';
 import { createBackups } from './backups';
@@ -36,4 +37,17 @@ it('stays yellow until the user says the file was saved', async () => {
   expect(store.get().backup.firstUnsavedChangeAt).not.toBeNull();
   await store.confirmBackup(prepared.madeAt);
   expect(store.get().backup.firstUnsavedChangeAt).toBeNull();
+}, 20_000);
+
+it('opens a backup whatever stray spaces were typed, then or now', async () => {
+  const { store, backups } = await device();
+  await backups.setPassphrase(`${passphrase} `);
+  const { text } = await backups.prepare(store);
+  await expect(backups.open(text, ` ${passphrase}`)).resolves.toBeDefined();
+
+  // Made by 0.3.0, which kept the space at the end.
+  const lock = await createLock(`${passphrase} `);
+  const old = await sealBackup({ portfolio: EMPTY_PORTFOLIO, createdAt: 1, appVersion: '0.3.0' }, lock);
+  await expect(backups.open(old, `${passphrase} `)).resolves.toBeDefined();
+  await expect(backups.open(old, passphrase)).rejects.toThrow('doesn’t open');
 }, 20_000);

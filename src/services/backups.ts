@@ -1,5 +1,5 @@
 import {
-  backupFileName, createLock, openBackup, sealBackup, shareOrDownload, type BackupContents, type BackupLock, type ShareOutcome,
+  backupFileName, createLock, openBackup, sealBackup, shareOrDownload, suggestPassphrase, tidyPassphrase, type BackupContents, type BackupLock, type ShareOutcome,
 } from '../backup';
 import type { Timestamp } from '../domain';
 import type { SettingsStore } from '../storage';
@@ -16,6 +16,8 @@ export type OpenedBackup = BackupContents & { lock: BackupLock };
 
 export interface Backups {
   hasPassphrase: Store<boolean>;
+  /** Four random words, chosen on this device and not saved. */
+  suggestPassphrase(): Promise<string>;
   setPassphrase(passphrase: string): Promise<void>;
   /** Encrypts the data ahead of time, so `share` can run straight from a tap. */
   prepare(portfolio: PortfolioStore): Promise<PreparedBackup>;
@@ -37,7 +39,8 @@ export async function createBackups(settings: SettingsStore, appVersion: string)
 
   return {
     hasPassphrase,
-    setPassphrase: async (passphrase) => keepLock(await createLock(passphrase)),
+    suggestPassphrase,
+    setPassphrase: async (passphrase) => keepLock(await createLock(tidyPassphrase(passphrase))),
     async prepare(store) {
       if (!lock) throw new Error('Choose a backup passphrase first.');
       const madeAt = Date.now();
@@ -45,7 +48,16 @@ export async function createBackups(settings: SettingsStore, appVersion: string)
       return { fileName: backupFileName(madeAt), text, madeAt };
     },
     share: ({ fileName, text }) => shareOrDownload(fileName, text),
-    open: openBackup,
+    async open(text, passphrase) {
+      const tidy = tidyPassphrase(passphrase);
+      try {
+        return await openBackup(text, tidy);
+      } catch (error) {
+        // Before 0.4.0 a passphrase was kept exactly as typed, stray spaces included.
+        if (tidy === passphrase) throw error;
+        return openBackup(text, passphrase);
+      }
+    },
     async restore(store, opened) {
       const problem = await store.restore(opened.portfolio);
       if (problem) throw new Error(problem);

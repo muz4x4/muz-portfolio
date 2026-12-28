@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { formatDate, formatDateTime, formatMoney, formatMove, formatPercent, formatPrice, formatUnits, MASK } from './format';
+import { formatCount, formatDate, formatDateTime, formatMoney, formatMove, formatPercent, formatPrice, formatShortMove, formatUnits, MASK } from './format';
 
 it('rounds money for display only', () => {
   expect(formatMoney(1234.5)).toBe('A$1,235');
@@ -11,6 +11,10 @@ it('gives small prices more decimals', () => {
   expect(formatPrice(0.04512)).toBe('$0.0451');
   expect(formatPrice(100_000.4)).toBe('$100,000');
   expect(formatPrice(5, 'US$')).toBe('US$5.00');
+});
+it('shortens large figures for charts', () => {
+  expect([950, 12_500, 4_210_000].map(formatCount)).toEqual(['950', '12.5K', '4.21M']);
+  expect([12_500, -4_000].map(formatShortMove)).toEqual(['+$12.5K', '−$4K']);
 });
 it('always shows which way something moved', () => {
   expect(formatMove(12.3)).toBe('+$12');

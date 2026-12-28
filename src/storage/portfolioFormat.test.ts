@@ -26,6 +26,9 @@ const FORMAT_2 = {
   changes: { ...FORMAT_1.changes, movements: { m: 6 }, deletedMovements: { n: 7 } },
 };
 
+/** Version 0.4.0 added the date of the broker's cash file. */
+const FORMAT_3 = { ...FORMAT_2, cashFileOn: '2026-01-08' };
+
 const changed = (change: (copy: typeof FORMAT_2) => void) => {
   const copy = structuredClone(FORMAT_2);
   change(copy);
@@ -36,12 +39,23 @@ const first = <T>(list: T[]): T => list[0] as T;
 describe('readPortfolio', () => {
   it('opens data saved by version 0.1.0', () => {
     expect(readPortfolio(1, FORMAT_1)).toEqual({
-      ...FORMAT_2, movements: [], brokerNames: {}, changes: { ...FORMAT_1.changes, movements: {}, deletedMovements: {} },
+      ...FORMAT_2, movements: [], brokerNames: {}, cashFileOn: null, changes: { ...FORMAT_1.changes, movements: {}, deletedMovements: {} },
     });
   });
 
   it('opens data saved by version 0.3.0', () => {
-    expect(readPortfolio(2, FORMAT_2)).toEqual(FORMAT_2);
+    expect(readPortfolio(2, FORMAT_2)).toEqual({ ...FORMAT_2, cashFileOn: null });
+  });
+
+  it('dates an earlier cash file by its newest line, and ignores lines from Yahoo', () => {
+    const line = { ...first(FORMAT_2.movements), reference: 'DEMO-2' };
+    const movements = [{ ...line, id: 'x', date: '2026-01-09' }, { ...line, id: 'y', date: '2026-01-03' }, { ...line, id: 'z', date: '2026-01-20', reference: null }];
+    expect(readPortfolio(2, { ...FORMAT_2, movements }).cashFileOn).toBe('2026-01-09');
+  });
+
+  it('opens data saved by version 0.4.0', () => {
+    expect(readPortfolio(3, FORMAT_3)).toEqual(FORMAT_3);
+    expect(() => readPortfolio(3, FORMAT_2)).toThrow(UnreadableDataError);
   });
 
   it('says so when a newer version of the app saved the data', () => {

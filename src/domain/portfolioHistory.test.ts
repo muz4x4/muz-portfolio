@@ -1,0 +1,129 @@
+import { describe, expect, it } from 'vitest';
+import { createInstrument } from './instrument';
+import { EMPTY_PORTFOLIO } from './portfolio';
+import { currentPoint, dailyHistory, groupFlows, intradayHistory, type HistoryPoint } from './portfolioHistory';
+import type { MarketView } from './portfolioSummary';
+import type { Movement, Portfolio, Quote, Trade } from './types';
+
+const one = createInstrument('stock', 'DEMO1', 'Demo Company 1', 'USD');
+const two = createInstrument('stock', 'DEMO2', 'Demo Company 2', 'USD');
+const at = (date: string) => Date.parse(`${date}T00:00:00Z`);
+
+const trade = (id: string, changes: Partial<Trade>): Trade => ({
+  id, instrumentId: one.id, side: 'buy', units: 10, priceEach: 5, totalHome: 100, date: '2026-01-05', reference: null, source: 'file', enteredAt: 1, ...changes,
+});
+const movement = (id: string, amount: number, date: string, kind: Movement['kind'] = amount > 0 ? 'money-in' : 'money-out'): Movement => ({
+  id, kind, amount, date, note: null, reference: null, source: 'file', enteredAt: 1,
+});
+const portfolioWith = (changes: Partial<Portfolio>): Portfolio => ({ ...EMPTY_PORTFOLIO, instruments: { [one.id]: one, [two.id]: two }, ...changes });
+
+/** US$1 is A$2 until 7 January, then A$1. */
+function market(closes: Record<string, [string, number][]>, quotes: Record<string, Partial<Quote>> = {}): MarketView {
+  return {
+    quoteOf: (id) => quotes[id] && ({ price: 0, time: 0, previousClose: null, delivery: 'live', extended: null, ...quotes[id] }),
+    rateOf: () => 1,
+    rateOn: (_, date) => (date < '2026-01-07' ? 2 : 1),
+    historyOf: (id) => (closes[id] ? { currency: 'USD', closes: closes[id].map(([date, close]) => ({ date, close })) } : null),
+  };
+}
+const DEMO1: [string, number][] = [['2026-01-05', 5], ['2026-01-06', 6], ['2026-01-07', 20], ['2026-01-08', 30]];
+const pick = (points: HistoryPoint[], key: keyof HistoryPoint) => points.map((point) => point[key]);
+
+describe('dailyHistory', () => {
+  it('values each day at that day’s close and exchange rate, from the first record', () => {
+    const portfolio = portfolioWith({ trades: [trade('a', {})], movements: [movement('m', 150, '2026-01-02')] });
+    const { points } = dailyHistory(portfolio, market({ [one.id]: DEMO1 }), null, '2026-01-08');
+    expect(pick(points, 'time')).toEqual(['2026-01-02', '2026-01-05', '2026-01-06', '2026-01-07'].map(at));
+    expect(pick(points, 'stocks')).toEqual([0, 100, 120, 200]);
+    expect(pick(points, 'cash')).toEqual([150, 50, 50, 50]);
+    expect(pick(points, 'value')).toEqual([150, 150, 170, 250]);
+    expect(pick(points, 'profit')).toEqual([0, 0, 20, 100]);
+  });
+
+  it('keeps the profit of a sale, and never counts money in or out as profit', () => {
+    const portfolio = portfolioWith({
+      trades: [trade('a', {}), trade('b', { side: 'sell', units: 5, totalHome: 80, date: '2026-01-06', enteredAt: 2 })],
+      movements: [movement('in', 100, '2026-01-05'), movement('out', -80, '2026-01-07')],
+    });
+    const { points } = dailyHistory(portfolio, market({ [one.id]: DEMO1 }), null, '2026-01-08');
+    expect(pick(points, 'profit')).toEqual([0, 40, 80]);
+    expect(pick(points, 'cash')).toEqual([0, 80, 0]);
+  });
+
+  it('starts at the range’s first day with everything before it counted', () => {
+    const portfolio = portfolioWith({ trades: [trade('a', {})], movements: [movement('m', 100, '2026-01-05')] });
+    const { points } = dailyHistory(portfolio, market({ [one.id]: DEMO1 }), '2026-01-06', '2026-01-08');
+    expect(pick(points, 'stocks')).toEqual([120, 200]);
+  });
+
+  it('counts a stock with no price at cost, and says which', () => {
+    const portfolio = portfolioWith({ trades: [trade('a', {}), trade('b', { instrumentId: two.id, totalHome: 70 })] });
+    const { points, atCost } = dailyHistory(portfolio, market({ [one.id]: DEMO1 }), null, '2026-01-07');
+    expect(pick(points, 'stocks')).toEqual([170, 190]);
+    expect(pick(points, 'profit')).toEqual([0, 20]);
+    expect(atCost).toEqual([two.id]);
+  });
+
+  it('is empty with nothing recorded', () => {
+    expect(dailyHistory(EMPTY_PORTFOLIO, market({}), null, '2026-01-08').points).toEqual([]);
+  });
+});
+
+describe('cash in the history', () => {
+  const entry = (balance: number, date: string) => ({ id: date, balance, enteredAt: new Date(`${date}T12:00:00`).getTime(), note: null });
+  const cashOf = (changes: Partial<Portfolio>) => {
+    const { points, cashFrom } = dailyHistory(portfolioWith(changes), market({ [one.id]: DEMO1 }), '2026-01-05', '2026-01-09');
+    return { cash: pick(points, 'cash'), cashFrom };
+  };
+
+  it('uses typed balances when no money in was recorded, and says from when', () => {
+    expect(cashOf({ trades: [trade('a', {})], cashEntries: [entry(30, '2026-01-06'), entry(40, '2026-01-08')] }))
+      .toEqual({ cash: [0, 30, 30, 40], cashFrom: '2026-01-06' });
+  });
+  it('trusts the file up to its date, then a balance typed since', () => {
+    const records = { movements: [movement('m', 100, '2026-01-05'), movement('n', -10, '2026-01-07')], cashFileOn: '2026-01-07' };
+    expect(cashOf({ ...records, cashEntries: [entry(0, '2026-01-06'), entry(85, '2026-01-08')] })).toEqual({ cash: [100, 100, 90, 85], cashFrom: null });
+  });
+});
+
+describe('currentPoint', () => {
+  it('uses live prices and the cash shown on Home', () => {
+    const now = at('2026-01-09');
+    const portfolio = portfolioWith({ trades: [trade('a', {})], cashEntries: [{ id: 'c', balance: 25, enteredAt: 1, note: null }] });
+    expect(currentPoint(portfolio, market({}, { [one.id]: { price: 12 } }), now)).toEqual({ time: now, stocks: 120, cash: 25, value: 145, profit: 20 });
+  });
+  it('uses the last close when there is no live price, rather than dropping to cost', () => {
+    const portfolio = portfolioWith({ trades: [trade('a', {})] });
+    expect(currentPoint(portfolio, market({ [one.id]: DEMO1 }), at('2026-01-09')).stocks).toBe(300);
+  });
+});
+
+describe('intradayHistory', () => {
+  it('adds up each holding’s latest price at every step, carrying in the last one from before', () => {
+    const portfolio = portfolioWith({ trades: [trade('a', {}), trade('b', { instrumentId: two.id })] });
+    const start = at('2026-01-08');
+    const prices = new Map([
+      [one.id, [{ time: start - 900, price: 9 }, { time: start - 300, price: 10 }, { time: start, price: 11 }, { time: start + 600, price: 12 }]],
+      [two.id, [{ time: start + 300, price: 21 }, { time: start + 600, price: 22 }]],
+    ]);
+    const { points } = intradayHistory(portfolio, market({}), prices, start - 300);
+    expect(pick(points, 'time')).toEqual([-300, 0, 300, 600].map((after) => start + after));
+    expect(pick(points, 'stocks')).toEqual([310, 320, 320, 340]);
+  });
+});
+
+describe('groupFlows', () => {
+  const movements = [movement('a', 100, '2026-01-02'), movement('b', 50, '2026-01-20'), movement('c', -30, '2026-01-20'), movement('d', -40, '2026-03-02'), movement('e', 9, '2026-01-03', 'dividend')];
+  it('keeps days apart, and leaves out dividends', () => {
+    expect(groupFlows(movements, 'day')).toEqual([
+      { date: '2026-01-02', amount: 100, count: 1 }, { date: '2026-01-20', amount: 50, count: 1 },
+      { date: '2026-01-20', amount: -30, count: 1 }, { date: '2026-03-02', amount: -40, count: 1 },
+    ]);
+  });
+  it('adds up a month or a year, with money in and money out kept apart', () => {
+    expect(groupFlows(movements, 'month')).toEqual([
+      { date: '2026-01-20', amount: 150, count: 2 }, { date: '2026-01-20', amount: -30, count: 1 }, { date: '2026-03-02', amount: -40, count: 1 },
+    ]);
+    expect(groupFlows(movements, 'year')).toEqual([{ date: '2026-01-20', amount: 150, count: 2 }, { date: '2026-03-02', amount: -70, count: 2 }]);
+  });
+});

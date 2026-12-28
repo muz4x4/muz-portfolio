@@ -7,3 +7,10 @@
 }
 .mark svg { color: var(--mark); }
 .inspect { position: absolute; z-index: 3; top: 0; left: 0; padding: 2px 8px; border-radius: 8px; background: #fff; color: var(--ink-dark); font-size: 14px; font-weight: 700; pointer-events: none; }
+.flow { position: absolute; z-index: 2; top: 0; bottom: 26px; width: 2px; margin-left: -1px; pointer-events: none; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.flow[data-direction='in'] { background: var(--up); color: var(--up); }
+.flow[data-direction='out'] { background: var(--down); color: var(--down); }
+.flow span { position: absolute; left: 3px; padding: 0 3px; border-radius: 6px; background: rgb(21 22 28 / 82%); }
+.flow[data-direction='in'] span { top: 0; }
+.flow[data-direction='out'] span { bottom: 0; }
+.flow[data-side='left'] span { left: auto; right: 3px; }

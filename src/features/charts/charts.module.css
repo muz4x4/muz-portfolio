@@ -1,0 +1,7 @@
+.tools, .options { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 12px 0; }
+.tools button, .options button { min-width: 44px; height: 44px; padding: 0 14px; border-radius: 22px; background: var(--card); font-size: 14px; font-weight: 600; }
+.tools button:nth-child(-n + 2) { padding: 0; font-size: 24px; line-height: 1; }
+.tools button:last-child { margin-left: auto; color: var(--accent); }
+.tools button[aria-expanded='true'] { background: var(--card-raised); }
+.options button { color: var(--muted); }
+.options button[aria-pressed='true'] { background: #fff; color: var(--ink-dark); }

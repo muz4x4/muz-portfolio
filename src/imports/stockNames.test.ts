@@ -24,6 +24,12 @@ describe('listStocks', () => {
     expect(tickerOf('Demo Company One', { ...noHints, codes: new Map([['Demo Company One', 'DEMA']]) })).toBe('DEMA');
   });
 
+  it('marks a broker’s code as something to check, but not a ticker it is sure of', () => {
+    const codes = new Map([['Demo Company One', 'DEMA'], ['Apple Inc', 'OLD']]);
+    const names = listStocks([trade('Demo Company One'), trade('Apple Inc'), trade('Demo Two', { currency: 'CAD' })], EMPTY_PORTFOLIO, { ...noHints, codes });
+    expect(names.map(({ name, isUnsure, isInUsd }) => [name, isUnsure, isInUsd])).toEqual([['Apple Inc', false, true], ['Demo Company One', true, true], ['Demo Two', false, false]]);
+  });
+
   it('learns the ticker from the same trade in a Yahoo file, a day apart', () => {
     const yahoo = (stock: string, extra: Partial<FileTrade> = {}) => trade(stock, { id: 'yahoo:1', date: '2026-01-06', ...extra });
     expect(tickerOf('Demo Company One', { ...noHints, yahooTrades: [yahoo('DEMA'), yahoo('DEMB', { units: 90 })] })).toBe('DEMA');

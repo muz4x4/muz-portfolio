@@ -5,7 +5,7 @@ import { createMemoryHistoryCache, type HistoryCache } from '../storage';
 import { createPriceHistory } from './priceHistory';
 
 const stock = createInstrument('stock', 'DEMO1', '', 'USD');
-const series = (...closes: [string, number][]): DailySeries => ({ currency: 'USD', closes: closes.map(([date, close]) => ({ date, close })) });
+const series = (...closes: [string, number][]): DailySeries => ({ currency: 'USD', closes: closes.map(([date, close]) => ({ date, close, volume: 100 })) });
 const stored = series(['2026-01-02', 10], ['2026-01-05', 11], ['2026-01-06', 12]);
 const now = () => new Date(2026, 0, 8, 12).getTime();
 
@@ -53,6 +53,20 @@ describe('price history', () => {
     await settled();
     expect(daily).toHaveBeenLastCalledWith(stock, null);
     expect(history.series.get(stock.id)).toEqual(restated);
+  });
+
+  it('downloads everything once more to add the volumes an earlier version left out', async () => {
+    const withoutVolumes = { ...stored, closes: stored.closes.map(({ date, close }) => ({ date, close })) };
+    await cache.putSeries(stock.id, { series: withoutVolumes, checkedOn: '2026-01-07' });
+    daily.mockResolvedValue({ ...stored, closes: stored.closes.map((entry) => ({ ...entry, volume: null })) });
+    const history = createPriceHistory(provider, cache, now);
+    history.request([stock]);
+    await settled();
+    expect(daily.mock.calls).toEqual([[stock, null]]);
+    // The provider had none to give, which is an answer too.
+    createPriceHistory(provider, cache, () => now() + 86_400_000).request([stock]);
+    await settled();
+    expect(daily).toHaveBeenLastCalledWith(stock, '2026-01-02');
   });
 
   it('still shows stored history when the download fails, and tries again later', async () => {

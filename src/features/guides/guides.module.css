@@ -25,3 +25,11 @@
 .files small { font-size: 13px; color: var(--muted); }
 .files em { border-radius: 8px; padding: 4px 8px; background: var(--card); font-size: 12px; font-style: normal; font-weight: 700; }
 .files em[data-needed='true'] { background: var(--up); color: var(--ink-dark); }
+
+.update { display: grid; gap: 10px; margin-top: 8px; border-radius: 18px; background: var(--card-raised); padding: 14px; font-size: 16px; line-height: 1.4; }
+.update dl { display: grid; gap: 4px; margin: 0; border-radius: 12px; background: var(--ground); padding: 10px 14px; }
+.update dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.update dt { color: var(--muted); }
+.update dd { margin: 0; font-size: 19px; font-weight: 700; text-align: right; user-select: text; }
+.update ol { margin: 0; padding-left: 22px; display: grid; gap: 8px; }
+.update li::marker { font-weight: 700; color: var(--accent); }

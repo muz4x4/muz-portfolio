@@ -17,9 +17,9 @@ afterEach(() => void vi.unstubAllGlobals());
 
 describe('Twelve Data', () => {
   it('returns daily closes oldest first', async () => {
-    fetchMock.mockResolvedValue(reply({ status: 'ok', values: [{ datetime: '2026-01-06', close: '12.5' }, { datetime: '2026-01-05', close: '12' }] }));
+    fetchMock.mockResolvedValue(reply({ status: 'ok', values: [{ datetime: '2026-01-06', open: '12.1', high: '13', low: '11.9', close: '12.5', volume: '900' }, { datetime: '2026-01-05', close: '12' }] }));
     const series = await createTwelveData('demo-key').daily(stock, '2026-01-05');
-    expect(series).toEqual({ currency: 'USD', closes: [{ date: '2026-01-05', close: 12 }, { date: '2026-01-06', close: 12.5 }] });
+    expect(series).toEqual({ currency: 'USD', closes: [{ date: '2026-01-05', close: 12, volume: null }, { date: '2026-01-06', open: 12.1, high: 13, low: 11.9, close: 12.5, volume: 900 }] });
     expect(asked().searchParams.get('start_date')).toBe('2026-01-05');
   });
 
@@ -30,9 +30,9 @@ describe('Twelve Data', () => {
   });
 
   it('reads times as UTC', async () => {
-    fetchMock.mockResolvedValue(reply({ status: 'ok', values: [{ datetime: '2026-01-05 14:35:00', close: '10' }] }));
+    fetchMock.mockResolvedValue(reply({ status: 'ok', values: [{ datetime: '2026-01-05 14:35:00', close: '10', volume: '70' }, { datetime: '2026-01-05 14:40:00', close: '11' }] }));
     const { points } = await createTwelveData('demo-key').intraday(stock, 1);
-    expect(points).toEqual([{ time: Date.parse('2026-01-05T14:35:00Z'), price: 10 }]);
+    expect(points).toEqual([{ time: Date.parse('2026-01-05T14:35:00Z'), price: 10, volume: 70 }, { time: Date.parse('2026-01-05T14:40:00Z'), price: 11 }]);
     expect(asked().searchParams.get('timezone')).toBe('UTC');
   });
 

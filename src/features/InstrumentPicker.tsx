@@ -4,6 +4,7 @@ import type { SearchResult } from '../services';
 import { Field, Row, Segments } from '../ui';
 import { currencySymbol } from './currencySymbol';
 import { useIsOffline, usePortfolio, useWorkspace } from './hooks';
+import { describeLookup, type Lookup } from './instrumentLookup';
 
 const SEARCH_DELAY = 400;
 const TYPED_CURRENCIES = (['USD', 'CAD', 'AUD'] as const).map((value: CurrencyCode) => ({ value, text: currencySymbol(value) }));
@@ -20,14 +21,15 @@ export function InstrumentPicker({ label, allowRates, onPick }: InstrumentPicker
   const [text, setText] = useState('');
   const [typedCurrency, setTypedCurrency] = useState<CurrencyCode>('USD');
   const { instruments } = usePortfolio();
-  const { found, canSearch } = useSearch(text);
   const wanted = text.trim();
+  const { found, lookup } = useLookup(wanted);
 
   const options = useMemo(() => {
     const lower = wanted.toLowerCase();
     if (!lower) return [];
     const own = Object.values(instruments).filter(({ symbol, name }) => `${symbol} ${name}`.toLowerCase().includes(lower));
-    const stocks = found.map(({ symbol, name }) => createInstrument('stock', symbol, name, 'USD'));
+    // Room is kept for the user's own, which come last.
+    const stocks = found.slice(0, 6).map(({ symbol, name }) => createInstrument('stock', symbol, name, 'USD'));
     const unique = new Map([...stocks, ...findKnown(wanted), ...own].map((option) => [option.id, option]));
     return [...unique.values()].filter((option) => allowRates || option.kind !== 'currency').slice(0, 8);
   }, [wanted, instruments, found, allowRates]);
@@ -37,13 +39,16 @@ export function InstrumentPicker({ label, allowRates, onPick }: InstrumentPicker
 
   return (
     <div>
-      <Field label={label} value={text} onChange={(event) => setText(event.target.value)} placeholder="Name or ticker" autoCapitalize="characters" />
+      <Field
+        label={label} value={text} onChange={(event) => setText(event.target.value)} placeholder="Name or ticker" autoCapitalize="characters"
+        hint={<span role="status">{describeLookup(lookup, wanted, options.length > 0)}</span>}
+      />
       {options.map((option) => (
         <Row key={option.id} title={option.name} detail={describe(option)} onClick={() => onPick(option)} />
       ))}
-      {isTicker && !isListed && (
+      {isTicker && !isListed && lookup !== 'looking' && (
         <>
-          {!canSearch && <Row title={`Use ${wanted.toUpperCase()}`} detail="US stock, not checked" onClick={() => onPick(createInstrument('stock', wanted, '', 'USD'))} />}
+          {lookup !== 'done' && <Row title={`Use ${wanted.toUpperCase()}`} detail="US stock, not checked" onClick={() => onPick(createInstrument('stock', wanted, '', 'USD'))} />}
           <Row
             title={`Not listed? Add ${wanted.toUpperCase()} anyway`} detail={`You type its price yourself, in ${currencySymbol(typedCurrency)}`}
             onClick={() => onPick(createInstrument('stock', wanted, '', typedCurrency, 'typed'))}
@@ -65,37 +70,31 @@ function describe({ kind, symbol, priceSource }: Instrument): string {
 
 /**
  * Waits for a pause in typing before asking, to stay inside the free plan's limit.
- * Without a key or a connection, `canSearch` is false and the ticker is taken as typed.
+ * Without a key or a connection nothing is asked, and the ticker is taken as typed.
  */
-function useSearch(text: string): { found: SearchResult[]; canSearch: boolean } {
-  const { market } = useWorkspace();
-  const [found, setFound] = useState<{ text: string; results: SearchResult[] }>({ text: '', results: [] });
-  const [hasFailed, setHasFailed] = useState(false);
+function useLookup(wanted: string): { found: SearchResult[]; lookup: Lookup } {
+  const { search } = useWorkspace().market;
   const isOffline = useIsOffline();
-  const wanted = text.trim();
+  /** The last answer, and what it was for. Null results mean the search failed. */
+  const [answer, setAnswer] = useState<{ wanted: string; results: SearchResult[] | null }>({ wanted: '', results: [] });
 
   useEffect(() => {
-    const { search } = market;
-    if (!search || wanted === '') return;
+    if (!search || isOffline || wanted === '') return;
     let isCurrent = true;
-    const timer = setTimeout(() => {
-      search.search(wanted).then(
-        (results) => {
-          if (!isCurrent) return;
-          setHasFailed(false);
-          setFound({ text: wanted, results });
-        },
-        () => isCurrent && setHasFailed(true),
-      );
-    }, SEARCH_DELAY);
+    const settle = (results: SearchResult[] | null) => {
+      if (isCurrent) setAnswer({ wanted, results });
+    };
+    const timer = setTimeout(() => void search.search(wanted).then(settle, () => settle(null)), SEARCH_DELAY);
     return () => {
       isCurrent = false;
       clearTimeout(timer);
     };
-  }, [market, wanted]);
+  }, [search, isOffline, wanted]);
 
-  return {
-    found: wanted !== '' && wanted.startsWith(found.text) ? found.results : [],
-    canSearch: market.search !== null && !isOffline && !hasFailed,
-  };
+  // While more is typed, the matches so far stay on screen.
+  const found = (wanted.startsWith(answer.wanted) && wanted !== '' && answer.results) || [];
+  if (!search) return { found, lookup: 'no-key' };
+  if (isOffline) return { found, lookup: 'offline' };
+  if (answer.wanted !== wanted) return { found, lookup: 'looking' };
+  return { found, lookup: answer.results ? 'done' : 'failed' };
 }

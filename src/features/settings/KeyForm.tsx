@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { ProviderError, type KeyName } from '../../services';
 import { Actions, Button, Field, Message, Note, Stack } from '../../ui';
+import { CopyButton } from '../CopyButton';
 import { useApp, useStore } from '../hooks';
 
 const KEYS: Record<KeyName, { provider: string; signUp: string; gives: string; learns: string }> = {
@@ -25,45 +26,67 @@ const PROBLEMS: Record<ProviderError['reason'], string> = {
   'not-covered': 'That key works, but its plan is missing something the app needs.',
 };
 
-/** One price key: where to get it, what it's for, and a test before it is saved. */
-export function KeyForm({ name, onDone }: { name: KeyName; onDone?: () => void }) {
+/** One price key: where to get it, what it's for, and a test before it is saved. Stays put after a pass, to show it. */
+export function KeyForm({ name }: { name: KeyName }) {
   const app = useApp();
   const isSaved = useStore(app.keys)[name];
   const [key, setKey] = useState('');
   const [problem, setProblem] = useState<string>();
-  const [isTesting, setIsTesting] = useState(false);
+  const [stage, setStage] = useState<'resting' | 'testing' | 'passed' | 'replacing'>('resting');
   const { provider, signUp, gives, learns } = KEYS[name];
+  const isTesting = stage === 'testing';
 
   async function test(event: FormEvent): Promise<void> {
     event.preventDefault();
-    setIsTesting(true);
+    setStage('testing');
+    setProblem(undefined);
     try {
       await app.saveKey(name, key);
       setKey('');
-      setProblem(undefined);
-      onDone?.();
+      setStage('passed');
     } catch (error) {
       setProblem(error instanceof ProviderError ? PROBLEMS[error.reason] : 'The key could not be saved.');
-    } finally {
-      setIsTesting(false);
+      setStage('replacing');
     }
   }
 
+  if (isSaved && (stage === 'resting' || stage === 'passed')) {
+    return (
+      <>
+        <Stack>
+          <Message tone="good">
+            <strong style={{ display: 'block', fontSize: 20 }}>{stage === 'passed' ? 'Key works ✓' : `${provider} key saved ✓`}</strong>
+            {stage === 'passed' ? `${provider} accepted it, and it’s saved on this device.` : 'It worked when it was saved on this device.'}
+          </Message>
+        </Stack>
+        <Actions>
+          <Button look="link" onClick={() => setStage('replacing')}>Use a different key</Button>
+          <Button look="danger" onClick={() => void app.removeKey(name)}>Remove this key</Button>
+        </Actions>
+      </>
+    );
+  }
+
   return (
-    <form onSubmit={(event) => void test(event)}>
+    <form onSubmit={(event) => void test(event)} autoComplete="off">
       <Stack>
         <p>{gives}</p>
-        {isSaved && <Message tone="good">A {provider} key is saved on this device and has worked.</Message>}
         <ol style={{ margin: 0, paddingLeft: 22, lineHeight: 2 }}>
           <li><a href={signUp} target="_blank" rel="noopener noreferrer">Open the {provider} sign-up page</a></li>
           <li>Sign up for the free plan and copy your key</li>
           <li>Paste it here</li>
         </ol>
-        <Field label={`${provider} key`} type="password" value={key} problem={problem} onChange={(event) => { setKey(event.target.value); setProblem(undefined); }} />
+        <p>You can sign up here with an email address. To sign up with Google, open the link in Safari or Chrome itself, because Google can refuse it here.</p>
+        <CopyButton text={signUp} label="Copy the link" fallback={<>Copying was refused. The link is {signUp}</>} />
+        <Field
+          label={`${provider} key`} autoCapitalize="none" value={key} problem={problem} readOnly={isTesting}
+          onChange={(event) => { setKey(event.target.value); setProblem(undefined); }}
+        />
+        {isTesting && <Message tone="plain">Testing your key with {provider}…</Message>}
       </Stack>
       <Actions>
         <Button type="submit" disabled={isTesting || key.trim() === ''}>{isTesting ? 'Testing…' : 'Test and save'}</Button>
-        {isSaved && <Button look="danger" onClick={() => void app.removeKey(name)}>Remove this key</Button>}
+        {isSaved && !isTesting && <Button look="link" onClick={() => { setStage('resting'); setProblem(undefined); }}>Keep the key I have</Button>}
       </Actions>
       <Note>{learns}</Note>
     </form>

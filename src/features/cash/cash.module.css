@@ -1,0 +1,15 @@
+/* The colour of the number says how recent the broker's file is. The words beside it say so too. */
+.byAge { color: var(--ink); }
+.byAge[data-freshness='fresh'] { color: var(--up); }
+.byAge[data-freshness='ageing'] { color: var(--warn); }
+.byAge[data-freshness='old'] { color: var(--down); }
+
+.gap { font: 700 30px/1.15 var(--heading); }
+.gap small { margin-right: 8px; font: 700 17px/1.15 'Figtree Variable', system-ui, sans-serif; }
+.check p { margin-top: 4px; line-height: 1.4; }
+.check .quiet { color: var(--muted); font-size: 14px; }
+.actions { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+
+.homeEnd { text-align: right; }
+.homeEnd strong { display: block; font-size: 17px; }
+.homeEnd small { font-size: 14px; font-weight: 600; }

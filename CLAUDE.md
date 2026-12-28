@@ -24,8 +24,10 @@ Agreed with Muz on 27 December 2026. Sections below describe the whole app, so c
 
 1. **Version 1:** setup guide, demo, Home (total, holdings, watchlist, live prices), stock chart, trades entered by hand, cash, backup to a file, and working offline.
 2. **0.3.0:** Money in and out, and loading IG and Yahoo files (Muz, 29 December 2026).
-3. **Next:** Google Drive backup with sync between devices (section 7), slip photos, and assets and net worth.
-4. **Later:** help with raising cash, and pairs trading.
+3. **0.4.0:** portfolio graphs, the cash check, ticker lookup and an easier setup (Muz, 29 December 2026).
+4. **Next, in this order:** loading IG's daily statement PDFs, then the full-screen analysis chart.
+5. **After those:** Google Drive backup with sync between devices (section 7), slip photos, and assets and net worth.
+6. **Later:** help with raising cash, and pairs trading.
 
 ## 2. Screens
 
@@ -54,7 +56,7 @@ Fifteen invented companies with moving prices, for trying the app or showing som
 Tapping a total or a row opens its chart and breakdown.
 
 ### Cash
-One figure that the user types in, usually rounded. A trade changes it only if the user leaves "Update cash too" ticked when approving the trade. Past balances are kept and listed, but the balance is never worked out behind the user's back. Loading a broker's files offers to set it.
+One figure that the user types in, usually rounded. Where files are loaded, it is checked against them to the cent, and the difference is always shown exactly. The colour of that number is the broker file's age: green under 7 days, yellow 7 to 30, red over 30 (Muz, 29 December 2026). A trade changes it only if the user leaves "Update cash too" ticked when approving the trade. Past balances are kept and listed, but the balance is never worked out behind the user's back. Loading a broker's files offers to set it.
 
 ### Money in and out
 Opened from Cash. It answers one question: does everything add up?
@@ -73,11 +75,16 @@ A list on Home of about 5 items, such as Bitcoin and Solana in AUD, the AUD/USD 
 
 ### Charts
 1. Ranges at every level: 1D, 5D, 1M, 6M, YTD, 1Y, 5Y, ALL.
-2. **Portfolio:** a Value/Return switch, and a gain label that follows the chosen range.
+2. **Portfolio** (Graph on Home): value, profit or cash, zoomed by pinching and moved by dragging. Green upright lines are money in, red ones money out, with amounts, added up by month or year when zoomed out.
+   - Profit is stocks only, sales included, so money in or out never changes it.
+   - Cash comes from the records up to the broker file's date, then from any balance typed since. Without records it starts at the first typed balance, and the screen says so.
+   - A stock with no price that day counts at cost, and is named.
+   - 1D and 5D cost one download for each stock, so they load one at a time and keep for 30 minutes.
 3. **Stock:** previous close line, high, low, volume, after-hours, and a "My holdings" box.
 4. The space under the line is shaded. Vertical lines mark the times, with strong contrast above and below the line. The high and low are marked with an arrow and their value, placed to fit any screen shape.
 5. Home and every chart share one range, remembered on the device (1D the first time). 1D includes the hours outside the main session. Free history leaves those hours out, so the app fills them with prices it saw while open.
-6. Keep them simple. RSI, Bollinger Bands and similar are a later item: ask Muz once the rest runs well.
+6. Switches for volume, highs and lows, the dashed line, time lines and cash lines are shared by all charts and remembered on the device. Reset restores them and the zoom.
+7. Keep them simple. RSI, Bollinger Bands and similar are a later item: ask Muz once the rest runs well.
 
 ### First-run setup
 A step-by-step guide opens on first use, for every user. One step per screen, in plain words, with a tick when each is done.
@@ -86,13 +93,16 @@ A step-by-step guide opens on first use, for every user. One step per screen, in
 2. **New here, or restoring?** Restoring asks for the backup and its passphrase, then only for what a backup leaves out: the price keys.
 3. **Finnhub key** for live US stock prices. Links to the sign-up page, then tests the pasted key. UNVERIFIED: which personal details sign-up asks for.
 4. **Twelve Data key** for price history and the live exchange rate. Tested the same way.
-5. **Backup passphrase.** Typed twice, with a clear warning that it cannot be recovered.
+5. **Backup passphrase.** Four suggested words, or the user's own, always visible, with a tick that must be given that it is saved, and a clear warning that it cannot be recovered.
 6. **Choose where backups go:** a file on the device or iCloud Drive, which needs no account, or Google Drive.
 7. **Positions and cash:** by hand or from a file.
 8. **Assets and watchlist.**
 9. **First backup.** Ends on the holdings screen.
 
 Rules:
+- Start with an overview of every step: what it is for and how long it takes. It can be opened again from any step.
+- A step never moves on by itself after a success. It says so and waits for Next.
+- No password-type boxes, because iPads then offer to store the passphrase for the wrong thing.
 - Every step can be skipped and finished later from Settings. Closing the app loses nothing.
 - Say what works without each step. Without a Finnhub key, for example, only crypto is live.
 - Explain what each company will learn before sending the user to it.
@@ -143,6 +153,8 @@ A short form adds or corrects a position or a trade. This is the way that works 
 3. Match by reference. Without one, match by date, stock, units and price.
 4. When unsure, ask. Never guess.
 5. A trade already loaded from a file but missing from a newer one is kept.
+6. Names with no ticker are looked up with the search provider. The user confirms every match.
+7. The app keeps the last day a cash file covers, taken from the dates in its name, else the day it was saved. Never earlier than its newest line.
 
 **Traps in IG's files** (VERIFIED 29 December 2026 on one full history)
 1. Prices are in US cents. Trade times are UTC.
@@ -173,7 +185,7 @@ No company should need to know more about a user than a phone number and email a
 
 1. Prefer data sources that need no account. Next best is an account needing only an email. Do not add a source that wants more without Muz's yes.
 2. No analytics, trackers, ads, or scripts, fonts or images from other sites. Enforce it with a Content Security Policy that lists only the data hosts in use.
-3. Price requests carry ticker symbols only. Never send units, values, costs, names or any identity.
+3. Price requests carry ticker symbols only. A search sends what the user types, or one company name from a file, and nothing else. Never send units, values, costs, names or any identity.
 4. All data stays on the device, except the encrypted backup.
 5. API keys are typed into Settings on each device. They are never in the repo, the logs, an import file or a backup.
 
@@ -230,6 +242,10 @@ Muz may change sources later, Kraken included. No screen or calculation may know
 - The `/quote` `timestamp` looks like the start of the daily bar, not the age of the price.
 - 12 stocks take about 2 minutes to load the first time. Cache history on the device and fetch only what is new.
 - UNVERIFIED: `outputsize=5000`, how far back ALL goes, split adjustment, and intraday bars for the 1D and 5D charts.
+
+- Reported by Muz: Google refuses to create a new Twelve Data account from inside the Home Screen app, so setup says to use Chrome or Safari.
+- Daily prices keep the volume and the day's open, high and low. Closes saved before 0.4.0 are downloaded once more to add them.
+- **Limit:** past value multiplies units by closes that may be restated after a share split, so it can be wrong before one. UNVERIFIED how Twelve Data restates them.
 
 ### Frankfurter (daily exchange rates)
 - VERIFIED: `https://api.frankfurter.dev/v1/latest?base=USD&symbols=AUD,CAD`, and date ranges such as `/v1/2025-12-01..2025-12-12?base=USD&symbols=AUD`. No key.
@@ -352,7 +368,7 @@ React is Muz's choice (27 December 2026).
    | `src/backup` | Encryption, Google Drive, restore | `domain`, `storage` |
    | `src/imports` | Reads brokers' files and plans what loading them would change | `domain` |
    | `src/services` | Joins the parts, such as the price service | All of the above |
-   | `src/features` | One folder per screen: holdings, stock, watchlist, money, load, settings | `services`, `domain`, `ui` |
+   | `src/features` | One folder per screen: home, stock, portfolio, watchlist, money, load, settings | `services`, `domain`, `ui` |
    | `src/ui` | Shared buttons, rows and charts | Nothing else |
 
    A lint rule enforces the last column. Tests sit beside the code they test.

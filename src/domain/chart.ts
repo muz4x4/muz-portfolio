@@ -32,15 +32,17 @@ export interface PriceChart {
   changeBase: number | null;
   /** The frame of a one-day stock chart. Null for every other chart. */
   day: ReturnType<typeof extendedDay> | null;
+  /** Units traded, for the same moments as the points. Empty where nobody reports them. */
+  volumes: { time: Timestamp; volume: number }[];
 }
 
 const DAY = 86_400_000;
-const EMPTY: PriceChart = { points: [], extendedPoints: [], reference: null, change: null, changeBase: null, day: null };
+const EMPTY: PriceChart = { points: [], extendedPoints: [], reference: null, change: null, changeBase: null, day: null, volumes: [] };
 
 export function buildChart(inputs: ChartInputs, range: Range): PriceChart {
   if (range === '1D') return inputs.instrument.kind === 'stock' ? stockDay(inputs) : lastDay(inputs);
-  if (range === '5D') return withChange(inputs, fiveDays(inputs));
-  return withChange(inputs, longRange(inputs, range));
+  if (range === '5D') return { ...withChange(inputs, fiveDays(inputs)), volumes: volumesOf(inputs.intraday, inputs.now - 7 * DAY) };
+  return { ...withChange(inputs, longRange(inputs, range)), volumes: dailyVolumes(inputs, range) };
 }
 
 function stockDay(inputs: ChartInputs): PriceChart {
@@ -73,6 +75,7 @@ function stockDay(inputs: ChartInputs): PriceChart {
     change: previousClose === null || current === null ? null : (current - previousClose) * rate,
     changeBase: previousClose === null ? null : previousClose * rate,
     day,
+    volumes: volumesOf(inputs.intraday, day.opens, day.closes),
   };
 }
 
@@ -87,6 +90,7 @@ function lastDay(inputs: ChartInputs): PriceChart {
     reference: before === null ? null : { kind: 'day-ago', value: before * rate },
     change: before === null || !quote ? null : (quote.price - before) * rate,
     changeBase: before === null ? null : before * rate,
+    volumes: volumesOf(inputs.intraday, now - DAY),
   };
 }
 
@@ -103,20 +107,27 @@ function fiveDays(inputs: ChartInputs): PricePoint[] {
 function longRange(inputs: ChartInputs, range: Range): PricePoint[] {
   const { daily, rateOn } = inputs;
   if (!daily) return [];
-  const firstDate = daily.closes[0]?.date ?? '';
-  const start = rangeStart(range, inputs.today) ?? inputs.firstTradeDate ?? firstDate;
+  const start = longRangeStart(inputs, range);
   let closes = daily.closes.filter((entry) => entry.date > start);
   const startClose = closeOn(daily, start);
   if (startClose !== null) closes = [{ date: start, close: startClose }, ...closes];
-  // Years of daily closes are more than a phone has pixels for.
-  if (closes.length > 600) {
-    const step = Math.ceil(closes.length / 200);
-    closes = closes.filter((_, index) => index % step === 0);
-  }
   return closes.flatMap(({ date, close }) => {
     const rate = rateOn(date);
     return rate === null ? [] : [{ time: Date.parse(`${date}T00:00:00Z`), price: close * rate }];
   });
+}
+
+function longRangeStart({ daily, firstTradeDate, today }: ChartInputs, range: Range): IsoDate {
+  return rangeStart(range, today) ?? firstTradeDate ?? daily?.closes[0]?.date ?? '';
+}
+
+function dailyVolumes(inputs: ChartInputs, range: Range): PriceChart['volumes'] {
+  const start = longRangeStart(inputs, range);
+  return (inputs.daily?.closes ?? []).flatMap(({ date, volume }) => (volume && date >= start ? [{ time: Date.parse(`${date}T00:00:00Z`), volume }] : []));
+}
+
+function volumesOf(points: readonly PricePoint[], from: Timestamp, to = Infinity): PriceChart['volumes'] {
+  return points.flatMap(({ time, volume }) => (volume && time >= from && time <= to ? [{ time, volume }] : []));
 }
 
 /** Ends the line at the live price and measures the change from its first point. */
@@ -144,16 +155,4 @@ function mergePoints(...sources: (readonly PricePoint[])[]): PricePoint[] {
 
 function scale(points: PricePoint[], rate: number): PricePoint[] {
   return points.map((point) => ({ time: point.time, price: point.price * rate }));
-}
-
-export function highAndLow(points: readonly PricePoint[]): { high: PricePoint; low: PricePoint } | null {
-  const first = points[0];
-  if (!first || points.length < 2) return null;
-  let high = first;
-  let low = first;
-  for (const point of points) {
-    if (point.price > high.price) high = point;
-    if (point.price < low.price) low = point;
-  }
-  return { high, low };
 }

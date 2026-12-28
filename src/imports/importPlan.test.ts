@@ -9,7 +9,7 @@ const other = createInstrument('stock', 'DEMB.TO', 'Demo listed elsewhere', 'CAD
 const NOW = Date.UTC(2026, 1, 1);
 
 function plan(files: string[], saved: Portfolio = EMPTY_PORTFOLIO, choices: Partial<ImportChoices> = {}) {
-  const contents = addHomeTotals(combineFiles(files.map((text) => readImportFile('demo.csv', text, '2026-01-31')), saved), () => 1.5);
+  const contents = addHomeTotals(combineFiles(files.map((text) => readImportFile(text, { name: 'demo.csv', savedOn: null, today: '2026-01-31' })), saved), () => 1.5);
   return planImport(saved, contents, { stocks: { 'Demo Company One': one, DEMA: one, 'DEMB.TO': other }, answers: {}, withMovements: true, withCash: true, ...choices }, NOW);
 }
 const load = (files: string[], saved?: Portfolio, choices?: Partial<ImportChoices>) => plan(files, saved, choices).portfolio;
@@ -67,6 +67,23 @@ describe('loading again', () => {
     const next = plan([igTradesFile(newer, SELL), igTradesFile(SELL, BUY)], saved);
     expect(next.addedTrades.map((trade) => trade.reference)).toEqual([orderId(3)]);
     expect(next.unchanged).toBe(2);
+  });
+
+  it('notes how recent the cash file is, even when it adds nothing', () => {
+    const cashFile = (to: string) => combineFiles([readImportFile(files[1] ?? '', { name: `History-01-01-2026-${to}.csv`, savedOn: null, today: '2026-01-31' })], saved);
+    const again = (to: string, from = saved) => planImport(from, cashFile(to), { stocks: {}, answers: {}, withMovements: true, withCash: true }, NOW);
+    expect(saved.cashFileOn).toBe('2026-01-08');
+    const newer = again('20-01-2026');
+    expect(newer.portfolio).toEqual({ ...saved, cashFileOn: '2026-01-20' });
+    expect(again('10-01-2026', newer.portfolio).portfolio).toBe(newer.portfolio);
+  });
+
+  it('warns of a hole between one cash file and the next', () => {
+    const late = igCashFile(igCash('25/01/26', 'Cash In', 'Bank Deposit', '10.00', '15'));
+    const warningsFor = (from: string) =>
+      combineFiles([readImportFile(late, { name: `History-${from}-30-01-2026.csv`, savedOn: null, today: '2026-01-31' })], saved).warnings.join();
+    expect(warningsFor('12-01-2026')).toContain('went up to 08/01/2026, and this one starts on 12/01/2026');
+    expect(warningsFor('08-01-2026')).not.toContain('went up to');
   });
 
   it('keeps two fills that are exactly alike but for the reference', () => {
@@ -176,7 +193,7 @@ describe('Yahoo', () => {
   });
 
   it('leaves out and names a trade with no exchange rate', () => {
-    const contents = addHomeTotals(combineFiles([readImportFile('demo.csv', lots, '2026-01-31')], EMPTY_PORTFOLIO), () => null);
+    const contents = addHomeTotals(combineFiles([readImportFile(lots, { name: 'demo.csv', savedOn: null, today: '2026-01-31' })], EMPTY_PORTFOLIO), () => null);
     expect(contents.trades).toEqual([]);
     expect(contents.leftOut).toEqual([expect.stringContaining('no exchange rate')]);
   });
@@ -201,7 +218,7 @@ describe('Yahoo', () => {
   });
 
   it('is only used for tickers when chosen beside a broker’s files', () => {
-    const contents = combineFiles([lots, igTradesFile(BUY)].map((text) => readImportFile('demo.csv', text, '2026-01-31')), EMPTY_PORTFOLIO);
+    const contents = combineFiles([lots, igTradesFile(BUY)].map((text) => readImportFile(text, { name: 'demo.csv', savedOn: null, today: '2026-01-31' })), EMPTY_PORTFOLIO);
     expect(contents).toMatchObject({ source: 'broker', movements: [], yahooHints: [{ stock: 'DEMA' }] });
     expect(contents.trades).toHaveLength(1);
   });
@@ -209,7 +226,7 @@ describe('Yahoo', () => {
 
 describe('the two IG files are checked against each other', () => {
   const consideration = (amount: string) => igCash('06/01/26', 'Client Consideration', `Demo Company One CONS 100@1000 ${orderId(1)}`, amount, '21');
-  const warnings = (...files: string[]) => combineFiles(files.map((text) => readImportFile('demo.csv', text, '2026-01-31')), EMPTY_PORTFOLIO).warnings;
+  const warnings = (...files: string[]) => combineFiles(files.map((text) => readImportFile(text, { name: 'demo.csv', savedOn: null, today: '2026-01-31' })), EMPTY_PORTFOLIO).warnings;
 
   it('says nothing when they agree', () => {
     expect(warnings(igTradesFile(BUY), igCashFile(consideration('-1,500.00')))).toEqual([]);

@@ -1,4 +1,4 @@
-import type { CurrencyCode, DailySeries, Instrument, PricePoint } from '../domain';
+import type { CurrencyCode, DailyClose, DailySeries, Instrument, PricePoint } from '../domain';
 import { asList, asPrice, asRecord, getJson } from './http';
 import { ProviderError, type HistoryProvider, type RateProvider } from './provider';
 import { createRateLimiter } from './rateLimiter';
@@ -44,9 +44,12 @@ export function createTwelveData(key: string): HistoryProvider & RateProvider {
           outputsize: String(LONGEST_HISTORY),
           ...(from ? { start_date: from } : {}),
         });
-        const closes = asList(body['values']).flatMap(({ datetime, close }) => {
+        const closes = asList(body['values']).flatMap(({ datetime, close, volume, ...others }): DailyClose[] => {
           const price = asPrice(close);
-          return price === null || typeof datetime !== 'string' ? [] : [{ date: datetime.slice(0, 10), close: price }];
+          if (price === null || typeof datetime !== 'string') return [];
+          const [open, high, low] = [asPrice(others['open']), asPrice(others['high']), asPrice(others['low'])];
+          const candle = open !== null && high !== null && low !== null ? { open, high, low } : {};
+          return [{ date: datetime.slice(0, 10), close: price, volume: asPrice(volume), ...candle }];
         });
         closes.sort((a, b) => a.date.localeCompare(b.date));
         return { currency: historyCurrency(instrument), closes };
@@ -62,10 +65,10 @@ export function createTwelveData(key: string): HistoryProvider & RateProvider {
           outputsize: String(outputsize),
           timezone: 'UTC',
         });
-        const points = asList(body['values']).flatMap(({ datetime, close }): PricePoint[] => {
+        const points = asList(body['values']).flatMap(({ datetime, close, volume }): PricePoint[] => {
           const price = asPrice(close);
           const time = Date.parse(`${String(datetime).replace(' ', 'T')}Z`);
-          return price === null || Number.isNaN(time) ? [] : [{ time, price }];
+          return price === null || Number.isNaN(time) ? [] : [{ time, price, ...(asPrice(volume) !== null && { volume: Number(volume) }) }];
         });
         points.sort((a, b) => a.time - b.time);
         return { currency: historyCurrency(instrument), points };

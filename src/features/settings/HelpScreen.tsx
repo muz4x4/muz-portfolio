@@ -26,7 +26,7 @@ const SECTIONS: Section[] = [
     title: 'Loading files',
     topics: [
       ['From IG or Yahoo', <>Download your history from their website, then tap Trade, Load files. Choose all the files at once, tap Process, check what it found, and save.<div className={styles.guides}><DataGuides /></div></>],
-      ['Loading again later', 'Download the full history again and load it the same way. Trades you already have are skipped, and only new ones are added.'],
+      ['Loading again later', 'Tap Update from IG on Load files for the dates to download. You need only Transactions and Trade history. Anything already here is skipped.'],
       ['When a file and a typed trade differ', 'The file has the final word and replaces what you typed. If the app isn’t sure they’re the same trade, it asks you.'],
     ],
   },
@@ -43,6 +43,7 @@ const SECTIONS: Section[] = [
     title: 'Cash and money',
     topics: [
       ['Cash', 'Tap Cash and type the new balance. A trade changes it only if you tick Update cash too.'],
+      ['Is my cash right?', 'Once you’ve loaded files, Cash shows how far your balance is from them, to the cent. Green means the files are under a week old, yellow up to 30 days, and red older.'],
       ['Money in and out', 'Open it from Cash. It lists what you’ve put in, such as deposits, and what you’ve taken out, such as pension payments, with a total for each. Beside them is the profit or loss on your investments.'],
       ['An unexplained amount', 'What went in, less what came out, plus profit should equal what you have now. Any difference shows as unexplained. It usually means a payment, trade or dividend is missing, or your cash balance is out of date.'],
     ],
@@ -51,6 +52,7 @@ const SECTIONS: Section[] = [
     title: 'Prices and watchlist',
     topics: [
       ['Price keys', 'Free keys from Finnhub and Twelve Data give live US prices and charts. Settings, Price keys shows how to get them.'],
+      ['Graphs', 'Tap Graph on Home for your whole portfolio, or a stock for its own. Pinch to zoom and drag sideways to move. Show or hide chooses the extras, and Reset puts everything back. On days with no price, a stock counts at what you paid.'],
       ['Before and after hours', 'These prices show separately and never count in your totals. Charts of those hours only hold prices the app saw while it was open.'],
       ['A price in amber', 'It’s old, or you typed it yourself. A missing price is left out of the total, never counted as zero.'],
       ['Your watchlist', 'Settings, Watchlist adds and removes items. To change the order, drag an item by its handle.'],
@@ -61,6 +63,7 @@ const SECTIONS: Section[] = [
     topics: [
       ['Backing up', 'Tap the cloud on Home, then Back up to a file. On the share sheet tap Save to Files and pick a folder, such as one in iCloud Drive. Then tell the app it saved.'],
       ['The backup light', 'Green: nothing has changed since your last backup. Yellow: something has changed. Red: a change has waited 3 days, and you’re reminded daily.'],
+      ['Your passphrase', 'The app suggests four words. Save them in your password manager, because you need them to restore.'],
       ['Forgotten passphrase', 'Nobody can recover it, and backups locked with it can’t be opened. Set a new one, then make a new backup.'],
       ['Old backup files', 'The app can’t delete files in iCloud Drive. Clear out old ones yourself.'],
       ['Restoring', 'Settings, Restore. Pick the file and type its passphrase. You see what’s in it before anything is replaced, with a warning if it’s older than what’s here. Price keys aren’t in backups, so add those again.'],

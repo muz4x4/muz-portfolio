@@ -1,82 +1,165 @@
-import { useState, type ReactNode } from 'react';
-import { buildPosition, latestCash, parseAmount, setCash } from '../../domain';
-import { Actions, Button, Field, formatMoney, formatUnits, Message, Note, Row, ScreenHeader, SectionTitle, Stack } from '../../ui';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Actions, Button, Icon, Message, Note, Row, ScreenHeader, Stack } from '../../ui';
 import { BackupSteps } from '../backups/BackupScreen';
 import { PassphraseForm } from '../backups/PassphraseForm';
 import { RestoreSteps } from '../backups/RestoreScreen';
 import { useApp, usePortfolio, useStore, useWorkspace } from '../hooks';
-import { LoadFilesSteps } from '../load/LoadFilesSteps';
 import { go } from '../router';
 import { KeyForm } from '../settings/KeyForm';
 import { OwnRiskLine } from '../OwnRiskLine';
-import { emptyEntry, TradeForm } from '../trade/TradeForm';
 import { WatchlistEditor } from '../watchlist/WatchlistScreen';
 import { installStepsHere } from './installSteps';
 import styles from './setup.module.css';
+import { StocksStep } from './StocksStep';
 
-interface StepProps {
+export interface StepProps {
   next(): void;
+  /**
+   * True while the step is part-way through a longer task, such as loading files. The guide's own
+   * buttons are hidden then, so Next can't be mistaken for the button that saves the task.
+   */
+  isInTask: boolean;
+  setIsInTask(isInTask: boolean): void;
 }
 
 interface Step {
   title: string;
   intro: string;
+  /** For the overview: why it's worth doing, and roughly how long it takes. */
+  why: string;
+  minutes: string;
   Body(props: StepProps): ReactNode;
   /** Shown as already ticked, so nothing is asked for twice. */
   useIsDone(): boolean;
+  /** Set when the step says so itself, so it isn't said twice. */
+  saysWhenDone?: boolean;
+  /**
+   * What the Next button says until the step is done, for steps with a main button of their own.
+   * Next becomes the main button once they are.
+   */
+  nextUntilDone?: string;
 }
 
+const SKIP = 'Skip for now';
+
 const STEPS: Step[] = [
-  { title: 'Keep it handy', intro: 'Do this first. The browser and the icon keep separate data, so always open it the same way.', Body: InstallStep, useIsDone: () => installStepsHere().length === 0 },
-  { title: 'New here, or restoring?', intro: 'Restoring brings back everything except your price keys.', Body: StartStep, useIsDone: useHasData },
-  { title: 'Live US prices', intro: 'A free Finnhub key.', Body: ({ next }) => <KeyForm name="finnhub" onDone={next} />, useIsDone: () => useStore(useApp().keys).finnhub },
-  { title: 'History and exchange rate', intro: 'A free Twelve Data key.', Body: ({ next }) => <KeyForm name="twelveData" onDone={next} />, useIsDone: () => useStore(useApp().keys).twelveData },
-  { title: 'Choose a passphrase', intro: 'It locks your backups.', Body: PassphraseStep, useIsDone: () => useStore(useApp().backups.hasPassphrase) },
-  { title: 'Your stocks and cash', intro: 'Load your broker’s files, or type in what you hold today.', Body: StocksStep, useIsDone: useHasData },
-  { title: 'Watchlist', intro: 'Prices you’d like to follow but don’t hold.', Body: WatchlistEditor, useIsDone: () => usePortfolio().watchlist.length > 0 },
-  { title: 'Make your first backup', intro: 'Then you’re ready to go.', Body: BackupStep, useIsDone: () => useStore(useWorkspace().portfolio).backup.lastBackupAt !== null },
+  { title: 'Keep it handy', why: 'Puts the app on your Home Screen, so your data stays in one place.', minutes: '1 min', intro: 'Do this first. The browser and the icon keep separate data, so always open it the same way.', Body: InstallStep, useIsDone: () => installStepsHere().length === 0 },
+  { title: 'New here, or restoring?', why: 'Start fresh, look around the demo, or bring back a backup.', minutes: 'Under 1 min', intro: 'Restoring brings back everything except your price keys.', Body: StartStep, useIsDone: useHasData, nextUntilDone: 'Next' },
+  { title: 'Live US prices', why: 'A free Finnhub key gives you stock prices as they move. Needs an email.', minutes: '3 min', intro: 'A free Finnhub key.', Body: () => <KeyForm name="finnhub" />, useIsDone: () => useStore(useApp().keys).finnhub, saysWhenDone: true, nextUntilDone: SKIP },
+  { title: 'History and exchange rate', why: 'A free Twelve Data key draws the graphs and turns US$ into A$. Needs an email.', minutes: '3 min', intro: 'A free Twelve Data key.', Body: () => <KeyForm name="twelveData" />, useIsDone: () => useStore(useApp().keys).twelveData, saysWhenDone: true, nextUntilDone: SKIP },
+  { title: 'Choose a passphrase', why: 'Locks your backups, so only you can open them.', minutes: '1 min', intro: 'It locks your backups.', Body: PassphraseStep, useIsDone: useHasPassphrase, saysWhenDone: true, nextUntilDone: SKIP },
+  { title: 'Your stocks and cash', why: 'Loads what you own from your broker’s files, or you type it in.', minutes: '5 to 10 min', intro: 'Load your broker’s files, or type in what you hold today.', Body: StocksStep, useIsDone: useHasData, nextUntilDone: SKIP },
+  { title: 'Watchlist', why: 'Follows prices of things you don’t own.', minutes: '1 min', intro: 'Prices you want to follow for things you don’t own. You can skip this and add them later.', Body: WatchlistEditor, useIsDone: () => usePortfolio().watchlist.length > 0, nextUntilDone: SKIP },
+  { title: 'Make your first backup', why: 'A safe copy, in case you lose this device.', minutes: '1 min', intro: 'Then you’re ready to go.', Body: BackupSteps, useIsDone: () => useStore(useWorkspace().portfolio).backup.lastBackupAt !== null, nextUntilDone: 'Finish without a backup' },
 ];
 
 /** One step per screen. Every step can be skipped, and closing the app loses nothing. */
 export function SetupGuide({ step }: { step: number }) {
   const { setSetupStep } = useApp();
   const index = Math.min(step, STEPS.length - 1);
-  const current = STEPS[index] as Step;
-  const isLast = index === STEPS.length - 1;
-  const { Body } = current;
+  // It opens on the overview the first time. After that, the user comes back to the step they were on.
+  const [isOverview, setIsOverview] = useState(step === 0);
+  // Steps already seen stay in the page, hidden, so going back finds a half-filled form as it was left.
+  const [seen, setSeen] = useState<ReadonlySet<number>>(new Set([index]));
+  const top = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    top.current?.scrollIntoView();
+  }, [index, isOverview]);
+
+  function show(position: number): void {
+    setSeen(new Set([...seen, position]));
+    setSetupStep(position);
+    setIsOverview(false);
+  }
 
   function finish(): void {
     setSetupStep('done');
     go({ screen: 'home' });
   }
-  const next = () => (isLast ? finish() : setSetupStep(index + 1));
 
   return (
-    <div className={styles.guide} key={index}>
-      <div className={styles.progress} role="progressbar" aria-label="Setup" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={index + 1}>
-        {STEPS.map((each, position) => <i key={each.title} data-state={position < index ? 'past' : position === index ? 'now' : 'ahead'} />)}
+    <div ref={top} className={styles.guide}>
+      {isOverview && <Overview now={index} onShow={show} onFinish={finish} />}
+      <div hidden={isOverview}>
+        <div className={styles.progress} role="progressbar" aria-label="Setup" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={index + 1}>
+          {STEPS.map((each, position) => <i key={each.title} data-state={position < index ? 'past' : position === index ? 'now' : 'ahead'} />)}
+        </div>
+        {STEPS.map((each, position) => (position === index || seen.has(position)) && (
+          <div key={each.title} hidden={position !== index}>
+            <StepScreen step={each} position={position} onShow={show} onFinish={finish} onOverview={() => setIsOverview(true)} />
+          </div>
+        ))}
       </div>
-      <ScreenHeader title={current.title} subtitle={`Step ${index + 1} of ${STEPS.length}. ${current.intro}`} onBack={index > 0 ? () => setSetupStep(index - 1) : undefined} />
-      <DoneTick step={current} />
-      <Body next={next} />
-      <Actions>
-        <Button look="raised" onClick={next}>{isLast ? 'Finish' : 'Next'}</Button>
-        {!isLast && <Button look="link" onClick={finish}>Do the rest later, from Settings</Button>}
-      </Actions>
-      {index === 0 && <Note><OwnRiskLine /></Note>}
     </div>
   );
 }
 
-function DoneTick({ step }: { step: Step }) {
-  // Each step has its own component instance (see `key` above), so its hooks never change order.
+/** Every step at a glance, so nobody starts without knowing what is coming. */
+function Overview({ now, onShow, onFinish }: { now: number; onShow(position: number): void; onFinish(): void }) {
+  const isStarted = now > 0;
+  return (
+    <>
+      <ScreenHeader title={isStarted ? 'All the steps' : 'Welcome to Muz Portfolio'} subtitle={isStarted ? 'Tap one to go to it.' : `${STEPS.length} short steps, about 15 to 20 minutes.`} />
+      <Note>Live prices, gains and your total in A$, with no ads and no tracking. You can skip any step, stop whenever you like, and come back to it.</Note>
+      <ol className={styles.overview}>
+        {STEPS.map((step, position) => <OverviewRow key={step.title} step={step} position={position} isNow={isStarted && position === now} onShow={onShow} />)}
+      </ol>
+      <Actions>
+        <Button onClick={() => onShow(now)}>{isStarted ? `Back to step ${now + 1}` : 'Start'}</Button>
+        <Button look="link" onClick={onFinish}>Do it later, from Settings</Button>
+      </Actions>
+    </>
+  );
+}
+
+function OverviewRow({ step, position, isNow, onShow }: { step: Step; position: number; isNow: boolean; onShow(position: number): void }) {
   const isDone = step.useIsDone();
-  return isDone ? <div style={{ padding: '0 16px 8px' }}><Message tone="good">Done. You can change it here or go on.</Message></div> : null;
+  return (
+    <li>
+      <button type="button" aria-current={isNow ? 'step' : undefined} onClick={() => onShow(position)}>
+        <span className={styles.number} data-done={isDone}>{isDone ? <Icon name="tick" size={18} weight={3} /> : position + 1}</span>
+        <span className={styles.what}><strong>{step.title}</strong><span>{step.why}</span></span>
+        <span className={styles.time}>{isDone ? 'Done' : step.minutes}</span>
+      </button>
+    </li>
+  );
+}
+
+/** One component instance per step, so the hooks in `useIsDone` never change order. */
+function StepScreen({ step, position, onShow, onFinish, onOverview }: { step: Step; position: number; onShow(position: number): void; onFinish(): void; onOverview(): void }) {
+  const { title, intro, Body, useIsDone, saysWhenDone, nextUntilDone } = step;
+  const isDone = useIsDone();
+  const [isInTask, setIsInTask] = useState(false);
+  const isLast = position === STEPS.length - 1;
+  const next = () => (isLast ? onFinish() : onShow(position + 1));
+  const back = position > 0 ? () => onShow(position - 1) : undefined;
+  const isNextMain = isDone || !nextUntilDone;
+
+  return (
+    <>
+      <ScreenHeader title={title} subtitle={`Step ${position + 1} of ${STEPS.length}. ${intro}`} onBack={isInTask ? () => setIsInTask(false) : back} />
+      {isDone && !isInTask && !saysWhenDone && <div style={{ padding: '0 16px 8px' }}><Message tone="good">Done. You can change it here or go on.</Message></div>}
+      <Body next={next} isInTask={isInTask} setIsInTask={setIsInTask} />
+      {!isInTask && <Actions>
+        <div className={styles.moves}>
+          {back && <Button look="raised" onClick={back}>Back</Button>}
+          <Button look={isNextMain ? 'primary' : 'raised'} onClick={next}>{isNextMain ? (isLast ? 'Finish' : 'Next') : nextUntilDone}</Button>
+        </div>
+        <Button look="link" onClick={onOverview}>See all the steps</Button>
+        {!isLast && <Button look="link" onClick={onFinish}>Do the rest later, from Settings</Button>}
+      </Actions>}
+      {position === 0 && <Note><OwnRiskLine /></Note>}
+    </>
+  );
 }
 
 function useHasData(): boolean {
   const { trades, cashEntries } = usePortfolio();
   return trades.length + cashEntries.length > 0;
+}
+
+function useHasPassphrase(): boolean {
+  return useStore(useApp().backups.hasPassphrase);
 }
 
 function InstallStep() {
@@ -95,10 +178,16 @@ function InstallStep() {
   );
 }
 
-function StartStep({ next }: StepProps) {
+function StartStep({ next, isInTask: isRestoring, setIsInTask: setIsRestoring }: StepProps) {
   const app = useApp();
-  const [isRestoring, setIsRestoring] = useState(false);
-  if (isRestoring) return <RestoreSteps onRestored={next} />;
+  if (isRestoring) {
+    return (
+      <>
+        <RestoreSteps onRestored={() => { setIsRestoring(false); next(); }} />
+        <Actions><Button look="link" onClick={() => setIsRestoring(false)}>Don’t restore</Button></Actions>
+      </>
+    );
+  }
   return (
     <>
       <Row icon="guide" title="I’m new" detail="Set up from scratch" onClick={next} />
@@ -108,76 +197,11 @@ function StartStep({ next }: StepProps) {
   );
 }
 
-function PassphraseStep({ next }: StepProps) {
-  const hasPassphrase = useStore(useApp().backups.hasPassphrase);
-  return hasPassphrase ? <Note>To change it, go to Settings, Backup.</Note> : <PassphraseForm onDone={next} />;
-}
-
-function StocksStep() {
-  const { portfolio: store } = useWorkspace();
-  const portfolio = usePortfolio();
-  const [added, setAdded] = useState(0);
-  const [isAdding, setIsAdding] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [cash, setCashText] = useState('');
-  const [problem, setProblem] = useState<string | null>(null);
-  const [cashProblem, setCashProblem] = useState<string>();
-  const held = Object.values(portfolio.instruments).flatMap((instrument) => {
-    const { units } = buildPosition(portfolio.trades.filter((trade) => trade.instrumentId === instrument.id));
-    return units > 0 ? [{ instrument, units }] : [];
-  });
-  const currentCash = latestCash(portfolio);
-
-  /** Runs on leaving the field too, so tapping Next can't lose what was typed. */
-  async function saveCash(): Promise<void> {
-    if (cash.trim() === '') return;
-    const balance = parseAmount(cash);
-    if (balance === null) return setCashProblem('Enter an amount, such as 25,000.');
-    if (await store.edit((data) => setCash(data, { id: crypto.randomUUID(), balance, enteredAt: Date.now(), note: null }))) return;
-    setCashText('');
-    setCashProblem(undefined);
-  }
-
-  if (isLoading) {
-    return (
-      <>
-        <LoadFilesSteps onLoaded={() => setIsLoading(false)} />
-        <Actions><Button look="link" onClick={() => setIsLoading(false)}>Back to stocks and cash</Button></Actions>
-      </>
-    );
-  }
-
+function PassphraseStep() {
+  if (!useHasPassphrase()) return <PassphraseForm />;
   return (
-    <>
-      <Row icon="file" title="Load files from IG or Yahoo" detail="Brings in your past trades too" onClick={() => setIsLoading(true)} />
-      <SectionTitle title="Stocks" note={`${held.length} added`} />
-      {held.map(({ instrument, units }) => <Row key={instrument.id} title={instrument.symbol} detail={instrument.name} end={<strong>{formatUnits(units)}</strong>} />)}
-      {isAdding ? (
-        <>
-          <TradeForm
-            key={added} instrument={null} canChangeInstrument entry={emptyEntry('opening')} submitText="Add this stock"
-            onSubmit={(instrument, values) => {
-              void store.saveTrade(instrument, { ...values, id: crypto.randomUUID(), instrumentId: instrument.id, source: 'typed', enteredAt: Date.now() }).then((refused) => {
-                setProblem(refused);
-                if (!refused) {
-                  setAdded(added + 1);
-                  setIsAdding(false);
-                }
-              });
-            }}
-          />
-          {problem && <div style={{ padding: '0 16px' }}><Message tone="problem">{problem}</Message></div>}
-        </>
-      ) : <Actions><Button look="plain" onClick={() => setIsAdding(true)}>Add a stock by hand</Button></Actions>}
-      <SectionTitle title="Cash" note={currentCash ? formatMoney(currentCash.balance) : 'Not set'} />
-      <Stack>
-        <Field label="Cash in your portfolio, A$" inputMode="decimal" value={cash} problem={cashProblem} onChange={(event) => setCashText(event.target.value)} onBlur={() => void saveCash()} />
-        <Button look="plain" onClick={() => void saveCash()}>Save cash</Button>
-      </Stack>
-    </>
+    <Stack>
+      <Message tone="good"><strong style={{ display: 'block', fontSize: 20 }}>Passphrase set ✓</strong>It will lock every backup from this device. To change it later, go to Settings, then Back up.</Message>
+    </Stack>
   );
-}
-
-function BackupStep({ next }: StepProps) {
-  return <BackupSteps onSaved={next} />;
 }

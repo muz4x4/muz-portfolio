@@ -41,6 +41,16 @@ export function formatPercent(value: number | null): string {
   return value === null ? '–' : `${signOf(value, 1)}${digits(value, 1)}%`;
 }
 
+/** A large count in a few letters, such as `4.2M`. */
+export function formatCount(count: number): string {
+  return count.toLocaleString(LOCALE, { notation: 'compact', maximumSignificantDigits: 3 }).toUpperCase();
+}
+
+/** A change in value for a tight spot, such as `+$12.5K`. */
+export function formatShortMove(value: number): string {
+  return `${signOf(value, 0)}$${formatCount(Math.abs(value))}`;
+}
+
 export function formatUnits(units: number): string {
   return units.toLocaleString(LOCALE, { maximumFractionDigits: 8 });
 }

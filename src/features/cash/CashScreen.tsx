@@ -1,22 +1,26 @@
 import { useState } from 'react';
-import { latestCash, parseAmount, setCash } from '../../domain';
+import { checkCash, latestCash, parseAmount, setCash } from '../../domain';
 import { Actions, Button, Card, Field, formatDateTime, formatMoney, formatMove, Move, moveColour, Note, Row, ScreenHeader, SectionTitle, Stack } from '../../ui';
 import { describeSince } from '../describeSince';
-import { useApp, useMoneySummary, useNow, usePortfolio, useStore, useWorkspace } from '../hooks';
+import { useApp, useMoneySummary, useNow, usePortfolio, useStore, useToday, useWorkspace } from '../hooks';
 import { describeBalance } from '../money/movementText';
 import { go } from '../router';
+import { CashCheckCard } from './CashCheckCard';
 
-/** The cash balance: one figure the user types, with its past values. */
+/** The cash balance the user entered, set against their records, with its past values. */
 export function CashScreen() {
   const { portfolio: store } = useWorkspace();
   const portfolio = usePortfolio();
   const isHidden = useStore(useApp().areAmountsHidden);
   const now = useNow(60_000);
-  const check = describeBalance(useMoneySummary(), isHidden);
+  const money = describeBalance(useMoneySummary(), isHidden);
   const [balance, setBalance] = useState('');
   const [note, setNote] = useState('');
   const [problem, setProblem] = useState<string>();
   const current = latestCash(portfolio);
+  const check = checkCash(portfolio, useToday());
+  /** Shown only until a balance is entered. Below zero, it can't be right. */
+  const workedOut = !current && check && check.workedOut >= 0 ? check.workedOut : null;
   const past = [...portfolio.cashEntries].sort((a, b) => b.enteredAt - a.enteredAt);
 
   async function save(): Promise<void> {
@@ -32,11 +36,14 @@ export function CashScreen() {
     <>
       <ScreenHeader title="Cash" />
       <Card isBrand>
-        <div style={{ color: 'var(--on-brand)', fontWeight: 600 }}>In your portfolio now</div>
-        <div style={{ font: '700 44px/1.1 var(--heading)' }}>{current ? formatMoney(current.balance, { isHidden }) : 'Not set'}</div>
+        <div style={{ color: 'var(--on-brand)', fontWeight: 600 }}>{workedOut === null ? 'In your portfolio now' : `Worked out from ${check?.fileOn ? 'your files' : 'your records'}`}</div>
+        <div style={{ font: '700 44px/1.1 var(--heading)' }}>{current || workedOut !== null ? formatMoney(current?.balance ?? workedOut ?? 0, { isHidden }) : 'Not set'}</div>
         {current && <div>{describeSince('Set', current.enteredAt, now)}</div>}
+        {workedOut !== null && <div>Not set yet</div>}
       </Card>
-      <Row icon="list" title="Money in and out" detail={check ?? 'See if it all adds up'} onClick={() => go({ screen: 'money' })} />
+      {check && <><div style={{ height: 10 }} /><CashCheckCard check={check} /></>}
+      <Row icon="graph" title="Cash over time" detail="A graph of any period" onClick={() => go({ screen: 'graph', id: 'cash' })} />
+      <Row icon="list" title="Money in and out" detail={money ?? 'See if it all adds up'} onClick={() => go({ screen: 'money' })} />
       <div style={{ height: 8 }} />
       <Stack>
         <Field label="New cash balance, A$" inputMode="decimal" value={balance} problem={problem} onChange={(event) => setBalance(event.target.value)} />

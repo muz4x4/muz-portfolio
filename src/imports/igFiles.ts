@@ -1,6 +1,6 @@
 import { CURRENCIES, HOME_CURRENCY, isIsoDate, type CurrencyCode, type IsoDate, type MovementKind } from '../domain';
 import { readNumber } from './csv';
-import type { FileMovement, FileTrade, ImportFile } from './importedRecords';
+import type { DateSpan, FileFacts, FileMovement, FileTrade, ImportFile } from './importedRecords';
 
 /** The three files the IG website offers under History. Each is known by its columns, because names can be changed. */
 export const IG_TRADE_COLUMNS = ['TextDate', 'Time', 'Activity', 'Market', 'Direction', 'Quantity', 'Price', 'Currency', 'Consideration', 'Cost/Proceeds', 'Order ID'];
@@ -69,7 +69,7 @@ function isTotalLikely(total: number, value: number, currency: CurrencyCode, rat
 
 const KINDS: Record<string, MovementKind> = { 'Cash In': 'money-in', 'Cash Out': 'money-out', Dividend: 'dividend' };
 
-export function readIgCash(rows: Row[]): ImportFile {
+export function readIgCash(rows: Row[], file: FileFacts): ImportFile {
   const movements: FileMovement[] = [];
   const tradeCash = new Map<string, number>();
   const leftOut: string[] = [];
@@ -103,7 +103,20 @@ export function readIgCash(rows: Row[]): ImportFile {
       note: tidyStockName(description.replace(/\s*converted at [\d.]+\s*$/i, '')) || summary,
     });
   }
-  return { kind: 'broker-cash', movements, tradeCash, leftOut };
+  return { kind: 'broker-cash', movements, tradeCash, leftOut, covers: daysCovered(rows, file) };
+}
+
+/**
+ * IG puts the dates chosen in the file's name. Without them, the day the file was saved is the best
+ * guess at how far it goes, since a quiet week adds no lines. It never stops before its newest line.
+ */
+function daysCovered(rows: Row[], { name, savedOn, today }: FileFacts): DateSpan {
+  const dates = rows.flatMap((row) => dayFirst(row['TextDate']) ?? []).sort();
+  const oldest = dates[0] ?? today;
+  const newest = dates.at(-1) ?? oldest;
+  const [from, to] = [...name.matchAll(/\d\d-\d\d-\d{4}/g)].map(([text]) => dayFirst(text));
+  const end = to ?? savedOn ?? newest;
+  return { from: from && to && from < oldest ? from : oldest, to: end < newest ? newest : end > today ? today : end };
 }
 
 /** Finished trades are all in the trade file. This one adds only a code for each stock, which is usually its ticker. */

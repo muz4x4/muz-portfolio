@@ -1,7 +1,7 @@
-import { gainPercent, latestCash, RANGE_NAMES, type PortfolioSummary, type Range } from '../../domain';
-import { Button, formatDate, formatMoney, formatMove, formatPercent, moveColour, Row, SectionTitle } from '../../ui';
-import { describeSince } from '../describeSince';
-import { useApp, useIsOffline, useNow, usePortfolio, useStore, useSummary, useWorkspace } from '../hooks';
+import { gainPercent, RANGE_NAMES, type PortfolioSummary, type Range } from '../../domain';
+import { Button, Icon, formatDate, formatMoney, formatMove, formatPercent, moveColour, SectionTitle } from '../../ui';
+import { HomeCashRow } from '../cash/HomeCashRow';
+import { useApp, useIsOffline, usePortfolio, useStore, useSummary, useWorkspace } from '../hooks';
 import { RangePicker } from '../RangePicker';
 import { go } from '../router';
 import { HoldingRow } from './HoldingRow';
@@ -17,8 +17,6 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
   const { market } = useWorkspace();
   const portfolio = usePortfolio();
   const isHidden = useStore(app.areAmountsHidden);
-  const now = useNow(60_000);
-  const cash = latestCash(portfolio);
   const isEmpty = summary.holdings.length === 0;
 
   return (
@@ -50,11 +48,7 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
             isOpen={instrument.id === openId}
           />
         ))}
-        <Row
-          title="Cash" detail={cash ? describeSince('Set', cash.enteredAt, now) : 'Not set yet'}
-          end={<strong style={{ fontSize: 17 }}>{cash ? formatMoney(cash.balance, { isHidden }) : 'Set'}</strong>}
-          onClick={() => go({ screen: 'cash' })}
-        />
+        <HomeCashRow />
         <section className={styles.watching}>
           <header>
             <h2>Watching</h2>
@@ -82,7 +76,10 @@ function Hero({ summary, range, isHidden }: { summary: PortfolioSummary; range: 
 
   return (
     <section className={styles.hero}>
-      <h1>Portfolio</h1>
+      <header>
+        <h1>Portfolio</h1>
+        <button type="button" onClick={() => go({ screen: 'graph', id: 'value' })}><Icon name="graph" size={20} />Graph</button>
+      </header>
       <div className={styles.total}>{formatMoney(total, { isHidden })}</div>
       {isGainKnown && (
         <div className={styles.gain} data-direction={moveColour(gain.amount)}>

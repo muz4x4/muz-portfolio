@@ -1,4 +1,4 @@
-import type { CurrencyCode, DailySeries, IsoDate } from './types';
+import type { CurrencyCode, DailyClose, DailySeries, IsoDate } from './types';
 
 /** The close on a date, or on the last trading day before it. Null before the series starts. */
 export function closeOn(series: DailySeries, date: IsoDate): number | null {
@@ -15,9 +15,8 @@ export function closeOn(series: DailySeries, date: IsoDate): number | null {
 
 /** Adds newer closes to stored ones. Where both have a day, the newer download wins. */
 export function mergeSeries(stored: DailySeries, fresh: DailySeries): DailySeries {
-  const byDate = new Map(stored.closes.map((entry) => [entry.date, entry.close]));
-  for (const { date, close } of fresh.closes) byDate.set(date, close);
-  const closes = [...byDate].sort(([a], [b]) => a.localeCompare(b)).map(([date, close]) => ({ date, close }));
+  const byDate = new Map([...stored.closes, ...fresh.closes].map((entry) => [entry.date, entry]));
+  const closes = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
   return { currency: fresh.currency, closes };
 }
 
@@ -37,12 +36,17 @@ export function seriesDisagree(stored: DailySeries, fresh: DailySeries): boolean
   });
 }
 
+function scaleDay({ open, high, low, ...entry }: DailyClose, rate: number): DailyClose {
+  const others = open === undefined || high === undefined || low === undefined ? {} : { open: open * rate, high: high * rate, low: low * rate };
+  return { ...entry, close: entry.close * rate, ...others };
+}
+
 /** Restates a series in another currency, using the rate on each day. */
 export function convertSeries(series: DailySeries, currency: CurrencyCode, rateOn: (date: IsoDate) => number | null): DailySeries {
   if (series.currency === currency) return series;
-  const closes = series.closes.flatMap(({ date, close }) => {
-    const rate = rateOn(date);
-    return rate === null ? [] : [{ date, close: close * rate }];
+  const closes = series.closes.flatMap((entry) => {
+    const rate = rateOn(entry.date);
+    return rate === null ? [] : [scaleDay(entry, rate)];
   });
   return { currency, closes };
 }

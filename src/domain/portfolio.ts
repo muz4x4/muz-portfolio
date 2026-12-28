@@ -14,6 +14,7 @@ export const EMPTY_PORTFOLIO: Portfolio = {
   watchlist: [],
   typedPrices: {},
   brokerNames: {},
+  cashFileOn: null,
   changes: { trades: {}, deletedTrades: {}, movements: {}, deletedMovements: {}, watchlist: null },
 };
 

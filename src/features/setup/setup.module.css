@@ -3,3 +3,14 @@
 .progress i { flex: 1; height: 6px; border-radius: 3px; background: var(--card-raised); }
 .progress i[data-state='past'] { background: var(--up); }
 .progress i[data-state='now'] { background: var(--mark); }
+.moves { display: flex; gap: 8px; }
+
+.overview { list-style: none; margin: 4px 0 0; padding: 0; }
+.overview button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 16px; text-align: left; border-bottom: 1px solid var(--line); }
+.overview button[aria-current] { background: var(--card); }
+.number { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: var(--card-raised); }
+.number[data-done='true'] { background: var(--up); color: var(--ink-dark); }
+.what { flex: 1; min-width: 0; }
+.what strong { display: block; font-size: 17px; }
+.what > span { font-size: 14px; color: var(--muted); }
+.time { flex: none; max-width: 76px; font-size: 13px; color: var(--muted); text-align: right; }

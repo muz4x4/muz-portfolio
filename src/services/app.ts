@@ -1,4 +1,4 @@
-import { readRange, type Range } from '../domain';
+import { DEFAULT_CHART_OPTIONS, readRange, type ChartOptions, type Range } from '../domain';
 import type { ProviderKeys } from '../providers';
 import { testFinnhubKey, testTwelveDataKey } from '../providers';
 import {
@@ -30,6 +30,9 @@ export interface AppServices {
   /** The one time range that Home and the charts share. */
   range: Store<Range>;
   setRange(range: Range): void;
+  /** What every chart shows, chosen by the user. */
+  chartOptions: Store<ChartOptions>;
+  setChartOptions(options: ChartOptions): void;
   backups: Backups;
   updates: Updates;
 }
@@ -49,6 +52,7 @@ export async function startApp(version: string): Promise<AppServices> {
   const keys = createStore(whichKeys(providerKeys));
   const setupStep = createStore((await settings.get('setupStep')) ?? 0);
   const areAmountsHidden = createStore((await settings.get('hideAmounts')) ?? false);
+  const chartOptions = createStore({ ...DEFAULT_CHART_OPTIONS, ...(await settings.get('chartOptions')) });
   const range = createStore(readRange(await settings.get('range')));
 
   // Asks the browser not to clear this app's data when space runs low.
@@ -103,6 +107,8 @@ export async function startApp(version: string): Promise<AppServices> {
     },
     range,
     setRange: remember(range, (chosen) => settings.set('range', chosen)),
+    chartOptions,
+    setChartOptions: remember(chartOptions, (chosen) => settings.set('chartOptions', chosen)),
     backups: await createBackups(settings, version),
     updates: createUpdates(version),
   };

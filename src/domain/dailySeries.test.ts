@@ -35,6 +35,10 @@ describe('convertSeries', () => {
     const rateOn = (date: string) => (date === '2026-01-02' ? null : date === '2026-01-05' ? 1.5 : 2);
     expect(convertSeries(series, 'AUD', rateOn)).toEqual({ currency: 'AUD', closes: [{ date: '2026-01-05', close: 16.5 }, { date: '2026-01-06', close: 24 }] });
   });
+  it('converts every price of a day, but never its volume', () => {
+    const day = { date: '2026-01-05', close: 11, open: 10, high: 12, low: 9, volume: 500 };
+    expect(convertSeries({ currency: 'USD', closes: [day] }, 'AUD', () => 2).closes).toEqual([{ date: '2026-01-05', close: 22, open: 20, high: 24, low: 18, volume: 500 }]);
+  });
   it('leaves a series already in that currency untouched', () => {
     expect(convertSeries(series, 'USD', () => null)).toBe(series);
   });
