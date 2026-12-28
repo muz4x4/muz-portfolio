@@ -2,7 +2,7 @@ import {
   buildPosition, RANGE_NAMES, removeFromWatchlist, sessionAt, type Instrument, type Quote,
 } from '../../domain';
 import {
-  Actions, Button, Card, formatDate, formatMoney, formatMove, formatPercent, formatPrice, formatUnits, IconButton, MASK, Move, moveColour, ScreenHeader,
+  Actions, Button, Card, formatDate, formatMoney, formatMove, formatPercent, formatPrice, formatUnits, Icon, IconButton, MASK, Move, moveColour, ScreenHeader,
 } from '../../ui';
 import { currencySymbol } from '../currencySymbol';
 import { useApp, useNow, usePortfolio, useQuote, useStore, useSummary, useWorkspace } from '../hooks';
@@ -49,6 +49,7 @@ export function StockScreen({ instrument, isBeside }: { instrument: Instrument; 
         <StockChart instrument={instrument} range={range} state={state} />
       </div>
       <div className={styles.ranges}><RangePicker /></div>
+      <button type="button" className={styles.analyse} onClick={() => go({ screen: 'analyse', id })}><Icon name="expand" size={18} weight={2.5} /> Analyse full screen</button>
       {position.units > 0 && <PositionFacts instrument={instrument} />}
       <Actions>
         {hasTrades && <Button look="plain" onClick={() => go({ screen: 'trades', id })}>My buys and sells</Button>}

@@ -33,8 +33,9 @@ function noise(seed: number): number {
   return x - Math.floor(x);
 }
 
+/** Kept small at every letter. A number too large to hold exactly would give every company the same seed. */
 function seedOf(instrument: Instrument): number {
-  return [...instrument.id].reduce((sum, letter) => sum * 31 + letter.charCodeAt(0), 7) % 9973;
+  return [...instrument.id].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, 7);
 }
 
 function basePrice(instrument: Instrument): number {

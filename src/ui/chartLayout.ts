@@ -15,6 +15,16 @@ export function highAndLow(points: readonly Point[]): { high: Point; low: Point 
   return { high, low };
 }
 
+/**
+ * Stretches a scale to take in other values, such as an average cost, but only those within one
+ * more height of it. Anything further would squash the line that matters flat.
+ */
+export function widenToNear(scale: { minValue: number; maxValue: number }, others: readonly number[]): { minValue: number; maxValue: number } {
+  const height = scale.maxValue - scale.minValue;
+  const near = others.filter((value) => value >= scale.minValue - height && value <= scale.maxValue + height);
+  return { minValue: Math.min(scale.minValue, ...near), maxValue: Math.max(scale.maxValue, ...near) };
+}
+
 const LETTER = 7.5;
 const GAP = 8;
 

@@ -1,4 +1,4 @@
-import type { ChartOptions, Quote, Range, Timestamp } from '../domain';
+import type { AnalysisOptions, ChartOptions, PriceAlert, Quote, Range, Timestamp } from '../domain';
 import type { Database } from './database';
 
 /** Settings that belong to this device. None of them is ever put in a backup. */
@@ -14,6 +14,10 @@ export interface DeviceSettings {
   range: Range;
   /** What the charts show. Any that a later version adds are missing here until chosen. */
   chartOptions: Partial<ChartOptions>;
+  /** The same for the full-screen analysis chart. */
+  analysisOptions: Partial<AnalysisOptions>;
+  /** Prices the user wants to hear about. */
+  priceAlerts: readonly PriceAlert[];
   /** The last prices seen, so the app opens offline with something to show. */
   lastQuotes: [instrumentId: string, quote: Quote][];
   lastRates: [currency: string, latest: { rate: number; time: Timestamp }][];

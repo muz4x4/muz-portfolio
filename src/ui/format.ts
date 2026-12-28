@@ -41,6 +41,11 @@ export function formatPercent(value: number | null): string {
   return value === null ? '–' : `${signOf(value, 1)}${digits(value, 1)}%`;
 }
 
+/** One price divided by another, which may be tiny or large. */
+export function formatRatio(ratio: number): string {
+  return digits(ratio, ratio >= 100 ? 1 : ratio >= 1 ? 3 : 4);
+}
+
 /** A large count in a few letters, such as `4.2M`. */
 export function formatCount(count: number): string {
   return count.toLocaleString(LOCALE, { notation: 'compact', maximumSignificantDigits: 3 }).toUpperCase();

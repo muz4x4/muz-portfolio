@@ -1,6 +1,8 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { Activity, useEffect, useRef, type ReactNode } from 'react';
 import type { AppServices } from '../services';
 import { Button, Dialog, Icon, type IconName } from '../ui';
+import { AlertNotices } from './analysis/AlertNotices';
+import { AnalysisScreen } from './analysis/AnalysisScreen';
 import styles from './App.module.css';
 import { BackupReminder } from './backups/BackupReminder';
 import { BackupScreen } from './backups/BackupScreen';
@@ -33,18 +35,26 @@ export function App({ services }: { services: AppServices }) {
 function Shell() {
   const app = useApp();
   const workspace = useWorkspace();
+  const { instruments } = usePortfolio();
+  const route = useRoute();
   const setupStep = useStore(app.setupStep);
   const isDemo = workspace.mode === 'demo';
   const isSettingUp = !isDemo && setupStep !== 'done';
+  const analysed = !isSettingUp && route.screen === 'analyse' ? instruments[route.id] : undefined;
 
   return (
     <div className={styles.shell} data-mode={workspace.mode}>
-      {isDemo && <DemoBar />}
-      {isSettingUp
-        ? <main className={styles.screen}><SetupGuide step={setupStep} /></main>
-        // A new key means every screen starts afresh when switching to or from the demo.
-        : <Screens key={workspace.mode} />}
-      {!isSettingUp && <Navigation />}
+      {analysed && <AnalysisScreen key={`${workspace.mode} ${analysed.id}`} instrument={analysed} />}
+      {/* The analysis chart covers the window, so what is underneath rests until it closes. */}
+      <Activity mode={analysed ? 'hidden' : 'visible'}>
+        {isDemo && <DemoBar />}
+        {isSettingUp
+          ? <main className={styles.screen}><SetupGuide step={setupStep} /></main>
+          // A new key means every screen starts afresh when switching to or from the demo.
+          : <Screens key={workspace.mode} />}
+        {!isSettingUp && <Navigation />}
+      </Activity>
+      {!isSettingUp && <AlertNotices />}
       {!isSettingUp && <BackupReminder />}
       <SaveProblem />
     </div>
@@ -52,7 +62,9 @@ function Shell() {
 }
 
 function Screens() {
-  const route = useRoute();
+  const opened = useRoute();
+  // The analysis chart covers everything, so its stock stays open underneath, ready for Close.
+  const route: Route = opened.screen === 'analyse' ? { ...opened, screen: 'stock' } : opened;
   const { instruments } = usePortfolio();
   const isWide = useMediaQuery(WIDE);
   const largest = useSummary('1D').holdings[0]?.instrument.id;
@@ -166,7 +178,7 @@ function SaveProblem() {
 }
 
 const TABS: { screen: 'home' | 'trade' | 'cash'; text: string; icon: IconName; covers: Route['screen'][] }[] = [
-  { screen: 'home', text: 'Home', icon: 'home', covers: ['home', 'graph', 'stock', 'trades', 'typed-price'] },
+  { screen: 'home', text: 'Home', icon: 'home', covers: ['home', 'graph', 'stock', 'analyse', 'trades', 'typed-price'] },
   { screen: 'trade', text: 'Trade', icon: 'trade', covers: ['trade', 'trade-in', 'edit-trade', 'load-files'] },
   { screen: 'cash', text: 'Cash', icon: 'cash', covers: ['cash', 'money', 'add-movement', 'edit-movement'] },
 ];

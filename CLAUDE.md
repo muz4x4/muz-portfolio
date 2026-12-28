@@ -26,8 +26,9 @@ Agreed with Muz on 27 December 2026. Sections below describe the whole app, so c
 2. **0.3.0:** Money in and out, and loading IG and Yahoo files (Muz, 29 December 2026).
 3. **0.4.0:** portfolio graphs, the cash check, ticker lookup and an easier setup (Muz, 29 December 2026).
 4. **0.4.1:** loading IG's daily statement PDFs (Muz, 29 December 2026).
-5. **Next:** the full-screen analysis chart, and Google Drive backup with sync between devices (section 7). Then slip photos, and assets and net worth.
-6. **Later:** help with raising cash, and pairs trading.
+5. **0.5.0:** the full-screen analysis chart (Muz, 29 December 2026).
+6. **Next:** Google Drive backup with sync between devices (section 7). Then slip photos, and assets and net worth.
+7. **Later:** help with raising cash, and pairs trading.
 
 ## 2. Screens
 
@@ -84,7 +85,11 @@ A list on Home of about 5 items, such as Bitcoin and Solana in AUD, the AUD/USD 
 4. The space under the line is shaded. Vertical lines mark the times, with strong contrast above and below the line. The high and low are marked with an arrow and their value, placed to fit any screen shape.
 5. Home and every chart share one range, remembered on the device (1D the first time). 1D includes the hours outside the main session. Free history leaves those hours out, so the app fills them with prices it saw while open.
 6. Switches for volume, highs and lows, the dashed line, time lines and cash lines are shared by all charts and remembered on the device. Reset restores them and the zoom.
-7. Keep them simple. RSI, Bollinger Bands and similar are a later item: ask Muz once the rest runs well.
+7. Keep the charts above simple. Everything more goes in the full-screen **Analysis** chart, opened from a stock:
+   - Four modes, one at a time: Price, My holding, Compare (up to three others, from 0%) and Ratio.
+   - It draws daily prices in A$. Averages, Bollinger Bands and RSI are worked out in the app from the full history of closes.
+   - Its choices and price alerts are kept on the device and are not in backups. Alerts work only while the app is open, because there is no server.
+   - Information only, never advice.
 
 ### First-run setup
 A step-by-step guide opens on first use, for every user. One step per screen, in plain words, with a tick when each is done.
@@ -372,7 +377,7 @@ React is Muz's choice (27 December 2026).
    | `src/backup` | Encryption, Google Drive, restore | `domain`, `storage` |
    | `src/imports` | Reads brokers' files and plans what loading them would change | `domain` |
    | `src/services` | Joins the parts, such as the price service | All of the above |
-   | `src/features` | One folder per screen: home, stock, portfolio, watchlist, money, load, settings | `services`, `domain`, `ui` |
+   | `src/features` | One folder per screen: home, stock, analysis, portfolio, watchlist, money, load, settings | `services`, `domain`, `ui` |
    | `src/ui` | Shared buttons, rows and charts | Nothing else |
 
    A lint rule enforces the last column. Tests sit beside the code they test.
@@ -459,8 +464,7 @@ The first version covers steps 2 to 8, without Google Drive, assets and net wort
 11. **Open to other users:** privacy policy page, support email, Google project to In production.
 
 Later:
-- Ask Muz about RSI, Bollinger Bands and similar.
-- Help with pairs trading: selling some of one stock to buy another. Ratio charts and a "sell X, buy Y" what-if. Information only, never advice.
+- Help with pairs trading: selling some of one stock to buy another, with a "sell X, buy Y" what-if. Information only, never advice.
 
 ## 10. Open questions
 

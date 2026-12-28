@@ -33,3 +33,10 @@ it('keeps prices moving, and stops when told', () => {
   vi.advanceTimersByTime(10_000);
   expect(onSnapshot.mock.calls).toHaveLength(calls);
 });
+
+it('moves each company its own way, so comparing them shows something', async () => {
+  const { history } = createDemoMarket();
+  const [first, second] = await Promise.all([history.daily(demoInstrument(0), null), history.daily(demoInstrument(1), null)]);
+  const growth = ({ closes }: typeof first) => (closes.at(-1)?.close ?? 0) / (closes.at(-200)?.close ?? 1);
+  expect(growth(first)).not.toBeCloseTo(growth(second), 3);
+});

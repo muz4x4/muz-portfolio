@@ -1,12 +1,15 @@
 import {
-  AreaSeries, ColorType, createChart, HistogramSeries, LineStyle, TickMarkType, type IChartApi, type ISeriesApi, type Logical, type SingleValueData,
+  AreaSeries, createChart, HistogramSeries, LineStyle, type IChartApi, type ISeriesApi, type Logical, type SingleValueData,
   type AutoscaleInfo, type Time, type UTCTimestamp, type WhitespaceData,
 } from 'lightweight-charts';
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { fitLabels, highAndLow } from './chartLayout';
+import { CHART_LOOK, VOLUME_COLOUR, zoomChart, type ChartHandle } from './chartSetup';
 import { formatCount } from './format';
 import { Icon } from './Icon';
 import styles from './PriceChart.module.css';
+
+export type { ChartHandle } from './chartSetup';
 
 export interface ChartPoint {
   /** Milliseconds since 1970. */
@@ -24,11 +27,6 @@ export interface ChartFlow {
   time: number;
   isIn: boolean;
   text: string;
-}
-
-export interface ChartHandle {
-  /** Above 1 shows a shorter time in more detail, below 1 a longer one. */
-  zoom(factor: number): void;
 }
 
 export interface PriceChartProps {
@@ -55,11 +53,7 @@ export interface PriceChartProps {
   formatPrice(price: number): string;
 }
 
-const GRID = '#7d8398';
 const LINE_WIDTH = 3;
-const VOLUME_COLOUR = '#7f8cf099';
-/** The fewest points to zoom in to. */
-const CLOSEST = 5;
 const DAY = 86_400_000;
 const AREA = { hasVolumes: { top: 0.13, bottom: 0.26 }, plain: { top: 0.13, bottom: 0.13 }, /* Room for the amounts beyond the high and low. */ hasFlows: { top: 0.2, bottom: 0.2 } };
 
@@ -87,22 +81,8 @@ export default function PriceChart(props: PriceChartProps) {
   useEffect(() => {
     if (!holder.current) return;
     const api = createChart(holder.current, {
-      autoSize: true,
-      layout: {
-        background: { type: ColorType.Solid, color: 'transparent' },
-        textColor: '#b0b4c0',
-        fontFamily: "'Figtree Variable', system-ui, sans-serif",
-        fontSize: 13,
-        // The credit and link that the library's licence asks for are on the help page.
-        attributionLogo: false,
-      },
-      grid: { vertLines: { color: GRID }, horzLines: { visible: false } },
+      ...CHART_LOOK,
       rightPriceScale: { visible: false, scaleMargins: { top: 0.13, bottom: 0.13 } },
-      timeScale: { borderVisible: false, fixLeftEdge: true, fixRightEdge: true, minBarSpacing: 0.02, timeVisible: true, tickMarkFormatter: tickLabel },
-      crosshair: { horzLine: { visible: false, labelVisible: false }, vertLine: { color: '#fff', labelVisible: false } },
-      // Sideways drags move the chart. Up and down ones, and the mouse wheel, still scroll the page.
-      handleScroll: { horzTouchDrag: true, pressedMouseMove: true, vertTouchDrag: false, mouseWheel: false },
-      handleScale: { pinch: true, mouseWheel: false, axisPressedMouseMove: false, axisDoubleClickReset: false },
     });
     chart.current = api;
     let frameRequest = 0;
@@ -138,15 +118,7 @@ export default function PriceChart(props: PriceChartProps) {
 
   useImperativeHandle(ref, () => ({
     zoom(factor) {
-      const scale = chart.current?.timeScale();
-      const shown = scale?.getVisibleLogicalRange();
-      const count = series.current[0]?.data().length ?? 0;
-      if (!scale || !shown || count === 0) return;
-      const width = Math.max((shown.to - shown.from) / factor, CLOSEST);
-      if (width >= count) return scale.fitContent();
-      // Zooming keeps the right-hand edge, because the latest prices matter most.
-      const to = Math.min(shown.to, count - 0.5);
-      scale.setVisibleLogicalRange({ from: Math.max(to - width, -0.5), to: Math.max(to, width - 0.5) });
+      if (chart.current) zoomChart(chart.current, factor, series.current[0]?.data().length ?? 0);
     },
   }));
 
@@ -321,23 +293,6 @@ function toSeriesData(points: ChartPoint[], step: PriceChartProps['step'], frame
     byTime.set(time, { time, value: point.price });
   }
   return [...byTime.values()].sort((a, b) => a.time - b.time);
-}
-
-function tickLabel(time: Time, type: TickMarkType): string {
-  const date = new Date(Number(time) * 1000);
-  const show = (options: Intl.DateTimeFormatOptions) => date.toLocaleString(undefined, { ...options, timeZone: 'UTC' }).replace(/\s(?=[ap]m$)/i, '');
-  switch (type) {
-    case TickMarkType.Year:
-      return show({ year: 'numeric' });
-    case TickMarkType.Month:
-      return show({ month: 'short' });
-    case TickMarkType.DayOfMonth:
-      return show({ day: 'numeric', month: 'short' });
-    default:
-      return date.getUTCMinutes() === 0
-        ? show({ hour: 'numeric' })
-        : show({ hour: 'numeric', minute: '2-digit' });
-  }
 }
 
 function momentLabel(time: Time, step: PriceChartProps['step']): string {
