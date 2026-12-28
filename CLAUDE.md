@@ -355,7 +355,7 @@ How it works:
 
 ### Version and update
 1. Show the version number. Keep it in one place.
-2. New versions download by themselves. The version on Home changes colour when one is ready, and the user chooses when to switch. The app suggests a backup first unless the light is green.
+2. New versions download by themselves. The app then switches by itself when it is next opened or comes back from the background, but never while anything is saving, syncing, backing up, typed, or could still be undone (Muz, 29 December 2026; `isResting`). The version on Home changes colour when one is ready, for switching at once. That way suggests a backup first unless the light is green.
 3. An update never loses data. Test it with data saved by the previous version.
 
 ## 8. Architecture and code
@@ -422,7 +422,7 @@ The full set is every screen on iPhone and iPad in both directions, the real pri
 Where the shared release steps for Muz's apps ask for more testing or help updates on each change, this section and the help section below win. Say in each pull request what was not tested. Every browser on an iPhone or iPad here runs on Safari's engine, so a pass in desktop Chrome is not proof.
 
 ### Releases
-1. Small, frequent versions. Merging to `main` updates the live app, and GitHub deploys only when the checks pass. Muz then taps Update in the app.
+1. Small, frequent versions. Merging to `main` updates the live app, and GitHub deploys only when the checks pass. The app switches by itself (section 7).
 2. **Claude may squash-merge small changes without asking, once the checks pass** (Muz, 27 December 2026). This replaces the rule in the shared release steps that every merge needs a yes.
 3. **Ask Muz first for a really big change.** Treat these as big: changing how saved data or backups are stored, removing a feature, changing how money is calculated, adding a paid service, account or permission, replacing a main part of the stack, or anything that weakens privacy. If unsure, ask.
 4. **Rolling back** means releasing the earlier code again as a new version. It does not undo changes to saved data, so a new data format must keep the old data until the new version is proven. That is why those changes are always big.

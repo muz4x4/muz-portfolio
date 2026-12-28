@@ -8,6 +8,7 @@ import { createBackups, type Backups } from './backups';
 import { scheduleDriveSync } from './driveSchedule';
 import { createDriveSync, type DriveSync } from './driveSync';
 import { openGoogleSignIn } from './googleSignIn';
+import { isResting } from './resting';
 import { createStore, type Store, type WritableStore } from './store';
 import { createUpdates, type Updates } from './updates';
 import { openDemoWorkspace, openRealWorkspace, withNewKeys, type Workspace } from './workspace';
@@ -72,7 +73,9 @@ export async function startApp(version: string): Promise<AppServices> {
 
   const backups = await createBackups(settings, version);
   const drive = await createDriveSync({ settings, portfolio: real.portfolio, backups, signIn, signInProblem, justSignedIn, appVersion: version });
-  if (signIn.isOffered) scheduleDriveSync(drive, signIn, workspace, real.portfolio);
+  const ownPortfolio = real.portfolio;
+  const isAppResting = () => isResting(workspace, ownPortfolio, setupStep);
+  if (signIn.isOffered) scheduleDriveSync(drive, signIn, ownPortfolio, isAppResting);
 
   async function show(next: Workspace): Promise<void> {
     await workspace.get().market.stop();
@@ -127,7 +130,7 @@ export async function startApp(version: string): Promise<AppServices> {
     setAnalysisOptions: remember(analysisOptions, (chosen) => settings.set('analysisOptions', chosen)),
     backups,
     drive,
-    updates: createUpdates(version),
+    updates: createUpdates(version, () => isAppResting() && !drive.isWorking() && drive.state.get().stage !== 'joining'),
   };
 }
 

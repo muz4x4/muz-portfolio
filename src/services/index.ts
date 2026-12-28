@@ -7,7 +7,7 @@ export type { MarketData } from './marketData';
 export type { AlertNotice, PriceAlerts } from './priceAlerts';
 export type { PortfolioStore } from './portfolioStore';
 export type { KeyedStore, Store } from './store';
-export type { UpdateState, Updates } from './updates';
+export { switchBeforeStart, type UpdateState, type Updates } from './updates';
 export type { Workspace } from './workspace';
 export { isSamePassphrase, passphraseProblem } from '../backup';
 export { ProviderError, type SearchResult } from '../providers';

@@ -19,7 +19,7 @@ const SECTIONS: Section[] = [
       ['What’s left out', 'Tax and debts. Dividends and fees never count in a stock’s gain. They show on Money in and out when they come from a file or you type them.'],
       ['Where your data is', 'Only on this device, unless you connect Google Drive, which holds a locked copy. Clearing browser data or losing the device loses it, unless you have a backup.'],
       ['Offline', 'The app opens with the last known prices and every change is saved on this device. Prices and any sync catch up when you’re back online.'],
-      ['Updating', 'New versions download by themselves. When the version on Home turns blue, tap it to switch.'],
+      ['Updating', 'New versions download by themselves, and the app switches when you next open it or come back to it. It waits if you’re in the middle of something. When the version on Home turns blue, you can tap it to switch at once.'],
     ],
   },
   {
