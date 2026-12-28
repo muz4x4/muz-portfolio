@@ -7,7 +7,7 @@ import { RestoreSteps } from '../backups/RestoreScreen';
 import { useApp, usePortfolio, useStore, useWorkspace } from '../hooks';
 import { go } from '../router';
 import { KeyForm } from '../settings/KeyForm';
-import { TermsLink } from '../TermsLink';
+import { OwnRiskLine } from '../OwnRiskLine';
 import { emptyEntry, TradeForm } from '../trade/TradeForm';
 import { WatchlistEditor } from '../watchlist/WatchlistScreen';
 import styles from './setup.module.css';
@@ -61,7 +61,7 @@ export function SetupGuide({ step }: { step: number }) {
         <Button look="raised" onClick={next}>{isLast ? 'Finish' : 'Next'}</Button>
         {!isLast && <Button look="link" onClick={finish}>Do the rest later, from Settings</Button>}
       </Actions>
-      {index === 0 && <Note>Use at your own risk. <TermsLink>Terms</TermsLink></Note>}
+      {index === 0 && <Note><OwnRiskLine /></Note>}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from 'react';
 import { ScreenHeader } from '../../ui';
 import { goBack } from '../router';
-import { TermsLink } from '../TermsLink';
+import { OwnRiskLine } from '../OwnRiskLine';
 
 /** One page of basics. Change it only when one of these facts changes (see CLAUDE.md, section 8). */
 const TOPICS: [title: string, text: ReactNode][] = [
@@ -57,7 +57,7 @@ export function HelpScreen() {
           <summary>Licences of the software inside this app</summary>
           <p style={{ marginTop: 8, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{licences}</p>
         </details>
-        <p style={{ marginTop: 12 }}><TermsLink>Terms of use</TermsLink></p>
+        <p style={{ marginTop: 12 }}><OwnRiskLine /></p>
       </footer>
     </>
   );
