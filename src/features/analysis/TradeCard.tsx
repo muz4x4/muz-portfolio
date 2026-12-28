@@ -1,13 +1,14 @@
-import type { TradeDay, TradeDetail } from '../../domain';
-import { formatDate, formatMoney, formatMove, formatPercent, formatPrice, formatUnits, IconButton, MASK, Move, moveColour } from '../../ui';
+import type { Instrument, TradeDay, TradeDetail } from '../../domain';
+import { formatDate, formatMoney, formatMove, formatPercent, formatUnits, IconButton, MASK, Move, moveColour } from '../../ui';
 import { useApp, useStore } from '../hooks';
+import { tradePrice } from '../tradePrice';
 import styles from './analysis.module.css';
 
 const SIDE_NAMES = { buy: 'Bought', sell: 'Sold', opening: 'Already held' };
 
 /** Every trade of one day on the chart, with buttons to step to the trades either side. */
-export function TradeCard({ day, onClose, onEarlier, onLater }:
-  { day: TradeDay; onClose(): void; onEarlier: (() => void) | undefined; onLater: (() => void) | undefined }) {
+export function TradeCard({ day, instrument, onClose, onEarlier, onLater }:
+  { day: TradeDay; instrument: Instrument; onClose(): void; onEarlier: (() => void) | undefined; onLater: (() => void) | undefined }) {
   return (
     <section className={styles.tradeCard} aria-label="Buys and sells on this day">
       <div className={styles.tradeSteps}>
@@ -17,13 +18,13 @@ export function TradeCard({ day, onClose, onEarlier, onLater }:
         <IconButton icon="close" label="Close the trade" isFilled onClick={onClose} />
       </div>
       <div className={styles.trades}>
-        {day.trades.map((detail) => <TradeFacts key={detail.trade.id} detail={detail} />)}
+        {day.trades.map((detail) => <TradeFacts key={detail.trade.id} detail={detail} instrument={instrument} />)}
       </div>
     </section>
   );
 }
 
-function TradeFacts({ detail: { trade, unitsAfter, profit, profitPercent } }: { detail: TradeDetail }) {
+function TradeFacts({ detail: { trade, unitsAfter, profit, profitPercent }, instrument }: { detail: TradeDetail; instrument: Instrument }) {
   const isHidden = useStore(useApp().areAmountsHidden);
   const { side, date, units, totalHome } = trade;
   return (
@@ -31,7 +32,7 @@ function TradeFacts({ detail: { trade, unitsAfter, profit, profitPercent } }: { 
       <h2><span className={styles.side} data-side={side}>{SIDE_NAMES[side]}</span> {formatDate(date)}</h2>
       <dl>
         <div><dt>Units</dt><dd>{isHidden ? MASK : formatUnits(units)}</dd></div>
-        <div><dt>Price each</dt><dd>{isHidden ? MASK : formatPrice(totalHome / units, 'A$')}</dd></div>
+        <div><dt>Price each</dt><dd>{isHidden ? MASK : tradePrice(trade, instrument)}</dd></div>
         <div><dt>Total</dt><dd>{formatMoney(totalHome, { isHidden })}</dd></div>
         <div><dt>Units held after</dt><dd>{isHidden ? MASK : formatUnits(Number(unitsAfter.toFixed(8)))}</dd></div>
         {profit !== null && (

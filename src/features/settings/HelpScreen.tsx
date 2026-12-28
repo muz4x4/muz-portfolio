@@ -54,6 +54,7 @@ const SECTIONS: Section[] = [
     title: 'Prices and watchlist',
     topics: [
       ['Price keys', 'Free keys from Finnhub and Twelve Data give live US prices and charts. Settings, Price keys shows how to get them.'],
+      ['US$ and A$', 'A price shows in the stock’s own currency, such as US$, and so do its charts and alerts. What you hold, your gains and your totals are in A$, so they also move with the exchange rate.'],
       ['Graphs', 'Tap Graph on Home for your whole portfolio, or a stock for its own. Pinch to zoom and drag sideways to move. Show or hide chooses the extras, and Reset puts everything back. On days with no price, a stock counts at what you paid.'],
       ['Analyse a stock', 'Open a stock and tap Analyse for a full-screen chart with candlesticks, averages, Bollinger Bands and RSI. It also shows your holding’s value with each buy and sale, and compares stocks. Price alerts work only while the app is open.'],
       ['Before and after hours', 'These prices show separately and never count in your totals. Charts of those hours only hold prices the app saw while it was open.'],

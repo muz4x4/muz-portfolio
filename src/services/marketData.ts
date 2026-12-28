@@ -1,5 +1,5 @@
 import {
-  convertSeries, HOME_CURRENCY, localDate, typedQuote, type CurrencyCode, type DailySeries, type Instrument,
+  convertSeries, crossRate, HOME_CURRENCY, localDate, typedQuote, type CurrencyCode, type DailySeries, type Instrument,
   type MarketView, type Portfolio, type PricePoint, type Quote, type TypedPrice,
 } from '../domain';
 import type { ProviderFailure, ProviderSet, SymbolSearch } from '../providers';
@@ -179,12 +179,6 @@ function stillFollowed(portfolio: Portfolio): Instrument[] {
   return Object.values(portfolio.instruments).filter(
     ({ id }) => portfolio.watchlist.includes(id) || (units.get(id) ?? 0) > 1e-9,
   );
-}
-
-function crossRate(from: CurrencyCode, to: CurrencyCode, toHome: (currency: CurrencyCode) => number | null): number | null {
-  const a = toHome(from);
-  const b = toHome(to);
-  return a === null || b === null ? null : a / b;
 }
 
 function invert(series: DailySeries | undefined): DailySeries | null {

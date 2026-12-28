@@ -88,7 +88,7 @@ A list on Home of about 5 items, such as Bitcoin and Solana in AUD, the AUD/USD 
 6. Switches for volume, highs and lows, the dashed line, time lines and cash lines are shared by all charts and remembered on the device. Reset restores them and the zoom.
 7. Keep the charts above simple. Everything more goes in the full-screen **Analysis** chart, opened from a stock:
    - Four modes, one at a time: Price, My holding, Compare (up to three others, from 0%) and Ratio.
-   - It draws daily prices in A$. Averages, Bollinger Bands and RSI are worked out in the app from the full history of closes.
+   - It draws daily prices in the stock's own currency, and Compare and Ratio put the others in that currency too. My holding is in A$. Averages, Bollinger Bands and RSI are worked out in the app from the full history of closes.
    - Its choices and price alerts are kept on the device and are not in backups. Alerts work only while the app is open, because there is no server.
    - Information only, never advice.
 
@@ -109,7 +109,7 @@ Rules:
 - Start with an overview of every step: what it is for and how long it takes. It can be opened again from any step.
 - A step never moves on by itself after a success. It says so and waits for Next.
 - Show the chosen passphrase in plain view, then have it typed or pasted once more in `PassphraseField`: a password box with a hidden username of "Muz Portfolio", so the device's password manager files it under the app's name and Face ID can fill it in (Muz, 29 December 2026, as in Spend Analyser). UNVERIFIED on a real iPhone or iPad.
-- Every step can be skipped and finished later from Settings. Closing the app loses nothing.
+- Every step can be skipped and finished later from Settings. The passphrase step is passed over after a restore, which already sets it. Closing the app loses nothing.
 - Say what works without each step. Without a Finnhub key, for example, only crypto is live.
 - Explain what each company will learn before sending the user to it.
 - The same screens are used in Settings, so there is one version of each form.
@@ -118,7 +118,7 @@ Rules:
 1. Dark theme.
 2. iPhone portrait first. iPhone landscape and iPad in both directions must also work.
 3. Runs as a Home Screen web app. No in-app lock: the device's own Face ID or passcode is enough.
-4. A$ everywhere. A stock's own currency (US$ or C$) appears on its detail page.
+4. Prices show in the stock's own currency (US$, C$ or A$), on Home, its page, its charts and its alerts. Values, gains, costs and totals are in A$. So a stock's chart can show a different % from its row on Home, which includes the exchange rate (Muz, 29 December 2026).
 5. Times in the device's own time zone. Dates and times are stored in one standard form and shown in the device's own style. Australian English, and numbers in the Australian style, because the forms read typed amounts that way.
 6. Undo and Redo sit beside the tabs once something has changed. The steps last until the app closes, and a restore clears them.
 7. Keep the home currency (AUD) in one setting in the code, not scattered through it, so another could be offered later. AUD is the only choice for now.

@@ -1,9 +1,11 @@
 import { buildPosition, inTradeOrder, type Instrument, type Trade } from '../../domain';
 import {
-  Card, formatDate, formatMoney, formatMove, formatPercent, formatPrice, formatUnits, MASK, Move, moveColour, Note, ScreenHeader, SectionTitle,
+  Card, formatDate, formatMoney, formatMove, formatPercent, formatUnits, MASK, Move, moveColour, Note, ScreenHeader, SectionTitle,
 } from '../../ui';
 import { useApp, usePortfolio, useQuote, useStore, useWorkspace } from '../hooks';
 import { go, goBack } from '../router';
+import { showPrice } from '../showPrice';
+import { tradePrice } from '../tradePrice';
 import { PositionFacts } from './StockScreen';
 import styles from './stock.module.css';
 
@@ -26,13 +28,13 @@ export function TradesScreen({ instrument }: { instrument: Instrument }) {
     <>
       <ScreenHeader
         title={`${instrument.symbol} buys and sells`} onBack={goBack}
-        subtitle={`${instrument.name}${priceNow === null ? '' : `, now ${formatPrice(priceNow)}`}`}
+        subtitle={`${instrument.name}${!quote ? '' : `, now ${showPrice(instrument, quote.price)}`}`}
       />
       {position.units > 0 && <PositionFacts instrument={instrument} />}
       <SectionTitle title="Transactions" note="Newest first" />
       {trades.map((trade, index) => (
         <TradeRow
-          key={trade.id} trade={trade} priceNow={priceNow} isHidden={isHidden}
+          key={trade.id} trade={trade} instrument={instrument} priceNow={priceNow} isHidden={isHidden}
           unitsLeft={position.unitsLeft.get(trade.id) ?? 0} averageBefore={buildPosition(trades.slice(0, index)).averageHome}
         />
       )).reverse()}
@@ -50,8 +52,8 @@ export function TradesScreen({ instrument }: { instrument: Instrument }) {
   );
 }
 
-function TradeRow({ trade, priceNow, unitsLeft, averageBefore, isHidden }:
-  { trade: Trade; priceNow: number | null; unitsLeft: number; averageBefore: number | null; isHidden: boolean }) {
+function TradeRow({ trade, instrument, priceNow, unitsLeft, averageBefore, isHidden }:
+  { trade: Trade; instrument: Instrument; priceNow: number | null; unitsLeft: number; averageBefore: number | null; isHidden: boolean }) {
   const each = trade.totalHome / trade.units;
   const isSale = trade.side === 'sell';
   // A sale is measured against the average cost just before it, and a buy against the price now.
@@ -65,8 +67,8 @@ function TradeRow({ trade, priceNow, unitsLeft, averageBefore, isHidden }:
     <button type="button" className={styles.trade} onClick={() => go({ screen: 'edit-trade', id: trade.id })}>
       <span>
         <span className={styles.side} data-side={trade.side}>{SIDE_NAMES[trade.side]}</span>
-        <b>{isHidden ? MASK : `${formatUnits(trade.units)} at ${formatPrice(each)}`}</b>
-        <strong>{formatMoney(trade.totalHome, { symbol: '$', isHidden })}</strong>
+        <b>{isHidden ? MASK : `${formatUnits(trade.units)} at ${tradePrice(trade, instrument)}`}</b>
+        <strong>{formatMoney(trade.totalHome, { isHidden })}</strong>
       </span>
       <span>
         <span className={styles.muted}>{trade.side === 'opening' ? 'Entered ' : ''}{formatDate(trade.date)}{isHidden ? '' : leftText}</span>

@@ -100,7 +100,7 @@ function CheckTrade({ draft, onBack }: { draft: Draft; onBack(): void }) {
           <h2 style={{ fontSize: 18, marginBottom: 6 }}>After you approve</h2>
           <dl className={styles.changes}>
             <div><dt>Units held</dt><dd>{showUnits(before.units)} → {showUnits(after.units)}</dd></div>
-            <div><dt>Average cost</dt><dd>{before.averageHome === null ? '–' : formatPrice(before.averageHome)} → {after.averageHome === null ? '–' : formatPrice(after.averageHome)}</dd></div>
+            <div><dt>Average cost</dt><dd>{before.averageHome === null ? '–' : formatPrice(before.averageHome, 'A$')} → {after.averageHome === null ? '–' : formatPrice(after.averageHome, 'A$')}</dd></div>
           </dl>
           {canUpdateCash && (
             <label className={styles.cashChoice}>

@@ -1,13 +1,14 @@
 import { useId, useMemo, useRef, useState, type RefObject } from 'react';
 import {
-  ANALYSIS_RANGES, buildPosition, closeOn, DEFAULT_ANALYSIS_SWITCHES, MOST_COMPARED, RANGE_NAMES, rangeStart, type AnalysisMode, type AnalysisOptions,
+  ANALYSIS_RANGES, buildPosition, closeOn, DEFAULT_ANALYSIS_SWITCHES, HOME_CURRENCY, MOST_COMPARED, RANGE_NAMES, rangeStart, type AnalysisMode, type AnalysisOptions,
   type Instrument, type Range, type Trade,
 } from '../../domain';
-import { formatPercent, formatPrice, Move, moveColour, Segments } from '../../ui';
+import { formatPercent, Move, moveColour, Segments } from '../../ui';
 import type { ChartHandle } from '../../ui/chartSetup';
 import { useApp, usePortfolio, useStore, useToday, useWorkspace } from '../hooks';
 import { RangePicker } from '../RangePicker';
 import { goBack } from '../router';
+import { showPrice } from '../showPrice';
 import { EmptyReason } from '../stock/StockChart';
 import styles from './analysis.module.css';
 import { ChartArea } from './ChartArea';
@@ -42,7 +43,8 @@ export function AnalysisScreen({ instrument }: { instrument: Instrument }) {
   const needsChoice = needsOthers(options.mode);
   const [isPanelOpen, setIsPanelOpen] = useState(needsChoice);
   const instruments = useMemo(() => [instrument, ...chosenOthers(options, candidates)], [instrument, options, candidates]);
-  const prices = useDailyPrices(instruments);
+  // In this one's own currency, whatever it is compared with.
+  const prices = useDailyPrices(instruments, instrument.currency);
   const { days } = prices[0] ?? { days: [] };
 
   const firstDay = days[0]?.date ?? today;
@@ -128,7 +130,7 @@ function PriceChartArea({ chart, instrument, prices, trades, from, options, view
   const alerts = useMemo(() => all.filter(({ instrumentId }) => instrumentId === instrument.id), [all, instrument.id]);
   return (
     <ChartArea
-      chart={chart} drawing={drawing} label={`Price chart of ${instrument.name}`} view={view} days={prices.days}
+      chart={chart} instrument={instrument} drawing={drawing} label={`Price chart of ${instrument.name}`} view={view} days={prices.days}
       {...(options.trades && { trades })} {...(options.alerts && { alerts })}
     >
       {options.candles && !drawing.hasCandles && (
@@ -139,22 +141,30 @@ function PriceChartArea({ chart, instrument, prices, trades, from, options, view
   );
 }
 
-function HoldingMode({ chart, instruments, prices: [prices], trades, from, options, view }: ModeProps) {
+function HoldingMode({ chart, instruments: [instrument], ...rest }: ModeProps) {
+  return instrument ? <HoldingChartArea chart={chart} instrument={instrument} {...rest} /> : null;
+}
+
+function HoldingChartArea({ chart, instrument, trades, from, options, view }: Omit<ModeProps, 'instruments' | 'prices'> & { instrument: Instrument }) {
   const isHidden = useStore(useApp().areAmountsHidden);
-  const days = prices?.days ?? [];
+  // What the user holds is valued in the home currency, like every other value.
+  const instruments = useMemo(() => [instrument], [instrument]);
+  const days = useDailyPrices(instruments, HOME_CURRENCY)[0]?.days ?? [];
   const drawing = useHoldingDrawing(days, trades, from, options.averageCost, isHidden);
   return (
-    <ChartArea chart={chart} drawing={drawing} label={`Value of your ${instruments[0]?.name ?? ''}`} view={view} days={days} {...(options.trades && { trades })}>
+    <ChartArea chart={chart} instrument={instrument} drawing={drawing} label={`Value of your ${instrument.name}`} view={view} days={days} {...(options.trades && { trades })}>
       {options.trades && <p className={styles.note}>Tap a mark to see that buy or sale.</p>}
     </ChartArea>
   );
 }
 
 function CompareMode({ chart, instruments, prices, from, view }: ModeProps) {
+  const [instrument] = instruments;
   const drawing = useCompareDrawing(instruments, prices, from);
   const missing = instruments.filter((_, index) => (prices[index]?.history.length ?? 0) === 0).map(({ symbol }) => symbol);
+  if (!instrument) return null;
   return (
-    <ChartArea chart={chart} drawing={drawing} label="Change of each since the range began" view={view} days={prices[0]?.days ?? []}>
+    <ChartArea chart={chart} instrument={instrument} drawing={drawing} label="Change of each since the range began" view={view} days={prices[0]?.days ?? []}>
       {missing.length > 0 && <p className={styles.note}>No history yet for {missing.join(', ')}.</p>}
       {drawing.from > from && <p className={styles.note}>This starts later than the range, on the first day they all have prices.</p>}
     </ChartArea>
@@ -170,7 +180,7 @@ function RatioChartArea({ chart, top, bottom, prices, from, view }: Pick<ModePro
   const drawing = useRatioDrawing(top, bottom, prices, from);
   if (!drawing) return <div className={styles.empty}>There aren’t enough days with a price for both yet.</div>;
   return (
-    <ChartArea chart={chart} drawing={drawing} label={`${top.symbol} divided by ${bottom?.symbol ?? ''}`} view={view} days={prices[0]?.days ?? []}>
+    <ChartArea chart={chart} instrument={top} drawing={drawing} label={`${top.symbol} divided by ${bottom?.symbol ?? ''}`} view={view} days={prices[0]?.days ?? []}>
       <p className={styles.summary}>{drawing.summary}</p>
     </ChartArea>
   );
@@ -180,11 +190,11 @@ function PriceNow({ instrument, prices, from, since }: { instrument: Instrument;
   const days = prices?.days ?? [];
   const price = days.at(-1)?.close;
   if (price === undefined) return null;
-  const before = closeOn({ currency: 'AUD', closes: [...days] }, from);
+  const before = closeOn({ currency: instrument.currency, closes: [...days] }, from);
   const change = before === null ? null : (price / before - 1) * 100;
   return (
     <p className={styles.now}>
-      <strong>{instrument.kind === 'currency' ? price.toFixed(4) : formatPrice(price, 'A$')}</strong>
+      <strong>{showPrice(instrument, price)}</strong>
       <Move direction={moveColour(change)}>{formatPercent(change)} <span>{since}</span></Move>
     </p>
   );

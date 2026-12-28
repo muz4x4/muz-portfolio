@@ -12,8 +12,6 @@ const quote: Quote = { price: 110, time: at('2026-01-05T18:00:00Z'), previousClo
 const inputs: ChartInputs = {
   instrument: stock,
   quote,
-  rate: 2,
-  rateOn: () => 2,
   daily: { currency: 'USD', closes: [{ date: '2025-12-05', close: 80 }, { date: '2025-12-31', close: 90 }, { date: '2026-01-02', close: 100 }] },
   intraday: [
     { time: at('2026-01-02T20:55:00Z'), price: 99 },
@@ -21,7 +19,7 @@ const inputs: ChartInputs = {
     { time: at('2026-01-05T17:55:00Z'), price: 109 },
   ],
   samples: [],
-  averageCost: 150,
+  averageCost: 75,
   firstTradeDate: '2025-12-31',
   now: at('2026-01-05T18:00:01Z'),
   today: '2026-01-06',
@@ -29,11 +27,11 @@ const inputs: ChartInputs = {
 const prices = (points: PricePoint[]) => points.map((p) => p.price);
 
 describe('one-day stock chart', () => {
-  it('shows today only, in the home currency, ending at the live price', () => {
+  it('shows today only, in the stock’s own currency, ending at the live price', () => {
     const chart = buildChart(inputs, '1D');
-    expect(prices(chart.points)).toEqual([202, 218, 220]);
-    expect(chart.reference).toEqual({ kind: 'previous-close', value: 200 });
-    expect(chart.change).toBe(20);
+    expect(prices(chart.points)).toEqual([101, 109, 110]);
+    expect(chart.reference).toEqual({ kind: 'previous-close', value: 100 });
+    expect(chart.change).toBe(10);
   });
 
   it('spans pre-market to after hours, whatever has traded', () => {
@@ -45,16 +43,16 @@ describe('one-day stock chart', () => {
   it('draws trades outside the main session as a separate line', () => {
     const late = { ...quote, price: 112, time: at('2026-01-05T21:00:00Z'), extended: { price: 115, time: at('2026-01-05T22:30:00Z'), session: 'after-hours' as const } };
     const chart = buildChart({ ...inputs, quote: late, samples: [{ time: at('2026-01-05T22:00:00Z'), price: 114 }], now: at('2026-01-05T22:30:01Z') }, '1D');
-    expect(prices(chart.extendedPoints)).toEqual([224, 228, 230]);
-    expect(chart.points.at(-1)?.price).toBe(224);
+    expect(prices(chart.extendedPoints)).toEqual([112, 114, 115]);
+    expect(chart.points.at(-1)?.price).toBe(112);
   });
 
   it('moves to the new day in pre-market, measured from the last close', () => {
     const preMarket = { ...quote, price: 112, time: at('2026-01-05T21:00:00Z'), extended: { price: 115, time: at('2026-01-06T12:00:00Z'), session: 'pre-market' as const } };
     const chart = buildChart({ ...inputs, quote: preMarket, now: at('2026-01-06T12:00:01Z') }, '1D');
     expect(chart.points).toEqual([]);
-    expect(prices(chart.extendedPoints)).toEqual([230]);
-    expect(chart.reference?.value).toBe(224);
+    expect(prices(chart.extendedPoints)).toEqual([115]);
+    expect(chart.reference?.value).toBe(112);
   });
 });
 
@@ -72,16 +70,12 @@ describe('volumes', () => {
 describe('longer charts', () => {
   it('starts from the close at the start of the range and ends live', () => {
     const chart = buildChart(inputs, '1M');
-    expect(prices(chart.points)).toEqual([160, 180, 200, 220]);
-    expect(chart.reference).toEqual({ kind: 'average-cost', value: 150 });
-    expect(chart.change).toBe(60);
-  });
-  it('converts each day at that day’s exchange rate', () => {
-    const chart = buildChart({ ...inputs, rateOn: (date) => (date < '2026' ? 1.5 : 2) }, '1M');
-    expect(prices(chart.points)).toEqual([120, 135, 200, 220]);
+    expect(prices(chart.points)).toEqual([80, 90, 100, 110]);
+    expect(chart.reference).toEqual({ kind: 'average-cost', value: 75 });
+    expect(chart.change).toBe(30);
   });
   it('starts ALL at the first purchase', () => {
-    expect(prices(buildChart(inputs, 'ALL').points)).toEqual([180, 200, 220]);
+    expect(prices(buildChart(inputs, 'ALL').points)).toEqual([90, 100, 110]);
   });
   it('is empty, not flat, when there is no history', () => {
     const chart = buildChart({ ...inputs, daily: null }, '1Y');
@@ -92,14 +86,14 @@ describe('longer charts', () => {
     const closes = Array.from({ length: 1000 }, (_, i) => ({ date: new Date(at('2022-01-01') + i * 86_400_000).toISOString().slice(0, 10), close: i }));
     const chart = buildChart({ ...inputs, daily: { currency: 'USD', closes } }, '5Y');
     expect(chart.points).toHaveLength(1001);
-    expect(chart.points.at(-1)?.price).toBe(220);
+    expect(chart.points.at(-1)?.price).toBe(110);
   });
 });
 
 describe('crypto', () => {
   it('shows the last 24 hours, with no sessions', () => {
     const now = at('2026-01-05T18:00:00Z');
-    const chart = buildChart({ ...inputs, instrument: coin, rate: 1, now, intraday: [{ time: now - 25 * 3_600_000, price: 1 }, { time: now - 3_600_000, price: 105 }] }, '1D');
+    const chart = buildChart({ ...inputs, instrument: coin, now, intraday: [{ time: now - 25 * 3_600_000, price: 1 }, { time: now - 3_600_000, price: 105 }] }, '1D');
     expect(prices(chart.points)).toEqual([105, 110]);
     expect(chart.day).toBeNull();
   });

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { buildChart, buildPosition, inTradeOrder, localDate, type Instrument, type PriceChart, type PricePoint, type Range } from '../../domain';
+import { averagePaidIn, buildChart, buildPosition, inTradeOrder, localDate, type Instrument, type PriceChart, type PricePoint, type Range } from '../../domain';
 import { useMarketVersion, useNow, usePortfolio, useQuote, useWorkspace } from '../hooks';
 
 export interface ChartState {
@@ -19,18 +19,14 @@ export function useChart(instrument: Instrument, range: Range): ChartState {
   return useMemo(() => {
     const trades = inTradeOrder(portfolio.trades.filter((trade) => trade.instrumentId === instrument.id));
     const daily = market.view.historyOf(instrument.id);
-    // An exchange rate is shown as itself, not turned into A$.
-    const isRate = instrument.kind === 'currency';
     const chart = buildChart(
       {
         instrument,
         quote,
-        rate: isRate ? 1 : market.view.rateOf(instrument.currency),
-        rateOn: isRate ? () => 1 : (date) => market.view.rateOn(instrument.currency, date),
         daily,
         intraday: intraday.points,
         samples: market.samplesOf(instrument.id),
-        averageCost: buildPosition(trades).averageHome,
+        averageCost: averagePaidIn(instrument.currency, buildPosition(trades)),
         firstTradeDate: trades[0]?.date ?? null,
         now,
         today: localDate(now),
@@ -38,7 +34,7 @@ export function useChart(instrument: Instrument, range: Range): ChartState {
       range,
     );
     return { chart, isLoading: intraday.isLoading };
-    // `version` stands for the rates and history read through `market.view`.
+    // `version` stands for the history read through `market.view`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [market, portfolio, instrument, quote, intraday, range, version, now]);
 }

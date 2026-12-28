@@ -1,4 +1,5 @@
-import type { IsoDate, Trade } from './types';
+import { HOME_CURRENCY } from './instrument';
+import type { CurrencyCode, IsoDate, Trade } from './types';
 
 /** What is held of one instrument, worked out from its trades. */
 export interface Position {
@@ -74,6 +75,11 @@ export function buildPosition(trades: readonly Trade[]): Position {
     salesProfit,
     unitsLeft,
   };
+}
+
+/** The average price paid, to set beside prices in this currency. Null rather than a guess at an old exchange rate. */
+export function averagePaidIn(currency: CurrencyCode, { averageHome, averageOwn }: Pick<Position, 'averageHome' | 'averageOwn'>): number | null {
+  return currency === HOME_CURRENCY ? averageHome : averageOwn;
 }
 
 /** Finds the first sale that is larger than what was held on its date. */

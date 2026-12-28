@@ -1,9 +1,9 @@
 import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { type Instrument, type PricePoint, type Range } from '../../domain';
-import { formatPrice } from '../../ui';
 import type { ChartHandle } from '../../ui/PriceChart';
 import { ChartTools } from '../charts/ChartTools';
 import { useApp, useIsOffline, useStore, useWorkspace } from '../hooks';
+import { showPrice } from '../showPrice';
 import styles from './stock.module.css';
 import type { ChartState } from './useChart';
 
@@ -37,7 +37,7 @@ export function StockChart({ instrument, range, state }: { instrument: Instrumen
     };
   }, [points, extendedPoints, day, colour]);
 
-  const showPrice = instrument.kind === 'currency' ? showRate : formatPrice;
+  const show = (price: number) => showPrice(instrument, price);
   if (points.length + extendedPoints.length < 2) {
     return <div className={styles.chart}><div className={styles.chartEmpty}><EmptyReason instrument={instrument} isLoading={isLoading} /></div></div>;
   }
@@ -49,14 +49,14 @@ export function StockChart({ instrument, range, state }: { instrument: Instrumen
             {...drawing} ref={handle} view={`${instrument.id} ${range} ${resets}`} label={`Price chart of ${instrument.name}`}
             reference={options.reference ? (reference?.value ?? null) : null} volumes={options.volumes ? volumes : undefined}
             hasExtremes={options.extremes} hasTimeLines={options.timeLines}
-            step={range === '1D' ? 5 * MINUTE : range === '5D' ? 15 * MINUTE : 'days'} formatPrice={showPrice}
+            step={range === '1D' ? 5 * MINUTE : range === '5D' ? 15 * MINUTE : 'days'} formatPrice={show}
           />
         </Suspense>
       </div>
       {day && <div className={styles.sessions}><span>Pre-market</span><span>Main session</span><span>After hours</span></div>}
       {reference && options.reference && (
         <div className={styles.reference}>
-          {REFERENCE_NAMES[reference.kind]}, {showPrice(reference.value)}
+          {REFERENCE_NAMES[reference.kind]}, {show(reference.value)}
         </div>
       )}
       {options.volumes && volumes.length === 0 && <div className={styles.own}>No volumes for this one.</div>}
@@ -70,10 +70,6 @@ const REFERENCE_NAMES = {
   'day-ago': 'Dashed line: 24 hours ago',
   'average-cost': 'Dashed line, if in view: your average price',
 };
-
-function showRate(rate: number): string {
-  return rate.toFixed(4);
-}
 
 export function EmptyReason({ instrument, isLoading }: { instrument: Instrument; isLoading: boolean }) {
   const { market } = useWorkspace();

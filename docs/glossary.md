@@ -40,7 +40,7 @@ One word for one idea. Use these words in code, tests and comments. The types ar
 | **lookup** | How far a search for a stock has got. |
 | **analysis** | The full-screen chart of one stock, in one of four modes: price, holding, compare or ratio. |
 | **indicator** | A line worked out from closes: a moving average, Bollinger Bands or RSI. |
-| **price alert** | A price the user wants to hear about while the app is open. |
+| **price alert** | A price the user wants to hear about while the app is open, in the instrument's own currency. |
 | **notice** | What the app shows when a price crosses an alert. |
 | **ratio** | One stock's price divided by another's. |
 | **provider** | One company's price service, behind a shared interface. |

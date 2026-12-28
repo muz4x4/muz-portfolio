@@ -1,17 +1,18 @@
 import { memo } from 'react';
-import type { InstrumentKind } from '../../domain';
-import { formatPrice, Move } from '../../ui';
+import type { CurrencyCode, InstrumentKind } from '../../domain';
+import { Move } from '../../ui';
 import { useQuote, useWorkspace } from '../hooks';
 import { PriceAge } from '../PriceAge';
 import { go } from '../router';
+import { showPrice } from '../showPrice';
 import styles from './home.module.css';
 
 interface HoldingRowProps {
   id: string;
   symbol: string;
   kind: InstrumentKind;
-  /** Home currency per unit of the price's currency. */
-  rate: number | null;
+  /** What the price is quoted in. The value and gain are in the home currency. */
+  currency: CurrencyCode;
   value: string | null;
   percent: string;
   gain: string;
@@ -20,14 +21,14 @@ interface HoldingRowProps {
 }
 
 /** Takes finished text, so a row redraws only when something on it really changes. */
-export const HoldingRow = memo(function HoldingRow({ id, symbol, kind, rate, value, percent, gain, direction, isOpen }: HoldingRowProps) {
+export const HoldingRow = memo(function HoldingRow({ id, symbol, kind, currency, value, percent, gain, direction, isOpen }: HoldingRowProps) {
   const quote = useQuote(id);
   const { market } = useWorkspace();
   return (
     <button type="button" className={styles.holding} aria-current={isOpen} onClick={() => go({ screen: 'stock', id })}>
       <span>
         <b>{symbol}</b>
-        <small>{quote && rate !== null ? <>{formatPrice(quote.price * rate)}, <PriceAge kind={kind} quote={quote} /></> : 'Left out of the total'}</small>
+        <small>{quote ? <>{showPrice({ kind, currency }, quote.price)}, <PriceAge kind={kind} quote={quote} /></> : 'Left out of the total'}</small>
       </span>
       {value === null ? (
         <span className={styles.missing}>{missingReason(market.hasStockFeed, quote !== undefined)}</span>

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useMemo, useState, type ReactNode, type RefObject } from 'react';
-import { tradeDays, type DailyClose, type PriceAlert, type Trade } from '../../domain';
+import { tradeDays, type DailyClose, type Instrument, type PriceAlert, type Trade } from '../../domain';
 import { formatDate } from '../../ui';
 import type { AnalysisChartProps, ChartMarkLook } from '../../ui/AnalysisChart';
 import type { ChartHandle } from '../../ui/chartSetup';
@@ -16,6 +16,8 @@ const LOOKS: Record<Trade['side'], ChartMarkLook> = { buy: 'buy', sell: 'sell', 
 
 interface ChartAreaProps {
   chart: RefObject<ChartHandle | null>;
+  /** The one whose trades and days these are. */
+  instrument: Instrument;
   drawing: Drawing;
   label: string;
   view: string;
@@ -28,7 +30,7 @@ interface ChartAreaProps {
 }
 
 /** The figures, the chart, and the details of a tapped trade. The same for every mode. */
-export function ChartArea({ chart, drawing, label, view, days, trades = NO_TRADES, alerts = NO_ALERTS, children }: ChartAreaProps) {
+export function ChartArea({ chart, instrument, drawing, label, view, days, trades = NO_TRADES, alerts = NO_ALERTS, children }: ChartAreaProps) {
   const { alerts: priceAlerts } = useWorkspace();
   const [inspected, setInspected] = useState<string | null>(null);
   const [opened, setOpened] = useState<string | null>(null);
@@ -62,7 +64,7 @@ export function ChartArea({ chart, drawing, label, view, days, trades = NO_TRADE
         </div>
         {group && (
           <TradeCard
-            day={group} onClose={() => setOpened(null)}
+            day={group} instrument={instrument} onClose={() => setOpened(null)}
             onEarlier={at > 0 ? () => setOpened(groups[at - 1]?.date ?? null) : undefined}
             onLater={at < groups.length - 1 ? () => setOpened(groups[at + 1]?.date ?? null) : undefined}
           />

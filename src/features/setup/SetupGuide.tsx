@@ -58,7 +58,7 @@ const RESTORE_STEP = STEPS.findIndex((step) => step.Body === StartStep);
 
 /** One step per screen. Every step can be skipped, and closing the app loses nothing. */
 export function SetupGuide({ step }: { step: number }) {
-  const { setSetupStep } = useApp();
+  const { setSetupStep, backups } = useApp();
   const index = Math.min(step, STEPS.length - 1);
   // It opens on the overview the first time. After that, the user comes back to the step they were on.
   const [isOverview, setIsOverview] = useState(step === 0);
@@ -75,6 +75,13 @@ export function SetupGuide({ step }: { step: number }) {
     setIsOverview(false);
   }
 
+  /** One step on or back. Restoring sets the passphrase, so nobody is then asked to choose one. */
+  function move(by: 1 | -1): void {
+    const to = index + by;
+    const isPassphraseDone = STEPS[to]?.Body === PassphraseStep && backups.hasPassphrase.get();
+    show(isPassphraseDone && (by === 1 || !seen.has(to)) ? to + by : to);
+  }
+
   function finish(): void {
     setSetupStep('done');
     go({ screen: 'home' });
@@ -89,7 +96,7 @@ export function SetupGuide({ step }: { step: number }) {
         </div>
         {STEPS.map((each, position) => (position === index || seen.has(position)) && (
           <div key={each.title} hidden={position !== index}>
-            <StepScreen step={each} position={position} onShow={show} onFinish={finish} onOverview={() => setIsOverview(true)} />
+            <StepScreen step={each} position={position} onMove={move} onFinish={finish} onOverview={() => setIsOverview(true)} />
           </div>
         ))}
       </div>
@@ -151,13 +158,13 @@ function OverviewRow({ step, position, isNow, onShow }: { step: Step; position: 
 }
 
 /** One component instance per step, so the hooks in `useIsDone` never change order. */
-function StepScreen({ step, position, onShow, onFinish, onOverview }: { step: Step; position: number; onShow(position: number): void; onFinish(): void; onOverview(): void }) {
+function StepScreen({ step, position, onMove, onFinish, onOverview }: { step: Step; position: number; onMove(by: 1 | -1): void; onFinish(): void; onOverview(): void }) {
   const { title, intro, Body, useIsDone, saysWhenDone, nextUntilDone } = step;
   const isDone = useIsDone();
   const [isInTask, setIsInTask] = useState(false);
   const isLast = position === STEPS.length - 1;
-  const next = () => (isLast ? onFinish() : onShow(position + 1));
-  const back = position > 0 ? () => onShow(position - 1) : undefined;
+  const next = () => (isLast ? onFinish() : onMove(1));
+  const back = position > 0 ? () => onMove(-1) : undefined;
   const isNextMain = isDone || !nextUntilDone;
 
   return (
