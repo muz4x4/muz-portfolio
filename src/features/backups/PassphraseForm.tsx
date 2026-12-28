@@ -8,7 +8,7 @@ import { PassphraseField } from './PassphraseField';
 /**
  * Chooses the words that lock every backup made on this device: four suggested ones, or the user's own.
  * They are always in plain view, so they can be checked and saved. Typing them once more proves the user's own
- * copy is right, and gives the device a password box to save them from. It ignores boxes filled in by a page.
+ * copy is right, and gives the device a password box to save them from. Some ignore a box that only the page filled in.
  */
 export function PassphraseForm({ onDone }: { onDone?: () => void }) {
   const { backups } = useApp();
