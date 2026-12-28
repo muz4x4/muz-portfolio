@@ -65,6 +65,7 @@ const SECTIONS: Section[] = [
     title: 'Backups and devices',
     topics: [
       ['Google Drive', 'Settings, Google Drive. Sign in once, and the app backs up by itself soon after you change something. It keeps the newest 7, one for each day you made changes, plus any you make with Back up now. Stay in the app until that says “Backed up”. Everything is locked with your passphrase first, so Google can’t read it.'],
+      ['Google Drive for other users', 'Coming soon. Until then Google refuses the sign-in for anyone not on its test list, and nothing is lost. Use file backups for now.'],
       ['Backing up to a file', 'Tap the cloud on Home, then Back up to a file. On the share sheet tap Save to Files and pick a folder, such as one in iCloud Drive. Then tell the app it saved.'],
       ['The backup light', 'Green: nothing has changed since your last backup. Yellow: something has changed. Red: a change has waited 3 days, and you’re reminded daily.'],
       ['Your passphrase', 'The app suggests four words. Save them in your password manager, because you need them to restore.'],

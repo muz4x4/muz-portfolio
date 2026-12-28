@@ -174,7 +174,7 @@ function Connected() {
 /** One tap makes a backup at once. The app also makes its own after changes. */
 export function BackUpToDrive() {
   const { drive } = useApp();
-  const { start, jobWindow } = useDriveJob();
+  const { start, isWorking, jobPanel } = useDriveJob();
 
   const backUp = () => start({
     title: 'Backing up to Google Drive',
@@ -186,8 +186,8 @@ export function BackUpToDrive() {
   return (
     <>
       <Row icon="backup" title="Backs up by itself" detail="Soon after you change something. The newest 7 are kept, in the Muz Portfolio folder in your Drive." />
-      <Actions><Button onClick={backUp}>Back up now</Button></Actions>
-      {jobWindow}
+      {jobPanel && <div style={{ paddingTop: 12 }}>{jobPanel}</div>}
+      {!isWorking && <Actions><Button onClick={backUp}>Back up now</Button></Actions>}
     </>
   );
 }

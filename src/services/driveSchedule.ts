@@ -28,7 +28,7 @@ export function scheduleDriveSync(drive: DriveSync, signIn: GoogleSignIn, worksp
   // Renewing means leaving the page and coming straight back, so nothing may be half done.
   const mayLeave = () => isOn() && !document.hidden && navigator.onLine && workspace.get().mode === 'real' && RESTFUL.test(location.hash)
     && real.saveProblem.get() === null && real.steps.get().past.length + real.steps.get().undone.length === 0
-    && document.querySelector('[role="alertdialog"], input:focus, textarea:focus') === null;
+    && document.querySelector('[role="alertdialog"], [aria-busy="true"], input:focus, textarea:focus') === null;
   const renew = () => {
     const startedAt = Date.now();
     if (mayLeave()) void signIn.renewQuietly(() => mayLeave() && touchedAt < startedAt);
