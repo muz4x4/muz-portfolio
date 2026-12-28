@@ -127,6 +127,16 @@ export function Dialog({ label, children }: { label: string; children: ReactNode
   );
 }
 
+/** `fraction` runs from 0 to 1. */
+export function ProgressBar({ label, fraction }: { label: string; fraction: number }) {
+  const percent = Math.round(fraction * 100);
+  return (
+    <div role="progressbar" aria-label={label} aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} className={styles.progress}>
+      <div style={{ width: `${percent}%` }} />
+    </div>
+  );
+}
+
 export const Stack = ({ children }: { children: ReactNode }) => <div className={styles.stack}>{children}</div>;
 export const Actions = ({ children }: { children: ReactNode }) => <div className={styles.actions}>{children}</div>;
 export const Note = ({ children }: { children: ReactNode }) => <p className={styles.note}>{children}</p>;

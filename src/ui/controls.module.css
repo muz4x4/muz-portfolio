@@ -53,6 +53,9 @@
 .message[data-tone='good'] { background: #153a2b; color: #c4ffe1; }
 .message[data-tone='warning'] { background: #433512; color: #ffeab0; }
 
+.progress { height: 14px; border-radius: 7px; background: var(--card-raised); overflow: hidden; }
+.progress > div { height: 100%; border-radius: 7px; background: var(--accent); transition: width 0.4s; }
+
 .backdrop { position: fixed; inset: 0; z-index: 10; background: rgb(8 9 13 / 62%); display: flex; align-items: flex-end; justify-content: center; padding: 12px 12px max(12px, env(safe-area-inset-bottom)); }
 .dialog { width: 100%; max-width: 440px; max-height: 100%; overflow-y: auto; border-radius: 28px; background: var(--card); border: 3px solid var(--card-raised); padding: 20px 18px 14px; }
 @media (min-width: 600px) { .backdrop { align-items: center; } }
