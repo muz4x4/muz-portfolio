@@ -286,7 +286,7 @@ US exchanges trade about 23 hours on weekdays (overnight session since 6 Decembe
 
 ### Backup to Google Drive
 1. Keep the newest 7. Delete the oldest only after the new upload is confirmed, and only files this app made. They go to the Drive bin.
-   - A job the user starts (back up, connect, restore) runs in one window, `useDriveJob`, with a progress bar and a warning not to leave the app. It ends with Done or Try again. Automatic backups and syncs show only on the sync status (Muz, 29 December 2026).
+   - A job the user starts (back up, connect, restore) goes through `useDriveJob`, with a progress bar and a warning not to leave the app. Back up now shows it in the button's own place, so it can't be missed; the others use a window. Automatic backups and syncs show only on the sync status (Muz, 29 December 2026).
    - The app backs up by itself about 20 seconds after a run of changes. A later automatic backup on the same day replaces the earlier one, so 7 reach back 7 days of changes. One made with the button is never replaced this way.
 2. Use Google's `drive.file` permission, which covers only files the app created. Give the app its own OAuth client ID, limited to the Pages address.
 3. Sign in by redirect, without loading Google's script (see Privacy). UNVERIFIED: whether this works in an iPhone Home Screen app.

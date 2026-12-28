@@ -1,5 +1,9 @@
 # Changes
 
+## 0.6.2
+- Back up now turns into the progress bar, right where you tapped.
+- Help says that Google Drive for other users is coming soon.
+
 ## 0.6.1
 - Backing up to Google Drive, connecting it and restoring from it now show a progress bar, and say to keep the app open until it’s done. If one is interrupted, the app says so and offers to try again.
 
