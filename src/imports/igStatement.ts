@@ -1,6 +1,6 @@
-import { CURRENCIES, isIsoDate, pad, type IsoDate, type MovementKind, type Timestamp } from '../domain';
+import { CURRENCIES, isIsoDate, pad, type IsoDate, type MovementKind, type Timestamp, fromStatementNumber, isDealCode,
+} from '../domain';
 import { readNumber } from './csv';
-import { fromStatementNumber, isDealCode } from './dealCode';
 import { isTotalLikely, tidyNote, tidyStockName } from './igFiles';
 import { ImportError, type FileMovement, type FileTrade, type StatementFile } from './importedRecords';
 import type { PlacedText } from './pdfText';

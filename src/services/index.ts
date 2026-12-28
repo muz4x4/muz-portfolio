@@ -1,5 +1,6 @@
 export * from './app';
 export type { Backups, OpenedBackup, PreparedBackup } from './backups';
+export type { DriveBackup, DriveState, DriveStatus, DriveSync, FoundInDrive } from './driveSync';
 export type { ExchangeRate } from './exchangeRates';
 export type { Connection } from './liveQuotes';
 export type { MarketData } from './marketData';

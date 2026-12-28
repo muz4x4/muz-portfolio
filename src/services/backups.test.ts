@@ -1,11 +1,11 @@
 import { expect, it } from 'vitest';
 import { createLock, sealBackup } from '../backup';
-import { EMPTY_PORTFOLIO, NEVER_CHANGED, setCash } from '../domain';
+import { EMPTY_PORTFOLIO, EMPTY_SYNC_RECORD, NEVER_CHANGED, setCash } from '../domain';
 import { createMemoryRepository, createMemorySettings } from '../storage';
 import { createBackups } from './backups';
 import { createPortfolioStore } from './portfolioStore';
 
-const start = { portfolio: EMPTY_PORTFOLIO, backup: NEVER_CHANGED };
+const start = { portfolio: EMPTY_PORTFOLIO, backup: NEVER_CHANGED, sync: EMPTY_SYNC_RECORD };
 const passphrase = 'four made up words';
 
 async function device() {

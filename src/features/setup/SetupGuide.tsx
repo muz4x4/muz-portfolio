@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Actions, Button, Icon, Message, Note, Row, ScreenHeader, Stack } from '../../ui';
+import { Actions, Button, Icon, Message, Note, Row, ScreenHeader, SectionTitle, Stack } from '../../ui';
 import { BackupSteps } from '../backups/BackupScreen';
 import { PassphraseForm } from '../backups/PassphraseForm';
 import { RestoreSteps } from '../backups/RestoreScreen';
+import { DriveSteps } from '../drive/DriveScreen';
 import { useApp, usePortfolio, useStore, useWorkspace } from '../hooks';
 import { go } from '../router';
 import { KeyForm } from '../settings/KeyForm';
@@ -50,7 +51,7 @@ const STEPS: Step[] = [
   { title: 'Choose a passphrase', why: 'Locks your backups, so only you can open them.', minutes: '1 min', intro: 'It locks your backups.', Body: PassphraseStep, useIsDone: useHasPassphrase, saysWhenDone: true, nextUntilDone: SKIP },
   { title: 'Your stocks and cash', why: 'Loads what you own from your broker’s files, or you type it in.', minutes: '5 to 10 min', intro: 'Load your broker’s files, or type in what you hold today.', Body: StocksStep, useIsDone: useHasData, nextUntilDone: SKIP },
   { title: 'Watchlist', why: 'Follows prices of things you don’t own.', minutes: '1 min', intro: 'Prices you want to follow for things you don’t own. You can skip this and add them later.', Body: WatchlistEditor, useIsDone: () => usePortfolio().watchlist.length > 0, nextUntilDone: SKIP },
-  { title: 'Make your first backup', why: 'A safe copy, in case you lose this device.', minutes: '1 min', intro: 'Then you’re ready to go.', Body: BackupSteps, useIsDone: () => useStore(useWorkspace().portfolio).backup.lastBackupAt !== null, nextUntilDone: 'Finish without a backup' },
+  { title: 'Make your first backup', why: 'A safe copy, in case you lose this device.', minutes: '1 min', intro: 'Then you’re ready to go.', Body: FirstBackupStep, useIsDone: () => useStore(useWorkspace().portfolio).backup.lastBackupAt !== null, nextUntilDone: 'Finish without a backup' },
 ];
 
 /** One step per screen. Every step can be skipped, and closing the app loses nothing. */
@@ -193,6 +194,18 @@ function StartStep({ next, isInTask: isRestoring, setIsInTask: setIsRestoring }:
       <Row icon="guide" title="I’m new" detail="Set up from scratch" onClick={next} />
       <Row icon="play" title="Look around first" detail="Opens the demo, with made-up data" onClick={() => void app.enterDemo()} />
       <Row icon="file" title="Restore from a file" detail="iCloud Drive or this device" onClick={() => setIsRestoring(true)} />
+      {app.drive.isOffered && <><SectionTitle title="Used it on another device?" /><DriveSteps isInGuide onJoined={next} /></>}
+    </>
+  );
+}
+
+/** Drive if the user wants it, and a file either way. */
+function FirstBackupStep() {
+  const { isOffered } = useApp().drive;
+  return (
+    <>
+      {isOffered && <><SectionTitle title="Google Drive" note="Backs up by itself" /><DriveSteps isInGuide /><SectionTitle title="Or to a file" /></>}
+      <BackupSteps />
     </>
   );
 }

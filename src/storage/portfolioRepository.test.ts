@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { EMPTY_PORTFOLIO, NEVER_CHANGED } from '../domain';
+import { EMPTY_PORTFOLIO, EMPTY_SYNC_RECORD, NEVER_CHANGED } from '../domain';
 import { openDatabase, type Database } from './database';
 import { PORTFOLIO_FORMAT } from './portfolioFormat';
 import { ChangedElsewhereError, createPortfolioRepository } from './portfolioRepository';
@@ -20,8 +20,8 @@ describe('portfolio repository', () => {
   });
 
   it('gives back what was saved', async () => {
-    await createPortfolioRepository(database).save({ portfolio: cash, backup: NEVER_CHANGED });
-    expect(await createPortfolioRepository(database).load()).toEqual({ portfolio: cash, backup: NEVER_CHANGED });
+    await createPortfolioRepository(database).save({ portfolio: cash, backup: NEVER_CHANGED, sync: EMPTY_SYNC_RECORD });
+    expect(await createPortfolioRepository(database).load()).toEqual({ portfolio: cash, backup: NEVER_CHANGED, sync: EMPTY_SYNC_RECORD });
   });
 
   it('refuses to save over a change made in another window', async () => {
@@ -29,8 +29,8 @@ describe('portfolio repository', () => {
     const elsewhere = createPortfolioRepository(database);
     await here.load();
     await elsewhere.load();
-    await elsewhere.save({ portfolio: cash, backup: NEVER_CHANGED });
-    await expect(here.save({ portfolio: EMPTY_PORTFOLIO, backup: NEVER_CHANGED })).rejects.toThrow(ChangedElsewhereError);
+    await elsewhere.save({ portfolio: cash, backup: NEVER_CHANGED, sync: EMPTY_SYNC_RECORD });
+    await expect(here.save({ portfolio: EMPTY_PORTFOLIO, backup: NEVER_CHANGED, sync: EMPTY_SYNC_RECORD })).rejects.toThrow(ChangedElsewhereError);
     expect((await createPortfolioRepository(database).load())?.portfolio).toEqual(cash);
   });
 
@@ -41,8 +41,8 @@ describe('portfolio repository', () => {
     const repository = createPortfolioRepository(database);
     const loaded = await repository.load();
     expect(loaded?.portfolio).toEqual(cash);
-    await repository.save({ portfolio: cash, backup: NEVER_CHANGED });
-    await repository.save({ portfolio: cash, backup: NEVER_CHANGED });
+    await repository.save({ portfolio: cash, backup: NEVER_CHANGED, sync: EMPTY_SYNC_RECORD });
+    await repository.save({ portfolio: cash, backup: NEVER_CHANGED, sync: EMPTY_SYNC_RECORD });
     expect(await database.get('portfolio', 'format-1')).toEqual(old);
     expect((await database.get('portfolio', 'current'))?.format).toBe(PORTFOLIO_FORMAT);
   });

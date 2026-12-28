@@ -1,5 +1,11 @@
 # Changes
 
+## 0.6.0
+- Connect Google Drive, and the app backs up by itself soon after you change something. It keeps the newest 7, and Restore shows them in a list.
+- Your iPhone and iPad stay in step through the same Drive. The newest change wins, and the app asks only when you changed the same thing on both.
+- Home shows the sync beside the version. Tap it to sync, or to fix something.
+- Everything is locked with your passphrase before it leaves your device. Google can’t read it, and the app can’t see the rest of your Drive.
+
 ## 0.5.0
 - Analyse a stock full screen: candlesticks, volume, 50 and 200-day averages, Bollinger Bands and RSI.
 - See what your holding was worth over time. Tap a buy or sale for its details.

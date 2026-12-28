@@ -2,6 +2,7 @@ import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { backupStatus, buildPosition, lastChange, latestCash } from '../../domain';
 import type { OpenedBackup } from '../../services';
 import { Actions, Button, Field, formatDateTime, formatMoney, Message, Note, Row, ScreenHeader, Stack } from '../../ui';
+import { DriveBackups } from '../drive/DriveBackups';
 import { useApp, useNow, useStore, useWorkspace } from '../hooks';
 import { go, goBack, goInstead } from '../router';
 
@@ -25,6 +26,13 @@ export function RestoreSteps({ onRestored }: { onRestored(): void }) {
   const [opened, setOpened] = useState<OpenedBackup | null>(null);
   const [problem, setProblem] = useState<string>();
   const [isOpening, setIsOpening] = useState(false);
+
+  /** From Drive. It opens at once if it was locked with this device's passphrase. */
+  async function chooseFromDrive(name: string, text: string): Promise<void> {
+    const here = await backups.openHere(text);
+    if (here) setOpened(here);
+    else setFile({ name, text });
+  }
 
   async function choose(event: ChangeEvent<HTMLInputElement>): Promise<void> {
     const chosen = event.target.files?.[0];
@@ -50,7 +58,9 @@ export function RestoreSteps({ onRestored }: { onRestored(): void }) {
 
   return (
     <form onSubmit={(event) => void unlock(event)}>
+      <DriveBackups onChoose={chooseFromDrive} />
       <Stack>
+        {file && <Message tone="plain">{file.name}</Message>}
         <label>
           <span style={{ display: 'block', color: 'var(--muted)', marginBottom: 6 }}>Backup file, from iCloud Drive or this device</span>
           {/* No file types are listed, because an iPhone would then grey out backup files. */}
@@ -65,7 +75,9 @@ export function RestoreSteps({ onRestored }: { onRestored(): void }) {
 }
 
 function ConfirmRestore({ opened, onCancel, onRestored }: { opened: OpenedBackup; onCancel(): void; onRestored(): void }) {
-  const { backups } = useApp();
+  const { backups, drive } = useApp();
+  const isShared = useStore(drive.state).stage === 'on';
+  const [isWorking, setIsWorking] = useState(false);
   const { portfolio: store } = useWorkspace();
   const { portfolio: current, backup } = useStore(store);
   const now = useNow(60_000);
@@ -80,10 +92,12 @@ function ConfirmRestore({ opened, onCancel, onRestored }: { opened: OpenedBackup
   const isEmpty = current.trades.length + current.cashEntries.length + current.watchlist.length === 0;
 
   async function replace(): Promise<void> {
+    setIsWorking(true);
     try {
-      await backups.restore(store, opened);
+      await (isShared ? drive.restore(opened) : backups.restore(store, opened));
       onRestored();
     } catch (error) {
+      setIsWorking(false);
       setProblem(error instanceof Error ? error.message : 'It could not be restored. Nothing was changed.');
     }
   }
@@ -103,14 +117,14 @@ function ConfirmRestore({ opened, onCancel, onRestored }: { opened: OpenedBackup
         )}
         {!isEmpty && (
           <Message tone="warning">
-            <strong>This replaces everything here now.</strong> {hasUnsaved ? 'Some of it isn’t in any backup, and you’d lose it.' : 'What’s here is already backed up.'}
+            <strong>{isShared ? 'This replaces everything on all your synced devices.' : 'This replaces everything here now.'}</strong> {hasUnsaved ? 'Some of it isn’t in any backup, and you’d lose it.' : 'What’s here is already backed up.'}
           </Message>
         )}
         {problem && <Message tone="problem">{problem}</Message>}
       </div>
       <Actions>
         {!isEmpty && hasUnsaved && <Button onClick={() => go({ screen: 'backup' })}>Back up this device first</Button>}
-        <Button look={isEmpty ? 'primary' : 'raised'} onClick={() => void replace()}>{isEmpty ? 'Restore' : isOlder ? 'Replace with the older backup' : 'Replace everything'}</Button>
+        <Button look={isEmpty ? 'primary' : 'raised'} disabled={isWorking} onClick={() => void replace()}>{isWorking ? 'Restoring…' : isEmpty ? 'Restore' : isOlder ? 'Replace with the older backup' : 'Replace everything'}</Button>
         <Button look="link" onClick={onCancel}>Cancel</Button>
       </Actions>
     </>

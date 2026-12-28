@@ -1,5 +1,6 @@
 import { backupStatus } from '../../domain';
 import { Icon, IconButton } from '../../ui';
+import { SyncStatus } from '../drive/SyncStatus';
 import { useApp, useNow, useStore, useWorkspace } from '../hooks';
 import { go } from '../router';
 import styles from './home.module.css';
@@ -22,6 +23,7 @@ export function StatusBar() {
           <Icon name="backup" size={20} weight={2.4} />
         </button>
       )}
+      <SyncStatus />
       <div className={styles.spacer} />
       {mode === 'real' && <button type="button" className={styles.demo} onClick={() => void app.enterDemo()}>Demo</button>}
       <IconButton icon={areAmountsHidden ? 'eyeOff' : 'eye'} label={areAmountsHidden ? 'Show dollar amounts' : 'Hide dollar amounts'} onClick={app.toggleAmounts} />

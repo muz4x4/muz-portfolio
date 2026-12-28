@@ -5,6 +5,7 @@ import {
 /**
  * The version of the saved shape, used on the device and inside backups. To change the
  * shape, raise this, add a step to UPGRADES, and test it with data from the old version.
+ * The trades and movements in a sync record (syncFormat.ts) have the same shape, so upgrade those too.
  */
 export const PORTFOLIO_FORMAT = 3;
 
@@ -79,7 +80,7 @@ function checkPortfolio(value: unknown): Portfolio {
   return portfolio;
 }
 
-function readInstrument(id: string, value: unknown): Instrument {
+export function readInstrument(id: string, value: unknown): Instrument {
   const item = record(value, 'instrument');
   if (item['id'] !== id) fail('an item has the wrong id');
   return {
@@ -92,7 +93,7 @@ function readInstrument(id: string, value: unknown): Instrument {
   };
 }
 
-function readTrade(value: unknown): Trade {
+export function readTrade(value: unknown): Trade {
   const trade = record(value, 'trade');
   const units = amount(trade['units'], 'units');
   if (units === 0) fail('a trade has no units');
@@ -120,7 +121,7 @@ function readCashEntry(value: unknown): CashEntry {
   };
 }
 
-function readMovement(value: unknown): Movement {
+export function readMovement(value: unknown): Movement {
   const movement = record(value, 'movement');
   return {
     id: text(movement['id'], 'id'),
@@ -152,27 +153,27 @@ function readChangeLog(value: unknown): ChangeLog {
   };
 }
 
-function fail(reason: string): never {
+export function fail(reason: string): never {
   throw new UnreadableDataError(`The saved data can’t be read: ${reason}.`);
 }
 
-function record(value: unknown, name: string): Record<string, unknown> {
+export function record(value: unknown, name: string): Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) fail(`${name} is missing`);
   return value as Record<string, unknown>;
 }
 
-function list(value: unknown, name: string): unknown[] {
+export function list(value: unknown, name: string): unknown[] {
   if (!Array.isArray(value)) fail(`${name} is missing`);
   return value;
 }
 
-function text(value: unknown, name: string): string {
+export function text(value: unknown, name: string): string {
   if (typeof value !== 'string') fail(`${name} is not text`);
   return value;
 }
 
 /** Zero or more. */
-function amount(value: unknown, name: string): number {
+export function amount(value: unknown, name: string): number {
   const checked = number(value, name);
   if (checked < 0) fail(`${name} is not an amount`);
   return checked;
@@ -183,13 +184,13 @@ function number(value: unknown, name: string): number {
   return value;
 }
 
-function isoDate(value: unknown): string {
+export function isoDate(value: unknown): string {
   const date = text(value, 'date');
   if (!isIsoDate(date)) fail('a record has a wrong date');
   return date;
 }
 
-function oneOf<T extends string>(value: unknown, options: readonly T[], name: string): T {
+export function oneOf<T extends string>(value: unknown, options: readonly T[], name: string): T {
   const match = options.find((option) => option === value);
   if (match === undefined) fail(`${name} is not known`);
   return match;

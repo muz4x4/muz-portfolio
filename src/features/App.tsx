@@ -8,6 +8,7 @@ import { BackupReminder } from './backups/BackupReminder';
 import { BackupScreen } from './backups/BackupScreen';
 import { RestoreScreen } from './backups/RestoreScreen';
 import { CashScreen } from './cash/CashScreen';
+import { DriveScreen } from './drive/DriveScreen';
 import { HomeScreen } from './home/HomeScreen';
 import { LoadFilesScreen } from './load/LoadFilesScreen';
 import { AppContext, useApp, useMediaQuery, usePortfolio, useStore, useSummary, useWorkspace } from './hooks';
@@ -140,6 +141,8 @@ function Content({ route, isBeside }: { route: Route; isBeside: boolean }) {
       return <SettingsScreen />;
     case 'keys':
       return <KeysScreen />;
+    case 'drive':
+      return <DriveScreen />;
     case 'help':
       return <HelpScreen />;
     default:

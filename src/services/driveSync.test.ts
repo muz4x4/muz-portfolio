@@ -1,0 +1,274 @@
+import { beforeEach, expect, it } from 'vitest';
+import { createLock, DriveError, type DriveFile, type GoogleDrive } from '../backup';
+import { EMPTY_PORTFOLIO, EMPTY_SYNC_RECORD, latestCash, NEVER_CHANGED, setCash } from '../domain';
+import { createMemoryRepository, createMemorySettings } from '../storage';
+import { createBackups } from './backups';
+import { createDriveSync } from './driveSync';
+import { createPortfolioStore } from './portfolioStore';
+
+const PASSPHRASE = 'four made up words';
+const MINUTE = 60_000;
+const DAY = 1_440 * MINUTE;
+
+let time = 0;
+beforeEach(() => {
+  time = new Date(2026, 0, 5, 9).getTime();
+});
+
+/** Google Drive in memory. Both devices see the same files. */
+function pretendDrive() {
+  const files = new Map<string, DriveFile & { text: string }>();
+  let made = 0;
+  let writes = 0;
+  let isDown = false;
+  const add = (file: Pick<DriveFile, 'name' | 'role'> & Partial<DriveFile>, text = '') => {
+    const id = `file-${(made += 1)}`;
+    const saved = { deviceId: null, isAutomatic: false, ...file, id, text, checksum: `sum-${(writes += 1)}`, size: text.length, createdAt: time };
+    files.set(id, saved);
+    return saved;
+  };
+  const get = (id: string) => {
+    const file = files.get(id);
+    if (!file) throw new DriveError('gone');
+    return file;
+  };
+  const drive: GoogleDrive = {
+    async list() {
+      if (isDown) throw new DriveError('unreachable');
+      return [...files.values()];
+    },
+    read: async (id) => get(id).text,
+    create: async ({ text, ...file }) => add(file, text),
+    createFolder: async (name) => add({ name, role: 'folder' }),
+    async replace(id, text) {
+      const saved = { ...get(id), text, checksum: `sum-${(writes += 1)}` };
+      files.set(id, saved);
+      return saved;
+    },
+    async bin(id) {
+      files.delete(id);
+    },
+    email: async () => 'demo',
+  };
+  return { drive, files, backups: () => [...files.values()].filter(({ role }) => role === 'backup'), writes: () => writes, setDown: (value: boolean) => (isDown = value) };
+}
+
+async function device(drive: GoogleDrive, passphrase: string | null = PASSPHRASE) {
+  const settings = createMemorySettings({ finnhubKey: 'demo-key' });
+  const start = { portfolio: EMPTY_PORTFOLIO, backup: NEVER_CHANGED, sync: EMPTY_SYNC_RECORD };
+  const store = createPortfolioStore(createMemoryRepository(start), start, () => time);
+  const backups = await createBackups(settings, '0.6.0');
+  // Fewer rounds than the real one, so the tests are quick.
+  if (passphrase) await backups.useLock({ ...(await createLock(passphrase, 1)), madeAt: (time += 1) });
+  let token: string | null = 'pass';
+  const signIn = {
+    isOffered: true, token: () => token, email: () => null, setEmail: async () => undefined, begin: async () => true,
+    renewQuietly: async () => undefined, dropToken: async () => void (token = null), forget: async () => void (token = null),
+  };
+  const sync = await createDriveSync({ settings, portfolio: store, backups, signIn, signInProblem: null, justSignedIn: true, appVersion: '0.6.0', drive, now: () => time, isOnline: () => true });
+  const cash = (balance: number) => store.edit((p) => setCash(p, { id: crypto.randomUUID(), balance, enteredAt: (time += 1_000), note: null }));
+  const balance = () => latestCash(store.get().portfolio)?.balance;
+  return { store, backups, sync, settings, cash, balance, setToken: (value: string | null) => (token = value) };
+}
+
+async function pair() {
+  const cloud = pretendDrive();
+  const phone = await device(cloud.drive);
+  await phone.cash(100);
+  await phone.sync.join('combine', null);
+  const pad = await device(cloud.drive, null);
+  await pad.sync.join('combine', PASSPHRASE);
+  return { cloud, phone, pad };
+}
+
+it('gives a second device everything, once it knows the passphrase', async () => {
+  const cloud = pretendDrive();
+  const phone = await device(cloud.drive);
+  await phone.cash(100);
+  await phone.sync.join('combine', null);
+
+  const pad = await device(cloud.drive, null);
+  expect(await pad.sync.look()).toEqual({ hasCopies: true, needsPassphrase: true });
+  await expect(pad.sync.join('combine', 'some other words')).rejects.toThrow('isn’t the passphrase');
+  expect(pad.sync.state.get().stage).toBe('joining');
+  await pad.sync.join('combine', ` ${PASSPHRASE} `);
+  expect(pad.balance()).toBe(100);
+  expect(pad.sync.state.get()).toMatchObject({ stage: 'on', status: 'synced' });
+});
+
+it('carries changes both ways, and then goes quiet', async () => {
+  const { cloud, phone, pad } = await pair();
+  await pad.cash(90);
+  await pad.sync.sync();
+  await phone.sync.sync();
+  expect(phone.balance()).toBe(90);
+  await pad.sync.sync();
+  await phone.sync.sync();
+  const writes = cloud.writes();
+  for (const each of [phone, pad, phone, pad]) await each.sync.sync();
+  expect(cloud.writes()).toBe(writes);
+});
+
+it('loses nothing when both devices change something before either sends', async () => {
+  const { phone, pad } = await pair();
+  await phone.cash(80);
+  await pad.cash(70);
+  await Promise.all([phone.sync.sync(), pad.sync.sync()]);
+  await phone.sync.sync();
+  await pad.sync.sync();
+  await phone.sync.sync();
+  expect([phone.balance(), pad.balance()]).toEqual([70, 70]);
+  const [clash] = phone.store.get().sync.clashes;
+  if (!clash) throw new Error('no clash');
+  await phone.store.answerClash(clash, 'other');
+  await phone.sync.sync();
+  await pad.sync.sync();
+  expect([phone.balance(), pad.balance()]).toEqual([80, 80]);
+  expect(pad.store.get().sync.clashes).toEqual([]);
+});
+
+it('keeps only encrypted text in Drive, and never the price keys', async () => {
+  const { cloud, phone } = await pair();
+  time += MINUTE;
+  await phone.sync.sync();
+  const everything = [...cloud.files.values()].map(({ text, name }) => name + text).join();
+  expect(everything).not.toMatch(/demo-key|balance|cashEntries/);
+});
+
+it('backs up by itself, once a run of changes has ended', async () => {
+  const { cloud, phone, pad } = await pair();
+  expect(cloud.backups()).toHaveLength(0);
+  time += MINUTE;
+  await phone.sync.sync();
+  expect(cloud.backups()).toHaveLength(1);
+  expect(phone.store.get().backup.firstUnsavedChangeAt).toBeNull();
+  // The other device sees that its data is backed up, and doesn't make a copy of its own.
+  await pad.sync.sync();
+  expect(pad.store.get().backup.firstUnsavedChangeAt).toBeNull();
+  time += 60 * MINUTE;
+  await pad.sync.sync();
+  expect(cloud.backups()).toHaveLength(1);
+});
+
+it('keeps one automatic backup for each day of changes, and seven in all', async () => {
+  const { cloud, phone } = await pair();
+  for (let day = 0; day < 9; day += 1) {
+    for (const balance of [day, day + 0.5]) {
+      await phone.cash(balance);
+      time += MINUTE;
+      await phone.sync.sync();
+    }
+    time += DAY;
+  }
+  const list = await phone.sync.listBackups();
+  expect(list).toHaveLength(7);
+  expect(new Set(list.map(({ name }) => name.slice(0, 20))).size).toBe(7);
+  expect(cloud.backups()).toHaveLength(7);
+});
+
+it('doesn’t replace a backup the user asked for with an automatic one', async () => {
+  const { cloud, phone } = await pair();
+  await phone.sync.backUpNow();
+  await phone.cash(5);
+  time += MINUTE;
+  await phone.sync.sync();
+  expect(cloud.backups().map(({ isAutomatic }) => isAutomatic)).toEqual([false, true]);
+});
+
+it('restores an old backup on both devices, without the newer data coming back', async () => {
+  const { phone, pad } = await pair();
+  await phone.sync.backUpNow();
+  await pad.cash(1);
+  await pad.sync.sync();
+  const [backup] = await phone.sync.listBackups();
+  const opened = await phone.backups.openHere(await phone.sync.readBackup(backup?.id ?? ''));
+  if (!opened) throw new Error('locked');
+  await phone.sync.restore(opened);
+  await pad.sync.sync();
+  await phone.sync.sync();
+  expect([phone.balance(), pad.balance()]).toEqual([100, 100]);
+});
+
+it('can start from what is in Drive instead of adding to it', async () => {
+  const { cloud } = await pair();
+  const old = await device(cloud.drive, 'a different one entirely');
+  await old.cash(5);
+  expect(await old.sync.look()).toEqual({ hasCopies: true, needsPassphrase: true });
+  await old.sync.join('drive', PASSPHRASE);
+  expect(old.store.get().portfolio.cashEntries.map(({ balance }) => balance)).toEqual([100]);
+});
+
+it('asks for the new passphrase after it was changed on the other device', async () => {
+  const { phone, pad } = await pair();
+  await phone.backups.useLock({ ...(await createLock('another four made up words', 1)), madeAt: (time += 1) });
+  await phone.cash(7);
+  await phone.sync.sync();
+  await pad.sync.sync();
+  expect(pad.sync.state.get().status).toBe('passphrase');
+  await pad.cash(8);
+  await expect(pad.sync.unlock(PASSPHRASE)).rejects.toThrow('isn’t the passphrase');
+  // The phone isn't troubled by a device that is still behind.
+  await phone.sync.sync();
+  expect(phone.sync.state.get().status).toBe('synced');
+  await pad.sync.unlock('another four made up words');
+  expect(pad.sync.state.get().status).toBe('synced');
+  await phone.sync.sync();
+  expect(phone.balance()).toBe(8);
+});
+
+it('says when it is offline or signed out, and catches up afterwards', async () => {
+  const { cloud, phone, pad } = await pair();
+  cloud.setDown(true);
+  await phone.cash(3);
+  await phone.sync.sync();
+  expect(phone.sync.state.get().status).toBe('offline');
+  cloud.setDown(false);
+  phone.setToken(null);
+  await phone.sync.sync();
+  expect(phone.sync.state.get().status).toBe('sign-in');
+  phone.setToken('new');
+  await phone.sync.sync();
+  await pad.sync.sync();
+  expect(pad.balance()).toBe(3);
+});
+
+it('reports a damaged file, changes nothing, and still sends its own data', async () => {
+  const { cloud, phone, pad } = await pair();
+  const [theirs] = [...cloud.files.values()].filter(({ role }) => role === 'device').slice(-1);
+  if (!theirs) throw new Error('no file');
+  cloud.files.set(theirs.id, { ...theirs, text: '{"app":"other"}', checksum: 'bad' });
+  await phone.cash(4);
+  await phone.sync.sync();
+  expect(phone.sync.state.get()).toMatchObject({ status: 'problem', problem: expect.stringMatching(/other device/) as string });
+  expect(phone.balance()).toBe(4);
+  // The other device notices that its file is no longer what it sent, and puts it right.
+  await pad.sync.sync();
+  expect(pad.balance()).toBe(4);
+  await phone.sync.sync();
+  expect(phone.sync.state.get().status).toBe('synced');
+});
+
+it('makes one file for each device, even if it is asked to sync many times at once', async () => {
+  const cloud = pretendDrive();
+  const phone = await device(cloud.drive);
+  await phone.cash(1);
+  await phone.sync.join('combine', null);
+  await phone.cash(2);
+  await Promise.all([phone.sync.sync(), phone.sync.sync(), phone.sync.sync()]);
+  expect([...cloud.files.values()].map(({ role }) => role).sort()).toEqual(['device', 'folder']);
+});
+
+it('shares nothing until the user has joined, and nothing after they disconnect', async () => {
+  const cloud = pretendDrive();
+  const phone = await device(cloud.drive);
+  await phone.cash(1);
+  await phone.sync.sync();
+  expect(cloud.files.size).toBe(0);
+  await phone.sync.join('combine', null);
+  await phone.sync.disconnect();
+  const writes = cloud.writes();
+  await phone.cash(2);
+  await phone.sync.sync();
+  expect(cloud.writes()).toBe(writes);
+  expect(await phone.settings.get('drive')).toBeUndefined();
+});

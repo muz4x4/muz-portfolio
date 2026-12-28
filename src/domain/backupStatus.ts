@@ -40,6 +40,11 @@ export function recordBackup(record: BackupRecord, madeAt: Timestamp, now: Times
   };
 }
 
+/** Another device made a backup of exactly this data. */
+export function recordBackupElsewhere(record: BackupRecord, madeAt: Timestamp): BackupRecord {
+  return { ...record, lastBackupAt: Math.max(record.lastBackupAt ?? 0, madeAt), firstUnsavedChangeAt: null, remindAfter: null };
+}
+
 export function shouldRemind(record: BackupRecord, now: Timestamp): boolean {
   return backupStatus(record, now) === 'overdue' && now >= (record.remindAfter ?? 0);
 }

@@ -27,8 +27,9 @@ Agreed with Muz on 27 December 2026. Sections below describe the whole app, so c
 3. **0.4.0:** portfolio graphs, the cash check, ticker lookup and an easier setup (Muz, 29 December 2026).
 4. **0.4.1:** loading IG's daily statement PDFs (Muz, 29 December 2026).
 5. **0.5.0:** the full-screen analysis chart (Muz, 29 December 2026).
-6. **Next:** Google Drive backup with sync between devices (section 7). Then slip photos, and assets and net worth.
-7. **Later:** help with raising cash, and pairs trading.
+6. **0.6.0:** Google Drive backup with sync between devices (Muz, 29 December 2026; section 7).
+7. **Next:** slip photos, and assets and net worth.
+8. **Later:** help with raising cash, and pairs trading.
 
 ## 2. Screens
 
@@ -284,7 +285,8 @@ US exchanges trade about 23 hours on weekdays (overnight session since 6 Decembe
 6. DOCUMENTED: sharing must start from a tap, and browsers limit which file types can be shared. UNVERIFIED on iPhone: whether encrypting first uses up the tap, and whether the `.backup` ending is accepted. If not, prepare the file first and offer a second tap, or change the ending.
 
 ### Backup to Google Drive
-1. Keep the newest 7. Delete the oldest only after the new upload is confirmed, and only files this app made.
+1. Keep the newest 7. Delete the oldest only after the new upload is confirmed, and only files this app made. They go to the Drive bin.
+   - The app backs up by itself about 20 seconds after a run of changes. A later automatic backup on the same day replaces the earlier one, so 7 reach back 7 days of changes. One made with the button is never replaced this way.
 2. Use Google's `drive.file` permission, which covers only files the app created. Give the app its own OAuth client ID, limited to the Pages address.
 3. Sign in by redirect, without loading Google's script (see Privacy). UNVERIFIED: whether this works in an iPhone Home Screen app.
 4. Google sign-in in a browser app is short-lived, so expect to be asked again.
@@ -313,9 +315,9 @@ A change means a position, cash, asset, watchlist or setting. Price movements do
 4. Warn when the last change here is newer than the last change in the backup, and show both times.
 
 ### Two devices
-**In version 1,** each device holds its own copy and nothing syncs by itself. Moving data means backing up on one and restoring on the other. Warn before restoring over changes that are not backed up.
+**Without Google Drive,** each device holds its own copy and nothing syncs by itself. Moving data means backing up on one and restoring on the other. Warn before restoring over changes that are not backed up.
 
-**Straight after version 1,** devices sync through Google Drive. Muz agreed the rules on 27 December 2026 and asked for it to work like Cadence (`muz4x4/Cadence`), improved where something is more reliable, secure or faster.
+**With Google Drive** (0.6.0), devices sync through it. Muz agreed the rules on 27 December 2026 and asked for it to work like Cadence (`muz4x4/Cadence`), improved where something is more reliable, secure or faster.
 
 Rules:
 1. Fetch anything newer when the app opens, on returning to it, and just before a change is made, if online. Send each change about a second after it is saved.
@@ -337,13 +339,18 @@ Different from Cadence, and why:
 | A clash means both changed since this device's last sync, by the clock | A clash means both differ from the copy last merged, which is kept on the device | Does not depend on two clocks agreeing |
 | Checks every 2 seconds | Checks at the moments in rule 1, and about every 30 seconds while open | Saves battery and data |
 
-**Sync status on Home,** beside the version, with the same words as Cadence: Synced (with how long ago), Saving, Syncing, Sign in, Offline, Sync problem. Tapping it syncs, or opens the fix. It does not appear until Drive is connected. The backup light stays, because a sync copies mistakes too and is not a backup.
+**Sync status on Home,** beside the version, with the same words as Cadence: Synced (with how long ago), Saving, Syncing, Sign in, Offline, Sync problem. "Passphrase" and "1 to check" are extra. Tapping it syncs, or opens the fix. It does not appear until Drive is connected. The backup light stays, because a sync copies mistakes too and is not a backup.
 
-To settle when it is built: what restoring an old backup does to the other device. Merging would bring the newer records straight back, so the app must ask whether to replace the data everywhere. UNVERIFIED: that files made on one device are listed on another with `drive.file` and one client ID.
-
-Also to settle: undoing a cash balance or typed price removes it and leaves no note of that, so another device could bring it back.
-
-The saved data already holds what this needs: a time on every cash balance and typed price, and `changes` in the portfolio, which times each trade, each deletion and the watchlist. `PortfolioStore` writes it on every edit, so no screen can forget.
+How it works:
+1. `src/domain/merge.ts` holds the rules, and `src/services/driveSync.ts` runs them. Every device that merges the same copies, in any order, must end up the same. A test makes random edits on three devices to prove it, so extend that test with every new kind of record.
+2. `PortfolioStore` writes the times of trades, movements and the watchlist into `changes`. What those can't show, such as an undone cash balance, goes in the `sync` record saved beside the portfolio. A new field in the portfolio needs a rule in `merge.ts`, or it is lost in a merge.
+3. The broker's own record outranks a typed copy of the same trade, and a statement's short copy.
+4. Undo can't cross a merge, or it would take back the other device's work.
+5. **Restoring while connected** applies the backup as new changes on every device, because merging would bring the newer records straight back.
+6. All devices share one passphrase. After it is changed on one, the others ask for the new one before they sync.
+7. A device that already has data is asked whether to use Drive's copy or combine both.
+8. The sign-in lasts about an hour. The app renews it by going to Google and straight back, only when nothing is half done.
+9. UNVERIFIED on a real iPhone or iPad and with real Google sign-in: the redirect from the Home Screen app, the quiet renewal, and that `drive.file` lists files made on another device.
 
 ### Version and update
 1. Show the version number. Keep it in one place.
@@ -377,7 +384,7 @@ React is Muz's choice (27 December 2026).
    | `src/backup` | Encryption, Google Drive, restore | `domain`, `storage` |
    | `src/imports` | Reads brokers' files and plans what loading them would change | `domain` |
    | `src/services` | Joins the parts, such as the price service | All of the above |
-   | `src/features` | One folder per screen: home, stock, analysis, portfolio, watchlist, money, load, settings | `services`, `domain`, `ui` |
+   | `src/features` | One folder per screen: home, stock, analysis, portfolio, watchlist, money, load, drive, settings | `services`, `domain`, `ui` |
    | `src/ui` | Shared buttons, rows and charts | Nothing else |
 
    A lint rule enforces the last column. Tests sit beside the code they test.

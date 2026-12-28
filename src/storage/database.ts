@@ -14,6 +14,8 @@ export interface SavedPortfolio {
   revision: number;
   portfolio: unknown;
   backup: BackupRecord;
+  /** Missing until version 0.2.0 has saved something. Its trades are in the same format as the portfolio's. */
+  sync?: unknown;
 }
 
 export interface SavedSeries {

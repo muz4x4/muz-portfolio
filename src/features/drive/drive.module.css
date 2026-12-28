@@ -1,0 +1,10 @@
+.status { height: 44px; padding: 0 8px; display: flex; flex-direction: column; justify-content: center; text-align: left; line-height: 1.15; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.status small { font-size: 11px; font-weight: 500; color: var(--muted); }
+.status[data-tone='good'] { color: var(--up); }
+.status[data-tone='busy'] { color: var(--accent); }
+.status[data-tone='warning'] { color: var(--warn); }
+
+.question { margin: 0 12px 12px; padding: 14px 16px; border-radius: 20px; background: var(--card); }
+.question h3 { font-size: 17px; }
+.question p { color: var(--muted); margin: 4px 0 12px; line-height: 1.4; }
+.versions { display: grid; gap: 8px; }

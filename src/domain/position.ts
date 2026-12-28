@@ -101,6 +101,6 @@ export function isDuplicateReference(existing: readonly Trade[], candidate: Trad
   );
 }
 
-function tidyReference(reference: string | null): string {
+export function tidyReference(reference: string | null): string {
   return (reference ?? '').trim().toUpperCase();
 }

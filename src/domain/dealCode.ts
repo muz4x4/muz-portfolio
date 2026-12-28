@@ -1,10 +1,10 @@
-import type { FileTrade } from './importedRecords';
+import type { Trade } from './types';
 
 /** The end of a trade's full reference: `1001~1001` in `DEMO1:2221001~1001`. IG's statements print only this much. */
 const DEAL_CODE = /\d{1,4}~\d+$/;
 const DAY = 86_400_000;
 
-type Deal = Pick<FileTrade, 'side' | 'units' | 'date'> & { totalHome: number | null; reference: string | null };
+type Deal = Pick<Trade, 'side' | 'units' | 'date'> & { totalHome: number | null; reference: string | null };
 
 function dealCode(reference: string | null): string | null {
   return DEAL_CODE.exec(reference?.trim() ?? '')?.[0] ?? null;

@@ -47,4 +47,10 @@ One word for one idea. Use these words in code, tests and comments. The types ar
 | **covered** | Offered by a provider. |
 | **workspace** | One set of data with its own prices. There are two: the user's own, and the demo. |
 | **lock** | The key made from the backup passphrase. |
+| **device file** | One device's own encrypted copy in Google Drive. Only that device writes it, and the others merge it in. |
+| **sync record** | What merging needs beyond the portfolio: the times of replaced versions, noted changes, clashes and set-aside sales. |
+| **version** | One record as one device last left it. A deletion is a version too. |
+| **clash** | Two different changes to one record, made on devices that hadn't seen each other's. The user picks. |
+| **set aside** | A sale that doesn't fit the other trades after a merge. Kept, but in no total. |
+| **join** | Start sharing through Drive, after the user has seen what is already there. |
 | **due / overdue** | Something has changed since the last backup, and for three days or more. |

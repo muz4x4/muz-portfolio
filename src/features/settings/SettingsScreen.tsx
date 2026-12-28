@@ -1,5 +1,6 @@
 import { backupStatus } from '../../domain';
 import { Button, Card, Message, Row, ScreenHeader } from '../../ui';
+import { describeSync } from '../drive/syncText';
 import { useApp, useNow, usePortfolio, useStore, useWorkspace } from '../hooks';
 import { go, goBack } from '../router';
 
@@ -10,6 +11,7 @@ export function SettingsScreen() {
   const { watchlist } = usePortfolio();
   const { backup } = useStore(portfolio);
   const status = backupStatus(backup, useNow(60_000));
+  const driveState = useStore(app.drive.state);
   const statusText = { 'backed-up': 'Up to date', due: 'Due now', overdue: 'Overdue' }[status];
 
   return (
@@ -18,7 +20,8 @@ export function SettingsScreen() {
       {mode === 'real' && (
         <>
           <Row icon="backup" title="Backup" detail={statusText} onClick={() => go({ screen: 'backup' })} />
-          <Row icon="file" title="Restore" detail="From a backup file" onClick={() => go({ screen: 'restore' })} />
+          {app.drive.isOffered && <Row icon="sync" title="Google Drive" detail={driveState.stage === 'on' ? describeSync(driveState, 0) : 'Automatic backup, and your devices in step'} onClick={() => go({ screen: 'drive' })} />}
+          <Row icon="file" title="Restore" detail={driveState.stage === 'on' ? 'From Google Drive or a file' : 'From a backup file'} onClick={() => go({ screen: 'restore' })} />
           <Row icon="trade" title="Load files" detail="Your history from IG or Yahoo" onClick={() => go({ screen: 'load-files' })} />
           <Row icon="key" title="Price keys" detail={`${Number(keys.finnhub) + Number(keys.twelveData)} of 2 saved`} onClick={() => go({ screen: 'keys' })} />
           <Row icon="guide" title="Setup guide" detail="Run it again any time" onClick={() => app.setSetupStep(0)} />
