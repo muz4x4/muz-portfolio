@@ -6,6 +6,7 @@ import { useApp, useNow, usePortfolio, useStore, useWorkspace } from '../hooks';
 import { go, goBack } from '../router';
 import { Questions } from './Questions';
 import { describeAge, describeSync } from './syncText';
+import { useDriveJob, type DriveJob } from './useDriveJob';
 
 export function DriveScreen() {
   const { mode } = useWorkspace();
@@ -19,10 +20,26 @@ export function DriveScreen() {
 
 /** Connecting, and everything after it. In the setup guide no other screen can be opened, so nothing links to one. */
 export function DriveSteps({ isInGuide = false, onJoined }: { isInGuide?: boolean; onJoined?: () => void }) {
-  const { stage } = useStore(useApp().drive.state);
-  if (stage === 'off') return <Connect />;
-  if (stage === 'joining') return <Join isInGuide={isInGuide} onJoined={onJoined} />;
-  return isInGuide ? <BackUpToDrive /> : <Connected />;
+  const { drive } = useApp();
+  const { stage } = useStore(drive.state);
+  // The window is here because joining moves on to the next stage before it has finished.
+  const { start, jobWindow } = useDriveJob();
+  const connect = (work: DriveJob['work']) => start({
+    title: 'Connecting this device',
+    doneTitle: 'All set',
+    doneText: 'This device now backs up and syncs by itself.',
+    work,
+    canRetry: () => drive.state.get().stage === 'on',
+    onDone: onJoined,
+  });
+  return (
+    <>
+      {stage === 'off' && <Connect />}
+      {stage === 'joining' && <Join isInGuide={isInGuide} onStart={connect} />}
+      {stage === 'on' && (isInGuide ? <BackUpToDrive /> : <Connected />)}
+      {jobWindow}
+    </>
+  );
 }
 
 function Connect() {
@@ -55,7 +72,7 @@ function SignInButton({ text }: { text: string }) {
 }
 
 /** Signed in, but nothing is shared until the user has seen what is in Drive and agreed. */
-function Join({ isInGuide, onJoined }: { isInGuide: boolean; onJoined: (() => void) | undefined }) {
+function Join({ isInGuide, onStart }: { isInGuide: boolean; onStart(work: DriveJob['work']): void }) {
   const { drive, backups } = useApp();
   const { email } = useStore(drive.state);
   const hasPassphrase = useStore(backups.hasPassphrase);
@@ -64,7 +81,6 @@ function Join({ isInGuide, onJoined }: { isInGuide: boolean; onJoined: (() => vo
   const [how, setHow] = useState<'drive' | 'combine' | null>(null);
   const [passphrase, setPassphrase] = useState('');
   const [problem, setProblem] = useState<string>();
-  const [isBusy, setIsBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const hasDataHere = trades.length + cashEntries.length + watchlist.length + movements.length > 0;
 
@@ -90,21 +106,13 @@ function Join({ isInGuide, onJoined }: { isInGuide: boolean; onJoined: (() => vo
 
   const mustChoose = found.hasCopies && hasDataHere;
 
-  async function join(event: FormEvent): Promise<void> {
+  function join(event: FormEvent): void {
     event.preventDefault();
-    setIsBusy(true);
-    setProblem(undefined);
-    try {
-      await drive.join(mustChoose && how === 'drive' ? 'drive' : 'combine', passphrase || null);
-      onJoined?.();
-    } catch (error) {
-      setProblem(error instanceof Error ? error.message : 'That didn’t work. Nothing was changed.');
-      setIsBusy(false);
-    }
+    onStart((onStep) => drive.join(mustChoose && how === 'drive' ? 'drive' : 'combine', passphrase || null, onStep));
   }
 
   return (
-    <form onSubmit={(event) => void join(event)} autoComplete="off">
+    <form onSubmit={join} autoComplete="off">
       <Note>{email ? `Signed in as ${email}. ` : ''}{found.hasCopies ? 'Your other device already keeps its data here.' : 'Nothing is here yet, so this device will be the first.'}</Note>
       <Stack>
         {found.needsPassphrase && (
@@ -121,10 +129,9 @@ function Join({ isInGuide, onJoined }: { isInGuide: boolean; onJoined: (() => vo
             {how === 'combine' && <Message tone="plain">Trades with the same broker reference count once. Anything typed on both without a reference will be there twice.</Message>}
           </>
         )}
-        {problem && <Message tone="problem">{problem}</Message>}
       </Stack>
       <Actions>
-        <Button type="submit" disabled={isBusy || (mustChoose && !how) || (found.needsPassphrase && passphrase === '')}>{isBusy ? 'Starting…' : 'Start backing up and syncing'}</Button>
+        <Button type="submit" disabled={(mustChoose && !how) || (found.needsPassphrase && passphrase === '')}>Start backing up and syncing</Button>
         <Button look="link" onClick={() => void drive.disconnect()}>Don’t connect</Button>
       </Actions>
     </form>
@@ -167,30 +174,20 @@ function Connected() {
 /** One tap makes a backup at once. The app also makes its own after changes. */
 export function BackUpToDrive() {
   const { drive } = useApp();
-  const [stage, setStage] = useState<'ready' | 'working' | 'done'>('ready');
-  const [problem, setProblem] = useState<string | null>(null);
+  const { start, jobWindow } = useDriveJob();
 
-  async function backUp(): Promise<void> {
-    setStage('working');
-    setProblem(null);
-    try {
-      await drive.backUpNow();
-      setStage('done');
-    } catch (error) {
-      setProblem(error instanceof Error ? error.message : 'It couldn’t be backed up.');
-      setStage('ready');
-    }
-  }
+  const backUp = () => start({
+    title: 'Backing up to Google Drive',
+    doneTitle: 'Backed up',
+    doneText: 'Your backup is in Google Drive.',
+    work: (onStep) => drive.backUpNow(onStep),
+  });
 
   return (
     <>
       <Row icon="backup" title="Backs up by itself" detail="Soon after you change something. The newest 7 are kept, in the Muz Portfolio folder in your Drive." />
-      <Actions><Button disabled={stage === 'working'} onClick={() => void backUp()}>{stage === 'working' ? 'Backing up…' : 'Back up now'}</Button></Actions>
-      {(stage === 'done' || problem) && (
-        <div style={{ padding: '0 12px 8px' }}>
-          {problem ? <Message tone="problem">{problem}</Message> : <Message tone="good">Backed up to Google Drive.</Message>}
-        </div>
-      )}
+      <Actions><Button onClick={backUp}>Back up now</Button></Actions>
+      {jobWindow}
     </>
   );
 }

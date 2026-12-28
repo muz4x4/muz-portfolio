@@ -175,6 +175,33 @@ it('doesn’t replace a backup the user asked for with an automatic one', async 
   expect(cloud.backups().map(({ isAutomatic }) => isAutomatic)).toEqual([false, true]);
 });
 
+it('says how far a backup has got, and stops saying so when it fails', async () => {
+  const { cloud, phone } = await pair();
+  const steps: [string, number][] = [];
+  await phone.sync.backUpNow((step, fraction) => steps.push([step, fraction]));
+  const fractions = steps.map(([, fraction]) => fraction);
+  expect(steps.length).toBeGreaterThan(3);
+  expect(fractions).toEqual([...fractions].sort((a, b) => a - b));
+  expect(Math.max(...fractions)).toBeLessThan(1);
+
+  steps.length = 0;
+  cloud.setDown(true);
+  await expect(phone.sync.backUpNow((step, fraction) => steps.push([step, fraction]))).rejects.toThrow('offline');
+  expect(steps).toHaveLength(1);
+});
+
+it('says so when the first sync after connecting doesn’t finish, and stays connected', async () => {
+  const cloud = pretendDrive();
+  const phone = await device(cloud.drive);
+  await expect(phone.sync.join('combine', null, (step) => {
+    if (step.startsWith('Syncing')) cloud.setDown(true);
+  })).rejects.toThrow('offline');
+  expect(phone.sync.state.get().stage).toBe('on');
+  cloud.setDown(false);
+  await phone.sync.sync();
+  expect(phone.sync.state.get().status).toBe('synced');
+});
+
 it('restores an old backup on both devices, without the newer data coming back', async () => {
   const { phone, pad } = await pair();
   await phone.sync.backUpNow();

@@ -3,6 +3,7 @@ import { backupStatus, buildPosition, lastChange, latestCash } from '../../domai
 import type { OpenedBackup } from '../../services';
 import { Actions, Button, Field, formatDateTime, formatMoney, Message, Note, Row, ScreenHeader, Stack } from '../../ui';
 import { DriveBackups } from '../drive/DriveBackups';
+import { useDriveJob } from '../drive/useDriveJob';
 import { useApp, useNow, useStore, useWorkspace } from '../hooks';
 import { go, goBack, goInstead } from '../router';
 
@@ -78,6 +79,7 @@ function ConfirmRestore({ opened, onCancel, onRestored }: { opened: OpenedBackup
   const { backups, drive } = useApp();
   const isShared = useStore(drive.state).stage === 'on';
   const [isWorking, setIsWorking] = useState(false);
+  const { start, jobWindow } = useDriveJob();
   const { portfolio: store } = useWorkspace();
   const { portfolio: current, backup } = useStore(store);
   const now = useNow(60_000);
@@ -92,9 +94,19 @@ function ConfirmRestore({ opened, onCancel, onRestored }: { opened: OpenedBackup
   const isEmpty = current.trades.length + current.cashEntries.length + current.watchlist.length === 0;
 
   async function replace(): Promise<void> {
+    if (isShared) {
+      start({
+        title: 'Restoring your backup',
+        doneTitle: 'Restored',
+        doneText: 'The backup is on this device. Your other devices get it when they next sync.',
+        work: (onStep) => drive.restore(opened, onStep),
+        onDone: onRestored,
+      });
+      return;
+    }
     setIsWorking(true);
     try {
-      await (isShared ? drive.restore(opened) : backups.restore(store, opened));
+      await backups.restore(store, opened);
       onRestored();
     } catch (error) {
       setIsWorking(false);
@@ -127,6 +139,7 @@ function ConfirmRestore({ opened, onCancel, onRestored }: { opened: OpenedBackup
         <Button look={isEmpty ? 'primary' : 'raised'} disabled={isWorking} onClick={() => void replace()}>{isWorking ? 'Restoring…' : isEmpty ? 'Restore' : isOlder ? 'Replace with the older backup' : 'Replace everything'}</Button>
         <Button look="link" onClick={onCancel}>Cancel</Button>
       </Actions>
+      {jobWindow}
     </>
   );
 }

@@ -1,5 +1,8 @@
 # Changes
 
+## 0.6.1
+- Backing up to Google Drive, connecting it and restoring from it now show a progress bar, and say to keep the app open until it’s done. If one is interrupted, the app says so and offers to try again.
+
 ## 0.6.0
 - Connect Google Drive, and the app backs up by itself soon after you change something. It keeps the newest 7, and Restore shows them in a list.
 - Your iPhone and iPad stay in step through the same Drive. The newest change wins, and the app asks only when you changed the same thing on both.

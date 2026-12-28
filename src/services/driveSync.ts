@@ -9,6 +9,8 @@ import type { GoogleSignIn, SignInProblem } from './googleSignIn';
 import type { PortfolioStore } from './portfolioStore';
 import { createStore, type Store } from './store';
 
+const ignoreStep: OnStep = () => undefined;
+
 const FOLDER = 'Muz Portfolio';
 const KEPT_BACKUPS = 7;
 /** Waits for a run of changes to end, so one backup holds them all. */
@@ -41,6 +43,9 @@ export interface DriveBackup {
   madeAt: Timestamp;
 }
 
+/** Says which step has started, and how much of the job was done before it, from 0 to 1. */
+export type OnStep = (step: string, fraction: number) => void;
+
 /**
  * Backs up to the user's Google Drive and keeps their devices in step. Each device writes only
  * its own file there and merges in the others', so two saving at once can't overwrite each other.
@@ -52,18 +57,18 @@ export interface DriveSync {
   signIn(): Promise<boolean>;
   /** Looks at what is in Drive before anything is shared. */
   look(): Promise<FoundInDrive>;
-  /** Starts sharing. `drive` replaces what is on this device with what is in Drive. */
-  join(how: 'combine' | 'drive', passphrase: string | null): Promise<void>;
+  /** Starts sharing. `drive` replaces what is on this device with what is in Drive. Fails if the first sync doesn't finish, although it stays connected. */
+  join(how: 'combine' | 'drive', passphrase: string | null, onStep?: OnStep): Promise<void>;
   /** Takes on the passphrase another device has changed to. */
   unlock(passphrase: string): Promise<void>;
   /** What is in Drive stays there. */
   disconnect(): Promise<void>;
   sync(): Promise<void>;
-  backUpNow(): Promise<void>;
+  backUpNow(onStep?: OnStep): Promise<void>;
   listBackups(): Promise<DriveBackup[]>;
   readBackup(id: string): Promise<string>;
   /** Restores on every device that shares this Drive. */
-  restore(opened: OpenedBackup): Promise<void>;
+  restore(opened: OpenedBackup, onStep?: OnStep): Promise<void>;
 }
 
 interface Parts {
@@ -223,13 +228,16 @@ export async function createDriveSync({
   }
 
   /** A day's later automatic backup takes the place of its earlier one, so seven always reach back seven days of changes. */
-  async function makeBackup(files: readonly DriveFile[], isAutomatic: boolean): Promise<void> {
+  async function makeBackup(files: readonly DriveFile[], isAutomatic: boolean, onStep: OnStep = ignoreStep): Promise<void> {
+    onStep('Locking your data with your passphrase…', 0.3);
     const madeAt = now();
     const text = await sealBackup({ portfolio: portfolio.get().portfolio, createdAt: madeAt, appVersion }, needLock());
+    onStep('Sending it to Google Drive…', 0.45);
     const made = await drive.create({ name: backupFileName(madeAt), role: 'backup', isAutomatic, text }, await folderIn(files));
     const refused = await takeIn(() => portfolio.confirmBackup(madeAt));
     if (refused) throw new Error(refused);
 
+    onStep('Tidying up old backups…', 0.75);
     // Nothing old goes until the new one is safely there.
     const before = files.filter((file) => file.role === 'backup' && file.id !== made.id).sort((a, b) => b.createdAt - a.createdAt);
     const replaced = isAutomatic ? before.filter((file) => file.isAutomatic && localDate(file.createdAt) === localDate(madeAt)) : [];
@@ -241,6 +249,11 @@ export async function createDriveSync({
     const oldest = files.filter(({ role }) => role === 'folder').sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1))[0];
     folderId = oldest?.id ?? folderId ?? (await drive.createFolder(FOLDER)).id;
     return folderId;
+  }
+
+  function needSynced(): void {
+    const { status, problem } = state.get();
+    if (status !== 'synced') throw new Error(problem ?? STATUS_PROBLEMS[status] ?? 'Drive isn’t ready. Try again in a moment.');
   }
 
   const othersIn = (files: readonly DriveFile[]) => files.filter(({ role, deviceId }) => role === 'device' && deviceId !== record.deviceId);
@@ -283,10 +296,12 @@ export async function createDriveSync({
       const lock = backups.lock();
       return { hasCopies: newest !== undefined, needsPassphrase: newest !== undefined && !(lock && isSameLock(newest.envelope, lock)) };
     },
-    async join(how, passphrase) {
+    async join(how, passphrase, onStep = ignoreStep) {
+      onStep('Looking in your Google Drive…', 0.1);
       const others = await openEnvelopes();
       const [newest] = others;
       if (newest) {
+        onStep('Unlocking the data from your other device…', 0.3);
         const lock = await lockFor(newest.envelope, passphrase);
         if (how === 'drive') {
           const copies = await Promise.all(others.filter(({ envelope }) => isSameLock(envelope, lock)).map(({ envelope }) => openSyncFile(envelope, lock)));
@@ -299,7 +314,9 @@ export async function createDriveSync({
       needLock();
       await keepRecord({ hasJoined: true, merged: {}, sent: null });
       say({ stage: 'on', status: 'syncing', problem: null });
+      onStep('Syncing this device…', 0.6);
       await sync();
+      needSynced();
     },
     async unlock(passphrase) {
       const [newest] = await openEnvelopes();
@@ -316,12 +333,14 @@ export async function createDriveSync({
       state.set({ stage: 'off', status: 'synced', problem: null, lastSyncedAt: null, email: null });
     },
     sync,
-    async backUpNow() {
+    async backUpNow(onStep = ignoreStep) {
+      onStep('Checking for newer changes…', 0.1);
       await sync();
-      if (state.get().status !== 'synced') throw new Error(state.get().problem ?? STATUS_PROBLEMS[state.get().status] ?? 'Drive isn’t ready.');
+      needSynced();
       try {
         const files = await drive.list();
-        await makeBackup(files, false);
+        await makeBackup(files, false, onStep);
+        onStep('Telling your other devices…', 0.9);
         await sendMine(await drive.list());
         say({ status: 'synced' });
       } catch (error) {
@@ -334,10 +353,13 @@ export async function createDriveSync({
       return files.filter(({ role }) => role === 'backup').sort((a, b) => b.createdAt - a.createdAt).map(({ id, name, createdAt }) => ({ id, name, madeAt: createdAt }));
     },
     readBackup: drive.read,
-    async restore(opened) {
+    async restore(opened, onStep = ignoreStep) {
+      onStep('Checking for newer changes…', 0.1);
       // The newest from every device first, so the restore replaces all of it.
       await sync();
+      onStep('Putting the backup in place…', 0.5);
       await backups.restore(portfolio, opened, true);
+      onStep('Sending it to Google Drive…', 0.7);
       await sync();
     },
   };
