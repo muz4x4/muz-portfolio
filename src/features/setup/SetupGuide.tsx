@@ -10,6 +10,7 @@ import { KeyForm } from '../settings/KeyForm';
 import { OwnRiskLine } from '../OwnRiskLine';
 import { emptyEntry, TradeForm } from '../trade/TradeForm';
 import { WatchlistEditor } from '../watchlist/WatchlistScreen';
+import { installStepsHere } from './installSteps';
 import styles from './setup.module.css';
 
 interface StepProps {
@@ -25,7 +26,7 @@ interface Step {
 }
 
 const STEPS: Step[] = [
-  { title: 'Put it on your Home Screen', intro: 'Do this first. Anything you enter in the browser may not carry over.', Body: HomeScreenStep, useIsDone: () => !isIphoneBrowser() },
+  { title: 'Keep it handy', intro: 'Do this first. The browser and the icon keep separate data, so always open it the same way.', Body: InstallStep, useIsDone: () => installStepsHere().length === 0 },
   { title: 'New here, or restoring?', intro: 'Restoring brings back everything except your price keys.', Body: StartStep, useIsDone: useHasData },
   { title: 'Live US prices', intro: 'A free Finnhub key.', Body: ({ next }) => <KeyForm name="finnhub" onDone={next} />, useIsDone: () => useStore(useApp().keys).finnhub },
   { title: 'History and exchange rate', intro: 'A free Twelve Data key.', Body: ({ next }) => <KeyForm name="twelveData" onDone={next} />, useIsDone: () => useStore(useApp().keys).twelveData },
@@ -77,22 +78,19 @@ function useHasData(): boolean {
   return trades.length + cashEntries.length > 0;
 }
 
-/** True in a browser tab on an iPhone or iPad, and false once opened from the Home Screen. */
-function isIphoneBrowser(): boolean {
-  return 'standalone' in navigator && navigator.standalone === false;
-}
-
-function HomeScreenStep() {
-  if (!isIphoneBrowser()) return <Note>You’ve opened it from your Home Screen, or this device doesn’t need it.</Note>;
+function InstallStep() {
+  const steps = installStepsHere();
   return (
-    <Stack>
-      <ol style={{ margin: 0, paddingLeft: 22, fontSize: 17, lineHeight: 2.1 }}>
-        <li>Open this page in Safari</li>
-        <li>Tap the Share button</li>
-        <li>Tap Add to Home Screen</li>
-        <li>Open the app from its new icon, and carry on there</li>
-      </ol>
-    </Stack>
+    <>
+      {steps.length > 0 && (
+        <Stack>
+          <ol style={{ margin: 0, paddingLeft: 22, fontSize: 17, lineHeight: 1.4, display: 'grid', gap: 12 }}>
+            {steps.map((step) => <li key={step}>{step}</li>)}
+          </ol>
+        </Stack>
+      )}
+      <Note>Everything you enter stays on this device, and there’s no account. The price companies see which stocks you ask about, never how many you hold.</Note>
+    </>
   );
 }
 
