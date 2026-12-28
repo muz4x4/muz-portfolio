@@ -1,6 +1,6 @@
 import { isIsoDate, type CurrencyCode, type IsoDate } from '../domain';
 import { readNumber } from './csv';
-import type { FileMovement, FileTrade, ImportFile } from './importedRecords';
+import type { FileMovement, FileTrade, ImportFile, FileFacts } from './importedRecords';
 
 /** A portfolio downloaded from Yahoo Finance: one line for each buy or sale, and one for each stock only watched. */
 export const YAHOO_COLUMNS = ['Symbol', 'Trade Date', 'Purchase Price', 'Quantity'];
@@ -10,7 +10,7 @@ const CASH = '$$CASH_TX';
 const EXCHANGES: Record<string, CurrencyCode> = { AX: 'AUD', TO: 'CAD', V: 'CAD', CN: 'CAD', NE: 'CAD' };
 
 /** `today` dates the lots that have no date of their own. */
-export function readYahoo(rows: Record<string, string>[], today: IsoDate): ImportFile {
+export function readYahoo(rows: Record<string, string>[], { today }: FileFacts): ImportFile {
   const trades: FileTrade[] = [];
   const movements: FileMovement[] = [];
   const watched: string[] = [];

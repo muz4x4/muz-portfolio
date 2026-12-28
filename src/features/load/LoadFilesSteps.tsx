@@ -24,7 +24,8 @@ export function LoadFilesSteps({ onLoaded }: { onLoaded(): void }) {
   const [startedAt, setStartedAt] = useState(0);
 
   function show(opened: OpenedFiles): void {
-    setStocks(Object.fromEntries(opened.stocks.flatMap(({ name, suggestion }) => (suggestion ? [[name, suggestion]] : []))));
+    // An unsure one stays out until the user taps it.
+    setStocks(Object.fromEntries(opened.stocks.flatMap(({ name, suggestion, isUnsure }) => (suggestion && !isUnsure ? [[name, suggestion]] : []))));
     setStartedAt(Date.now());
     setStage({ name: opened.stocks.every((stock) => stock.isKnown) ? 'check' : 'tickers', opened });
   }

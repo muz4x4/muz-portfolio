@@ -90,6 +90,8 @@ export interface Portfolio {
   typedPrices: Record<string, TypedPrice>;
   /** The names a broker's files use, and the instrument id the user chose for each. */
   brokerNames: Record<string, string>;
+  /** The last day the broker's cash file covers. Null until one is loaded. */
+  cashFileOn: IsoDate | null;
   changes: ChangeLog;
 }
 
@@ -119,13 +121,26 @@ export interface Quote {
   extended: { price: number; time: Timestamp; session: MarketSession } | null;
 }
 
+export interface DailyClose {
+  date: IsoDate;
+  close: number;
+  /** Units traded that day. Null where the provider has none, and missing where nobody has asked yet. */
+  volume?: number | null;
+  /** The rest of the day's prices, where the provider gives them. Kept for candlestick charts. */
+  open?: number;
+  high?: number;
+  low?: number;
+}
+
 /** Closing prices, oldest first. */
 export interface DailySeries {
   currency: CurrencyCode;
-  closes: { date: IsoDate; close: number }[];
+  closes: DailyClose[];
 }
 
 export interface PricePoint {
   time: Timestamp;
   price: number;
+  /** Units traded since the point before, where known. */
+  volume?: number;
 }

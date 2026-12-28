@@ -1,4 +1,4 @@
-import type { Quote, Range, Timestamp } from '../domain';
+import type { ChartOptions, Quote, Range, Timestamp } from '../domain';
 import type { Database } from './database';
 
 /** Settings that belong to this device. None of them is ever put in a backup. */
@@ -12,6 +12,8 @@ export interface DeviceSettings {
   hideAmounts: boolean;
   /** The time range last chosen, for Home and the charts. */
   range: Range;
+  /** What the charts show. Any that a later version adds are missing here until chosen. */
+  chartOptions: Partial<ChartOptions>;
   /** The last prices seen, so the app opens offline with something to show. */
   lastQuotes: [instrumentId: string, quote: Quote][];
   lastRates: [currency: string, latest: { rate: number; time: Timestamp }][];

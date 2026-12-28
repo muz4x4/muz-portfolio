@@ -20,3 +20,11 @@
 .choice input { flex: none; width: 26px; height: 26px; accent-color: var(--up); }
 .choice b { display: block; font-size: 17px; }
 .choice small { display: block; font-size: 14px; color: var(--muted); }
+
+.checkHint { font-size: 14px; line-height: 1.4; color: var(--muted); }
+.checkHint b { color: var(--warn); }
+.option { width: 100%; min-height: 60px; margin-top: 8px; display: flex; align-items: center; gap: 12px; padding: 8px 14px; text-align: left; border-radius: 16px; border: 2px dashed var(--warn); background: var(--card); }
+.option span { flex: 1; min-width: 0; }
+.option b { display: block; font-size: 17px; }
+.option small { display: block; font-size: 14px; color: var(--muted); }
+.option em { flex: none; font-style: normal; font-size: 15px; font-weight: 700; color: var(--accent); }

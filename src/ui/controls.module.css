@@ -1,4 +1,5 @@
 .button { width: 100%; min-height: 52px; padding: 0 16px; border-radius: 26px; font-size: 17px; font-weight: 700; }
+.linkButton { display: grid; place-items: center; color: var(--ink); text-decoration: none; }
 .primary { background: var(--up); color: var(--ink-dark); }
 .light { background: #fff; color: var(--ink-dark); }
 .plain { background: var(--card); }
@@ -38,9 +39,14 @@
   width: 100%; height: 50px; border-radius: 14px; border: 2px solid var(--field-line); background: var(--card);
   color: var(--ink); font: 600 17px 'Figtree Variable', system-ui, sans-serif; padding: 0 14px; appearance: none;
 }
+.largeInput { height: 76px; font-size: 34px; font-weight: 700; background: #fff; color: var(--ink-dark); border-color: var(--mark); }
 .input[aria-invalid='true'] { border-color: var(--down); }
 .hint { display: block; font-size: 14px; color: var(--muted); margin-top: 4px; }
 .problem { display: block; font-size: 14px; color: var(--down); margin-top: 4px; font-weight: 600; }
+
+.tickBox { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 16px; border: 3px solid var(--mark); background: var(--card); font-size: 17px; font-weight: 600; line-height: 1.35; cursor: pointer; }
+.tickBox:has(input:checked) { border-color: var(--up); }
+.tickBox input { flex: none; width: 34px; height: 34px; margin: 0; accent-color: var(--up); }
 
 .message { border-radius: 16px; padding: 12px 14px; font-size: 15px; line-height: 1.4; background: var(--card); }
 .message[data-tone='problem'] { background: #4a1c1a; color: #ffd9d5; }

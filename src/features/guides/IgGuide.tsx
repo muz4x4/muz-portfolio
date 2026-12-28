@@ -12,6 +12,9 @@ import { MenuPath, SitePicture } from './SitePicture';
 export function IgGuide() {
   return (
     <>
+      <p className={styles.lead}>
+        This is for your first load. To catch up later, tap <strong>Update from IG</strong> on Load files. It gives the dates, and you need only Transactions and Trade history.
+      </p>
       <MenuPath steps={['My IG', 'Live accounts', 'Share trading', 'History']} />
       <ol className={styles.steps}>
         <li>On a computer or iPad, open the IG website in a browser, not the IG app, and sign in to My IG. If an iPad shows the phone layout, ask the browser for the desktop site.</li>
@@ -54,7 +57,7 @@ export function IgGuide() {
 const FILES: { name: string; use: string; isNeeded: boolean }[] = [
   { name: 'TransactionHistory', use: 'Money in and out, and dividends', isNeeded: true },
   { name: 'TradeHistory', use: 'Every buy and sale', isNeeded: true },
-  { name: 'ActivityHistory', use: 'Only helps find tickers', isNeeded: false },
+  { name: 'ActivityHistory', use: 'Only helps find tickers, the first time', isNeeded: false },
 ];
 
 function FileNames() {

@@ -38,12 +38,12 @@ export function WatchlistEditor() {
           );
         }}
       </ReorderableList>
-      <SectionTitle title="Add one" />
+      <SectionTitle title="Add a price to follow" />
       <div style={{ padding: '0 16px' }}>
         {/* The key clears the search box after each one is added. */}
         <InstrumentPicker key={watchlist.length} label="Name or ticker" allowRates onPick={(instrument) => void store.edit((data) => addToWatchlist(data, instrument))} />
       </div>
-      <Note>Try Bitcoin, Solana, AUD/USD or a US stock.</Note>
+      <Note>Try Bitcoin, Solana, AUD/USD or a US stock. These never count in your totals.</Note>
     </>
   );
 }

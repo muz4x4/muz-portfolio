@@ -1,8 +1,10 @@
 import {
-  AreaSeries, ColorType, createChart, LineStyle, TickMarkType, type IChartApi, type ISeriesApi, type SingleValueData,
-  type Time, type UTCTimestamp, type WhitespaceData,
+  AreaSeries, ColorType, createChart, HistogramSeries, LineStyle, TickMarkType, type IChartApi, type ISeriesApi, type Logical, type SingleValueData,
+  type AutoscaleInfo, type Time, type UTCTimestamp, type WhitespaceData,
 } from 'lightweight-charts';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
+import { fitLabels, highAndLow } from './chartLayout';
+import { formatCount } from './format';
 import { Icon } from './Icon';
 import styles from './PriceChart.module.css';
 
@@ -17,13 +19,31 @@ export interface ChartLine {
   colour: string;
 }
 
+/** An upright line where money came in or went out. */
+export interface ChartFlow {
+  time: number;
+  isIn: boolean;
+  text: string;
+}
+
+export interface ChartHandle {
+  /** Above 1 shows a shorter time in more detail, below 1 a longer one. */
+  zoom(factor: number): void;
+}
+
 export interface PriceChartProps {
+  ref?: Ref<ChartHandle>;
   label: string;
+  /** Names what is shown. The user's zoom is kept while prices change, and dropped when this does. */
+  view: string;
   lines: ChartLine[];
   /** A dashed line across the chart, such as the previous close. */
   reference: number | null;
-  high: ChartPoint | null;
-  low: ChartPoint | null;
+  hasExtremes: boolean;
+  hasTimeLines: boolean;
+  volumes?: { time: number; volume: number }[] | undefined;
+  /** The flows to show, given how much room a day has, so they can be added up when the chart shows years. */
+  flowsFor?: ((pixelsPerDay: number) => ChartFlow[]) | undefined;
   /**
    * `days` for one point a day. Otherwise points sit in equal steps this many milliseconds
    * apart, and `frame` can hold space open for hours that have not traded yet.
@@ -37,16 +57,24 @@ export interface PriceChartProps {
 
 const GRID = '#7d8398';
 const LINE_WIDTH = 3;
+const VOLUME_COLOUR = '#7f8cf099';
+/** The fewest points to zoom in to. */
+const CLOSEST = 5;
+const DAY = 86_400_000;
+const AREA = { hasVolumes: { top: 0.13, bottom: 0.26 }, plain: { top: 0.13, bottom: 0.13 }, /* Room for the amounts beyond the high and low. */ hasFlows: { top: 0.2, bottom: 0.2 } };
 
 /**
  * A chart of prices over time: a filled line, bright vertical time lines, and labels on the
  * highest and lowest points. Loaded only when a chart is first opened, as the library is large.
  */
 export default function PriceChart(props: PriceChartProps) {
-  const { lines, reference, high, low, step, frame, shade, formatPrice, label } = props;
+  const { ref, lines, reference, hasExtremes, hasTimeLines, volumes, flowsFor, view, step, frame, shade, formatPrice, label } = props;
   const holder = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
   const series = useRef<ISeriesApi<'Area'>[]>([]);
+  const volumeSeries = useRef<ISeriesApi<'Histogram'> | null>(null);
+  const isZoomed = useRef(false);
+  const shownView = useRef('');
   const [layout, setLayout] = useState<Layout>(EMPTY_LAYOUT);
   const [inspected, setInspected] = useState<string | null>(null);
   const latest = useRef(props);
@@ -70,25 +98,57 @@ export default function PriceChart(props: PriceChartProps) {
       },
       grid: { vertLines: { color: GRID }, horzLines: { visible: false } },
       rightPriceScale: { visible: false, scaleMargins: { top: 0.13, bottom: 0.13 } },
-      timeScale: { borderVisible: false, fixLeftEdge: true, fixRightEdge: true, timeVisible: true, tickMarkFormatter: tickLabel },
+      timeScale: { borderVisible: false, fixLeftEdge: true, fixRightEdge: true, minBarSpacing: 0.02, timeVisible: true, tickMarkFormatter: tickLabel },
       crosshair: { horzLine: { visible: false, labelVisible: false }, vertLine: { color: '#fff', labelVisible: false } },
-      handleScroll: false,
-      handleScale: false,
+      // Sideways drags move the chart. Up and down ones, and the mouse wheel, still scroll the page.
+      handleScroll: { horzTouchDrag: true, pressedMouseMove: true, vertTouchDrag: false, mouseWheel: false },
+      handleScale: { pinch: true, mouseWheel: false, axisPressedMouseMove: false, axisDoubleClickReset: false },
     });
     chart.current = api;
-    const place = () => setLayout(measure(api, series.current, latest.current));
+    let frameRequest = 0;
+    // After the library's own redraw, so the labels use the scale it settled on.
+    const place = () => {
+      cancelAnimationFrame(frameRequest);
+      frameRequest = requestAnimationFrame(() => setLayout(measure(api, series.current, latest.current)));
+    };
     api.timeScale().subscribeSizeChange(place);
+    api.timeScale().subscribeVisibleLogicalRangeChange((shown) => {
+      const count = series.current[0]?.data().length ?? 0;
+      isZoomed.current = shown !== null && shown.to - shown.from < count - 2;
+      place();
+    });
     api.subscribeCrosshairMove(({ time, seriesData }) => {
-      const point = [...seriesData.values()].find((value): value is SingleValueData<Time> => 'value' in value);
+      const valueOf = (line: ISeriesApi<'Area' | 'Histogram'> | null | undefined) => {
+        const data = line && seriesData.get(line);
+        return data && 'value' in data ? data : undefined;
+      };
+      const point = series.current.map(valueOf).find((value) => value !== undefined);
+      const volume = valueOf(volumeSeries.current);
       const isOut = time === undefined || !point;
-      setInspected(isOut ? null : `${momentLabel(time, latest.current.step)}, ${latest.current.formatPrice(point.value)}`);
+      setInspected(isOut ? null : `${momentLabel(time, latest.current.step)}, ${latest.current.formatPrice(point.value)}${volume ? `, ${formatCount(volume.value)} traded` : ''}`);
     });
     return () => {
+      cancelAnimationFrame(frameRequest);
       api.remove();
       chart.current = null;
       series.current = [];
+      volumeSeries.current = null;
     };
   }, []);
+
+  useImperativeHandle(ref, () => ({
+    zoom(factor) {
+      const scale = chart.current?.timeScale();
+      const shown = scale?.getVisibleLogicalRange();
+      const count = series.current[0]?.data().length ?? 0;
+      if (!scale || !shown || count === 0) return;
+      const width = Math.max((shown.to - shown.from) / factor, CLOSEST);
+      if (width >= count) return scale.fitContent();
+      // Zooming keeps the right-hand edge, because the latest prices matter most.
+      const to = Math.min(shown.to, count - 0.5);
+      scale.setVisibleLogicalRange({ from: Math.max(to - width, -0.5), to: Math.max(to, width - 0.5) });
+    },
+  }));
 
   // Redraw when the data changes.
   useEffect(() => {
@@ -114,8 +174,9 @@ export default function PriceChart(props: PriceChartProps) {
         lineWidth: LINE_WIDTH,
         priceLineVisible: false,
         lastValueVisible: false,
-        autoscaleInfoProvider: () =>
-          visible.length === 0 ? null : {
+        // Zoomed in, the scale fits what can be seen. Otherwise all the lines share one.
+        autoscaleInfoProvider: (original: () => AutoscaleInfo | null) =>
+          visible.length === 0 ? null : isZoomed.current ? original() : {
             priceRange: {
               minValue: isReferenceNear ? Math.min(lowest, reference) : lowest,
               maxValue: isReferenceNear ? Math.max(highest, reference) : highest,
@@ -128,17 +189,37 @@ export default function PriceChart(props: PriceChartProps) {
         area.createPriceLine({ price: reference, color: '#ffd23f', lineStyle: LineStyle.Dashed, lineWidth: 2, axisLabelVisible: false, title: '' });
       }
     });
-    api.timeScale().fitContent();
+    if (volumes && volumes.length > 0) {
+      const bars = volumeSeries.current ?? api.addSeries(HistogramSeries, { priceScaleId: 'volume', color: VOLUME_COLOUR, priceLineVisible: false, lastValueVisible: false }, 0);
+      volumeSeries.current = bars;
+      bars.priceScale().applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
+      bars.setData(toSeriesData(volumes.map(({ time, volume }) => ({ time, price: volume })), step, null));
+    } else if (volumeSeries.current) {
+      api.removeSeries(volumeSeries.current);
+      volumeSeries.current = null;
+    }
+    api.applyOptions({
+      grid: { vertLines: { visible: hasTimeLines } },
+      rightPriceScale: { scaleMargins: volumeSeries.current ? AREA.hasVolumes : flowsFor ? AREA.hasFlows : AREA.plain },
+    });
+    if (!isZoomed.current || shownView.current !== view) {
+      isZoomed.current = false;
+      api.timeScale().fitContent();
+    }
+    shownView.current = view;
     const place = requestAnimationFrame(() => setLayout(measure(api, series.current, latest.current)));
     return () => cancelAnimationFrame(place);
-  }, [lines, reference, step, frame, shade, high, low]);
+  }, [lines, reference, step, frame, shade, view, volumes, flowsFor, hasExtremes, hasTimeLines]);
 
   return (
     <div className={styles.frame} role="img" aria-label={label}>
       {layout.shade && <div className={styles.session} style={layout.shade} />}
       <div ref={holder} className={styles.canvas} />
-      {!inspected && high && layout.high && <Mark position={layout.high} arrow="down" text={`High ${formatPrice(high.price)}`} />}
-      {!inspected && low && layout.low && <Mark position={layout.low} arrow="up" text={`Low ${formatPrice(low.price)}`} />}
+      {layout.flows.map(({ id, x, isIn, text, isOnLeft }) => (
+        <div key={id} className={styles.flow} data-direction={isIn ? 'in' : 'out'} data-side={isOnLeft ? 'left' : 'right'} style={{ left: x }}>{text && <span>{text}</span>}</div>
+      ))}
+      {!inspected && layout.high && <Mark position={layout.high} arrow="down" text={`High ${formatPrice(layout.high.price)}`} />}
+      {!inspected && layout.low && <Mark position={layout.low} arrow="up" text={`Low ${formatPrice(layout.low.price)}`} />}
       {inspected && <div className={styles.inspect}>{inspected}</div>}
     </div>
   );
@@ -147,6 +228,7 @@ export default function PriceChart(props: PriceChartProps) {
 interface Position {
   x: number;
   y: number;
+  price: number;
   /** The label goes on whichever side has room, so it fits at any width. */
   isOnLeft: boolean;
 }
@@ -155,9 +237,10 @@ interface Layout {
   high: Position | null;
   low: Position | null;
   shade: { left: number; width: number } | null;
+  flows: { id: string; x: number; isIn: boolean; /** Blank where there is no room. */ text: string; isOnLeft: boolean }[];
 }
 
-const EMPTY_LAYOUT: Layout = { high: null, low: null, shade: null };
+const EMPTY_LAYOUT: Layout = { high: null, low: null, shade: null, flows: [] };
 
 function Mark({ position, arrow, text }: { position: Position; arrow: 'up' | 'down'; text: string }) {
   const { x, y, isOnLeft } = position;
@@ -177,22 +260,42 @@ function Mark({ position, arrow, text }: { position: Position; arrow: 'up' | 'do
   );
 }
 
-function measure(api: IChartApi, series: ISeriesApi<'Area'>[], { high, low, shade, step }: PriceChartProps): Layout {
+function measure(api: IChartApi, series: ISeriesApi<'Area'>[], { lines, hasExtremes, flowsFor, shade, step }: PriceChartProps): Layout {
   const scale = api.timeScale();
   const main = series[0];
   const width = scale.width();
-  const place = (point: ChartPoint | null): Position | null => {
-    if (!point || !main) return null;
+  const shown = scale.getVisibleRange();
+  if (!main || !shown || width === 0) return EMPTY_LAYOUT;
+
+  const place = (point: ChartPoint): Position | null => {
     const x = scale.timeToCoordinate(chartTime(point.time, step));
     const y = main.priceToCoordinate(point.price);
-    return x === null || y === null ? null : { x, y, isOnLeft: x > width / 2 };
+    return x === null || y === null ? null : { x, y, price: point.price, isOnLeft: x > width / 2 };
   };
+  const from = Number(shown.from);
+  const to = Number(shown.to);
+  const extremes = hasExtremes
+    ? highAndLow(lines.flatMap((line) => line.points).filter(({ time }) => chartTime(time, step) >= from && chartTime(time, step) <= to))
+    : null;
+
+  /** Nothing may have traded at that very moment, so it takes the nearest point after. */
+  const nearest = (time: number): number | null => {
+    const index = scale.timeToIndex(chartTime(time, step), true);
+    return index === null ? null : scale.logicalToCoordinate(index as unknown as Logical);
+  };
+  const pixelsPerDay = (width * DAY) / Math.max((to - from) * 1000, DAY);
+  const flows = (flowsFor?.(pixelsPerDay) ?? []).flatMap(({ time, isIn, text }, index) => {
+    const x = nearest(time);
+    return x === null || x < 0 || x > width || chartTime(time, step) < from ? [] : [{ id: `${index} ${time} ${isIn}`, x, isIn, text }];
+  });
+
   const left = shade && scale.timeToCoordinate(chartTime(shade.start, step));
   const right = shade && scale.timeToCoordinate(chartTime(shade.end, step));
   return {
-    high: place(high),
-    low: place(low),
-    shade: typeof left === 'number' && typeof right === 'number' ? { left, width: right - left } : null,
+    high: extremes && place(extremes.high),
+    low: extremes && place(extremes.low),
+    shade: typeof left === 'number' && typeof right === 'number' ? { left: Math.max(left, 0), width: Math.min(right, width) - Math.max(left, 0) } : null,
+    flows: [...fitLabels(flows.filter((flow) => flow.isIn), width), ...fitLabels(flows.filter((flow) => !flow.isIn), width)],
   };
 }
 

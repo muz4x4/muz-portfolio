@@ -15,6 +15,8 @@ One word for one idea. Use these words in code, tests and comments. The types ar
 | **movement** | Cash that came in or left for any reason except a trade. On screen: "Money in", "Money out", "Dividend" or "Other". |
 | **direction** | Whether a movement added to cash or took from it. |
 | **cash record** | What cash should be, worked out from every movement and trade. The cash balance is what the user typed. |
+| **cash check** | The balance the user entered, set against the cash record, with how recent the broker's file is. |
+| **freshness** | How recent that file is: fresh, ageing or old. On screen it is the colour of a number. |
 | **money summary** | What went in, came out and was made, set against what there is now. |
 | **gap** | What there is now, less what the records explain. Balanced means less than a dollar. On screen: "unexplained". |
 | **broker name** | What a broker's files call a stock. The app remembers which instrument each one is. |
@@ -26,10 +28,14 @@ One word for one idea. Use these words in code, tests and comments. The types ar
 | **close** | The last price of a day's main session. |
 | **daily series** | Closes for many days. |
 | **intraday** | Prices a few minutes apart, for the 1D and 5D charts. |
+| **portfolio history** | What the portfolio was worth, made and held in cash at past moments, worked out from the records and prices. |
+| **flow** | Money in or money out as a graph shows it, added up by day, month or year. |
+| **volume** | Units traded in a day, or in one step of an intraday chart. |
 | **sample** | A price kept from the live feed every five minutes, to fill the hours intraday history leaves out. |
 | **rate** | Home currency for one unit of another currency. |
 | **range** | The period being looked at: 1D, 5D, 1M, 6M, YTD, 1Y, 5Y or ALL. |
 | **gain** | How much the stocks made or lost over a range, leaving out money added or taken out. |
+| **lookup** | How far a search for a stock has got. |
 | **provider** | One company's price service, behind a shared interface. |
 | **covered** | Offered by a provider. |
 | **workspace** | One set of data with its own prices. There are two: the user's own, and the demo. |

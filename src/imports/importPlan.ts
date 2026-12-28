@@ -1,7 +1,7 @@
 import {
-  cashRecord, checkTrades, dropUnused, latestCash, setCash, type Instrument, type Movement, type Portfolio, type Timestamp, type Trade,
+  addDays, cashRecord, checkTrades, dropUnused, latestCash, setCash, type Instrument, type Movement, type Portfolio, type Timestamp, type Trade,
 } from '../domain';
-import type { FileMovement, FileTrade, ImportFile } from './importedRecords';
+import type { DateSpan, FileMovement, FileTrade, ImportFile } from './importedRecords';
 
 /** Everything in the files chosen together, with anything repeated between them taken once. */
 export interface ImportContents {
@@ -15,7 +15,8 @@ export interface ImportContents {
   /** Lines that couldn't be used, each with its reason. */
   leftOut: string[];
   warnings: string[];
-  hasCashFile: boolean;
+  /** The days the cash files cover between them. Null without one. */
+  cashDays: DateSpan | null;
 }
 
 /** Only the broker's own files count when both are chosen, because Yahoo's would be the same trades again. */
@@ -27,6 +28,7 @@ export function combineFiles(files: readonly ImportFile[], portfolio: Portfolio)
   const used = isBroker ? files.filter((file) => file.kind !== 'yahoo') : files;
   const uniqueTrades = unique(isBroker ? trades : yahoo.flatMap((file) => file.trades));
 
+  const cashDays = joinSpans(cashFiles.map((file) => file.covers));
   const warnings: string[] = [];
   const tradeCash = new Map(cashFiles.flatMap((file) => [...file.tradeCash]));
   const known = new Map([...portfolio.trades.map((trade) => [trade.reference, trade.totalHome] as const),
@@ -36,6 +38,9 @@ export function combineFiles(files: readonly ImportFile[], portfolio: Portfolio)
   const different = [...tradeCash].filter(([reference, amount]) => Math.abs((known.get(reference) ?? Math.abs(amount)) - Math.abs(amount)) > 0.02).length;
   if (different > 0) warnings.push(`${count(different, 'trade')} ${different === 1 ? 'has a different total' : 'have different totals'} in the two files. The Trade history total is used.`);
   if (trades.length > 0 && cashFiles.length === 0) warnings.push('There’s no Transactions file, so money in and out won’t be loaded.');
+  if (cashDays && portfolio.cashFileOn && cashDays.from > addDays(portfolio.cashFileOn, 1)) {
+    warnings.push(`Your last Transactions file went up to ${showDate(portfolio.cashFileOn)}, and this one starts on ${showDate(cashDays.from)}. Anything between is missing, so download it again from the earlier date.`);
+  }
   if (isBroker && yahoo.length > 0) warnings.push('The Yahoo file was used only to look up tickers, because your broker’s files hold the same trades.');
 
   return {
@@ -47,7 +52,7 @@ export function combineFiles(files: readonly ImportFile[], portfolio: Portfolio)
     yahooHints: isBroker ? yahoo.flatMap((file) => file.trades) : [],
     leftOut: used.flatMap((file) => ('leftOut' in file ? file.leftOut : [])),
     warnings,
-    hasCashFile: cashFiles.length > 0,
+    cashDays,
   };
 }
 
@@ -117,7 +122,7 @@ export function planImport(portfolio: Portfolio, contents: ImportContents, choic
   );
   const fromYahoo = {
     trades: contents.trades.length > 0 ? trades.records.filter(isYahoos) : [],
-    movements: contents.hasCashFile ? movements.records.filter(isYahoos) : [],
+    movements: contents.cashDays ? movements.records.filter(isYahoos) : [],
   };
   if (contents.source === 'broker' && fromYahoo.trades.length + fromYahoo.movements.length > 0 && ask({ id: 'yahoo', kind: 'yahoo', ...fromYahoo })) {
     trades.records = trades.records.filter((trade) => !fromYahoo.trades.includes(trade));
@@ -131,6 +136,8 @@ export function planImport(portfolio: Portfolio, contents: ImportContents, choic
     trades: trades.records,
     movements: movements.records,
     brokerNames: { ...portfolio.brokerNames, ...Object.fromEntries(names.map(([name, instrument]) => [name, instrument.id])) },
+    // An older file loaded again doesn't make cash any older.
+    cashFileOn: contents.cashDays && contents.cashDays.to > (portfolio.cashFileOn ?? '') ? contents.cashDays.to : portfolio.cashFileOn,
   };
   // A trade moved from one ticker to another can leave the first with nothing.
   for (const id of new Set(portfolio.trades.map((trade) => trade.instrumentId))) result = dropUnused(result, id);
@@ -140,14 +147,15 @@ export function planImport(portfolio: Portfolio, contents: ImportContents, choic
     return problem ? [{ instrument, text: `sells ${problem.sold} on ${problem.date}, but only ${problem.held} were held by then` }] : [];
   });
 
-  const record = contents.hasCashFile ? cashRecord(result) : null;
+  const record = contents.cashDays ? cashRecord(result) : null;
   const cash = record && { ...record, balance: Math.round(record.balance * 100) / 100 };
   if (cash && choices.withCash && cash.balance >= 0 && cash.balance !== latestCash(result)?.balance) {
     result = setCash(result, { id: `import:${now}`, balance: cash.balance, enteredAt: now, note: 'From your broker’s files' });
   }
 
   const isSame = trades.added.length + trades.replaced.length + movements.added.length + movements.replaced.length === 0
-    && trades.records.length === portfolio.trades.length && movements.records.length === portfolio.movements.length && result.cashEntries === portfolio.cashEntries;
+    && trades.records.length === portfolio.trades.length && movements.records.length === portfolio.movements.length && result.cashEntries === portfolio.cashEntries
+    && result.cashFileOn === portfolio.cashFileOn;
   return {
     portfolio: isSame ? portfolio : result,
     addedTrades: trades.added,
@@ -353,6 +361,18 @@ function toMovement({ time, ...movement }: FileMovement): Movement {
 
 function unique<T extends { id: string }>(records: readonly T[]): T[] {
   return [...new Map(records.map((record) => [record.id, record])).values()];
+}
+
+/** Leaves a hole between two files to the user's own eye, since the dates chosen are usually one run. */
+function joinSpans(spans: readonly DateSpan[]): DateSpan | null {
+  return spans.reduce<DateSpan | null>((all, span) => all === null ? span : {
+    from: span.from < all.from ? span.from : all.from, to: span.to > all.to ? span.to : all.to,
+  }, null);
+}
+
+/** `31/01/2026`, as the broker's own page shows it. */
+function showDate(date: string): string {
+  return date.split('-').reverse().join('/');
 }
 
 function count(number: number, word: string): string {

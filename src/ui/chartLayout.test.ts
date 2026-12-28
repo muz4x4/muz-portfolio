@@ -1,0 +1,21 @@
+import { describe, expect, it } from 'vitest';
+import { fitLabels, highAndLow } from './chartLayout';
+
+describe('highAndLow', () => {
+  it('finds both across every line', () => {
+    const points = [3, 1, 4, 2].map((price, time) => ({ time, price }));
+    expect(highAndLow(points)).toEqual({ high: { time: 2, price: 4 }, low: { time: 1, price: 1 } });
+  });
+  it('has none for fewer than two points', () => expect(highAndLow([{ time: 1, price: 1 }])).toBeNull());
+});
+
+describe('fitLabels', () => {
+  const texts = (flows: { x: number; text: string }[], width = 400) => fitLabels(flows, width).map(({ text }) => text);
+  it('keeps every label that has room', () => expect(texts([{ x: 10, text: '+$5K' }, { x: 100, text: '+$6K' }])).toEqual(['+$5K', '+$6K']));
+  it('keeps the larger of two that would overlap, and both lines', () => {
+    expect(texts([{ x: 10, text: '+$5K' }, { x: 20, text: '+$125K' }])).toEqual(['', '+$125K']);
+  });
+  it('allows for labels that turn left at the edge', () => {
+    expect(texts([{ x: 360, text: '+$5K' }, { x: 398, text: '+$125K' }])).toEqual(['', '+$125K']);
+  });
+});

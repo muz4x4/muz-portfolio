@@ -47,6 +47,8 @@ export interface RateHistoryProvider {
 export interface SearchResult {
   symbol: string;
   name: string;
+  /** The provider's own word for it, such as `Common Stock`, where it gives one. */
+  type?: string;
 }
 
 export interface SymbolSearch {

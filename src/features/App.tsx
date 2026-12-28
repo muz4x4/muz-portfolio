@@ -11,6 +11,7 @@ import { LoadFilesScreen } from './load/LoadFilesScreen';
 import { AppContext, useApp, useMediaQuery, usePortfolio, useStore, useSummary, useWorkspace } from './hooks';
 import { AddMovementScreen, EditMovementScreen } from './money/MovementScreens';
 import { MoneyScreen } from './money/MoneyScreen';
+import { GraphScreen } from './portfolio/GraphScreen';
 import { go, routeAddress, useRoute, type Route } from './router';
 import { HelpScreen } from './settings/HelpScreen';
 import { KeysScreen } from './settings/KeysScreen';
@@ -61,7 +62,7 @@ function Screens() {
   }
   // Beside Home there is always something open: the largest holding, until another is tapped.
   const beside: Route = route.screen !== 'home' ? route : largest ? { screen: 'stock', id: largest } : { screen: 'help' };
-  const isChartBeside = beside.screen === 'stock' && instruments[beside.id] !== undefined;
+  const isChartBeside = beside.screen === 'graph' || (beside.screen === 'stock' && instruments[beside.id] !== undefined);
   return (
     <div className={styles.split}>
       <main className={styles.screen}><HomeScreen openId={'id' in beside ? beside.id : null} isChartBeside={isChartBeside} /></main>
@@ -91,6 +92,7 @@ function Content({ route, isBeside }: { route: Route; isBeside: boolean }) {
     const movement = movements.find((candidate) => candidate.id === route.id);
     return movement ? <EditMovementScreen key={`${movement.id} ${changes.movements[movement.id]}`} movement={movement} /> : <Gone />;
   }
+  if (route.screen === 'graph') return <GraphScreen graph={route.id} />;
   if ('id' in route) {
     const instrument = instruments[route.id];
     if (!instrument) return <Gone />;
@@ -164,7 +166,7 @@ function SaveProblem() {
 }
 
 const TABS: { screen: 'home' | 'trade' | 'cash'; text: string; icon: IconName; covers: Route['screen'][] }[] = [
-  { screen: 'home', text: 'Home', icon: 'home', covers: ['home', 'stock', 'trades', 'typed-price'] },
+  { screen: 'home', text: 'Home', icon: 'home', covers: ['home', 'graph', 'stock', 'trades', 'typed-price'] },
   { screen: 'trade', text: 'Trade', icon: 'trade', covers: ['trade', 'trade-in', 'edit-trade', 'load-files'] },
   { screen: 'cash', text: 'Cash', icon: 'cash', covers: ['cash', 'money', 'add-movement', 'edit-movement'] },
 ];

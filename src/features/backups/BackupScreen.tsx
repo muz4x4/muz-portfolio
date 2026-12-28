@@ -41,10 +41,10 @@ function BackupLight() {
  * Backing up to a file: passphrase, share sheet, then "did it save?". The file is made
  * before the tap, because an iPhone opens the share sheet only straight after one.
  */
-export function BackupSteps({ onSaved }: { onSaved?: () => void }) {
+export function BackupSteps() {
   const { backups } = useApp();
   const { portfolio } = useWorkspace();
-  const { portfolio: data } = useStore(portfolio);
+  const { portfolio: data, backup } = useStore(portfolio);
   const hasPassphrase = useStore(backups.hasPassphrase);
   const [prepared, setPrepared] = useState<PreparedBackup | null>(null);
   const [stage, setStage] = useState<'ready' | 'asking' | 'saved' | 'not-saved'>('ready');
@@ -65,6 +65,9 @@ export function BackupSteps({ onSaved }: { onSaved?: () => void }) {
     return <><Note>First, choose a passphrase. It locks your backups before they leave this device.</Note><PassphraseForm onDone={() => setIsChanging(false)} /></>;
   }
 
+  // The setup guide keeps this on the page, so something may have changed since.
+  const isSaved = stage === 'saved' && backup.firstUnsavedChangeAt === null;
+
   async function share(): Promise<void> {
     if (!prepared) return;
     const outcome = await backups.share(prepared);
@@ -75,13 +78,12 @@ export function BackupSteps({ onSaved }: { onSaved?: () => void }) {
     if (!prepared) return;
     if (await portfolio.confirmBackup(prepared.madeAt)) return;
     setStage('saved');
-    onSaved?.();
   }
 
   return (
     <>
       <Row icon="file" title="To a file" detail="iCloud Drive or this device. On the share sheet, tap Save to Files." end={<span />} />
-      <Actions><Button disabled={!prepared} onClick={() => void share()}>Back up to a file</Button></Actions>
+      <Actions><Button look={isSaved ? 'raised' : 'primary'} disabled={!prepared} onClick={() => void share()}>Back up to a file</Button></Actions>
       {stage === 'asking' && (
         <Card>
           <strong style={{ fontSize: 16 }}>Did it save?</strong>
@@ -93,7 +95,7 @@ export function BackupSteps({ onSaved }: { onSaved?: () => void }) {
         </Card>
       )}
       <div style={{ padding: '0 12px' }}>
-        {stage === 'saved' && <Message tone="good">Backed up. Old backup files stay until you delete them yourself.</Message>}
+        {isSaved && <Message tone="good">Backed up. Old backup files stay until you delete them yourself.</Message>}
         {stage === 'not-saved' && <Message tone="warning">Nothing was marked as backed up. Try again when you’re ready.</Message>}
       </div>
       <Note>Locked with your passphrase before it leaves this device. Price keys are never included.</Note>

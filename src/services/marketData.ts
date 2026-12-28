@@ -36,8 +36,8 @@ export interface MarketData {
   /** Stops all price traffic, for when the app is hidden. */
   stop(): Promise<void>;
   samplesOf(instrumentId: string): readonly PricePoint[];
-  /** Prices a few minutes apart, in the instrument's own currency. */
-  intraday(instrument: Instrument, days: 1 | 5): Promise<PricePoint[]>;
+  /** Prices a few minutes apart, in the instrument's own currency. `freshFor` is how old a stored answer may be. */
+  intraday(instrument: Instrument, days: 1 | 5, freshFor?: number): Promise<PricePoint[]>;
 }
 
 export function createMarketData(providers: ProviderSet, cache: HistoryCache, settings: SettingsStore): MarketData {
@@ -162,8 +162,8 @@ export function createMarketData(providers: ProviderSet, cache: HistoryCache, se
       await saveLatest();
     },
     samplesOf: samples.of,
-    async intraday(instrument, days) {
-      const { currency, points } = await history.intraday(instrument, days);
+    async intraday(instrument, days, freshFor) {
+      const { currency, points } = await history.intraday(instrument, days, freshFor);
       const rate = crossRate(currency, instrument.currency, rates.rateOf);
       return rate === null ? [] : points.map((point) => ({ time: point.time, price: point.price * rate }));
     },

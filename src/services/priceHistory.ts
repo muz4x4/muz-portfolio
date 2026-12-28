@@ -12,7 +12,7 @@ export interface PriceHistory {
   /** Shows stored closes at once, then downloads whatever is missing. Safe to call often. */
   request(instruments: readonly Instrument[]): void;
   /** Prices a few minutes apart, in the instrument's currency for stocks and as downloaded for coins. */
-  intraday(instrument: Instrument, days: 1 | 5): Promise<{ currency: DailySeries['currency']; points: PricePoint[] }>;
+  intraday(instrument: Instrument, days: 1 | 5, freshFor?: number): Promise<{ currency: DailySeries['currency']; points: PricePoint[] }>;
   problem: Store<ProviderFailure | null>;
 }
 
@@ -57,11 +57,11 @@ export function createPriceHistory(
         void load(instrument, today);
       }
     },
-    intraday(instrument, days) {
+    intraday(instrument, days, freshFor = INTRADAY_FRESH_FOR) {
       if (!provider || instrument.priceSource === 'typed') return Promise.resolve({ currency: instrument.currency, points: [] });
       const id = `${instrument.id} ${days}`;
       const known = intradayCache.get(id);
-      if (known && now() - known.at < INTRADAY_FRESH_FOR) return known.result;
+      if (known && now() - known.at < freshFor) return known.result;
       const download = provider.intraday(instrument, days);
       const result = download.catch(async (error: unknown) => {
         intradayCache.delete(id);
@@ -79,7 +79,9 @@ export function createPriceHistory(
 
 async function download(provider: HistoryProvider, instrument: Instrument, stored: DailySeries | null): Promise<DailySeries> {
   const last = stored?.closes.at(-1)?.date;
-  if (!stored || !last) return provider.daily(instrument, null);
+  // Closes saved before the app kept volumes are downloaded once more, to add them.
+  const hasVolumes = stored?.closes.some(({ volume }) => volume !== undefined);
+  if (!stored || !last || !hasVolumes) return provider.daily(instrument, null);
   const fresh = await provider.daily(instrument, addDays(last, -OVERLAP_DAYS));
   return seriesDisagree(stored, fresh) ? provider.daily(instrument, null) : mergeSeries(stored, fresh);
 }

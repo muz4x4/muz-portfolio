@@ -1,5 +1,5 @@
 import {
-  addDays, createInstrument, exchangeDate, extendedDay, localDate, type CurrencyCode, type DailySeries, type Instrument,
+  addDays, createInstrument, exchangeDate, extendedDay, localDate, type CurrencyCode, type DailyClose, type DailySeries, type Instrument,
   type IsoDate, type PricePoint, type Timestamp,
 } from '../domain';
 import type { HistoryProvider, QuoteProviderFactory, RateHistoryProvider, RateProvider, SymbolSearch } from './provider';
@@ -53,6 +53,19 @@ function priceDaysAgo(instrument: Instrument, days: number): number {
   return basePrice(instrument) * growth * (1 + waves - atStart);
 }
 
+/** Busier on some days than others, with a big day now and then. `share` is how much of a day it covers. */
+function volumeAt(instrument: Instrument, position: number, share: number): number {
+  const lift = noise(seedOf(instrument) + Math.round(position * 1000) * 0.7);
+  return Math.round(4_000_000 * share * (0.4 + lift + (lift > 0.93 ? 2 : 0)));
+}
+
+function demoDay(instrument: Instrument, date: IsoDate, days: number): DailyClose {
+  const close = priceDaysAgo(instrument, days);
+  const open = priceDaysAgo(instrument, days + 1);
+  const reach = 0.012 * noise(seedOf(instrument) + days * 3);
+  return { date, open, high: Math.max(open, close) * (1 + reach), low: Math.min(open, close) * (1 - reach), close, volume: volumeAt(instrument, days, 1) };
+}
+
 function isWeekend(date: IsoDate): boolean {
   const day = new Date(`${date}T00:00:00Z`).getUTCDay();
   return day === 0 || day === 6;
@@ -104,7 +117,7 @@ export function createDemoMarket() {
       for (let days = HISTORY_DAYS; days >= 0; days -= 1) {
         const date = addDays(last, -days);
         if ((from && date < from) || (instrument.kind === 'stock' && isWeekend(date))) continue;
-        closes.push({ date, close: priceDaysAgo(instrument, days) });
+        closes.push(demoDay(instrument, date, days));
       }
       return { currency: instrument.currency, closes };
     },
@@ -114,7 +127,7 @@ export function createDemoMarket() {
       const step = days === 1 ? 5 * 60_000 : 15 * 60_000;
       if (instrument.kind !== 'stock') {
         for (let time = now - days * 86_400_000; time < now; time += step) {
-          points.push({ time, price: priceDaysAgo(instrument, 0) * wobble(instrument, (now - time) / 86_400_000) });
+          points.push({ time, price: priceDaysAgo(instrument, 0) * wobble(instrument, (now - time) / 86_400_000), volume: volumeAt(instrument, (now - time) / 86_400_000, 0.004) });
         }
         return { currency: instrument.currency, points };
       }
@@ -125,7 +138,7 @@ export function createDemoMarket() {
         const closed = priceDaysAgo(instrument, session);
         for (let time = regularOpens; time < regularCloses; time += step) {
           const share = (time - regularOpens) / (regularCloses - regularOpens);
-          points.push({ time, price: (opened + (closed - opened) * share) * wobble(instrument, share + session) });
+          points.push({ time, price: (opened + (closed - opened) * share) * wobble(instrument, share + session), volume: volumeAt(instrument, share + session, 0.013) });
         }
         do date = addDays(date, -1);
         while (isWeekend(date));

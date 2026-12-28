@@ -56,7 +56,7 @@ export function RestoreSteps({ onRestored }: { onRestored(): void }) {
           {/* No file types are listed, because an iPhone would then grey out backup files. */}
           <input type="file" onChange={(event) => void choose(event)} style={{ font: 'inherit', maxWidth: '100%', minHeight: 44 }} />
         </label>
-        {file && <Field label="Passphrase for this backup" type="password" autoComplete="current-password" value={passphrase} problem={problem} onChange={(event) => { setPassphrase(event.target.value); setProblem(undefined); }} />}
+        {file && <Field label="Passphrase for this backup" autoCapitalize="none" value={passphrase} problem={problem} onChange={(event) => { setPassphrase(event.target.value); setProblem(undefined); }} />}
       </Stack>
       {file && <Actions><Button type="submit" disabled={isOpening || passphrase === ''}>{isOpening ? 'Unlocking…' : 'Unlock and check'}</Button></Actions>}
       <Note>Nothing changes until you’ve seen what’s in the backup and said yes.</Note>

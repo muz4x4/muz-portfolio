@@ -4,7 +4,7 @@ import type { ImportFile } from './importedRecords';
 import { readImportFile } from './readImportFile';
 import { igActivityFile, igCash, igCashFile, igTrade, igTradesFile, orderId, rawIgTradesFile, yahooFile, yahooLot } from './testing';
 
-const read = (text: string, name = 'demo.csv') => readImportFile(name, text, '2026-01-31');
+const read = (text: string, name = 'demo.csv') => readImportFile(text, { name: name, savedOn: null, today: '2026-01-31' });
 function expectKind<K extends ImportFile['kind']>(file: ImportFile, kind: K): Extract<ImportFile, { kind: K }> {
   if (file.kind !== kind) throw new Error(`read as ${file.kind}`);
   return file as Extract<ImportFile, { kind: K }>;
@@ -16,6 +16,25 @@ describe('readCsv', () => {
   });
   it.each([['-1,234.56', -1234.56], ['A$-12.34', -12.34], ['+20', 20], ['-', null], ['', null], ['1O0', null]])('reads the number %s', (text, value) => {
     expect(readNumber(text)).toBe(value);
+  });
+});
+
+describe('the days a cash file covers', () => {
+  const line = (day: string) => igCash(day, 'Cash In', 'Bank Deposit', '10.00', day);
+  const covers = (name: string, savedOn: string | null = null) =>
+    expectKind(readImportFile(igCashFile(line('08/01/26'), line('02/01/26')), { name, savedOn, today: '2026-01-31' }), 'broker-cash').covers;
+
+  it('comes from the file’s name, however the browser changed it', () => {
+    expect(covers('TransactionHistory-DEMO-(01-01-2026)-(20-01-2026).csv')).toEqual({ from: '2026-01-01', to: '2026-01-20' });
+    expect(covers('TransactionHistory-DEMO-01-01-2026-20-01-2026 (1).csv', '2026-01-30').to).toBe('2026-01-20');
+  });
+  it('falls back to the day it was saved, then to its newest line', () => {
+    expect(covers('renamed.csv', '2026-01-15')).toEqual({ from: '2026-01-02', to: '2026-01-15' });
+    expect(covers('renamed.csv')).toEqual({ from: '2026-01-02', to: '2026-01-08' });
+  });
+  it('never ends before its newest line or after today', () => {
+    expect(covers('renamed.csv', '2026-01-03').to).toBe('2026-01-08');
+    expect(covers('TransactionHistory-DEMO-01-01-2026-31-12-2027.csv').to).toBe('2026-01-31');
   });
 });
 

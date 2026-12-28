@@ -4,7 +4,12 @@ import { useSyncExternalStore } from 'react';
 export type Route =
   | { screen: 'home' | 'trade' | 'cash' | 'money' | 'add-movement' | 'load-files' | 'watchlist' | 'backup' | 'restore' | 'settings' | 'keys' | 'help' }
   | { screen: 'stock' | 'trades' | 'typed-price' | 'trade-in'; id: string }
-  | { screen: 'edit-trade' | 'edit-movement'; id: string };
+  | { screen: 'edit-trade' | 'edit-movement'; id: string }
+  | { screen: 'graph'; id: Graph };
+
+/** What the graph of the whole portfolio shows. */
+export type Graph = 'value' | 'profit' | 'cash';
+const GRAPHS = new Set(['value', 'profit', 'cash']);
 
 const HOME: Route = { screen: 'home' };
 const PLAIN = new Set(['home', 'trade', 'cash', 'money', 'add-movement', 'load-files', 'watchlist', 'backup', 'restore', 'settings', 'keys', 'help']);
@@ -17,6 +22,7 @@ const WITH_ID = new Set(['stock', 'trades', 'typed-price', 'trade-in', 'edit-tra
 export function parseRoute(hash: string): Route {
   const [screen = '', id] = hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
   if (WITH_ID.has(screen) && id) return { screen, id } as Route;
+  if (screen === 'graph' && id && GRAPHS.has(id)) return { screen, id } as Route;
   if (PLAIN.has(screen)) return { screen } as Route;
   return HOME;
 }

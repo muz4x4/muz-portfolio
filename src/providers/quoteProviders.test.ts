@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createInstrument } from '../domain';
 import { createCoinbaseQuotes } from './coinbase';
-import { createFinnhubQuotes } from './finnhub';
+import { createFinnhubQuotes, createFinnhubSearch } from './finnhub';
 import { createKrakenQuotes } from './kraken';
 import { FakeSocket } from './testing/fakeSocket';
 
@@ -131,5 +131,16 @@ describe('Finnhub', () => {
     await vi.advanceTimersByTimeAsync(120_000);
     expect(events.onKeyRefused).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Finnhub search', () => {
+  it('gives each match with its kind, and asks for US listings only', async () => {
+    fetchMock.mockResolvedValue(reply({ result: [{ symbol: 'DEMO1', description: 'DEMO COMPANY ONE', type: 'Common Stock' }, { symbol: 'DEMO2', description: 'DEMO TWO' }, { description: 'NO SYMBOL' }] }));
+    expect(await createFinnhubSearch('demo-key').search('Demo & One')).toEqual([
+      { symbol: 'DEMO1', name: 'Demo Company One', type: 'Common Stock' }, { symbol: 'DEMO2', name: 'Demo Two', type: '' },
+    ]);
+    const asked = new URL(String(fetchMock.mock.lastCall?.[0]));
+    expect([asked.searchParams.get('q'), asked.searchParams.get('exchange')]).toEqual(['Demo & One', 'US']);
   });
 });

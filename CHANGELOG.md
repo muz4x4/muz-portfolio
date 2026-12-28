@@ -1,5 +1,13 @@
 # Changes
 
+## 0.4.0
+- Graphs of your whole portfolio: tap Graph on Home for its value, profit and loss, or cash, over any period. Green lines mark money in and red lines money out, added up by month or year when there isn't room.
+- Zoom and drag every graph. Buttons turn volume, highs and lows, and the other extras on and off, and the app remembers them. Reset puts them back.
+- Cash shows exactly how far it is from your broker's files. The number is green, yellow or red by how recent the files are.
+- Update from IG shows which dates to download.
+- Without a Yahoo file, the app looks up the tickers it doesn't know, and you confirm each one.
+- Setup starts with an overview of every step. It says when a key works, has Back buttons, and suggests a four-word passphrase.
+
 ## 0.3.0
 - Load your history from IG or Yahoo Finance: Trade, Load files. Load a newer download later and only what's new is added.
 - Money in and out, opened from Cash: everything you've put in and taken out, your profit, and whether it all balances.

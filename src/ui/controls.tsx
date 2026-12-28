@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
 import styles from './controls.module.css';
 import { Icon, type IconName } from './Icon';
 
@@ -10,6 +10,11 @@ type ButtonLook = 'primary' | 'light' | 'plain' | 'raised' | 'link' | 'danger';
 
 export function Button({ look = 'primary', ...rest }: { look?: ButtonLook } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return <button type="button" {...rest} className={classes(styles.button, styles[look])} />;
+}
+
+/** Opens another website, which learns nothing about where the user came from. */
+export function LinkButton({ look = 'primary', href, children }: { look?: ButtonLook; href: string; children: ReactNode }) {
+  return <a href={href} target="_blank" rel="noopener noreferrer" className={classes(styles.button, styles.linkButton, styles[look])}>{children}</a>;
 }
 
 export function IconButton({ icon, label, isFilled = false, isLarge = false, ...rest }:
@@ -73,14 +78,14 @@ export function Row({ icon, title, detail, end, onClick }:
     : <div className={styles.row}>{content}</div>;
 }
 
-export function Field({ label, hint, problem, ...input }:
-  { label: string; hint?: ReactNode; problem?: string | undefined } & InputHTMLAttributes<HTMLInputElement>) {
+export function Field({ label, hint, problem, isLarge = false, ...input }:
+  { label: string; hint?: ReactNode; problem?: string | undefined; /** For a figure that must be easy to read. */ isLarge?: boolean } & InputHTMLAttributes<HTMLInputElement>) {
   const id = useId();
   return (
     <div className={styles.field}>
       <label className={styles.label} htmlFor={id}>{label}</label>
       <input
-        id={id} type="text" autoComplete="off" autoCorrect="off" spellCheck={false} {...input} className={styles.input}
+        id={id} type="text" autoComplete="off" autoCorrect="off" spellCheck={false} {...input} className={classes(styles.input, isLarge && styles.largeInput)}
         aria-invalid={problem !== undefined} aria-describedby={`${id}-note`}
       />
       <span id={`${id}-note`}>
@@ -90,7 +95,18 @@ export function Field({ label, hint, problem, ...input }:
   );
 }
 
-export function Message({ tone, children }: { tone: 'problem' | 'good' | 'warning'; children: ReactNode }) {
+/** A promise the user must tick before going on. The whole box can be tapped. */
+export function TickBox({ isTicked, onChange, ref, children }:
+  { isTicked: boolean; onChange(isTicked: boolean): void; ref?: Ref<HTMLInputElement>; children: ReactNode }) {
+  return (
+    <label className={styles.tickBox}>
+      <input ref={ref} type="checkbox" checked={isTicked} onChange={(event) => onChange(event.target.checked)} />
+      <span>{children}</span>
+    </label>
+  );
+}
+
+export function Message({ tone, children }: { tone: 'problem' | 'good' | 'warning' | 'plain'; children: ReactNode }) {
   return <div className={styles.message} data-tone={tone} role={tone === 'problem' ? 'alert' : 'status'}>{children}</div>;
 }
 

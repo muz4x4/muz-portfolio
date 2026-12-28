@@ -1,7 +1,7 @@
 import { useState, type ChangeEvent } from 'react';
 import { ImportError, openFiles, type OpenedFiles } from '../../services';
 import { Actions, Button, IconButton, Message, Note, Row, SectionTitle, Stack } from '../../ui';
-import { DataGuides } from '../guides';
+import { DataGuides, UpdateFromIg } from '../guides';
 import { usePortfolio, useWorkspace } from '../hooks';
 import styles from './load.module.css';
 
@@ -35,6 +35,7 @@ export function ChooseFiles({ onOpened }: { onOpened(opened: OpenedFiles): void 
   return (
     <>
       <Stack>
+        <UpdateFromIg look="plain" isOnLoadFiles />
         <label className={styles.picker} data-look={files.length > 0 ? 'again' : 'first'}>
           {/* No file types are listed, because an iPhone could then grey out files it should allow. */}
           <input type="file" multiple disabled={isReading} onChange={add} />
@@ -49,7 +50,7 @@ export function ChooseFiles({ onOpened }: { onOpened(opened: OpenedFiles): void 
       ))}
       {problem && <div className={styles.message}><Message tone="problem">{problem}</Message></div>}
       {files.length > 0 && <Actions><Button disabled={isReading} onClick={() => void process()}>{isReading ? 'Processing…' : 'Process'}</Button></Actions>}
-      <Note>Choose them all at once. Nothing is saved until you’ve checked it, and the files never leave this device. Loading a newer download later adds only what’s new.</Note>
+      <Note>Choose them all at once. Nothing is saved until you’ve checked it, and the files never leave this device. If it doesn’t know a company’s ticker, it looks up the company’s name with Finnhub. Loading a newer download later adds only what’s new.</Note>
       <SectionTitle title="How to get your files" />
       <div style={{ padding: '0 12px 16px' }}><DataGuides /></div>
     </>

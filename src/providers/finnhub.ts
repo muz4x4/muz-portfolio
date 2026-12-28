@@ -91,9 +91,9 @@ export function createFinnhubSearch(key: string): SymbolSearch {
     async search(text) {
       const body = asRecord(await getJson(`${REST}/search?q=${encodeURIComponent(text)}&exchange=US&token=${encodeURIComponent(key)}`));
       return asList(body['result'])
-        .map((match) => ({ symbol: String(match['symbol'] ?? ''), name: titleCase(String(match['description'] ?? '')) }))
+        .map((match) => ({ symbol: String(match['symbol'] ?? ''), name: titleCase(String(match['description'] ?? '')), type: String(match['type'] ?? '') }))
         .filter((match) => match.symbol !== '')
-        .slice(0, 6);
+        .slice(0, 20);
     },
   };
 }

@@ -6,7 +6,7 @@ import {
  * The version of the saved shape, used on the device and inside backups. To change the
  * shape, raise this, add a step to UPGRADES, and test it with data from the old version.
  */
-export const PORTFOLIO_FORMAT = 2;
+export const PORTFOLIO_FORMAT = 3;
 
 type Upgrade = (older: unknown) => unknown;
 /** UPGRADES[1] turns format 1 into format 2, and so on. */
@@ -21,6 +21,13 @@ const UPGRADES: Record<number, Upgrade> = {
       brokerNames: {},
       changes: { ...record(root['changes'], 'change log'), movements: {}, deletedMovements: {} },
     };
+  },
+  // Version 0.4.0 added how recent the broker's cash file is. Before that, only its newest line can say.
+  2: (older) => {
+    const root = record(older, 'portfolio');
+    const fileDates = list(root['movements'], 'movements').map(readMovement)
+      .filter(({ source, reference }) => source === 'file' && reference !== null).map(({ date }) => date);
+    return { ...root, cashFileOn: fileDates.sort().at(-1) ?? null };
   },
 };
 
@@ -59,6 +66,7 @@ function checkPortfolio(value: unknown): Portfolio {
     brokerNames: Object.fromEntries(
       Object.entries(record(root['brokerNames'], 'brokerNames')).map(([name, id]) => [name, text(id, 'brokerNames')]),
     ),
+    cashFileOn: root['cashFileOn'] === null ? null : isoDate(root['cashFileOn']),
     changes: readChangeLog(root['changes']),
   };
 

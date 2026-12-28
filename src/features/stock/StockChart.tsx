@@ -1,7 +1,9 @@
-import { lazy, Suspense, useMemo } from 'react';
-import { highAndLow, type Instrument, type PricePoint, type Range } from '../../domain';
+import { lazy, Suspense, useMemo, useRef, useState } from 'react';
+import { type Instrument, type PricePoint, type Range } from '../../domain';
 import { formatPrice } from '../../ui';
-import { useIsOffline, useWorkspace } from '../hooks';
+import type { ChartHandle } from '../../ui/PriceChart';
+import { ChartTools } from '../charts/ChartTools';
+import { useApp, useIsOffline, useStore, useWorkspace } from '../hooks';
 import styles from './stock.module.css';
 import type { ChartState } from './useChart';
 
@@ -11,10 +13,14 @@ const UP = '#45e397';
 const DOWN = '#ff8278';
 const LATE = '#aab5ff';
 const MINUTE = 60_000;
+const OFFERED = ['volumes', 'extremes', 'reference', 'timeLines'] as const;
 
 export function StockChart({ instrument, range, state }: { instrument: Instrument; range: Range; state: ChartState }) {
   const { chart, isLoading } = state;
-  const { points, extendedPoints, day, reference } = chart;
+  const { points, extendedPoints, day, reference, volumes } = chart;
+  const options = useStore(useApp().chartOptions);
+  const handle = useRef<ChartHandle>(null);
+  const [resets, setResets] = useState(0);
   const colour = (chart.change ?? 0) < 0 ? DOWN : UP;
 
   const drawing = useMemo(() => {
@@ -24,11 +30,8 @@ export function StockChart({ instrument, range, state }: { instrument: Instrumen
       { points: extendedPoints.filter(isBefore), colour: LATE },
       { points: extendedPoints.filter((point) => !isBefore(point)), colour: LATE },
     ];
-    const extremes = highAndLow([...points, ...extendedPoints]);
     return {
       lines,
-      high: extremes?.high ?? null,
-      low: extremes?.low ?? null,
       frame: day && { start: day.opens, end: day.closes },
       shade: day && { start: day.regularOpens, end: day.regularCloses },
     };
@@ -43,17 +46,21 @@ export function StockChart({ instrument, range, state }: { instrument: Instrumen
       <div className={styles.chart}>
         <Suspense fallback={<div className={styles.chartEmpty}>Opening the chart…</div>}>
           <PriceChart
-            {...drawing} label={`Price chart of ${instrument.name}`} reference={reference?.value ?? null}
+            {...drawing} ref={handle} view={`${instrument.id} ${range} ${resets}`} label={`Price chart of ${instrument.name}`}
+            reference={options.reference ? (reference?.value ?? null) : null} volumes={options.volumes ? volumes : undefined}
+            hasExtremes={options.extremes} hasTimeLines={options.timeLines}
             step={range === '1D' ? 5 * MINUTE : range === '5D' ? 15 * MINUTE : 'days'} formatPrice={showPrice}
           />
         </Suspense>
       </div>
       {day && <div className={styles.sessions}><span>Pre-market</span><span>Main session</span><span>After hours</span></div>}
-      {reference && (
+      {reference && options.reference && (
         <div className={styles.reference}>
           {REFERENCE_NAMES[reference.kind]}, {showPrice(reference.value)}
         </div>
       )}
+      {options.volumes && volumes.length === 0 && <div className={styles.own}>No volumes for this one.</div>}
+      <div className={styles.tools}><ChartTools chart={handle} offered={OFFERED} onReset={() => setResets(resets + 1)} /></div>
     </>
   );
 }

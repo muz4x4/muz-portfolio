@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildChart, highAndLow, type ChartInputs } from './chart';
+import { buildChart, type ChartInputs } from './chart';
 import { createInstrument } from './instrument';
 import { extendedDay } from './marketHours';
 import type { PricePoint, Quote } from './types';
@@ -58,6 +58,17 @@ describe('one-day stock chart', () => {
   });
 });
 
+describe('volumes', () => {
+  it('come with the prices of the day shown, and are never converted', () => {
+    const intraday = inputs.intraday.map((point, index) => ({ ...point, volume: 100 + index }));
+    expect(buildChart({ ...inputs, intraday }, '1D').volumes.map(({ volume }) => volume)).toEqual([101, 102]);
+  });
+  it('come from the daily closes for a long range, leaving out days with none', () => {
+    const daily = { currency: 'USD' as const, closes: [{ date: '2025-11-01', close: 1, volume: 5 }, { date: '2025-12-31', close: 90, volume: 6 }, { date: '2026-01-02', close: 100, volume: null }] };
+    expect(buildChart({ ...inputs, daily }, '1M').volumes).toEqual([{ time: at('2025-12-31'), volume: 6 }]);
+  });
+});
+
 describe('longer charts', () => {
   it('starts from the close at the start of the range and ends live', () => {
     const chart = buildChart(inputs, '1M');
@@ -77,10 +88,10 @@ describe('longer charts', () => {
     expect(chart.points).toEqual([]);
     expect(chart.change).toBeNull();
   });
-  it('thins five years to weeks but keeps the last day', () => {
+  it('keeps every day of a long range, so that zooming in shows more', () => {
     const closes = Array.from({ length: 1000 }, (_, i) => ({ date: new Date(at('2022-01-01') + i * 86_400_000).toISOString().slice(0, 10), close: i }));
     const chart = buildChart({ ...inputs, daily: { currency: 'USD', closes } }, '5Y');
-    expect(chart.points.length).toBeLessThan(220);
+    expect(chart.points).toHaveLength(1001);
     expect(chart.points.at(-1)?.price).toBe(220);
   });
 });
@@ -92,12 +103,4 @@ describe('crypto', () => {
     expect(prices(chart.points)).toEqual([105, 110]);
     expect(chart.day).toBeNull();
   });
-});
-
-describe('highAndLow', () => {
-  it('finds both across every line', () => {
-    const points = [3, 1, 4, 2].map((price, time) => ({ time, price }));
-    expect(highAndLow(points)).toEqual({ high: { time: 2, price: 4 }, low: { time: 1, price: 1 } });
-  });
-  it('has none for fewer than two points', () => expect(highAndLow([{ time: 1, price: 1 }])).toBeNull());
 });

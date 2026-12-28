@@ -28,11 +28,25 @@ export interface FileMovement {
   reference: string | null;
 }
 
+/** The days a file covers, whether or not anything happened on them. */
+export interface DateSpan {
+  from: IsoDate;
+  to: IsoDate;
+}
+
+/** What is known about a file besides its contents. */
+export interface FileFacts {
+  name: string;
+  /** The day it was saved on this device, where the browser says. */
+  savedOn: IsoDate | null;
+  today: IsoDate;
+}
+
 /** What one file held. */
 export type ImportFile =
   | { kind: 'broker-trades'; trades: FileTrade[]; leftOut: string[] }
   /** `tradeCash` is what each trade did to cash, by the trade's reference. */
-  | { kind: 'broker-cash'; movements: FileMovement[]; tradeCash: Map<string, number>; leftOut: string[] }
+  | { kind: 'broker-cash'; movements: FileMovement[]; tradeCash: Map<string, number>; leftOut: string[]; covers: DateSpan }
   /** Only worth its hints about tickers. */
   | { kind: 'broker-activity'; tickers: Map<string, string> }
   | { kind: 'yahoo'; trades: FileTrade[]; movements: FileMovement[]; watched: string[]; leftOut: string[] };

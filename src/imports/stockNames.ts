@@ -23,6 +23,10 @@ export interface StockName {
   suggestion: Instrument | null;
   /** The user has already said so, in an earlier load. */
   isKnown: boolean;
+  /** The suggestion is only the broker's own code, which can be old or differ from the ticker in use. */
+  isUnsure: boolean;
+  /** Every trade is in US$, so a search of US listings could find it. */
+  isInUsd: boolean;
   /** Units left at the end of the file, to show which names matter most. */
   unitsLeft: number;
 }
@@ -43,13 +47,15 @@ export function listStocks(trades: readonly FileTrade[], portfolio: Portfolio, h
     const known = portfolio.instruments[portfolio.brokerNames[name] ?? ''];
     const isYahoo = group.every((trade) => trade.id.startsWith('yahoo:'));
     const unitsLeft = group.reduce((units, trade) => units + (trade.side === 'sell' ? -trade.units : trade.units), 0);
-    if (known) return { name, suggestion: known, isKnown: true, unitsLeft };
-    if (isYahoo) return { name, suggestion: instrumentFromYahoo(name, portfolio), isKnown: true, unitsLeft };
+    const isInUsd = group.every((trade) => trade.currency === 'USD');
+    const about = { name, unitsLeft, isInUsd, isUnsure: false };
+    if (known) return { ...about, suggestion: known, isKnown: true };
+    if (isYahoo) return { ...about, suggestion: instrumentFromYahoo(name, portfolio), isKnown: true };
     // Every guess below is for a US listing, so it can't fit trades in another currency.
-    const ticker = group.every((trade) => trade.currency === 'USD')
-      ? (tickerFromYahoo(group, hints.yahooTrades) ?? /\(([A-Z]{1,5})\)/.exec(name)?.[1] ?? WELL_KNOWN[plainName(name)] ?? hints.codes.get(name) ?? null)
-      : null;
-    return { name, suggestion: ticker === null ? null : usStock(ticker, name, portfolio), isKnown: false, unitsLeft };
+    if (!isInUsd) return { ...about, suggestion: null, isKnown: false };
+    const likely = tickerFromYahoo(group, hints.yahooTrades) ?? /\(([A-Z]{1,5})\)/.exec(name)?.[1] ?? WELL_KNOWN[plainName(name)];
+    const ticker = likely ?? hints.codes.get(name) ?? null;
+    return { ...about, suggestion: ticker === null ? null : usStock(ticker, name, portfolio), isKnown: false, isUnsure: !likely && ticker !== null };
   }).sort((a, b) => Number(b.unitsLeft > 1e-9) - Number(a.unitsLeft > 1e-9) || a.name.localeCompare(b.name));
 }
 

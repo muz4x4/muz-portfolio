@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { WORD_LIST_NOTICE } from '../src/backup/passphraseWords.ts';
 
 interface PackageFile {
   name: string;
@@ -12,7 +13,7 @@ interface PackageFile {
 const BUILT_IN = ['workbox-core', 'workbox-precaching', 'workbox-routing'];
 const TRADINGVIEW_NOTICE = 'TradingView Lightweight Charts™\nCopyright (с) 2025 TradingView, Inc. https://www.tradingview.com/';
 
-/** Collects the licence of every package inside the app, as those licences require. */
+/** Collects the licence of everything inside the app that others made, as those licences require. */
 export function collectLicences(root: string): string {
   const own = readPackage(root);
   const waiting = [...Object.keys(own.dependencies ?? {}), ...BUILT_IN];
@@ -29,6 +30,7 @@ export function collectLicences(root: string): string {
     const notice = name === 'lightweight-charts' ? `${TRADINGVIEW_NOTICE}\n\n` : '';
     parts.push(`${details.name} ${details.version}\n\n${notice}${text}`);
   }
+  parts.push(WORD_LIST_NOTICE);
   return `${parts.join(`\n\n${'-'.repeat(72)}\n\n`)}\n`;
 }
 

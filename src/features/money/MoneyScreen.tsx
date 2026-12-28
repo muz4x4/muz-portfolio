@@ -5,6 +5,7 @@ import {
 import {
   Actions, Button, Card, formatDate, formatMoney, formatMove, Icon, Move, moveColour, Note, Row, ScreenHeader, SectionTitle,
 } from '../../ui';
+import { UpdateFromIg } from '../guides';
 import { useApp, useMoneySummary, usePortfolio, useStore } from '../hooks';
 import { go, goBack } from '../router';
 import styles from './money.module.css';
@@ -13,7 +14,7 @@ import { describeBalance } from './movementText';
 /** What went in, what came out and what was made, set against what there is now. */
 export function MoneyScreen() {
   const summary = useMoneySummary();
-  const { movements } = usePortfolio();
+  const { movements, cashFileOn } = usePortfolio();
   const ofKind = (kind: MovementKind) => movements.filter((movement) => movement.kind === kind);
   const moneyIn = ofKind('money-in');
   const moneyOut = ofKind('money-out');
@@ -29,6 +30,7 @@ export function MoneyScreen() {
           <Statement summary={summary} />
           <Actions>
             <Button look="plain" onClick={() => go({ screen: 'add-movement' })}>Add money in or out</Button>
+            {cashFileOn && <UpdateFromIg look="plain" />}
             <Button look="plain" onClick={() => go({ screen: 'load-files' })}>Load broker files</Button>
           </Actions>
         </>
