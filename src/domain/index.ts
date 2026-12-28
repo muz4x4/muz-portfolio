@@ -1,4 +1,5 @@
 export * from './backupStatus';
+export * from './cashRecord';
 export * from './changeLog';
 export * from './chart';
 export * from './dailySeries';
@@ -6,6 +7,8 @@ export * from './dates';
 export * from './instrument';
 export * from './knownInstruments';
 export * from './marketHours';
+export * from './moneySummary';
+export * from './movementEntry';
 export * from './portfolio';
 export * from './portfolioSummary';
 export * from './position';

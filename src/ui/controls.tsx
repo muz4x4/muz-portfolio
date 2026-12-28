@@ -12,17 +12,17 @@ export function Button({ look = 'primary', ...rest }: { look?: ButtonLook } & Bu
   return <button type="button" {...rest} className={classes(styles.button, styles[look])} />;
 }
 
-export function IconButton({ icon, label, isFilled = false, ...rest }:
-  { icon: IconName; label: string; isFilled?: boolean } & ButtonHTMLAttributes<HTMLButtonElement>) {
+export function IconButton({ icon, label, isFilled = false, isLarge = false, ...rest }:
+  { icon: IconName; label: string; isFilled?: boolean; isLarge?: boolean } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <button type="button" aria-label={label} {...rest} className={classes(styles.iconButton, isFilled && styles.filled)}>
-      <Icon name={icon} />
+    <button type="button" aria-label={label} {...rest} className={classes(styles.iconButton, isFilled && styles.filled, isLarge && styles.large)}>
+      <Icon name={icon} size={isLarge ? 28 : 22} />
     </button>
   );
 }
 
 export function Segments<T extends string>({ options, value, onChange, label }:
-  { options: readonly { value: T; text: string }[]; value: T; onChange(value: T): void; label: string }) {
+  { options: readonly { value: T; text: string }[]; /** Null when nothing is chosen yet. */ value: T | null; onChange(value: T): void; label: string }) {
   return (
     <div className={styles.segments} role="group" aria-label={label}>
       {options.map((option) => (

@@ -38,6 +38,7 @@ export function createPortfolioRepository(database: Database): PortfolioReposito
         await transaction.done.catch(() => undefined);
         throw new ChangedElsewhereError();
       }
+      if (saved && saved.format < PORTFOLIO_FORMAT) await transaction.store.put(saved, `format-${saved.format}`);
       await transaction.store.put({ format: PORTFOLIO_FORMAT, revision: revision + 1, portfolio, backup }, 'current');
       await transaction.done;
       revision += 1;

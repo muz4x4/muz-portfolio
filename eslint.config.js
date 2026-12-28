@@ -8,9 +8,10 @@ import tseslint from 'typescript-eslint';
 const LAYERS = {
   domain: [],
   providers: ['domain'],
+  imports: ['domain'],
   storage: ['domain'],
   backup: ['domain', 'storage'],
-  services: ['domain', 'providers', 'storage', 'backup'],
+  services: ['domain', 'imports', 'providers', 'storage', 'backup'],
   ui: [],
   features: ['services', 'domain', 'ui'],
 };

@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { gainPercent, latestCash, RANGE_NAMES, type PortfolioSummary, type Range } from '../../domain';
 import { Button, formatDate, formatMoney, formatMove, formatPercent, moveColour, Row, SectionTitle } from '../../ui';
 import { describeSince } from '../describeSince';
@@ -11,12 +10,13 @@ import { OverdueBar, StatusBar } from './StatusBar';
 import { WatchRow } from './WatchRow';
 
 /** The main screen: what it's all worth, then each holding, largest first. */
-export function HomeScreen({ openId }: { openId: string | null }) {
-  const [range, setRange] = useState<Range>('1D');
+export function HomeScreen({ openId, isChartBeside }: { openId: string | null; isChartBeside: boolean }) {
+  const app = useApp();
+  const range = useStore(app.range);
   const summary = useSummary(range);
   const { market } = useWorkspace();
   const portfolio = usePortfolio();
-  const isHidden = useStore(useApp().areAmountsHidden);
+  const isHidden = useStore(app.areAmountsHidden);
   const now = useNow(60_000);
   const cash = latestCash(portfolio);
   const isEmpty = summary.holdings.length === 0;
@@ -27,14 +27,16 @@ export function HomeScreen({ openId }: { openId: string | null }) {
         <StatusBar />
         <OverdueBar />
         <Hero summary={summary} range={range} isHidden={isHidden} />
-        <div className={styles.ranges}><RangePicker range={range} onChange={setRange} /></div>
+        {/* The buttons under a chart beside Home change both, so there is only ever one set. */}
+        {!isChartBeside && <div className={styles.ranges}><RangePicker /></div>}
       </div>
       <div>
         <SectionTitle title="My holdings" note={isEmpty ? '' : 'Largest first'} />
         {isEmpty && (
           <div className={styles.empty}>
-            <p style={{ marginBottom: 12 }}>Nothing here yet. Add a stock you hold, or try the demo.</p>
-            <Button look="plain" onClick={() => go({ screen: 'trade' })}>Add a stock</Button>
+            <p style={{ marginBottom: 12 }}>Nothing here yet. Load your broker’s files, add a stock by hand, or try the demo.</p>
+            <Button look="plain" onClick={() => go({ screen: 'load-files' })}>Load files</Button>
+            <Button look="link" onClick={() => go({ screen: 'trade' })}>Add a stock</Button>
           </div>
         )}
         {summary.holdings.map(({ instrument, value, gain }) => (

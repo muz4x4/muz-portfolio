@@ -1,0 +1,27 @@
+.guides { display: grid; gap: 10px; }
+.guides details { border-radius: 18px; background: var(--card); padding: 0 14px; }
+.guides summary { min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 16px; font-weight: 700; cursor: pointer; list-style: none; }
+.guides summary::-webkit-details-marker { display: none; }
+.guides details[open] summary svg { transform: rotate(90deg); }
+
+.steps { margin: 0; padding: 0 0 14px 24px; display: grid; gap: 14px; font-size: 16px; line-height: 1.45; }
+.steps li { min-width: 0; }
+.steps li::marker { font-weight: 700; color: var(--accent); }
+.lead { padding-bottom: 14px; font-size: 15px; line-height: 1.45; color: var(--muted); }
+
+.path { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; font-size: 14px; font-weight: 700; color: var(--accent); }
+.path span { display: inline-flex; align-items: center; gap: 6px; }
+
+.picture { position: relative; display: block; margin: 10px 0 8px -24px; border-radius: 10px; background: #fff; }
+.picture img { display: block; width: 100%; height: auto; border-radius: 10px; }
+.picture i { position: absolute; border-radius: 8px; box-shadow: 0 0 0 3px #e5342b; }
+.picture b { position: absolute; top: -10px; right: -10px; width: 20px; height: 20px; border-radius: 10px; display: grid; place-items: center; background: #e5342b; color: #fff; font-size: 12px; font-style: normal; line-height: 1; }
+
+.files { list-style: none; margin: 8px 0 10px -24px; padding: 12px; display: grid; gap: 12px; max-width: 420px; border-radius: 12px; background: var(--card-raised); line-height: 1.25; }
+.files li { display: flex; align-items: center; gap: 10px; }
+.files svg { flex: none; color: var(--accent); }
+.files li > span { flex: 1; min-width: 0; }
+.files strong { display: block; overflow-wrap: anywhere; font-size: 14px; }
+.files small { font-size: 13px; color: var(--muted); }
+.files em { border-radius: 8px; padding: 4px 8px; background: var(--card); font-size: 12px; font-style: normal; font-weight: 700; }
+.files em[data-needed='true'] { background: var(--up); color: var(--ink-dark); }

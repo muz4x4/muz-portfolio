@@ -6,7 +6,7 @@ const quote: Quote = { price: 100, time: 0, previousClose: 95, delivery: 'live',
 const usdToAud = 1.5;
 
 function trade(side: Trade['side'], units: number, totalHome: number, date: string): Trade {
-  return { id: `${side}${date}`, instrumentId: 'stock:DEMO1', side, units, totalHome, date, priceEach: null, reference: null, enteredAt: 0 };
+  return { id: `${side}${date}`, instrumentId: 'stock:DEMO1', side, units, totalHome, date, priceEach: null, reference: null, source: 'typed', enteredAt: 0 };
 }
 const closes = (...pairs: [string, number][]): DailySeries => ({ currency: 'USD', closes: pairs.map(([date, close]) => ({ date, close })) });
 

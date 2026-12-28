@@ -7,6 +7,7 @@
 .danger { min-height: 44px; color: #ff9d94; }
 
 .iconButton { flex: none; width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; }
+.large { width: 52px; height: 52px; border-radius: 26px; }
 .filled { background: var(--card); }
 
 .segments { display: flex; background: var(--card); border-radius: 23px; }

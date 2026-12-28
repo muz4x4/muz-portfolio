@@ -58,8 +58,8 @@ export default defineConfig({
       injectRegister: false,
       registerType: 'prompt',
       manifest: {
-        name: 'Portfolio',
-        short_name: 'Portfolio',
+        name: 'Muz Portfolio',
+        short_name: 'Muz Portfolio',
         description: 'A private stock and cash tracker. No ads, no tracking.',
         lang: 'en-AU',
         display: 'standalone',

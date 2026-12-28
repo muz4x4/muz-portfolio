@@ -19,6 +19,7 @@ export function SettingsScreen() {
         <>
           <Row icon="backup" title="Backup" detail={statusText} onClick={() => go({ screen: 'backup' })} />
           <Row icon="file" title="Restore" detail="From a backup file" onClick={() => go({ screen: 'restore' })} />
+          <Row icon="trade" title="Load files" detail="Your history from IG or Yahoo" onClick={() => go({ screen: 'load-files' })} />
           <Row icon="key" title="Price keys" detail={`${Number(keys.finnhub) + Number(keys.twelveData)} of 2 saved`} onClick={() => go({ screen: 'keys' })} />
           <Row icon="guide" title="Setup guide" detail="Run it again any time" onClick={() => app.setSetupStep(0)} />
         </>
@@ -38,7 +39,8 @@ function VersionCard({ isBackupNeeded }: { isBackupNeeded: boolean }) {
   const update = useStore(updates.state);
   return (
     <Card>
-      <h2 style={{ fontSize: 18 }}>App version {updates.version}</h2>
+      <h2 style={{ fontSize: 20 }}>Muz Portfolio</h2>
+      <p style={{ fontWeight: 600, marginTop: 2 }}>Version {updates.version}</p>
       <p style={{ color: 'var(--muted)', margin: '4px 0 12px' }}>
         {update.stage === 'current' && 'Up to date, as far as it knows. New versions download by themselves.'}
         {update.stage === 'downloading' && 'Getting a new version…'}

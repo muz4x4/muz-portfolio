@@ -1,8 +1,11 @@
-import { RANGES, type Range } from '../domain';
+import { RANGES } from '../domain';
 import { Segments } from '../ui';
+import { useApp, useStore } from './hooks';
 
-const OPTIONS = RANGES.map((range: Range) => ({ value: range, text: range }));
+const OPTIONS = RANGES.map((range) => ({ value: range, text: range }));
 
-export function RangePicker({ range, onChange }: { range: Range; onChange(range: Range): void }) {
-  return <Segments label="Time range" options={OPTIONS} value={range} onChange={onChange} />;
+/** Changes the one range that Home and the charts share. */
+export function RangePicker() {
+  const { range, setRange } = useApp();
+  return <Segments label="Time range" options={OPTIONS} value={useStore(range)} onChange={setRange} />;
 }

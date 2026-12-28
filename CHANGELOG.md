@@ -1,5 +1,13 @@
 # Changes
 
+## 0.3.0
+- Load your history from IG or Yahoo Finance: Trade, Load files. Load a newer download later and only what's new is added.
+- Money in and out, opened from Cash: everything you've put in and taken out, your profit, and whether it all balances.
+- Step-by-step guides, with pictures, for getting your files out of IG and Yahoo. Help is in sections with a menu.
+- One set of time range buttons, and the app remembers your choice.
+- Drag to change the order of your watchlist.
+- A bigger settings button. The app is now called Muz Portfolio.
+
 ## 0.2.6
 - Setup starts with the Home Screen or bookmark steps for the device and browser you’re using, and says where your data is kept.
 

@@ -1,0 +1,26 @@
+.answer { display: flex; align-items: center; gap: 10px; margin: 2px 0 8px; font-size: 28px; }
+.answer svg { flex: none; }
+.answer[data-tone='good'] svg { color: var(--up); }
+.answer[data-tone='warning'] { color: var(--warn); }
+.brandText { color: var(--on-brand); font-size: 16px; line-height: 1.4; }
+.brandText + .brandText { margin-top: 8px; }
+.cardActions { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+
+.statement { margin: 0; font-size: 16px; }
+.statement div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 0; }
+.statement dd { flex: none; margin: 0; font-weight: 600; text-align: right; }
+.statement .total { margin-bottom: 10px; padding: 11px 0; border-top: 2px solid var(--field-line); }
+.statement .total dt, .statement .total dd { font-size: 18px; font-weight: 700; }
+.statement .total:last-child { margin-bottom: 0; padding-bottom: 2px; }
+.statement .gap { margin-bottom: 0; padding: 8px 0 0; }
+.gap[data-tone='warning'] { color: var(--warn); }
+
+.fold { border-bottom: 1px solid var(--line); }
+.fold summary { min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 8px 16px; cursor: pointer; list-style: none; }
+.fold summary::-webkit-details-marker { display: none; }
+.fold summary svg { flex: none; color: var(--muted); transition: transform 0.15s; }
+.fold[open] > summary svg { transform: rotate(90deg); }
+.foldText { flex: 1; min-width: 0; font-size: 17px; font-weight: 700; }
+.foldText small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
+.amount { flex: none; font-size: 17px; font-weight: 700; }
+.fold > :last-child { border-bottom: 0; }

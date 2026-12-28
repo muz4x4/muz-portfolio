@@ -25,7 +25,7 @@ export function StatusBar() {
       <div className={styles.spacer} />
       {mode === 'real' && <button type="button" className={styles.demo} onClick={() => void app.enterDemo()}>Demo</button>}
       <IconButton icon={areAmountsHidden ? 'eyeOff' : 'eye'} label={areAmountsHidden ? 'Show dollar amounts' : 'Hide dollar amounts'} onClick={app.toggleAmounts} />
-      <IconButton icon="settings" label="Settings and help" onClick={() => go({ screen: 'settings' })} />
+      <IconButton isLarge icon="settings" label="Settings and help" onClick={() => go({ screen: 'settings' })} />
     </div>
   );
 }

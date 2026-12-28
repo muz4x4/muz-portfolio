@@ -17,8 +17,17 @@ const FORMAT_1 = {
   changes: { trades: { a: 1, b: 2 }, deletedTrades: { z: 2 }, watchlist: 5 },
 };
 
-const changed = (change: (copy: typeof FORMAT_1) => void) => {
-  const copy = structuredClone(FORMAT_1);
+/** The same data as version 0.3.0 saves it, with the parts it added. Never edit it either. */
+const FORMAT_2 = {
+  ...FORMAT_1,
+  trades: FORMAT_1.trades.map((trade) => ({ ...trade, source: 'typed' })),
+  movements: [{ id: 'm', kind: 'money-out', amount: -50, date: '2026-01-07', note: 'Made-up payment', reference: null, source: 'file', enteredAt: 6 }],
+  brokerNames: { 'Demo Company 1 Inc': 'stock:DEMO1' },
+  changes: { ...FORMAT_1.changes, movements: { m: 6 }, deletedMovements: { n: 7 } },
+};
+
+const changed = (change: (copy: typeof FORMAT_2) => void) => {
+  const copy = structuredClone(FORMAT_2);
   change(copy);
   return copy;
 };
@@ -26,7 +35,13 @@ const first = <T>(list: T[]): T => list[0] as T;
 
 describe('readPortfolio', () => {
   it('opens data saved by version 0.1.0', () => {
-    expect(readPortfolio(1, FORMAT_1)).toEqual(FORMAT_1);
+    expect(readPortfolio(1, FORMAT_1)).toEqual({
+      ...FORMAT_2, movements: [], brokerNames: {}, changes: { ...FORMAT_1.changes, movements: {}, deletedMovements: {} },
+    });
+  });
+
+  it('opens data saved by version 0.3.0', () => {
+    expect(readPortfolio(2, FORMAT_2)).toEqual(FORMAT_2);
   });
 
   it('says so when a newer version of the app saved the data', () => {
@@ -35,16 +50,18 @@ describe('readPortfolio', () => {
 
   it.each([
     ['not an object', 'nonsense'],
-    ['a missing list', { ...FORMAT_1, trades: undefined }],
+    ['a missing list', { ...FORMAT_2, trades: undefined }],
     ['units that are not a number', changed((c) => { first(c.trades).units = 'ten' as never; })],
     ['units below zero', changed((c) => { first(c.trades).units = -1; })],
-    ['a missing change log', { ...FORMAT_1, changes: undefined }],
+    ['a missing change log', { ...FORMAT_2, changes: undefined }],
     ['an unknown side', changed((c) => { first(c.trades).side = 'gift'; })],
     ['an impossible date', changed((c) => { first(c.trades).date = '2026-02-31'; })],
     ['a trade in an unknown stock', changed((c) => { first(c.trades).instrumentId = 'stock:NONE'; })],
-    ['an unknown watched item', { ...FORMAT_1, watchlist: ['stock:NONE'] }],
+    ['an unknown watched item', { ...FORMAT_2, watchlist: ['stock:NONE'] }],
     ['a sale of more than is held', changed((c) => { first(c.trades).units = 5; })],
+    ['a broker name for an unknown stock', { ...FORMAT_2, brokerNames: { Demo: 'stock:NONE' } }],
+    ['a movement of an unknown kind', changed((c) => { first(c.movements).kind = 'gift'; })],
   ])('refuses %s', (_name, value) => {
-    expect(() => readPortfolio(1, value)).toThrow(UnreadableDataError);
+    expect(() => readPortfolio(2, value)).toThrow(UnreadableDataError);
   });
 });

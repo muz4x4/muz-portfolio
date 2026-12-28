@@ -1,4 +1,4 @@
-# Portfolio tracker: project brief
+# Muz Portfolio: project brief
 
 A private replacement for the Yahoo Finance app: no ads, no tracking, only the parts that matter. It shows live stock prices, gains and losses, and total net worth, valued in Australian dollars.
 
@@ -6,7 +6,7 @@ Muz owns the project and is its first user. The app is public, so design every f
 
 **Status: Muz said "build" on 27 December 2026. Version 1 is being released.** The repo is public.
 
-Read this file first, then `docs/glossary.md` for the words the code uses. Updated 27 December 2026.
+Read this file first, then `docs/glossary.md` for the words the code uses. Updated 29 December 2026.
 
 - **VERIFIED**: seen working in a real browser on 19 December 2026.
 - **DOCUMENTED**: stated in the provider's own documentation, checked 27 December 2026, but not run.
@@ -16,28 +16,29 @@ Read this file first, then `docs/glossary.md` for the words the code uses. Updat
 
 1. Each user runs their own private copy of the data on their own device. One stock portfolio each. Monitoring only: the app never trades.
 2. Sized for about 15 stocks held, plus a watchlist of about 5.
-3. Left out by decision: tax and capital gains, realised gains and share parcels, withdrawal tracking, debts, transaction fees, dividends, news, and more than one portfolio. The help says so, because some users will expect them.
+3. Left out by decision: tax and capital gains, share parcels, debts, news, and more than one portfolio. Dividends and fees never count in a stock's gain; they show only on Money in and out. The help says so, because some users will expect them.
 4. Users type or import their own names, tickers, units and values. They never appear in this repo, and the app starts empty.
 
 ### What comes when
 Agreed with Muz on 27 December 2026. Sections below describe the whole app, so check this list before assuming something exists.
 
 1. **Version 1:** setup guide, demo, Home (total, holdings, watchlist, live prices), stock chart, trades entered by hand, cash, backup to a file, and working offline.
-2. **Straight after:** Google Drive backup with sync between devices (section 7), slip photos, assets and net worth, and Yahoo import.
-3. **Later:** help with raising cash, and pairs trading.
+2. **0.3.0:** Money in and out, and loading IG and Yahoo files (Muz, 29 December 2026).
+3. **Next:** Google Drive backup with sync between devices (section 7), slip photos, and assets and net worth.
+4. **Later:** help with raising cash, and pairs trading.
 
 ## 2. Screens
 
 ### Home
 This is the main screen, because stocks change the most. Muz agreed the designs on 27 December 2026.
 
-1. **Total** at the top: the whole portfolio, with its change in $ and %. Green for up, red for down. The range buttons change it and every row together, starting at 1D.
+1. **Total** at the top: the whole portfolio, with its change in $ and %. Green for up, red for down. The range buttons change it and every row together. The last choice is remembered on the device; 1D is the first-time default.
 2. **Holdings,** largest value first. Each row: ticker, price and its age, value, and change in % and $.
 3. **Cash,** then the **watchlist** in the user's own order. Watched items never count towards a total.
-4. **Top line:** the version, which changes colour when a new one is ready; a small backup light; the demo button; an eye that hides dollar amounts; and settings.
+4. **Top line:** the version, which changes colour when a new one is ready; a small backup light; the demo button; an eye that hides dollar amounts; and a large settings gear.
 5. When a backup is overdue, the small light becomes a large red bar, and a pop-up must be answered once a day.
 6. Tabs: Home, Trade, Cash. Assets joins them later.
-7. A wide screen shows Home and the open screen side by side. A phone on its side has its tabs down the edge.
+7. A wide screen shows Home and the open screen side by side. Only one set of range buttons ever shows: when a stock's chart is beside Home, the buttons under the chart change both. A phone on its side has its tabs down the edge.
 
 ### Trades of one stock
 Opened from the stock. Newest first, each with its own profit in $ and %, below a summary of the holding. A new trade is always shown for checking before it is added.
@@ -53,10 +54,17 @@ Fifteen invented companies with moving prices, for trying the app or showing som
 Tapping a total or a row opens its chart and breakdown.
 
 ### Cash
-One figure that the user types in, usually rounded. A trade changes it only if the user leaves "Update cash too" ticked when approving the trade. Past balances are kept and listed, but there is no cash ledger.
+One figure that the user types in, usually rounded. A trade changes it only if the user leaves "Update cash too" ticked when approving the trade. Past balances are kept and listed, but the balance is never worked out behind the user's back. Loading a broker's files offers to set it.
+
+### Money in and out
+Opened from Cash. It answers one question: does everything add up?
+
+1. Money in, less money out, plus profit and dividends, set against cash plus stocks. Any gap is shown as "unexplained", never hidden or spread around.
+2. Every deposit and every payment out is listed with its total, grouped by financial year.
+3. Entries come from a broker's files, or are typed.
 
 ### Watchlist
-A list on Home of about 5 items, such as Bitcoin and Solana in AUD, the AUD/USD rate, or a stock not held. The user edits it in the app.
+A list on Home of about 5 items, such as Bitcoin and Solana in AUD, the AUD/USD rate, or a stock not held. The user edits it in the app, and puts it in order by dragging a handle. Every list the user can order works this way, never with up and down arrows.
 
 ### Assets and net worth
 1. The user adds each asset in the app and gives it any name. Assets can be renamed at any time, and a rename keeps the past values. The app ships with none, and no asset type is built in.
@@ -68,7 +76,7 @@ A list on Home of about 5 items, such as Bitcoin and Solana in AUD, the AUD/USD 
 2. **Portfolio:** a Value/Return switch, and a gain label that follows the chosen range.
 3. **Stock:** previous close line, high, low, volume, after-hours, and a "My holdings" box.
 4. The space under the line is shaded. Vertical lines mark the times, with strong contrast above and below the line. The high and low are marked with an arrow and their value, placed to fit any screen shape.
-5. 1D is the default and includes the hours outside the main session. Free history leaves those hours out, so the app fills them with prices it saw while open.
+5. Home and every chart share one range, remembered on the device (1D the first time). 1D includes the hours outside the main session. Free history leaves those hours out, so the app fills them with prices it saw while open.
 6. Keep them simple. RSI, Bollinger Bands and similar are a later item: ask Muz once the rest runs well.
 
 ### First-run setup
@@ -117,15 +125,33 @@ Rules:
 
 ## 4. Getting positions in
 
-There are three ways in, and version 1 has the first. All of them show a preview, then apply everything or nothing.
+There are three ways in: by hand and from a file now, and from a photo later. All of them show a preview, then apply everything or nothing.
 
 ### By hand
 A short form adds or corrects a position or a trade. This is the way that works for every user and every broker.
 
 ### From a file
-1. The app's own import file is versioned JSON, documented with a made-up example so that anyone can produce one.
-2. A Yahoo Finance portfolio export (CSV) can supply the starting positions. DOCUMENTED: Yahoo offers it only on a desktop browser. UNVERIFIED: which columns it holds.
-3. The first load records an "as at" date. Warn about any later trade dated on or before it, because it is probably already counted.
+"Load files" is on Trade, Settings, Money in and out, and in the setup guide. The user chooses all the files at once, taps Process, checks the tickers and the changes, then saves. Undo takes back the whole load.
+
+**Which files.** Each is recognised by its columns, never its name.
+1. **IG, the main source:** `TransactionHistory` (the cash record) and `TradeHistory` (every trade, with its A$ total). `ActivityHistory` is optional and only gives ticker codes.
+2. **Yahoo:** `portfolio.csv`. It has no A$ totals, so the app uses that day's exchange rate, and its cash is often incomplete, so cash lines start unticked. Chosen with IG files, it only helps find tickers.
+
+**Loading again** (rules agreed with Muz, 29 December 2026)
+1. What is already here is skipped, and only new entries are added.
+2. The file has the final word. It replaces a trade that was typed or read from a slip, and the preview says how many.
+3. Match by reference. Without one, match by date, stock, units and price.
+4. When unsure, ask. Never guess.
+5. A trade already loaded from a file but missing from a newer one is kept.
+
+**Traps in IG's files** (VERIFIED 29 December 2026 on one full history)
+1. Prices are in US cents. Trade times are UTC.
+2. A trade's fees can appear as cash rows of their own, carrying the trade's order reference, but `TradeHistory`'s total already includes them. Counting both is wrong.
+3. Files give company names, not tickers, and one stock can have several names over time. The user confirms each name once, and the app remembers it.
+4. The activity file's codes can be old or differ from the ticker in use, so they are only suggestions.
+5. Yahoo can date a trade a day away from IG.
+
+Another broker is one more reader in `src/imports`, giving the same records.
 
 ### From a photo of a broker's trade slip
 The app reads the photo on the device if that proves reliable, shows the trade for approval, adds it, and never stores the photo. The fallback is to give the slip to an AI assistant such as Claude, check the fields it read, and load the import file it makes.
@@ -324,8 +350,9 @@ React is Muz's choice (27 December 2026).
    | `src/providers` | One module per price source | `domain` |
    | `src/storage` | Saved data and its upgrades | `domain` |
    | `src/backup` | Encryption, Google Drive, restore | `domain`, `storage` |
+   | `src/imports` | Reads brokers' files and plans what loading them would change | `domain` |
    | `src/services` | Joins the parts, such as the price service | All of the above |
-   | `src/features` | One folder per screen: holdings, stock, watchlist, assets, settings | `services`, `domain`, `ui` |
+   | `src/features` | One folder per screen: holdings, stock, watchlist, money, load, settings | `services`, `domain`, `ui` |
    | `src/ui` | Shared buttons, rows and charts | Nothing else |
 
    A lint rule enforces the last column. Tests sit beside the code they test.
@@ -376,7 +403,7 @@ Where the shared release steps for Muz's apps ask for more testing or help updat
 3. Backing up to a file, iCloud Drive or Google Drive, restoring, deleting old backup files, and that a forgotten passphrase cannot be recovered.
 4. What the green, yellow and red backup light means.
 5. Adding and renaming assets, and updating cash.
-6. Adding positions and trades, by hand or from a file.
+6. Adding positions and trades by hand, and getting files out of IG and Yahoo step by step, with cropped pictures and the full menu path.
 7. Getting free price keys, connecting Google Drive, and reopening the setup guide.
 8. Using a second device, and updating the app.
 9. The TradingView credit and link.
@@ -385,7 +412,7 @@ Keep it to one page. During development, change it only when one of these facts 
 
 **The full help file comes near the end.** Order: the benefits, then the features, then detailed sections, with pictures throughout.
 
-Both are part of the app and work offline. Every picture and example uses made-up holdings and values.
+Both are part of the app and work offline. Every picture and example uses made-up holdings and values. The pictures of IG and Yahoo are cut down to menus and buttons, with nothing from an account in them.
 
 ### Public repo
 The repo has been public since 27 December 2026, so that others can use the app.

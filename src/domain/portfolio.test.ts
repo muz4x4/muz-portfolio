@@ -6,7 +6,7 @@ import {
 import type { Portfolio, Trade } from './types';
 
 const demo = createInstrument('stock', 'demo1', 'Demo Company 1', 'USD');
-const buy: Trade = { id: 'a', instrumentId: demo.id, side: 'buy', units: 10, priceEach: 7, totalHome: 100, date: '2026-01-01', reference: 'R1', enteredAt: 1 };
+const buy: Trade = { id: 'a', instrumentId: demo.id, side: 'buy', units: 10, priceEach: 7, totalHome: 100, date: '2026-01-01', reference: 'R1', source: 'typed', enteredAt: 1 };
 const sell: Trade = { ...buy, id: 'b', side: 'sell', units: 4, date: '2026-01-02', reference: null, enteredAt: 2 };
 
 function must(result: ReturnType<typeof saveTrade>): Portfolio {

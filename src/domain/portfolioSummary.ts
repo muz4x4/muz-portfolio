@@ -70,7 +70,7 @@ export function valueInstrument(
   );
 }
 
-function tradesByInstrument(portfolio: Portfolio): Map<string, Trade[]> {
+export function tradesByInstrument(portfolio: Portfolio): Map<string, Trade[]> {
   const groups = new Map<string, Trade[]>();
   for (const trade of portfolio.trades) {
     const group = groups.get(trade.instrumentId);

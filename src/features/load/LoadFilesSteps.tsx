@@ -1,0 +1,71 @@
+import { useState } from 'react';
+import { addToWatchlist, type Instrument, type Portfolio } from '../../domain';
+import { instrumentFromYahoo, planImport, type ImportChoices, type OpenedFiles } from '../../services';
+import { usePortfolio, useWorkspace } from '../hooks';
+import { CheckImport } from './CheckImport';
+import { CheckTickers } from './CheckTickers';
+import { ChooseFiles } from './ChooseFiles';
+import { LoadedMessage, type Loaded } from './LoadedMessage';
+
+type Stage =
+  | { name: 'choose' }
+  | { name: 'tickers' | 'check'; opened: OpenedFiles }
+  | { name: 'loaded'; loaded: Loaded; before: Portfolio };
+
+export type OtherChoices = Omit<ImportChoices, 'stocks'> & { withWatched: boolean };
+
+/** Choose files, say which stock each name is, check what will change, and only then save. */
+export function LoadFilesSteps({ onLoaded }: { onLoaded(): void }) {
+  const { portfolio: store } = useWorkspace();
+  const portfolio = usePortfolio();
+  const [stage, setStage] = useState<Stage>({ name: 'choose' });
+  const [stocks, setStocks] = useState<Record<string, Instrument>>({});
+  // One time for the whole load, so the plan shown is the plan saved.
+  const [startedAt, setStartedAt] = useState(0);
+
+  function show(opened: OpenedFiles): void {
+    setStocks(Object.fromEntries(opened.stocks.flatMap(({ name, suggestion }) => (suggestion ? [[name, suggestion]] : []))));
+    setStartedAt(Date.now());
+    setStage({ name: opened.stocks.every((stock) => stock.isKnown) ? 'check' : 'tickers', opened });
+  }
+
+  // Undo puts back the very same lists, and then “Loaded and saved” is no longer true.
+  const isUndone = stage.name === 'loaded' && (['trades', 'movements', 'cashEntries'] as const).every((list) => stage.before[list] === portfolio[list]);
+  if (stage.name === 'choose' || isUndone) return <ChooseFiles onOpened={show} />;
+  if (stage.name === 'loaded') return <LoadedMessage loaded={stage.loaded} onDone={onLoaded} />;
+
+  const { opened } = stage;
+  if (stage.name === 'tickers') {
+    return (
+      <CheckTickers
+        names={opened.stocks.filter((stock) => !stock.isKnown)} stocks={stocks} onChange={setStocks}
+        onDone={() => setStage({ name: 'check', opened })} onCancel={() => setStage({ name: 'choose' })}
+      />
+    );
+  }
+
+  const planFor = (data: Portfolio, choices: OtherChoices) => {
+    const plan = planImport(data, opened.contents, { ...choices, stocks }, startedAt);
+    if (!choices.withWatched) return plan;
+    const watched = opened.contents.watched.flatMap((symbol) => instrumentFromYahoo(symbol, data) ?? []);
+    return { ...plan, portfolio: watched.reduce(addToWatchlist, plan.portfolio) };
+  };
+
+  async function save(choices: OtherChoices): Promise<void> {
+    const { addedTrades, addedMovements, replacedTrades, replacedMovements } = planFor(portfolio, choices);
+    // Worked out again from the data as it is at that moment, so a change made meanwhile isn't lost.
+    if (await store.edit((data) => planFor(data, choices).portfolio)) return;
+    setStage({
+      name: 'loaded', before: portfolio,
+      loaded: { trades: addedTrades.length, movements: addedMovements.length, replaced: replacedTrades.length + replacedMovements.length },
+    });
+  }
+
+  return (
+    <CheckImport
+      contents={opened.contents} saved={portfolio} planFor={(choices) => planFor(portfolio, choices)} onSave={save}
+      onTickers={() => setStage({ name: 'tickers', opened: { ...opened, stocks: opened.stocks.map((stock) => ({ ...stock, isKnown: false })) } })}
+      onCancel={() => setStage({ name: 'choose' })}
+    />
+  );
+}
