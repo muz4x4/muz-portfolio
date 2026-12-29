@@ -1,3 +1,4 @@
+import { readAssets } from './assets';
 import { cashByDay, hasCashRecords, isCashWorkedOut } from './cashRecord';
 import { localDate } from './dates';
 import { tradesByInstrument } from './portfolioSummary';
@@ -11,6 +12,10 @@ export interface HistoryPoint {
   cash: number;
   /** Stocks and cash together. */
   value: number;
+  /** The user's other assets. Never part of the profit. */
+  assets: number;
+  /** Everything: the value and the assets. */
+  total: number;
   /** Made or lost on stocks since the start, sold ones included. Money in or out never changes it. */
   profit: number;
 }
@@ -18,7 +23,7 @@ export interface HistoryPoint {
 export type Worth = Omit<HistoryPoint, 'time'>;
 type PriceOf = (instrumentId: string) => number | null;
 
-/** The records replayed, so any past day can be looked up. Null when there are none. */
+/** The records replayed, so any past day can be looked up. Null when there are none. The first dates are null for a part with none. */
 export function readRecord(portfolio: Portfolio) {
   const cash = cashSteps(portfolio);
   const stocks = [...tradesByInstrument(portfolio)].map(([id, trades]) => {
@@ -26,7 +31,8 @@ export function readRecord(portfolio: Portfolio) {
     return { id, steps: dates.map((date) => ({ date, value: buildPosition(trades.filter((trade) => trade.date <= date)) })) };
   });
   const firstDate = [...stocks.map(({ steps }) => steps), cash.steps].flatMap((steps) => steps[0]?.date ?? []).sort()[0];
-  if (firstDate === undefined) return null;
+  const assets = readAssets(portfolio);
+  if (firstDate === undefined && assets.firstDate === null) return null;
 
   function worthOn(date: IsoDate, priceOf: PriceOf, atCost: Set<string>): Worth {
     let held = 0;
@@ -43,9 +49,11 @@ export function readRecord(portfolio: Portfolio) {
       profit += value - position.costHome;
     }
     const balance = stepOn(cash.steps, date) ?? 0;
-    return { stocks: held, cash: balance, value: held + balance, profit };
+    const value = held + balance;
+    const owned = assets.worthOn(date);
+    return { stocks: held, cash: balance, value, assets: owned, total: value + owned, profit };
   }
-  return { firstDate, worthOn, cashFrom: cash.from };
+  return { firstDate: firstDate ?? null, assetsFrom: assets.firstDate, worthOn, cashFrom: cash.from };
 }
 
 interface Step<T> {

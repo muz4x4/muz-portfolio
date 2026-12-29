@@ -23,7 +23,8 @@ export const graphs: HelpSection = {
   topics: [
     ['Your whole portfolio', (
       <Illustrated name="graph" label="A year of a portfolio’s value, with money in and out marked">
-        <p>Tap Graph on Home, then Value, Profit or Cash. Green upright lines are money you put in, and red ones money you took out. The figure under the total is what your stocks made or lost, so a deposit never looks like a gain.</p>
+        <p>Tap Graph on Home, then Portfolio, Assets or Total. Portfolio is your shares and cash. Total adds your other assets. Green upright lines are money you put in, and red ones money you took out. The figure under the total is what your stocks made or lost, so a deposit never looks like a gain. Neither does adding an asset.</p>
+        <p>For your profit over time, open the arrow beside Profit on Home. For your cash, tap Cash.</p>
         <p>On days with no price, a stock counts at what you paid.</p>
       </Illustrated>
     )],

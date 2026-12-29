@@ -9,8 +9,8 @@ export const profit: HelpSection = {
     ['Total profit', <Illustrated key="total" name="profit-split" label="The Portfolio card on Home, opened to show Sold, Still held and Total profit"><p>Tap the arrow on the Portfolio card on Home to see it, with Sold and Still held. It’s what your stocks have really made or lost in Australian dollars since the start: what they’re worth now, less all you paid for them, plus all you got from sales. Money you put in or take out never changes it.</p></Illustrated>],
     ['Sold', 'The profit already made on what you sold: what you got, less the average you had paid for those units.'],
     ['Still held', 'The profit so far on what you still own: its value now, less the average you paid. It moves with the price and the exchange rate, and becomes Sold when you sell.'],
-    ['Where they show', 'On Home, once you’ve sold something. They count from the start whatever range you choose, while the change under your total covers only that range.'],
-    ['What’s counted', 'The Australian dollar totals from your broker’s files or your own entries, so fees inside those totals count. Dividends, interest and cash don’t.'],
+    ['Where they show', 'On Home, under the arrow beside Profit. They count from the start whatever range you choose, while the change under your total covers only that range.'],
+    ['What’s counted', 'The Australian dollar totals from your broker’s files or your own entries, so fees inside those totals count. Dividends, interest, cash and your other assets don’t.'],
     ['Average cost', 'Each buy blends into one average price, as IG does. A sale leaves the average alone. Matching sales to your oldest units first would move profit between Sold and Still held, but Total profit would be the same.'],
     ['Why IG shows a different profit', <ol key="ig" className={styles.points}>
       <li>IG works out the profit in the stock’s own currency, then turns it into Australian dollars at today’s exchange rate. This app uses the dollars you paid at the time, so it includes what the exchange rate did.</li>

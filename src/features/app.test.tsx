@@ -3,7 +3,7 @@ import 'fake-indexeddb/auto';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { addDays, exchangeDate, positionOf, splitId } from '../domain';
+import { addDays, assetsNow, exchangeDate, positionOf, splitId } from '../domain';
 import { startApp, type AppServices } from '../services';
 import { App } from './App';
 import { CrashScreen } from './CrashScreen';
@@ -39,7 +39,7 @@ describe('every screen opens', () => {
   const stock = 'stock:DEMO1';
   const coin = 'crypto:BTC/USD';
   const screens: [Route, RegExp][] = [
-    [{ screen: 'home' }, /^Cash$/],
+    [{ screen: 'home' }, /^Total assets$/],
     [{ screen: 'trade' }, /^Trade|Add a trade/],
     [{ screen: 'cash' }, /Worked out from your files/],
     [{ screen: 'money' }, /Money in and out/],
@@ -62,11 +62,20 @@ describe('every screen opens', () => {
     [{ screen: 'trades', id: stock }, /buys and sells/],
     [{ screen: 'typed-price', id: stock }, /Price of DEMO1/],
     [{ screen: 'add-split', id: stock }, /First day at the new price/],
-    [{ screen: 'split', id: 'gone' }, /isn’t in your portfolio any more/],
+    [{ screen: 'split', id: 'gone' }, /isn’t here any more/],
     [{ screen: 'graph', id: 'value' }, /Portfolio value/],
     [{ screen: 'graph', id: 'profit' }, /Profit and loss/],
     [{ screen: 'graph', id: 'cash' }, /^Cash$/],
-    [{ screen: 'stock', id: 'stock:GONE' }, /isn’t in your portfolio any more/],
+    [{ screen: 'graph', id: 'assets' }, /in valuations/],
+    [{ screen: 'graph', id: 'total' }, /Your portfolio and your other assets/],
+    [{ screen: 'assets' }, /What you own besides your portfolio/],
+    [{ screen: 'add-asset' }, /What it’s worth/],
+    [{ screen: 'asset', id: 'demo-asset-1' }, /Dealer’s offer/],
+    [{ screen: 'edit-asset', id: 'demo-asset-1' }, /Its valuations stay as they are/],
+    [{ screen: 'add-valuation', id: 'demo-asset-1' }, /An older date is fine/],
+    [{ screen: 'edit-valuation', id: 'demo-valuation-1' }, /Edit valuation/],
+    [{ screen: 'edit-valuation', id: 'gone' }, /isn’t here any more/],
+    [{ screen: 'stock', id: 'stock:GONE' }, /isn’t here any more/],
   ];
   it.each(screens)('%o', async (route, text) => {
     await open(route);
@@ -100,19 +109,67 @@ it('folds a list on Home away, and remembers it', async () => {
   const user = userEvent.setup();
   await open({ screen: 'home' });
   expect(screen.getByText('Largest first')).toBeTruthy();
-  await user.click(screen.getByRole('button', { name: 'My holdings' }));
+  await user.click(screen.getByRole('button', { name: 'Shares' }));
   await user.click(screen.getByRole('button', { name: 'Watching' }));
   cleanup();
   await open({ screen: 'home' });
   expect(screen.queryByText('Largest first')).toBeNull();
   expect(screen.queryByRole('button', { name: /^DEMO3/ })).toBeNull();
-  await user.click(screen.getByRole('button', { name: /^My holdings \(15\)/ }));
+  await user.click(screen.getByRole('button', { name: /^Shares \(15\)/ }));
   await user.click(screen.getByRole('button', { name: /^Watching \(/ }));
   expect(screen.getByRole('button', { name: /^DEMO3/ })).toBeTruthy();
 });
 
+it('adds an asset with its first value, asks about a slip, and keeps it all out of the portfolio and its profit', async () => {
+  const user = userEvent.setup();
+  const store = services.workspace.get().portfolio;
+  const assets = () => assetsNow(store.get().portfolio);
+  const before = assets();
+  await open({ screen: 'home' });
+  await user.click(screen.getByRole('button', { name: 'Edit assets' }));
+  await user.click(screen.getByRole('button', { name: 'Add an asset' }));
+  await user.type(screen.getByLabelText('What it’s worth, $'), '2,000');
+  await user.click(screen.getByRole('button', { name: 'Add asset' }));
+  expect(screen.getByText('Give it a name, such as Car.')).toBeTruthy();
+  await user.type(screen.getByLabelText('Name'), 'bike');
+  await user.click(screen.getByRole('button', { name: 'Add asset' }));
+  expect(await screen.findByText(/already have an asset called bike/)).toBeTruthy();
+  await user.clear(screen.getByLabelText('Name'));
+  await user.type(screen.getByLabelText('Name'), 'Boat');
+  await user.click(screen.getByRole('button', { name: 'Add asset' }));
+  expect(await screen.findByRole('heading', { name: 'Boat' })).toBeTruthy();
+  expect(screen.getByText('Add another valuation to see a graph.')).toBeTruthy();
+  expect(assets()).toBe(before + 2_000);
+
+  await user.click(screen.getByRole('button', { name: 'Add valuation' }));
+  await user.type(screen.getByLabelText('What it’s worth, $'), '21000');
+  await user.type(screen.getByLabelText(/^Comment/), 'Demo guess');
+  await user.click(screen.getByRole('button', { name: 'Add valuation' }));
+  expect(screen.getByText('Is $21,000 right?')).toBeTruthy();
+  expect(assets()).toBe(before + 2_000);
+  await user.clear(screen.getByLabelText('What it’s worth, $'));
+  await user.type(screen.getByLabelText('What it’s worth, $'), '2100');
+  await user.click(screen.getByRole('button', { name: 'Add valuation' }));
+  await vi.waitFor(() => expect(assets()).toBe(before + 2_100));
+  await store.undo(2);
+  expect(assets()).toBe(before);
+});
+
+it('opens the graphs of the portfolio, the assets and both, and those of profit and cash from their own places', async () => {
+  const user = userEvent.setup();
+  await open({ screen: 'home' });
+  await user.click(screen.getByRole('button', { name: 'Graph' }));
+  for (const [name, title] of [['Assets', 'Assets'], ['Total', 'Total assets'], ['Portfolio', 'Portfolio value']] as const) {
+    await user.click(screen.getByRole('button', { name }));
+    expect(await screen.findByRole('heading', { name: title })).toBeTruthy();
+  }
+  cleanup();
+  await open({ screen: 'graph', id: 'cash' });
+  expect(screen.queryByRole('group', { name: 'Graph' })).toBeNull();
+});
+
 it('has a way back on every screen but Home', async () => {
-  for (const name of ['trade', 'cash', 'money', 'add-movement', 'load-files', 'watchlist', 'backup', 'restore', 'settings', 'keys', 'help', 'drive', 'statement-inbox', 'assistant-summary', 'ig-check', 'changes'] as const) {
+  for (const name of ['trade', 'cash', 'money', 'add-movement', 'load-files', 'watchlist', 'backup', 'restore', 'settings', 'keys', 'help', 'drive', 'statement-inbox', 'assistant-summary', 'ig-check', 'changes', 'assets', 'add-asset'] as const) {
     await open({ screen: name });
     expect(screen.getByRole('button', { name: 'Back' }), name).toBeTruthy();
     cleanup();

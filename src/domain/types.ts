@@ -104,6 +104,25 @@ export interface TypedPrice {
   enteredAt: Timestamp;
 }
 
+/** Something the user owns and values by hand, such as a car. It has no price feed, and never counts in the portfolio or its profit. */
+export interface Asset {
+  id: string;
+  name: string;
+  enteredAt: Timestamp;
+}
+
+/** What one asset was worth on a date. The latest holds until the next. */
+export interface Valuation {
+  id: string;
+  assetId: string;
+  date: IsoDate;
+  /** In the home currency. Zero or more. */
+  value: number;
+  /** Such as where the figure came from. */
+  comment: string | null;
+  enteredAt: Timestamp;
+}
+
 /** Everything the user has entered. This is what a backup holds. */
 export interface Portfolio {
   instruments: Record<string, Instrument>;
@@ -111,6 +130,11 @@ export interface Portfolio {
   cashEntries: CashEntry[];
   movements: Movement[];
   splits: StockSplit[];
+  assets: Asset[];
+  /** Those of a deleted asset stay, out of every total, so that the asset can come back whole. Read them with `valuationsOf`. */
+  valuations: Valuation[];
+  /** Asset ids, in the order the user chose. One that isn't here comes after those that are. */
+  assetOrder: string[];
   /** Instrument ids, in the order the user chose. */
   watchlist: string[];
   typedPrices: Record<string, TypedPrice>;
@@ -129,11 +153,16 @@ export interface ChangeLog {
   trades: Record<string, Timestamp>;
   /** Trades deleted here, by id. Without this, another device would bring them back. */
   deletedTrades: Record<string, Timestamp>;
-  /** The same two for movements, and for splits. */
+  /** The same two for movements, splits, assets and valuations. */
   movements: Record<string, Timestamp>;
   deletedMovements: Record<string, Timestamp>;
   splits: Record<string, Timestamp>;
   deletedSplits: Record<string, Timestamp>;
+  assets: Record<string, Timestamp>;
+  deletedAssets: Record<string, Timestamp>;
+  valuations: Record<string, Timestamp>;
+  deletedValuations: Record<string, Timestamp>;
+  assetOrder: Timestamp | null;
   watchlist: Timestamp | null;
 }
 

@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Amounts, ScreenHeader } from '../../ui';
 import { OwnRiskLine } from '../OwnRiskLine';
 import { goBack } from '../router';
+import { assets } from './assets';
 import { backups } from './backups';
 import styles from './help.module.css';
 import { loading } from './loading';
@@ -13,7 +14,7 @@ import { benefits, features, findingYourWay, gettingStarted } from './start';
 import { stocks } from './stocks';
 
 /** Everything the app does, on one page. Say only what this version really does (see CLAUDE.md, section 8). */
-const SECTIONS = [benefits, features, gettingStarted, findingYourWay, loading, stocks, money, profit, prices, graphs, backups, privacy, problems];
+const SECTIONS = [benefits, features, gettingStarted, findingYourWay, loading, stocks, assets, money, profit, prices, graphs, backups, privacy, problems];
 
 /** Read into this screen, because on a Home Screen the page itself would open with no way back. */
 async function loadLicences(): Promise<string> {
@@ -40,7 +41,7 @@ export function HelpScreen() {
   return (
     <div ref={top} tabIndex={-1} className={styles.help}>
       <ScreenHeader title="Help" onBack={goBack} />
-      <p className={styles.intro}>Muz Portfolio watches your stocks and cash in Australian dollars. The pictures use made-up companies.</p>
+      <p className={styles.intro}>Muz Portfolio watches your stocks, cash and other assets in Australian dollars. The pictures use made-up companies.</p>
       <nav ref={menu} tabIndex={-1} aria-label="Help sections" className={styles.menu}>
         {SECTIONS.map(({ title }) => <button key={title} type="button" onClick={() => jumpTo(headings.current.get(title))}>{title}</button>)}
       </nav>

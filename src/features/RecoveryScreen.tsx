@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Portfolio } from '../domain';
+import { isEmptyPortfolio, type Portfolio } from '../domain';
 import { Actions, Button, Message, ScreenHeader, SectionTitle, Stack } from '../ui';
 import { RestoreSteps } from './backups/RestoreScreen';
 import { DriveSteps } from './drive/DriveScreen';
@@ -35,4 +35,4 @@ export function RecoveryScreen({ problem }: { problem: string }) {
   );
 }
 
-const hasData = ({ trades, cashEntries, movements, watchlist }: Portfolio) => trades.length + cashEntries.length + movements.length + watchlist.length > 0;
+const hasData = (portfolio: Portfolio) => !isEmptyPortfolio(portfolio);

@@ -1,0 +1,18 @@
+.top { padding: 0 16px; }
+.value { font: 700 44px/1.05 var(--heading); }
+.change { font-size: 16px; font-weight: 700; margin-top: 4px; min-height: 21px; }
+.since { color: var(--muted); font-weight: 500; }
+.chart { position: relative; height: 230px; margin: 10px 16px 0; }
+.empty { height: 100%; display: grid; place-items: center; text-align: center; color: var(--muted); padding: 0 24px; background: var(--card); border-radius: 18px; }
+.add { padding: 14px 16px 4px; }
+
+/* One valuation is a row, with its comment across the full width under it. */
+.valuations { padding: 8px 0; }
+.columns, .figures { display: grid; grid-template-columns: minmax(0, 1fr) minmax(76px, auto) minmax(96px, auto); gap: 12px; align-items: baseline; }
+.columns { padding: 6px 16px; font-size: 13px; color: var(--muted); }
+.columns span:not(:first-child), .figures span:not(:first-child) { text-align: right; }
+.valuation { display: block; width: 100%; min-height: 48px; padding: 11px 16px; text-align: left; border-top: 1px solid var(--line); font-size: 16px; font-variant-numeric: tabular-nums; }
+.valuation b { font-size: 17px; }
+.comment { display: block; margin-top: 3px; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+
+@media (min-width: 744px) and (min-height: 500px) { .chart { height: 300px; } }

@@ -1,10 +1,11 @@
 import { lazy, Suspense, useMemo, useRef, useState } from 'react';
-import { cashNow, gainPercent, gainSince, groupFlows, localDate, moneyMoved, RANGE_NAMES, type FlowPeriod, type HistoryPoint, type Range } from '../../domain';
+import { addDays, assetsChange, cashNow, gainPercent, gainSince, groupFlows, localDate, moneyMoved, RANGE_NAMES, type FlowPeriod, type HistoryPoint, type Range } from '../../domain';
 import { formatDate, formatMoney, formatMove, formatPercent, formatShortMove, MASK, Move, moveColour, Note, ScreenHeader, Segments } from '../../ui';
 import type { ChartFlow, ChartHandle } from '../../ui/PriceChart';
+import { addedSince, AssetsGraph, startMarks } from '../assets/AssetsGraph';
 import { ChartTools } from '../charts/ChartTools';
 import { SavedPrices, useSavedNote } from '../charts/SavedPrices';
-import { useApp, usePortfolio, useStore, useSummary, useWorkspace } from '../hooks';
+import { useApp, usePortfolio, useStore, useSummary, useToday, useWorkspace } from '../hooks';
 import { RangePicker } from '../RangePicker';
 import { goBack, goInstead, type Graph } from '../router';
 import styles from './portfolio.module.css';
@@ -12,39 +13,59 @@ import { usePortfolioHistory } from './usePortfolioHistory';
 
 const PriceChart = lazy(() => import('../../ui/PriceChart'));
 
-const GRAPHS = [{ value: 'value', text: 'Value' }, { value: 'profit', text: 'Profit' }, { value: 'cash', text: 'Cash' }] as const;
-const TITLES: Record<Graph, string> = { value: 'Portfolio value', profit: 'Profit and loss', cash: 'Cash' };
+const GRAPHS = [{ value: 'value', text: 'Portfolio' }, { value: 'assets', text: 'Assets' }, { value: 'total', text: 'Total' }] as const;
+const TITLES: Record<Graph, string> = { value: 'Portfolio value', assets: 'Assets', total: 'Total assets', profit: 'Profit and loss', cash: 'Cash' };
 const OFFERED = ['flows', 'extremes', 'reference', 'timeLines'] as const;
 const COLOURS = { up: '#45e397', down: '#ff8278', cash: '#5ad7ff' };
 const MINUTE = 60_000;
 
-/** The whole portfolio over time: what it was worth, what it made, or the cash in it. */
+/** Everything over time: the portfolio, the other assets, or both. Profit and cash open from their own places on Home. */
 export function GraphScreen({ graph }: { graph: Graph }) {
+  const portfolio = usePortfolio();
+  // Without a portfolio the total is only the assets, which need no prices.
+  const isOnlyAssets = graph === 'assets' || (graph === 'total' && portfolio.trades.length + portfolio.cashEntries.length + portfolio.movements.length === 0);
+  const current = GRAPHS.find(({ value }) => value === graph);
+  return (
+    <>
+      <ScreenHeader title={TITLES[graph]} onBack={goBack} />
+      {current && <div className={styles.picker}><Segments label="Graph" options={GRAPHS} value={current.value} onChange={(id) => goInstead({ screen: 'graph', id })} /></div>}
+      {isOnlyAssets ? <><AssetsGraph /><div className={styles.ranges}><RangePicker /></div></> : <PortfolioGraph graph={graph} />}
+    </>
+  );
+}
+
+function PortfolioGraph({ graph }: { graph: Exclude<Graph, 'assets'> }) {
   const app = useApp();
   const range = useStore(app.range);
   const isHidden = useStore(app.areAmountsHidden);
   const decimals = decimalsOf(graph);
-  const history = usePortfolioHistory(range);
+  const portfolio = usePortfolio();
+  const today = useToday();
+  const isTotal = graph === 'total';
+  const history = usePortfolioHistory(range, isTotal);
   const dayGain = useSummary('1D').gain;
   const current = history.now[graph];
 
+  const [first] = history.points;
+
   // A day is measured from the previous close, as on Home. Anything longer starts at the graph's first point.
-  const base = range === '1D' && graph !== 'cash' ? current - dayGain.amount : (history.points[0]?.[graph] ?? null);
   // The value also moves when money goes in or out, so its change alone would show a deposit as a gain.
-  const gain = range === '1D' ? dayGain.amount : gainSince(history.points[0], history.now, range === 'ALL');
+  const stocksGain = range === '1D' ? dayGain.amount : gainSince(first, history.now, range === 'ALL');
+  // The first point of 5D is a moment, and of anything longer a date.
+  const from = range === 'ALL' ? null : range === '1D' ? addDays(today, -1) : first ? (range === '5D' ? localDate(first.time) : new Date(first.time).toISOString().slice(0, 10)) : today;
+  const gain = isTotal && stocksGain !== null ? stocksGain + assetsChange(portfolio, from) : stocksGain;
+  const base = range === '1D' && graph !== 'cash' ? current - (gain ?? 0) : (first?.[graph] ?? null);
   const change = graph === 'cash' ? (base === null ? null : current - base) : gain;
-  const percent = range === '1D' && graph !== 'cash' ? gainPercent(dayGain) : null;
+  const percent = range === '1D' && graph !== 'cash' && !isTotal ? gainPercent(dayGain) : null;
 
   return (
     <>
-      <ScreenHeader title={TITLES[graph]} onBack={goBack} />
-      <div className={styles.picker}><Segments label="Graph" options={GRAPHS} value={graph} onChange={(id) => goInstead({ screen: 'graph', id })} /></div>
       <div className={styles.top}>
         <div className={styles.amount}>{graph === 'profit' ? formatMove(current, { isHidden }) : formatMoney(current, { decimals, isHidden })}</div>
         <div className={styles.change}>
-          {change !== null && <Move direction={moveColour(change)}>{formatMove(change, { decimals, isHidden })}{percent !== null && ` (${formatPercent(percent)})`}{graph === 'value' && (change < 0 ? ' lost on stocks' : ' made on stocks')} {range === 'ALL' ? 'since the start' : RANGE_NAMES[range]}</Move>}
+          {change !== null && <Move direction={moveColour(change)}>{formatMove(change, { decimals, isHidden })}{percent !== null && ` (${formatPercent(percent)})`}{graph === 'value' && (change < 0 ? ' lost on stocks' : ' made on stocks')}{isTotal && ' on stocks and valuations'} {range === 'ALL' ? 'since the start' : RANGE_NAMES[range]}</Move>}
         </div>
-        {graph === 'value' && <FlowsLeftOut from={history.points[0]} isFromStart={range === 'ALL'} isHidden={isHidden} />}
+        {(graph === 'value' || isTotal) && <FlowsLeftOut from={first} isFromStart={range === 'ALL'} assetsAdded={isTotal ? addedSince(portfolio, from) : 0} isHidden={isHidden} />}
       </div>
       <History graph={graph} range={range} history={history} base={base} isDown={change !== null && change < 0} isHidden={isHidden} />
       <div className={styles.ranges}><RangePicker /></div>
@@ -57,7 +78,7 @@ export function GraphScreen({ graph }: { graph: Graph }) {
 const decimalsOf = (graph: Graph) => (graph === 'cash' ? 2 : 0);
 
 interface HistoryProps {
-  graph: Graph;
+  graph: Exclude<Graph, 'assets'>;
   range: Range;
   history: ReturnType<typeof usePortfolioHistory>;
   base: number | null;
@@ -81,7 +102,7 @@ function History({ graph, range, history, base, isDown, isHidden }: HistoryProps
     // The live value belongs to a later day than an earlier day's line.
     return [{ points: isEarlierDay ? points : [...points, { time: now.time, price: latest }], colour }];
   }, [past, graph, now.time, latest, colour, isEarlierDay]);
-  const flowsFor = useFlows(isIntraday, isHidden);
+  const flowsFor = useFlows(isIntraday, graph === 'total', isHidden);
 
   if (past.length === 0) {
     return <div className={styles.chart}><div className={styles.empty}>{progress ? `Getting prices, ${progress.done} of ${progress.of} stocks. The free plan allows 8 a minute.` : <EmptyReason range={range} />}</div></div>;
@@ -107,30 +128,37 @@ function History({ graph, range, history, base, isDown, isHidden }: HistoryProps
 }
 
 /** Less room for each day means adding up by month, then by year. */
-function useFlows(isIntraday: boolean, isHidden: boolean): (pixelsPerDay: number) => ChartFlow[] {
-  const { movements } = usePortfolio();
+function useFlows(isIntraday: boolean, withAssets: boolean, isHidden: boolean): (pixelsPerDay: number) => ChartFlow[] {
+  const portfolio = usePortfolio();
   return useMemo(() => {
-    const flowsBy = (period: FlowPeriod): ChartFlow[] => groupFlows(movements, period).map(({ date, amount }) => ({
+    const starts = withAssets ? startMarks(portfolio, isIntraday, isHidden) : [];
+    const flowsBy = (period: FlowPeriod): ChartFlow[] => [...groupFlows(portfolio.movements, period).map(({ date, amount }) => ({
       time: isIntraday ? new Date(`${date}T12:00:00`).getTime() : Date.parse(`${date}T00:00:00Z`),
       isIn: amount > 0,
       text: isHidden ? MASK : formatShortMove(amount),
-    }));
+    })), ...starts];
     const [byDay, byMonth, byYear] = [flowsBy('day'), flowsBy('month'), flowsBy('year')];
     return (pixelsPerDay) => (pixelsPerDay >= 6 ? byDay : pixelsPerDay >= 0.8 ? byMonth : byYear);
-  }, [movements, isIntraday, isHidden]);
+  }, [portfolio, isIntraday, withAssets, isHidden]);
 }
 
 /** Explains why the line can rise while the stocks lost money. */
-function FlowsLeftOut({ from, isFromStart, isHidden }: { from: HistoryPoint | undefined; isFromStart: boolean; isHidden: boolean }) {
+function FlowsLeftOut({ from, isFromStart, assetsAdded, isHidden }: { from: HistoryPoint | undefined; isFromStart: boolean; assetsAdded: number; isHidden: boolean }) {
   const { movements } = usePortfolio();
   if (!from) return null;
   const { moneyIn, moneyOut } = moneyMoved(movements, isFromStart ? null : localDate(from.time));
-  if (moneyIn === 0 && moneyOut === 0) return null;
+  if (moneyIn === 0 && moneyOut === 0 && assetsAdded === 0) return null;
   return (
     <div className={styles.flows}>
-      Not counting {[moneyIn > 0 && `${formatMoney(moneyIn, { isHidden })} put in`, moneyOut > 0 && `${formatMoney(moneyOut, { isHidden })} taken out`].filter(Boolean).join(' or ')}.
+      Not counting {listed([moneyIn > 0 && `${formatMoney(moneyIn, { isHidden })} put in`, moneyOut > 0 && `${formatMoney(moneyOut, { isHidden })} taken out`, assetsAdded > 0 && `${formatMoney(assetsAdded, { isHidden })} of assets added`].filter((part) => part !== false))}.
     </div>
   );
+}
+
+/** `a, b or c`. */
+function listed(parts: string[]): string {
+  const last = parts.at(-1) ?? '';
+  return parts.length < 2 ? last : `${parts.slice(0, -1).join(', ')} or ${last}`;
 }
 
 function EmptyReason({ range }: { range: Range }) {
@@ -142,7 +170,7 @@ function EmptyReason({ range }: { range: Range }) {
 }
 
 /** What the graph can't know, said plainly. */
-function Caveats({ graph, history, range }: { graph: Graph; history: HistoryProps['history']; range: Range }) {
+function Caveats({ graph, history, range }: { graph: HistoryProps['graph']; history: HistoryProps['history']; range: Range }) {
   const portfolio = usePortfolio();
   const { atCost, cashFrom } = history;
   const cash = cashNow(portfolio);
@@ -154,6 +182,7 @@ function Caveats({ graph, history, range }: { graph: Graph; history: HistoryProp
       {graph === 'cash' && cash?.source === 'override' && <Note>The past comes from your files. Only the last point is your own figure.</Note>}
       {graph !== 'cash' && names.length > 0 && <Note>Counted at what you paid on days with no price: {names.join(', ')}.</Note>}
       {graph !== 'profit' && cashFrom && <Note>Cash counts from {formatDate(cashFrom)}, when you first entered it. Load your broker’s Transactions file to fill in the days before.</Note>}
+      {graph === 'total' && <Note>Your portfolio and your other assets. An asset counts from its first valuation, and each value holds until the next.</Note>}
       {(range === '1D' || range === '5D') && graph !== 'cash' && <Note>Main session only, at today’s exchange rate.</Note>}
     </>
   );

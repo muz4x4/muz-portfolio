@@ -4,10 +4,13 @@ import { byId, byTime, inIdOrder, isOpen, putTogether, takeApart } from './merge
 import { isSameMovement, isSameSplit, joinNearSplits, joinSameMovements, joinSameTrades } from './mergeTwins';
 import { latestCash, setCash } from './portfolio';
 import type { Clash, SyncRecord, UserData } from './syncRecord';
-import type { CashEntry, Instrument, Portfolio, Timestamp, TradeVersion } from './types';
+import type { CashEntry, Instrument, Portfolio, Timestamp, TradeVersion, Valuation } from './types';
 import { joinTimes, mergeNoted, mergeSingle, mergeVersions, noteChanges, plainText, replaceVersion, type Noted, type Versions } from './versions';
 
 const enteredAt = (item: { enteredAt: Timestamp }) => item.enteredAt;
+
+const keepAll = (later: string[], before: string[]) => [...later, ...before.filter((id) => !later.includes(id))];
+const isSameValuation = (one: Valuation, two: Valuation) => one.value === two.value && one.date === two.date && one.comment === two.comment;
 
 /** A broker's name for a stock holds no time, so every change to one is noted. */
 const never = () => 0;
@@ -29,6 +32,12 @@ export function mergeCopies(mine: UserData, theirs: UserData): UserData {
     clashes.push({ kind: 'split', recordId: id, ...clash });
   });
   joinNearSplits(splits, clashes);
+  const assets = mergeVersions(a.assets, b.assets, (one, two) => one.name === two.name, ({ id, ...clash }) => {
+    clashes.push({ kind: 'asset', recordId: id, ...clash });
+  });
+  const valuations = mergeVersions(a.valuations, b.valuations, isSameValuation, ({ id, ...clash }) => {
+    clashes.push({ kind: 'valuation', recordId: id, ...clash });
+  });
   const cashClash = findCashClash(mine, theirs);
   if (cashClash) clashes.push(cashClash);
 
@@ -36,11 +45,14 @@ export function mergeCopies(mine: UserData, theirs: UserData): UserData {
     trades,
     movements,
     splits,
+    assets,
+    valuations,
+    assetOrder: mergeSingle(a.assetOrder, b.assetOrder, keepAll),
     cash: mergeNoted(a.cash, b.cash, enteredAt),
     prices: mergeNoted(a.prices, b.prices, enteredAt),
     names: mergeNoted(a.names, b.names, never),
     // Nothing that either device added is dropped.
-    watchlist: mergeSingle(a.watchlist, b.watchlist, (later, before) => [...later, ...before.filter((id) => !later.includes(id))]),
+    watchlist: mergeSingle(a.watchlist, b.watchlist, keepAll),
     // Both devices' files are now here, so they reach as far as the further one.
     cashFile: mergeSingle(a.cashFile, b.cashFile, (later, before) => ((later ?? '') > (before ?? '') ? later : before)),
     instruments: mergeInstruments(mine.portfolio, theirs.portfolio),
@@ -64,6 +76,9 @@ export function recordEdit(before: UserData, after: Portfolio, at: Timestamp): U
       trades: addEarlier(earlier.trades, { ...old.trades, ...old.deletedTrades }, { ...now.trades, ...now.deletedTrades }),
       movements: addEarlier(earlier.movements, { ...old.movements, ...old.deletedMovements }, { ...now.movements, ...now.deletedMovements }),
       splits: addEarlier(earlier.splits, { ...old.splits, ...old.deletedSplits }, { ...now.splits, ...now.deletedSplits }),
+      assets: addEarlier(earlier.assets, { ...old.assets, ...old.deletedAssets }, { ...now.assets, ...now.deletedAssets }),
+      valuations: addEarlier(earlier.valuations, { ...old.valuations, ...old.deletedValuations }, { ...now.valuations, ...now.deletedValuations }),
+      assetOrder: old.assetOrder !== null && now.assetOrder !== old.assetOrder ? joinTimes(earlier.assetOrder, [old.assetOrder]) : earlier.assetOrder,
       watchlist: old.watchlist !== null && now.watchlist !== old.watchlist ? joinTimes(earlier.watchlist, [old.watchlist]) : earlier.watchlist,
       cashFile: isCashFileChanged && was.cashFile.changedAt !== null ? joinTimes(earlier.cashFile, [was.cashFile.changedAt]) : earlier.cashFile,
     },
@@ -95,6 +110,8 @@ export function answerClash(data: UserData, clash: Clash, answer: 'kept' | 'othe
   };
   if (clash.kind === 'trade') choose(parts.trades, clash.other);
   else if (clash.kind === 'split') choose(parts.splits, clash.other);
+  else if (clash.kind === 'asset') choose(parts.assets, clash.other);
+  else if (clash.kind === 'valuation') choose(parts.valuations, clash.other);
   else choose(parts.movements, clash.other);
   return putTogether(parts, data.sync.clashes);
 }
@@ -123,6 +140,9 @@ export function restoreEverywhere(data: UserData, backup: Portfolio, at: Timesta
     trades: keepSame(backup.trades, portfolio.trades),
     movements: keepSame(backup.movements, portfolio.movements),
     splits: keepSame(backup.splits, portfolio.splits),
+    assets: keepSame(backup.assets, portfolio.assets),
+    valuations: keepSame(backup.valuations, portfolio.valuations),
+    assetOrder: plainText(backup.assetOrder) === plainText(portfolio.assetOrder) ? portfolio.assetOrder : backup.assetOrder,
     cashEntries: keepSame(backup.cashEntries, portfolio.cashEntries),
     typedPrices: Object.fromEntries(Object.entries(backup.typedPrices).map(([id, typed]) => {
       const current = portfolio.typedPrices[id];
@@ -143,6 +163,8 @@ export function restoreEverywhere(data: UserData, backup: Portfolio, at: Timesta
         trades: addEarlier(earlier.trades, backup.changes.trades, changes.trades),
         movements: addEarlier(earlier.movements, backup.changes.movements, changes.movements),
         splits: addEarlier(earlier.splits, backup.changes.splits, changes.splits),
+        assets: addEarlier(earlier.assets, backup.changes.assets, changes.assets),
+        valuations: addEarlier(earlier.valuations, backup.changes.valuations, changes.valuations),
       },
     },
   };
@@ -216,6 +238,7 @@ function keepSame<T extends { id: string }>(wanted: readonly T[], current: reado
 
 function inFixedOrder(portfolio: Portfolio): Portfolio {
   return {
-    ...portfolio, trades: inIdOrder(portfolio.trades), movements: inIdOrder(portfolio.movements), splits: inIdOrder(portfolio.splits), cashEntries: inIdOrder(portfolio.cashEntries),
+    ...portfolio, trades: inIdOrder(portfolio.trades), movements: inIdOrder(portfolio.movements), splits: inIdOrder(portfolio.splits),
+    assets: inIdOrder(portfolio.assets), valuations: inIdOrder(portfolio.valuations), cashEntries: inIdOrder(portfolio.cashEntries),
   };
 }

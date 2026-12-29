@@ -19,8 +19,8 @@ export interface HistoryState extends PortfolioHistory {
   isEarlierDay: boolean;
 }
 
-/** The whole portfolio over a range, ending at live prices. */
-export function usePortfolioHistory(range: Range): HistoryState {
+/** The whole portfolio over a range, ending at live prices. `withAssets` starts it at the first valuation, if that is earlier. */
+export function usePortfolioHistory(range: Range, withAssets = false): HistoryState {
   const { market } = useWorkspace();
   const portfolio = usePortfolio();
   const minute = useNow(60_000);
@@ -36,11 +36,11 @@ export function usePortfolioHistory(range: Range): HistoryState {
   const downloads = `${market.history.version()} ${market.rates.history.version()} ${days === null ? '' : market.rates.latest.version()}`;
 
   const past = useMemo(() => {
-    if (days === null) return dailyHistory(portfolio, market.view, rangeStart(range, today), today);
+    if (days === null) return dailyHistory(portfolio, market.view, rangeStart(range, today), today, withAssets);
     return intradayHistory(portfolio, market.view, prices, startOf(days, prices, minute));
     // `downloads` stands for the history and rates read through `market.view`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [portfolio, market, range, today, days, prices, downloads]);
+  }, [portfolio, market, range, today, withAssets, days, prices, downloads]);
 
   const newest = Math.max(0, ...Object.keys(portfolio.instruments).map((id) => market.view.quoteOf(id)?.time ?? 0));
   const last = past.points.at(-1)?.time ?? 0;

@@ -118,7 +118,7 @@ describe('currentPoint', () => {
   it('uses live prices and the cash shown on Home', () => {
     const now = at('2026-01-09');
     const portfolio = portfolioWith({ trades: [trade('a', {})], cashEntries: [{ id: 'c', balance: 25, enteredAt: 1, note: null }] });
-    expect(currentPoint(portfolio, market({}, { [one.id]: { price: 12 } }), now)).toEqual({ time: now, stocks: 120, cash: 25, value: 145, profit: 20 });
+    expect(currentPoint(portfolio, market({}, { [one.id]: { price: 12 } }), now)).toEqual({ time: now, stocks: 120, cash: 25, value: 145, assets: 0, total: 145, profit: 20 });
   });
   it('uses the last close when there is no live price, rather than dropping to cost', () => {
     const portfolio = portfolioWith({ trades: [trade('a', {})] });
@@ -173,7 +173,7 @@ describe('gainSince', () => {
   });
 
   it('measures a shorter range from its first point', () => {
-    const point = (profit: number): HistoryPoint => ({ time: 0, stocks: 0, cash: 0, value: 0, profit });
+    const point = (profit: number): HistoryPoint => ({ time: 0, stocks: 0, cash: 0, value: 0, assets: 0, total: 0, profit });
     expect(gainSince(point(50), point(80), false)).toBe(30);
     expect(gainSince(undefined, point(80), true)).toBeNull();
   });

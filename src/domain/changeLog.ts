@@ -13,6 +13,8 @@ export function logChanges(before: Portfolio, after: Portfolio, at: Timestamp): 
   const trades = logRecords(before.trades, after.trades, changes.trades, changes.deletedTrades, at);
   const movements = logRecords(before.movements, after.movements, changes.movements, changes.deletedMovements, at);
   const splits = logRecords(before.splits, after.splits, changes.splits, changes.deletedSplits, at);
+  const assets = logRecords(before.assets, after.assets, changes.assets, changes.deletedAssets, at);
+  const valuations = logRecords(before.valuations, after.valuations, changes.valuations, changes.deletedValuations, at);
   return {
     ...after,
     changes: {
@@ -22,6 +24,11 @@ export function logChanges(before: Portfolio, after: Portfolio, at: Timestamp): 
       deletedMovements: movements.deleted,
       splits: splits.changed,
       deletedSplits: splits.deleted,
+      assets: assets.changed,
+      deletedAssets: assets.deleted,
+      valuations: valuations.changed,
+      deletedValuations: valuations.deleted,
+      assetOrder: after.assetOrder === before.assetOrder ? changes.assetOrder : timeAfter(changes.assetOrder, at),
       watchlist: after.watchlist === before.watchlist ? changes.watchlist : timeAfter(changes.watchlist, at),
     },
   };
@@ -49,11 +56,11 @@ function logRecords(
 
 /** When anything in the user's data last changed. Null if nothing ever has. */
 export function lastChange({ changes, cashEntries, typedPrices }: Portfolio): Timestamp | null {
-  const { watchlist, ...records }: ChangeLog = changes;
+  const { watchlist, assetOrder, ...records }: ChangeLog = changes;
   const times = Object.values(records).flatMap((log) => Object.values(log));
   const entered = [...cashEntries, ...Object.values(typedPrices)].map((entry) => entry.enteredAt);
   // Not Math.max(...times): a long history has more records than a call may have arguments.
-  return [...times, ...entered].reduce((latest, time) => Math.max(latest, time), watchlist ?? 0) || null;
+  return [...times, ...entered].reduce((latest, time) => Math.max(latest, time), Math.max(watchlist ?? 0, assetOrder ?? 0)) || null;
 }
 
 export function timeAfter(previous: Timestamp | null, at: Timestamp): Timestamp {

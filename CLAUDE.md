@@ -1,12 +1,12 @@
 # Muz Portfolio: project brief
 
-A private replacement for the Yahoo Finance app: no ads, no tracking, only the parts that matter. It shows live stock prices, gains and losses, and total net worth, valued in Australian dollars.
+A private replacement for the Yahoo Finance app: no ads, no tracking, only the parts that matter. It shows live stock prices, gains and losses, and total assets, valued in Australian dollars.
 
 Muz owns the project and is its first user. Everywhere else, this brief says "the owner". The app is public, so design every feature for any user: nothing about one person's accounts, assets, broker or holdings belongs in the code, the help or this brief.
 
 **Stage: Live** (owner, 29 December 2026), because the app holds real data. Section 8, Releases, says what may be merged without asking. The repo is public.
 
-Read this file first, then `docs/glossary.md` for the words the code uses, and the file in `docs` for the part you are changing. Updated 29 December 2026.
+Read this file first, then `docs/glossary.md` for the words the code uses, and the file in `docs` for the part you are changing. Updated 30 December 2026.
 
 - **VERIFIED**: seen working in a real browser on 19 December 2026.
 - **DOCUMENTED**: stated in the provider's own documentation, checked 27 December 2026, but not run.
@@ -37,7 +37,7 @@ Agreed with the owner on 27 December 2026. Sections below describe the whole app
 13. **0.15.0:** a summary an assistant can read (owner, 29 December 2026; section 5).
 14. **0.16.0:** 1D and 5D graphs that open at once from saved prices (owner, 29 December 2026).
 15. **0.17.0:** share splits and reverse splits, and in 0.17.2 a broker's sale and new buy for one (owner, 29 December 2026; section 3).
-16. **Next:** assets and net worth.
+16. **0.18.0:** assets and total assets (owner, 30 December 2026; `docs/screens.md`).
 17. **Later:** help with raising cash, and pairs trading.
 
 ## 2. Screens
@@ -88,7 +88,7 @@ No company should need to know more about a user than a phone number and email a
 2. No analytics, trackers, ads, or scripts, fonts or images from other sites. Enforce it with a Content Security Policy that lists only the data hosts in use.
 3. Price requests carry ticker symbols only. A search sends what the user types, or one company name from a file, and nothing else. Never send units, values, costs, names or any identity.
 4. All data stays on the device, except the encrypted backup. **Two agreed exceptions** (owner, 29 December 2026), both off until the user turns them on. The first is the statement inbox, a Google Sheet that isn't encrypted, made only if the user asks for it, with a warning on its screen. Only the user can turn on loading from it (section 4). VERIFIED 29 December 2026: an assistant's Google connection can add rows to it, and the app reads them.
-   The second is the summary for an assistant: `Portfolio summary.txt` in the app's Drive folder, with what is held, cash and profit in plain words (`summaryText.ts`). It never holds trades, notes, broker references, keys or the passphrase, and a test checks that. `sharedSummary.ts` writes it after a sync, when the data has changed or an hour has passed, and bins it when turned off. The choice goes to the user's other devices, but restoring a backup never turns it on. UNVERIFIED: an assistant reading it in real Drive.
+   The second is the summary for an assistant: `Portfolio summary.txt` in the app's Drive folder, with what is held, cash and profit in plain words (`summaryText.ts`). It never holds assets, trades, notes, broker references, keys or the passphrase, and a test checks that. `sharedSummary.ts` writes it after a sync, when the data has changed or an hour has passed, and bins it when turned off. The choice goes to the user's other devices, but restoring a backup never turns it on. UNVERIFIED: an assistant reading it in real Drive.
 5. API keys are typed into Settings on each device. They are never in the repo, the logs, an import file or a backup.
 
 What this cannot hide:
@@ -144,13 +144,13 @@ React is the owner's choice (27 December 2026).
    | `src/backup` | Encryption, Google Drive, restore | `domain`, `storage` |
    | `src/imports` | Reads brokers' files and plans what loading them would change | `domain` |
    | `src/services` | Joins the parts, such as the price service | All of the above |
-   | `src/features` | One folder per screen: home, help, stock, ticker, analysis, portfolio, watchlist, money, load, drive, settings | `services`, `domain`, `ui` |
+   | `src/features` | One folder per screen: home, help, stock, assets, ticker, analysis, portfolio, watchlist, money, load, drive, settings | `services`, `domain`, `ui` |
    | `src/ui` | Shared buttons, rows and charts | Nothing else |
 
    A lint rule enforces the last column. Tests sit beside the code they test.
 2. One price service feeds the whole app. Screens never talk to a provider (see section 6).
 3. Prices arrive faster than a screen needs. Group updates and redraw only the rows that changed, never the whole list on every trade.
-4. Store daily closing prices per ticker, and daily exchange rates. Portfolio and net worth charts are worked out from these and the change log (section 3), so they load at once.
+4. Store daily closing prices per ticker, and daily exchange rates. Portfolio and asset charts are worked out from these and the change log (section 3), so they load at once.
 5. **The app must work offline** (owner, 27 December 2026). A service worker opens it, and everything except new prices, new history and stock search keeps working: the last prices and exchange rate, marked with their age; stored charts; trades, cash and file backups; and the demo. The screenshot reader is the one part fetched later (section 4). Home says when the device is offline. The service worker must never hold the app on an old version. `scripts/check-offline.ts` fails the build if any file is left out. Forcing a newer `minimatch` on the service worker's library did that silently (29 December 2026), so the alerts about it and `glob`, which only the build uses, wait for that library's own update.
 
 ### Code rules
@@ -213,9 +213,8 @@ The repo has been public since 27 December 2026, so that others can use the app.
 ## 9. What is left to build
 The first version is done, and section 1 says what came after it. Left:
 
-1. **Assets and net worth.**
-2. **Run beside Yahoo** for a few weeks and explain any difference.
-3. **Later:** help with raising cash, and with pairs trading: selling some of one stock to buy another, with a "sell X, buy Y" what-if. Information only, never advice.
+1. **Run beside Yahoo** for a few weeks and explain any difference.
+2. **Later:** help with raising cash, and with pairs trading: selling some of one stock to buy another, with a "sell X, buy Y" what-if. Information only, never advice.
 
 The feeds were written from the providers' documentation and tested with made-up replies, so treat every UNVERIFIED line in `docs/data-sources.md` as still open.
 

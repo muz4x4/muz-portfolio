@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { deleteAsset, deleteValuation, moveAsset, saveAsset, saveValuation, valuationsOf } from './assets';
 import { listUserChanges, putBack } from './brokerTrades';
 import { cashNow, dropOverride, typeCash } from './cashRecord';
 import { createInstrument } from './instrument';
@@ -366,6 +367,60 @@ describe('a share split', () => {
   });
 });
 
+describe('assets and their valuations', () => {
+  const named = (data: UserData, at: number, id: string, name: string) => edit(data, at, (p) => {
+    const result = saveAsset(p, { id, name, enteredAt: 1 });
+    if (!result.ok) throw new Error(result.problem);
+    return result.portfolio;
+  });
+  const valued = (data: UserData, at: number, id: string, value: number, date = '2026-01-01', assetId = 'car') =>
+    edit(data, at, (p) => saveValuation(p, { id, assetId, date, value, comment: null, enteredAt: at }));
+  const begin = valued(named(NOTHING, 10, 'car', 'Car'), 11, 'v1', 100);
+  const values = ({ portfolio }: UserData) => valuationsOf(portfolio, 'car').map(({ value }) => value);
+  const drop = (data: UserData, at: number) => edit(data, at, (p) => deleteAsset(p, 'car'));
+
+  it('keep what each device added, without a question', () => {
+    const merged = meet(valued(begin, 20, 'v2', 90, '2026-02-01'), valued(named(begin, 21, 'van', 'Van'), 22, 'v3', 80, '2026-03-01'));
+    expect(values(merged)).toEqual([100, 90, 80]);
+    expect(merged.portfolio.assets.map(({ name }) => name).sort()).toEqual(['Car', 'Van']);
+    expect(countQuestions(merged.sync)).toBe(0);
+  });
+  it('do not come back once deleted', () => {
+    expect(values(meet(begin, edit(begin, 20, (p) => deleteValuation(p, 'v1'))))).toEqual([]);
+    expect(meet(begin, drop(begin, 20)).portfolio.assets).toEqual([]);
+  });
+  it.each([['kept', 95], ['other', 90]] as const)('ask when one valuation was changed on both, and take either answer: %s', (answer, value) => {
+    const asked = meet(valued(begin, 20, 'v1', 90), valued(begin, 21, 'v1', 95));
+    const [clash] = asked.sync.clashes;
+    if (!clash) throw new Error('No question');
+    const answered = meet(answerClash(asked, clash, answer, 30, 'x'), asked);
+    expect(values(answered)).toEqual([value]);
+    expect(answered.sync.clashes).toEqual([]);
+  });
+  it.each([[20, 25], [25, 20]])('ask when one device deleted an asset that the other valued, and lose none of its history: %i, %i', (deletedAt, valuedAt) => {
+    const asked = meet(drop(begin, deletedAt), valued(begin, valuedAt, 'v2', 90, '2026-02-01'));
+    const [clash] = asked.sync.clashes;
+    if (clash?.kind !== 'asset') throw new Error('No question');
+    const isHere = asked.portfolio.assets.length === 1;
+    expect(isHere).toBe(valuedAt > deletedAt);
+    expect(values(meet(answerClash(asked, clash, isHere ? 'kept' : 'other', 30, 'x'), asked))).toEqual([100, 90]);
+    expect(answerClash(asked, clash, isHere ? 'other' : 'kept', 30, 'x').portfolio.assets).toEqual([]);
+  });
+  it('take the newer order, and drop nothing when both changed it', () => {
+    const two = named(begin, 12, 'van', 'Van');
+    const moved = edit(two, 20, (p) => moveAsset(p, 'van', -1));
+    expect(meet(two, moved).portfolio.assetOrder).toEqual(['van', 'car']);
+    const more = edit(named(two, 21, 'bike', 'Bike'), 22, (p) => moveAsset(p, 'bike', 1));
+    expect([...meet(moved, more).portfolio.assetOrder].sort()).toEqual(['bike', 'car', 'van']);
+  });
+  it('come back with a backup restored everywhere', () => {
+    const deleted = drop(valued(begin, 20, 'v1', 5), 21);
+    const merged = meet(restoreEverywhere(deleted, begin.portfolio, 30), deleted);
+    expect(merged.portfolio.assets).toHaveLength(1);
+    expect(values(merged)).toEqual([100]);
+  });
+});
+
 describe('what a broker’s file gave', () => {
   const start = save(NOTHING, 10, trade('a', { source: 'file' }));
   const back = (data: UserData, at: number) => edit(data, at, (p) => {
@@ -432,7 +487,7 @@ describe('any order of edits and meetings', () => {
       const data = devices[index] ?? NOTHING;
       const known = data.portfolio.trades[pick(Math.max(1, data.portfolio.trades.length))];
       const instrument = [demo, other][pick(2)] ?? demo;
-      const action = pick(16);
+      const action = pick(19);
       devices[index] = edit(data, at, (portfolio) => {
         if (action <= 2) {
           const item = trade(`t${step}`, { instrumentId: instrument.id, side: pick(2) ? 'buy' : 'sell', units: 1 + pick(9), date: `2026-01-0${1 + pick(9)}`, enteredAt: step, reference: pick(3) ? null : `R${pick(4)}`, source: pick(3) ? 'typed' : 'file' });
@@ -480,6 +535,18 @@ describe('any order of edits and meetings', () => {
           added.add(out.id).add(back.id);
           const split = saveSplit(both.portfolio, { id: splitId(instrument.id, out.date), instrumentId: instrument.id, date: `2026-01-${String(day + pick(4) - 2).padStart(2, '0')}`, newUnits: Math.max(1, ratio), oldUnits: Math.max(1, Math.round(1 / ratio)), enteredAt: at });
           return pick(3) && split.ok ? split.portfolio : both.portfolio;
+        }
+        if (action >= 16) {
+          const { assets, valuations } = portfolio;
+          const asset = assets[pick(Math.max(1, assets.length))];
+          const act = pick(6);
+          if (!asset || act === 0) {
+            const result = saveAsset(portfolio, { id: `a${pick(3)}`, name: `Demo asset ${pick(5)}`, enteredAt: step });
+            return result.ok ? result.portfolio : portfolio;
+          }
+          if (act === 1) return moveAsset(portfolio, asset.id, pick(3) - 1);
+          if (act === 2) return pick(2) ? deleteAsset(portfolio, asset.id) : deleteValuation(portfolio, valuations[pick(Math.max(1, valuations.length))]?.id ?? '');
+          return saveValuation(portfolio, { id: `v${pick(5)}`, assetId: asset.id, date: `2026-01-0${1 + pick(9)}`, value: pick(5), comment: pick(2) ? 'Demo' : null, enteredAt: step });
         }
         if (action === 11) return undoTo[index]?.portfolio ?? portfolio;
         return portfolio;

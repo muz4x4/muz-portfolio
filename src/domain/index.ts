@@ -1,5 +1,7 @@
 export * from './analysis';
 export * from './analysisOptions';
+export * from './assets';
+export * from './assetEntry';
 export * from './backupStatus';
 export * from './brokerCheck';
 export * from './brokerTrades';

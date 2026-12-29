@@ -1,6 +1,6 @@
 import {
   addDays, addToWatchlist, cashRecord, closeOn, createCoin, createInstrument, EMPTY_PORTFOLIO, HOME_CURRENCY, localDate,
-  type IsoDate, type Movement, type MovementKind, type Portfolio, type Timestamp, type Trade,
+  type Asset, type IsoDate, type Movement, type MovementKind, type Portfolio, type Timestamp, type Trade, type Valuation,
 } from '../domain';
 import { DEMO_COMPANIES, demoInstrument, type ProviderSet } from '../providers';
 
@@ -15,6 +15,11 @@ const PAYMENTS = { daysAgo: [132, 102, 72, 42, 12], amount: 600 };
 const DIVIDENDS = [{ daysAgo: 200, amount: 24 }, { daysAgo: 75, amount: 26 }];
 const FINAL_CASH = 2_500;
 const FILE_DAYS_AGO = 3;
+/** Small enough that everything together is still under $50,000. */
+const ASSETS = [
+  { name: 'Car', valued: [[170, 5_200, 'Online estimate'], [80, 4_900, 'Online estimate'], [20, 5_000, 'Dealer’s offer']] },
+  { name: 'Bike', valued: [[110, 900, 'What I paid'], [25, 800, null]] },
+] as const;
 
 /** Small holdings in invented companies, under $50,000 in all so nobody is put off, at prices the demo market really had on those days. */
 export async function createDemoPortfolio(market: ProviderSet, now: Timestamp): Promise<Portfolio> {
@@ -57,6 +62,7 @@ export async function createDemoPortfolio(market: ProviderSet, now: Timestamp): 
 
   // As if a broker's files had been loaded, so the demo's cash works itself out.
   portfolio = { ...portfolio, trades, movements: demoMovements(trades, today), cashFileOn: addDays(today, -FILE_DAYS_AGO) };
+  portfolio = { ...portfolio, ...demoAssets(today) };
   const watched = [
     createCoin('BTC', 'Bitcoin', 'USD'),
     createCoin('BTC', 'Bitcoin', HOME_CURRENCY),
@@ -66,6 +72,19 @@ export async function createDemoPortfolio(market: ProviderSet, now: Timestamp): 
     createInstrument('currency', 'AUD/USD', 'AUD/USD', 'USD'),
   ];
   return watched.reduce(addToWatchlist, portfolio);
+}
+
+function demoAssets(today: IsoDate): Pick<Portfolio, 'assets' | 'valuations'> {
+  const assets: Asset[] = [];
+  const valuations: Valuation[] = [];
+  ASSETS.forEach(({ name, valued }, index) => {
+    const assetId = `demo-asset-${index + 1}`;
+    assets.push({ id: assetId, name, enteredAt: index + 1 });
+    for (const [daysAgo, value, comment] of valued) {
+      valuations.push({ id: `demo-valuation-${valuations.length + 1}`, assetId, date: addDays(today, -daysAgo), value, comment, enteredAt: valuations.length + 1 });
+    }
+  });
+  return { assets, valuations };
 }
 
 /** Payments in, before the buys they paid for, and out. They leave exactly the demo's cash. */

@@ -12,6 +12,7 @@ export const benefits: HelpSection = {
         <li><strong>Private.</strong> No ads, no tracking and no account with us. What you hold stays on your device.</li>
         <li><strong>The real figure.</strong> See what you’ve made or lost in Australian dollars, with the stocks you’ve sold and the exchange rate included.</li>
         <li><strong>Everything on one screen.</strong> Your total, then each stock, largest first, over any time from a day to all of it.</li>
+        <li><strong>Your other assets too.</strong> Add a home, a car or anything else, and see how its value and your total change over time.</li>
         <li><strong>Little typing.</strong> Load your files, statements and screenshots from IG. What’s already there is skipped.</li>
         <li><strong>Works offline,</strong> with the last known prices.</li>
       </ul>
@@ -33,7 +34,9 @@ export const features: HelpSection = {
       <ul className={styles.points}>
         <li>Live US stock, Bitcoin, gold and exchange rate prices</li>
         <li>A watchlist, apart from what you hold</li>
-        <li>Graphs of your portfolio’s value, profit and cash, and of each stock</li>
+        <li>Graphs of your portfolio, your profit, your cash and each stock</li>
+        <li>Any number of assets, each with its own graph, dated valuations and comments</li>
+        <li>Total assets, always on Home, with its own graph</li>
         <li>A full-screen chart with averages, Bollinger Bands, RSI, comparisons and price alerts</li>
         <li>A ticker display that keeps your screen on</li>
         <li>Cash to the cent, and all the money you’ve put in and taken out</li>
@@ -86,10 +89,11 @@ export const findingYourWay: HelpSection = {
     ['Home', (
       <Illustrated name="home-parts" label="Home, with its parts numbered">
         <ol className={styles.points}>
-          <li>What everything is worth, cash included, and how your stocks have moved.</li>
-          <li>Your cash, and money in and out.</li>
-          <li>Graphs of your whole portfolio.</li>
+          <li>Your portfolio: your shares and cash, with how your shares have moved under it.</li>
+          <li>Your cash. Tap it to change it, or to see money in and out.</li>
+          <li>Graphs of your portfolio, your assets and the total.</li>
           <li>Your profit since the start, folded away.</li>
+          <li>Total assets: your portfolio plus your other assets. It shows once you add an asset.</li>
           <li>The time everything on this screen covers. The app remembers your choice.</li>
           <li>Tap the heading to fold the list away, and again to open it.</li>
           <li>One holding: its value and price, how old the price is, and its change. Tap it for more.</li>
@@ -97,8 +101,8 @@ export const findingYourWay: HelpSection = {
       </Illustrated>
     )],
     ['Further down Home', (
-      <Illustrated name="home-lists" label="Cash, a stock no longer held, and the watchlist">
-        <p>Under your holdings are your cash, the stocks you’ve sold, and the prices you’re only watching. Those never count in your total. Tap a heading to fold a list away.</p>
+      <Illustrated name="home-lists" label="Assets, a stock no longer held, and the watchlist">
+        <p>Under your shares are your assets, the stocks you’ve sold, and the prices you’re only watching. What you’re watching never counts in a total. Tap a heading to fold a list away.</p>
       </Illustrated>
     )],
     ['Settings', (

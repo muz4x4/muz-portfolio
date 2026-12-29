@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { addDays, cashNow, cashRecord, summarise, summariseMoney } from '../domain';
+import { addDays, assetHistory, cashNow, cashRecord, summarise, summariseMoney } from '../domain';
 import { demoProviders } from '../providers';
 import { createDemoPortfolio } from './demoPortfolio';
 
@@ -35,6 +35,8 @@ describe.each(['2026-01-31', '2026-04-15', '2026-07-01', '2027-11-08'])('the dem
     // Cash is highest just after money comes in.
     const totals = [...worthOn].map(([day, stocks]) => stocks + cashRecord({ ...portfolio, movements: portfolio.movements.filter((movement) => movement.date <= day), trades: portfolio.trades.filter((trade) => trade.date <= day) }).balance);
     expect(Math.max(...totals)).toBeLessThan(50_000);
+    const assets = new Map(assetHistory(portfolio, null, date).map(({ time, value }) => [new Date(time).toISOString().slice(0, 10), value]));
+    expect(Math.max(...[...worthOn.keys()].map((day, index) => (totals[index] ?? NaN) + (assets.get(day) ?? 0)))).toBeLessThan(50_000);
     expect(totals.at(-1)).toBeGreaterThan(30_000);
   });
 

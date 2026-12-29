@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { clashKey, type Clash, type Instrument, type Movement, type StockSplit, type Trade } from '../../domain';
+import { clashKey, type Clash, type Instrument, type Movement, type StockSplit, type Trade, type Valuation } from '../../domain';
 import { Button, formatDate, formatDateTime, formatMoney, formatMove, formatUnits, MASK, Message, SectionTitle } from '../../ui';
 import { useApp, usePortfolio, useStore, useWorkspace } from '../hooks';
 import { describeSplit } from '../describeSplit';
@@ -22,7 +22,7 @@ export function Questions() {
       {problem && <Message tone="problem">{problem}</Message>}
       {sync.clashes.map((clash) => (
         <section key={clashKey(clash)} className={styles.question}>
-          <h3>{{ trade: 'Which trade is right?', movement: 'Which payment is right?', split: 'Which share split is right?', cash: 'Which cash balance is right?' }[clash.kind]}</h3>
+          <h3>{{ trade: 'Which trade is right?', movement: 'Which payment is right?', split: 'Which share split is right?', asset: 'Which asset is right?', valuation: 'Which valuation is right?', cash: 'Which cash balance is right?' }[clash.kind]}</h3>
           <p>You changed this on two devices before they synced. The later one is in use.</p>
           <div className={styles.versions}>
             <Button look="light" onClick={() => settle(store.answerClash(clash, 'kept'))}>Keep: {describe.kept(clash)}</Button>
@@ -42,13 +42,14 @@ export function Questions() {
 }
 
 function useDescriptions() {
-  const { trades, movements, splits, cashEntries, instruments } = usePortfolio();
+  const { trades, movements, splits, assets, valuations, cashEntries, instruments } = usePortfolio();
   const isHidden = useStore(useApp().areAmountsHidden);
 
   const trade = ({ side, units, totalHome, date }: Trade, instrument: Instrument | undefined) =>
     `${{ buy: 'Bought', sell: 'Sold', opening: 'Held' }[side]} ${isHidden ? MASK : formatUnits(units)} ${instrument?.symbol ?? ''}, ${formatMoney(totalHome, { decimals: 2, isHidden })}, ${formatDate(date)}`;
   const movement = ({ kind, amount, date }: Movement) => `${KIND_NAMES[kind]} ${formatMove(amount, { decimals: 2, isHidden })}, ${formatDate(date)}`;
   const split = (item: StockSplit) => `${describeSplit(item)} ${instruments[item.instrumentId]?.symbol ?? ''}, ${formatDate(item.date)}`;
+  const valuation = ({ assetId, value, date, comment }: Valuation) => `${assets.find(({ id }) => id === assetId)?.name ?? ''} ${formatMoney(value, { isHidden })}, ${formatDate(date)}${comment ? `, ${comment}` : ''}`;
   const balance = (id: string) => {
     const entry = cashEntries.find((each) => each.id === id);
     return entry ? `${formatMoney(entry.balance, { decimals: 2, isHidden })}, set ${formatDateTime(entry.enteredAt)}` : '';
@@ -66,6 +67,11 @@ function useDescriptions() {
         const kept = splits.find(({ id }) => id === clash.recordId);
         return kept ? split(kept) : 'Deleted';
       }
+      if (clash.kind === 'asset') return assets.find(({ id }) => id === clash.recordId)?.name ?? 'Deleted';
+      if (clash.kind === 'valuation') {
+        const kept = valuations.find(({ id }) => id === clash.recordId);
+        return kept ? valuation(kept) : 'Deleted';
+      }
       const kept = trades.find(({ id }) => id === clash.recordId);
       return kept ? trade(kept, instruments[kept.instrumentId]) : 'Deleted';
     },
@@ -73,6 +79,8 @@ function useDescriptions() {
       if (clash.kind === 'cash') return balance(clash.otherId);
       if (clash.other === null) return 'Delete it';
       if (clash.kind === 'split') return split(clash.other);
+      if (clash.kind === 'asset') return clash.other.name;
+      if (clash.kind === 'valuation') return valuation(clash.other);
       return clash.kind === 'trade' ? trade(clash.other.trade, clash.other.instrument) : movement(clash.other);
     },
   };

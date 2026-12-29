@@ -1,5 +1,5 @@
-import { isOverride, type Portfolio, type StockSplit, type Trade } from '../domain';
-import { formatCash, formatMoney, formatUnits, MASK } from '../ui';
+import { isOverride, type Portfolio, type StockSplit, type Trade, type Valuation } from '../domain';
+import { formatCash, formatDate, formatMoney, formatUnits, MASK } from '../ui';
 import { describeSplit } from './describeSplit';
 
 const MOST_LINES = 3;
@@ -23,6 +23,7 @@ export function describeStep(before: Portfolio, after: Portfolio, isHidden: bool
     ...several(movements.added, 'cash lines added', ({ amount }) => `Added money in or out: ${formatMoney(amount, { decimals: 2, isHidden })}`),
     ...several(movements.changed, 'cash lines changed', ([, { amount }]) => `Changed money in or out: ${formatMoney(amount, { decimals: 2, isHidden })}`),
     ...several(movements.removed, 'cash lines deleted', ({ amount }) => `Deleted money in or out: ${formatMoney(amount, { decimals: 2, isHidden })}`),
+    ...describeAssets(before, after, isHidden),
   ];
 
   const cash = compare(before.cashEntries, after.cashEntries);
@@ -43,6 +44,24 @@ export function describeStep(before: Portfolio, after: Portfolio, isHidden: bool
 
   if (lines.length === 0) return 'Details updated';
   return lines.length <= MOST_LINES ? lines.join('. ') : `${lines.slice(0, MOST_LINES).join('. ')}, and more`;
+}
+
+/** A valuation makes a new copy of its asset, so an asset counts as changed only when its name did. */
+function describeAssets(before: Portfolio, after: Portfolio, isHidden: boolean): string[] {
+  const assets = compare(before.assets, after.assets);
+  const valuations = compare(before.valuations, after.valuations);
+  const addedAssets = new Set(assets.added.map(({ id }) => id));
+  const nameOf = ({ assetId }: Valuation) => [...after.assets, ...before.assets].find(({ id }) => id === assetId)?.name ?? '';
+  const worth = (valuation: Valuation) => `${nameOf(valuation)} ${formatMoney(valuation.value, { isHidden })}, ${formatDate(valuation.date)}`;
+  return [
+    ...several(assets.added, 'assets added', ({ name }) => `Added asset: ${name}`),
+    ...several(assets.changed.filter(([was, now]) => was.name !== now.name), 'assets renamed', ([was, now]) => `Renamed ${was.name} to ${now.name}`),
+    ...several(assets.removed, 'assets deleted', ({ name }) => `Deleted asset: ${name}`),
+    ...several(valuations.added.filter(({ assetId }) => !addedAssets.has(assetId)), 'valuations added', (valuation) => `Valued ${worth(valuation)}`),
+    ...several(valuations.changed, 'valuations changed', ([, now]) => `Changed valuation: ${worth(now)}`),
+    ...several(valuations.removed.filter((valuation) => nameOf(valuation) && !assets.removed.some(({ id }) => id === valuation.assetId)), 'valuations deleted', (valuation) => `Deleted valuation: ${worth(valuation)}`),
+    ...(before.assetOrder === after.assetOrder ? [] : ['Assets put in a new order']),
+  ];
 }
 
 /** One is named, and more are only counted. */

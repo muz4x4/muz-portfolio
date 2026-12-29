@@ -1,5 +1,6 @@
 import {
-  AreaSeries, createChart, HistogramSeries, LineStyle, type AutoscaleInfo, type IChartApi, type ISeriesApi,
+  AreaSeries, createChart, createSeriesMarkers, HistogramSeries, LineStyle, LineType,
+  type AutoscaleInfo, type IChartApi, type ISeriesApi, type ISeriesMarkersPluginApi, type Time,
 } from 'lightweight-charts';
 import { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { Amounts } from './Amounts';
@@ -9,7 +10,7 @@ import { formatCount } from './format';
 import { Icon } from './Icon';
 import styles from './PriceChart.module.css';
 import { EMPTY_LAYOUT, measure, type Layout, type Position } from './priceChartLabels';
-import { momentLabel, toSeriesData } from './priceChartTime';
+import { chartTime, momentLabel, toSeriesData } from './priceChartTime';
 import type { PriceChartProps } from './priceChartTypes';
 
 export type { ChartHandle } from './chartSetup';
@@ -23,11 +24,12 @@ const AREA = { hasVolumes: { top: 0.13, bottom: 0.26 }, plain: { top: 0.13, bott
  * highest and lowest points. Loaded only when a chart is first opened, as the library is large.
  */
 export default function PriceChart(props: PriceChartProps) {
-  const { ref, lines, reference, referenceName, hasExtremes, hasTimeLines, volumes, flowsFor, view, step, shade, formatPrice, label } = props;
+  const { ref, lines, reference, referenceName, isStepped = false, dots, hasExtremes, hasTimeLines, volumes, flowsFor, view, step, shade, formatPrice, label } = props;
   const holder = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
   const series = useRef<ISeriesApi<'Area'>[]>([]);
   const volumeSeries = useRef<ISeriesApi<'Histogram'> | null>(null);
+  const markers = useRef<ISeriesMarkersPluginApi<Time> | null>(null);
   const isZoomed = useRef(false);
   const shownView = useRef('');
   const [layout, setLayout] = useState<Layout>(EMPTY_LAYOUT);
@@ -80,6 +82,7 @@ export default function PriceChart(props: PriceChartProps) {
       chart.current = null;
       series.current = [];
       volumeSeries.current = null;
+      markers.current = null;
     };
   }, []);
 
@@ -114,6 +117,7 @@ export default function PriceChart(props: PriceChartProps) {
         topColor: `${line.colour}4d`,
         bottomColor: `${line.colour}4d`,
         lineWidth: LINE_WIDTH,
+        lineType: isStepped ? LineType.WithSteps : LineType.Simple,
         priceLineVisible: false,
         lastValueVisible: false,
         // Zoomed in, the scale fits what can be seen. Otherwise all the lines share one.
@@ -131,6 +135,12 @@ export default function PriceChart(props: PriceChartProps) {
         area.createPriceLine({ price: reference, color: '#ffd23f', lineStyle: LineStyle.Dashed, lineWidth: 2, axisLabelVisible: false, title: '' });
       }
     });
+    const [main] = series.current;
+    if (main && (dots || markers.current)) {
+      markers.current ??= createSeriesMarkers(main, []);
+      const times = [...new Set((dots ?? []).map((time) => chartTime(time, step)))].sort((a, b) => a - b);
+      markers.current.setMarkers(times.map((time) => ({ time, position: 'inBar', shape: 'circle', color: '#fff', size: 0.6 })));
+    }
     if (volumes && volumes.length > 0) {
       const bars = volumeSeries.current ?? api.addSeries(HistogramSeries, { priceScaleId: 'volume', color: VOLUME_COLOUR, priceLineVisible: false, lastValueVisible: false }, 0);
       volumeSeries.current = bars;
@@ -151,7 +161,7 @@ export default function PriceChart(props: PriceChartProps) {
     shownView.current = view;
     const place = requestAnimationFrame(() => setLayout(measure(api, series.current, latest.current)));
     return () => cancelAnimationFrame(place);
-  }, [lines, reference, referenceName, step, shade, view, volumes, flowsFor, hasExtremes, hasTimeLines]);
+  }, [lines, reference, referenceName, step, shade, view, volumes, flowsFor, isStepped, dots, hasExtremes, hasTimeLines]);
 
   return (
     <div className={styles.frame} role="img" aria-label={label}>
