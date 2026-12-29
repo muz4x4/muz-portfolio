@@ -1,7 +1,13 @@
 # Changes
 
-## 0.17.1
+## 0.17.2
 - **A split that your broker records as a sale and a new buy,** as IG does, no longer has to look like a real sale. Home asks if it was a split. If you say so, the pair counts once, and your average price and profit on sales come out right.
+
+## 0.17.1
+- **A 1D graph waits for the whole day.** While a stock’s prices were still loading, it could squash the main session to one point. It now says it’s getting prices, or says so when all it has is what the app saw while open.
+- **The stock you open goes first.** Two of the free plan’s 8 requests a minute are kept for the graph on the screen.
+- “Syncing” no longer shows over and over because of a file left in Google Drive by a device you stopped using.
+- On an iPad, Settings is no longer cut off at the top of Home.
 
 ## 0.17.0
 - **Share splits and reverse splits.** Add one under a stock's buys and sells, and its units, average price, profit and graphs come out right. Your trades stay as your broker gave them.

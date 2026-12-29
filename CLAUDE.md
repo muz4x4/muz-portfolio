@@ -36,7 +36,7 @@ Agreed with the owner on 27 December 2026. Sections below describe the whole app
 12. **0.14.1:** the full help, with pictures, and a Help button on Home (owner, 29 December 2026).
 13. **0.15.0:** a summary an assistant can read (owner, 29 December 2026; section 5).
 14. **0.16.0:** 1D and 5D graphs that open at once from saved prices (owner, 29 December 2026).
-15. **0.17.0:** share splits and reverse splits, and in 0.17.1 a broker's sale and new buy for one (owner, 29 December 2026; section 3).
+15. **0.17.0:** share splits and reverse splits, and in 0.17.2 a broker's sale and new buy for one (owner, 29 December 2026; section 3).
 16. **Next:** assets and net worth.
 17. **Later:** help with raising cash, and pairs trading.
 

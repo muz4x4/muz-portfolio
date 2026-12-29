@@ -14,6 +14,8 @@ export interface IntradayState {
   points: ReadonlyMap<string, readonly PricePoint[]>;
   /** How many have answered. Null when nothing is being downloaded. */
   progress: { done: number; of: number } | null;
+  /** Whether a download has already failed since the graph opened, so a wait for the next may be long. */
+  hasFailed: boolean;
 }
 
 /** What a graph says while the prices on it are out of date. */
@@ -33,7 +35,7 @@ interface Loaded extends Omit<IntradayState, 'points'> {
   key: string;
 }
 
-const NOTHING: IntradayState = { prices: new Map(), points: new Map(), progress: null };
+const NOTHING: IntradayState = { prices: new Map(), points: new Map(), progress: null, hasFailed: false };
 
 /**
  * Prices within the day. Shows what the device has at once, and swaps in newer ones when they are all
@@ -61,13 +63,13 @@ export function useIntraday(wanted: readonly Instrument[], span: IntradaySpan | 
       const shown = known.size === wanted.length ? new Map(known) : NOTHING.prices;
       const old = wanted.filter(({ id }) => !known.get(id)?.isFresh);
       const show = (prices: Loaded['prices'], progress: Loaded['progress']) => {
-        if (isCurrent) setLoaded({ key, prices, progress });
+        if (isCurrent) setLoaded({ key, prices, progress, hasFailed: triesLeft < TRIES });
       };
       // One at a time, so that opening a stock's own chart never waits behind them all.
       for (const [index, instrument] of old.entries()) {
         show(shown, { done: wanted.length - old.length + index, of: wanted.length });
         // With no history, a chart still shows the prices seen live.
-        const latest = await market.intraday(instrument, span, freshFor).catch(() => null);
+        const latest = await market.intraday(instrument, span, freshFor, wanted.length > 1 ? 'next' : 'now').catch(() => null);
         if (!isCurrent) return;
         if (latest) known.set(instrument.id, latest);
       }
@@ -85,10 +87,10 @@ export function useIntraday(wanted: readonly Instrument[], span: IntradaySpan | 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [market, key, freshFor]);
 
-  const { prices, progress } = useMemo(() => {
+  const { prices, progress, hasFailed } = useMemo(() => {
     if (span === null || wanted.length === 0) return NOTHING;
     if (loaded?.key === key) return loaded;
-    return { prices: NOTHING.prices, progress: { done: 0, of: wanted.length } };
+    return { prices: NOTHING.prices, progress: { done: 0, of: wanted.length }, hasFailed: false };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, key]);
 
@@ -100,5 +102,5 @@ export function useIntraday(wanted: readonly Instrument[], span: IntradaySpan | 
     // `rates` and `splits` stand for what is read through `market`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   })), [market, prices, rates, splits, key]);
-  return { prices, points, progress };
+  return { prices, points, progress, hasFailed };
 }

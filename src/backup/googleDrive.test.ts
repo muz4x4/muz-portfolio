@@ -41,3 +41,8 @@ it('reads a sheet as CSV', async () => {
   expect(await createGoogleDrive(() => 'demo-pass').readSheet('sheet-1')).toBe('a,b\r\n1,2');
   expect(fetch.mock.calls[0]?.[0]).toBe('https://www.googleapis.com/drive/v3/files/sheet-1/export?mimeType=text%2Fcsv');
 });
+
+it('says Drive can’t be reached when the connection drops part-way through a file', async () => {
+  pretendGoogle(() => new Response(new ReadableStream({ start: (stream) => stream.error(new Error('dropped')) })));
+  await expect(createGoogleDrive(() => 'pass').read('file-1')).rejects.toMatchObject({ reason: 'unreachable' });
+});

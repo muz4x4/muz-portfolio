@@ -57,6 +57,25 @@ describe('one-day stock chart', () => {
   });
 });
 
+describe('a day with its start missing', () => {
+  const late: Quote = { ...quote, time: at('2026-01-05T21:00:00Z'), extended: { price: 115, time: at('2026-01-05T22:30:00Z'), session: 'after-hours' } };
+  const seenLate = { ...inputs, quote: late, samples: [{ time: at('2026-01-05T22:00:00Z'), price: 114 }], now: at('2026-01-05T22:30:01Z') };
+
+  it('is noticed while the main session hasn’t been downloaded', () => {
+    expect(buildChart({ ...seenLate, intraday: [] }, '1D').isPatchy).toBe(true);
+    const yesterday = inputs.intraday.slice(0, 1);
+    expect(buildChart({ ...seenLate, intraday: yesterday }, '1D').isPatchy).toBe(true);
+    expect(buildChart(seenLate, '1D').isPatchy).toBe(false);
+  });
+
+  it('isn’t one the app saw from the start, or one before the market opens', () => {
+    const samples = [{ time: at('2026-01-05T14:35:00Z'), price: 101 }];
+    expect(buildChart({ ...inputs, intraday: [], samples }, '1D').isPatchy).toBe(false);
+    const early: Quote = { ...late, extended: { price: 115, time: at('2026-01-06T12:00:00Z'), session: 'pre-market' } };
+    expect(buildChart({ ...inputs, quote: early, now: at('2026-01-06T12:00:01Z') }, '1D').isPatchy).toBe(false);
+  });
+});
+
 describe('volumes', () => {
   it('adds up each quarter of an hour on the 5D chart', () => {
     const minutes = (past: number, volume: number) => ({ time: at('2026-01-05T15:00:00Z') + past * 60_000, price: 100, volume });

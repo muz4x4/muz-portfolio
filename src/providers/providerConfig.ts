@@ -41,8 +41,8 @@ export function realProviders({ finnhub, twelveData }: ProviderKeys): ProviderSe
 function withCoins(others: HistoryProvider): HistoryProvider {
   return {
     daily: others.daily,
-    intraday: (instrument, span) =>
-      instrument.kind === 'crypto' ? krakenIntraday(instrument, span).catch(() => others.intraday(instrument, span)) : others.intraday(instrument, span),
+    intraday: (instrument, span, turn) =>
+      instrument.kind === 'crypto' ? krakenIntraday(instrument, span).catch(() => others.intraday(instrument, span, turn)) : others.intraday(instrument, span, turn),
   };
 }
 
@@ -51,7 +51,7 @@ function withGold(others: HistoryProvider): HistoryProvider {
   const sourceOf = (instrument: Instrument) => (isGold(instrument) ? gold : others);
   return {
     daily: (instrument, from) => sourceOf(instrument).daily(instrument, from),
-    intraday: (instrument, span) => sourceOf(instrument).intraday(instrument, span),
+    intraday: (instrument, span, turn) => sourceOf(instrument).intraday(instrument, span, turn),
   };
 }
 
