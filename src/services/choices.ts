@@ -17,7 +17,8 @@ export interface ChoiceStore extends Store<Choices> {
   restore(records: ChoiceRecords): Promise<void>;
 }
 
-export async function createChoices(settings: SettingsStore, now: () => Timestamp = Date.now): Promise<ChoiceStore> {
+/** `onUnsaved` is told when a choice made here couldn't be saved. A merge or restore reports its own failure. */
+export async function createChoices(settings: SettingsStore, now: () => Timestamp = Date.now, onUnsaved: () => void = () => undefined): Promise<ChoiceStore> {
   const store = createStore<Choices>({
     chart: { ...DEFAULT_CHOICES.chart, ...(await settings.get('chartOptions')) },
     analysis: { ...DEFAULT_CHOICES.analysis, ...(await settings.get('analysisOptions')) },
@@ -42,7 +43,7 @@ export async function createChoices(settings: SettingsStore, now: () => Timestam
   return {
     get: store.get,
     subscribe: store.subscribe,
-    change: (part) => void change({ ...store.get(), ...part }),
+    change: (part) => void change({ ...store.get(), ...part }).catch(onUnsaved),
     records,
     async merge(theirs) {
       const mine = records();

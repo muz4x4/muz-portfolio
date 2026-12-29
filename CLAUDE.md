@@ -412,7 +412,7 @@ React is Muz's choice (27 December 2026).
 2. One price service feeds the whole app. Screens never talk to a provider (see section 6).
 3. Prices arrive faster than a screen needs. Group updates and redraw only the rows that changed, never the whole list on every trade.
 4. Store daily closing prices per ticker, and daily exchange rates. Portfolio and net worth charts are worked out from these and the change log (section 3), so they load at once.
-5. **The app must work offline** (Muz, 27 December 2026). A service worker opens it, and everything except new prices, new history and stock search keeps working: the last prices and exchange rate, marked with their age; stored charts; trades, cash and file backups; and the demo. Home says when the device is offline. The service worker must never hold the app on an old version.
+5. **The app must work offline** (Muz, 27 December 2026). A service worker opens it, and everything except new prices, new history and stock search keeps working: the last prices and exchange rate, marked with their age; stored charts; trades, cash and file backups; and the demo. Home says when the device is offline. The service worker must never hold the app on an old version. `scripts/check-offline.ts` fails the build if any file is left out. Forcing a newer `minimatch` on the service worker's library did that silently (29 December 2026), so the alerts about it and `glob`, which only the build uses, wait for that library's own update.
 
 ### Code rules
 1. Write it for the next programmer: small modules, clear names, and comments that explain why. Use one word for one idea everywhere (for example always `quote`, never also `tick` or `priceUpdate`), and list those words in `docs/glossary.md`.
@@ -423,7 +423,7 @@ React is Muz's choice (27 December 2026).
 6. Keep it light: load charts and backup code only when first used, and stop price feeds when the app is hidden.
 
 ### Saved data
-1. If data cannot be read, stop and say so. Never replace it with empty or sample data.
+1. If data cannot be read, stop and say so. Never replace it with empty or sample data. A screen that breaks shows `CrashScreen`, and a setting that can't be saved shows a warning (`isSettingUnsaved`).
 2. Ask the browser for persistent storage. Number the data format, and test each upgrade with data from the previous version.
 3. All Muz's apps share the address `muz4x4.github.io`, so they can read each other's browser storage. Use a unique database name, and never clear storage broadly.
 
@@ -436,6 +436,8 @@ Muz wants quick versions to try, so match the testing to the risk. Rules about m
 | Looks only (layout, colour, wording) | The above, plus one quick look at iPhone size |
 | Money maths, imports, saved data, backup or providers | The above, plus new tests for that change. **Never skipped.** |
 | Milestone | The full set |
+
+`src/features/app.test.tsx` opens every screen in the demo, so add each new screen to its list.
 
 The full set is every screen on iPhone and iPad in both directions, the real price feeds, backup and restore, and an upgrade from the previous version. Run it before Muz first relies on real data, before stopping Yahoo, and when Muz asks.
 
