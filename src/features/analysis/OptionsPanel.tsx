@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { MOST_COMPARED, type AnalysisOptions, type AnalysisSwitches, type Instrument } from '../../domain';
 import { useApp, useStore } from '../hooks';
+import { tickerLabel } from '../tickerLabel';
 import { AlertEditor } from './AlertEditor';
 import styles from './analysis.module.css';
 
@@ -60,9 +61,12 @@ function Others({ candidates, options, onChange }: { candidates: readonly Instru
     <>
       <p className={styles.note}>{isRatio ? 'Divide this one’s price by:' : `Compare with up to ${MOST_COMPARED}:`}</p>
       <div className={styles.choices} role="group" aria-label={isRatio ? 'Divide by' : 'Compare with'}>
-        {candidates.map(({ id, symbol }) => (
-          <button key={id} type="button" aria-pressed={chosen.includes(id)} disabled={!isRatio && count >= MOST_COMPARED && !chosen.includes(id)} onClick={() => toggle(id)}>{symbol}</button>
-        ))}
+        {candidates.map((instrument) => {
+          const { id } = instrument;
+          return (
+          <button key={id} type="button" aria-pressed={chosen.includes(id)} disabled={!isRatio && count >= MOST_COMPARED && !chosen.includes(id)} onClick={() => toggle(id)}>{tickerLabel(instrument)}</button>
+          );
+        })}
       </div>
     </>
   );

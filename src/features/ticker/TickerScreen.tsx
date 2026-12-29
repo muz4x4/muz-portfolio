@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import { RANGE_NAMES, type Instrument } from '../../domain';
+import { isStockInHome, RANGE_NAMES, type Instrument } from '../../domain';
 import { stayAwake } from '../../services';
 import { formatMove, formatPercent, Icon, Move, moveColour } from '../../ui';
 import { currencySymbol } from '../currencySymbol';
@@ -33,7 +33,7 @@ export function TickerScreen({ instrument }: { instrument: Instrument }) {
     <main className={styles.screen} aria-label={`${name}, full screen`}>
       <div className={styles.picture} style={{ transform: `translate(${x}px, ${y}px)` }}>
         <header className={styles.header}>
-          <h1>{kind === 'stock' ? symbol : name}{kind === 'crypto' && <small> in {currencySymbol(currency)}</small>}</h1>
+          <h1>{kind === 'stock' ? symbol : name}{(kind === 'crypto' || isStockInHome(instrument)) && <small> in {currencySymbol(currency)}</small>}</h1>
           {isDemo && <span className={styles.demo}>Demo</span>}
           <button type="button" className={styles.minimise} onClick={goBack}><Icon name="shrink" size={18} weight={2.5} /> Minimise</button>
         </header>

@@ -1,5 +1,5 @@
 import {
-  convertSeries, crossRate, HOME_CURRENCY, localDate, pairPrice, typedQuote, type CurrencyCode, type DailySeries, type Instrument,
+  convertSeries, crossRate, HOME_CURRENCY, localDate, isStockInHome, pairPrice, pricedFrom, typedQuote, type CurrencyCode, type DailySeries, type Instrument,
   type MarketView, type Portfolio, type PricePoint, type Quote, type TypedPrice,
 } from '../domain';
 import type { ProviderFailure, ProviderSet, SymbolSearch } from '../providers';
@@ -57,8 +57,26 @@ export function createMarketData(providers: ProviderSet, cache: HistoryCache, se
       if (quote) samples.record(id, quote);
     }
   });
+  quotes.subscribeAll(quoteStocksInHome);
+  rates.latest.subscribeAll(quoteStocksInHome);
   rates.latest.subscribeAll(quoteCurrencies);
   rates.history.subscribeAll(quoteCurrencies);
+
+  /** What each converted price was last worked out from, so nothing is told twice. */
+  const convertedFrom = new Map<string, { quote: Quote; rate: number }>();
+
+  /** A stock followed in the home currency has no feed. Its price is the stock's own, at today's rate. */
+  function quoteStocksInHome(): void {
+    for (const instrument of instruments.filter(isStockInHome)) {
+      const source = pricedFrom(instrument);
+      const quote = quotes.get(source.id);
+      const rate = rates.rateOf(source.currency);
+      const last = convertedFrom.get(instrument.id);
+      if (!quote || rate === null || (last?.quote === quote && last.rate === rate)) continue;
+      convertedFrom.set(instrument.id, { quote, rate });
+      quotes.set(instrument.id, convertQuote(quote, rate));
+    }
+  }
 
   /** Exchange rates on the watchlist are worked out from the rates already in use. */
   function quoteCurrencies(): void {
@@ -79,7 +97,7 @@ export function createMarketData(providers: ProviderSet, cache: HistoryCache, se
   }
 
   const currenciesInUse = (): CurrencyCode[] => [
-    ...new Set<CurrencyCode>([...instruments.map((instrument) => instrument.currency), ...(needsUsd() ? (['USD'] as const) : [])]),
+    ...new Set<CurrencyCode>([...instruments.map((instrument) => pricedFrom(instrument).currency), ...(needsUsd() ? (['USD'] as const) : [])]),
   ];
   /** Coin history is downloaded in US dollars. */
   const needsUsd = () => instruments.some((instrument) => instrument.kind === 'crypto');
@@ -89,9 +107,10 @@ export function createMarketData(providers: ProviderSet, cache: HistoryCache, se
     instruments = Object.values(portfolio.instruments);
     typedPrices = portfolio.typedPrices;
     live.setInstruments(stillFollowed(portfolio));
-    history.request(instruments);
+    history.request(instruments.map(pricedFrom));
     if (timers.length > 0 && currenciesInUse().some((currency) => !before.has(currency))) void rates.refresh(currenciesInUse());
     quoteCurrencies();
+    quoteStocksInHome();
   }
 
   // Converting years of closes is slow, so keep the result until the prices or rates change.
@@ -100,8 +119,8 @@ export function createMarketData(providers: ProviderSet, cache: HistoryCache, se
   function historyOf(id: string): DailySeries | null {
     const instrument = instruments.find((candidate) => candidate.id === id);
     if (instrument?.kind === 'currency') return pairHistory(instrument, rates.history.get(instrument.currency));
-    const series = history.series.get(id);
-    if (!instrument || !series) return null;
+    const series = instrument && history.series.get(pricedFrom(instrument).id);
+    if (!series) return null;
     const known = converted.get(id);
     const rateSeries = rates.history.get(series.currency);
     if (known?.from === series && known.rates === rateSeries) return known.to;
@@ -150,7 +169,7 @@ export function createMarketData(providers: ProviderSet, cache: HistoryCache, se
       if (timers.length > 0) return;
       live.start();
       void rates.refresh(currenciesInUse());
-      history.request(instruments);
+      history.request(instruments.map(pricedFrom));
       timers = [
         setInterval(() => void rates.refresh(currenciesInUse()), RATE_REFRESH),
         setInterval(() => void saveLatest(), SAVE_GAP),
@@ -164,22 +183,33 @@ export function createMarketData(providers: ProviderSet, cache: HistoryCache, se
     },
     samplesOf: samples.of,
     async intraday(instrument, days, freshFor) {
-      const { currency, points } = await history.intraday(instrument, days, freshFor);
+      const { currency, points } = await history.intraday(pricedFrom(instrument), days, freshFor);
       const rate = crossRate(currency, instrument.currency, rates.rateOf);
       return rate === null ? [] : points.map((point) => ({ time: point.time, price: point.price * rate }));
     },
   };
 }
 
-/** Leaves out stocks that are fully sold and not watched, so no provider hears about them. */
+/** What the feeds are asked for. Leaves out stocks that are fully sold and not watched, so no provider hears about them. */
 function stillFollowed(portfolio: Portfolio): Instrument[] {
   const units = new Map<string, number>();
   for (const { instrumentId, side, units: count } of portfolio.trades) {
     units.set(instrumentId, (units.get(instrumentId) ?? 0) + (side === 'sell' ? -count : count));
   }
-  return Object.values(portfolio.instruments).filter(
+  const followed = Object.values(portfolio.instruments).filter(
     ({ id }) => portfolio.watchlist.includes(id) || (units.get(id) ?? 0) > 1e-9,
   );
+  // A stock followed in two currencies is one price to ask for.
+  return [...new Map(followed.map(pricedFrom).map((instrument) => [instrument.id, instrument])).values()];
+}
+
+function convertQuote(quote: Quote, rate: number): Quote {
+  return {
+    ...quote,
+    price: quote.price * rate,
+    previousClose: quote.previousClose === null ? null : quote.previousClose * rate,
+    extended: quote.extended && { ...quote.extended, price: quote.extended.price * rate },
+  };
 }
 
 function pairHistory(instrument: Instrument, series: DailySeries | undefined): DailySeries | null {

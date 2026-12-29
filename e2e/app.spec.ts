@@ -1,0 +1,88 @@
+import { expect, test as base, type Page } from '@playwright/test';
+
+/** Fails on any error in the page, and keeps every test off the network. */
+const test = base.extend<{ app: Page }>({
+  app: async ({ page, context }, use) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await context.route((url) => url.hostname !== 'localhost', (route) => route.abort());
+    await page.goto('./');
+    await use(page);
+    expect(errors).toEqual([]);
+  },
+});
+
+const PASSPHRASE = 'made up words for tests';
+
+async function show(app: Page, screen: string): Promise<void> {
+  await app.evaluate((hash) => { location.hash = hash; }, `#/${screen}`);
+}
+
+async function enterCash(app: Page, amount: string): Promise<void> {
+  await show(app, 'cash');
+  await app.getByLabel('New cash balance, A$').fill(amount);
+  await app.getByRole('button', { name: 'Save', exact: true }).click();
+}
+
+test('the demo opens, draws a chart and fits the screen', async ({ app }) => {
+  await app.getByRole('button', { name: /Try the demo/ }).click();
+  for (const screen of ['home', 'trade', 'cash', 'money', 'graph/value', 'settings', 'help', 'stock/stock:DEMO1', 'analyse/stock:DEMO1', 'ticker/crypto:BTC']) {
+    await show(app, screen);
+    await expect(app.locator('main:visible').last()).toBeVisible();
+    const overflow = await app.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, `${screen} is wider than the display`).toBeLessThanOrEqual(0);
+  }
+  await expect(app.locator('canvas').first()).toBeVisible();
+});
+
+test('what is typed is still there after reopening', async ({ app }) => {
+  await app.getByRole('button', { name: /Do it later/ }).click();
+  await enterCash(app, '1,234.56');
+  await expect(app.getByText('A$1,234.56').first()).toBeVisible();
+  await app.reload();
+  await expect(app.getByText('A$1,234.56').first()).toBeVisible();
+});
+
+test('a backup file brings everything back, and a wrong passphrase changes nothing', async ({ app }) => {
+  // Without a share sheet the app downloads the file, which a test can catch.
+  await app.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'canShare', { value: undefined }); });
+  await app.reload();
+  await app.getByRole('button', { name: /Do it later/ }).click();
+  await enterCash(app, '1,234.56');
+
+  await show(app, 'backup');
+  await app.getByRole('button', { name: /my own|type your own/i }).click();
+  await app.getByLabel('Your own passphrase').fill(PASSPHRASE);
+  await app.locator('[name="password"]').fill(PASSPHRASE);
+  await app.getByRole('checkbox').check();
+  await app.locator('form button[type="submit"]').click();
+  const download = app.waitForEvent('download');
+  await app.getByRole('button', { name: 'Back up to a file' }).click();
+  const file = await (await download).path();
+  await app.getByRole('button', { name: 'Yes, it saved' }).click();
+  await expect(app.getByText('Backed up', { exact: true })).toBeVisible();
+
+  await enterCash(app, '99');
+  await expect(app.getByText('A$99.00').first()).toBeVisible();
+  await show(app, 'restore');
+  await app.locator('input[type="file"]').setInputFiles(file);
+  await app.locator('[name="password"]').fill('not the right words');
+  await app.getByRole('button', { name: 'Unlock and check' }).click();
+  await expect(app.getByText(/That passphrase doesn’t open this backup/)).toBeVisible();
+  await app.locator('[name="password"]').fill(PASSPHRASE);
+  await app.getByRole('button', { name: 'Unlock and check' }).click();
+  await app.getByRole('button', { name: /Replace|Restore/ }).last().click();
+  await show(app, 'cash');
+  await expect(app.getByText('A$1,234.56').first()).toBeVisible();
+});
+
+test('it opens without a connection', async ({ app, context, browserName }) => {
+  test.skip(browserName === 'webkit', 'Playwright can’t take WebKit offline once a service worker is running.');
+  await app.evaluate(() => navigator.serviceWorker.ready);
+  await expect.poll(() => app.evaluate(() => navigator.serviceWorker.controller !== null || caches.keys().then((keys) => keys.length > 0))).toBe(true);
+  await context.setOffline(true);
+  await app.reload();
+  await app.getByRole('button', { name: /Try the demo/ }).click();
+  await show(app, 'stock/stock:DEMO1');
+  await expect(app.locator('canvas').first()).toBeVisible();
+});

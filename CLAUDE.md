@@ -79,7 +79,7 @@ Opened from Cash. It answers one question: does everything add up?
 3. Entries come from a broker's files, or are typed.
 
 ### Watchlist
-A list on Home of about 5 items, such as Bitcoin, gold, the USD/AUD rate, or a stock not held. A coin is a separate item in each currency, US$ or A$ (Muz, 29 December 2026; `createCoin`). A$ keeps the plain id, `crypto:BTC`, because coins had it first. The user edits it in the app, and puts it in order by dragging a handle. Every list the user can order works this way, never with up and down arrows.
+A list on Home of about 5 items, such as Bitcoin, gold, the USD/AUD rate, or a stock not held. A coin is a separate item in each currency, US$ or A$ (Muz, 29 December 2026; `createCoin`). A$ keeps the plain id, `crypto:BTC`, because coins had it first. A US stock can be watched in A$ too, as `stock:DEMO1/AUD` (`createStockInHome`; Muz, 29 December 2026). It has no feed: its price and history are the stock's own, converted, and trades never belong to it. The user edits it in the app, and puts it in order by dragging a handle. Every list the user can order works this way, never with up and down arrows.
 
 ### Assets and net worth
 1. The user adds each asset in the app and gives it any name. Assets can be renamed at any time, and a rename keeps the past values. The app ships with none, and no asset type is built in.
@@ -437,7 +437,7 @@ Muz wants quick versions to try, so match the testing to the risk. Rules about m
 | Money maths, imports, saved data, backup or providers | The above, plus new tests for that change. **Never skipped.** |
 | Milestone | The full set |
 
-`src/features/app.test.tsx` opens every screen in the demo, so add each new screen to its list.
+`src/features/app.test.tsx` opens every screen in the demo, so add each new screen to its list. `npm run e2e` runs the built app in real browsers: the demo, typed data after reopening, a backup and restore, and opening offline. GitHub runs it on every pull request in Chromium and in WebKit, Safari's engine, and won't release without it. `@playwright/test` is held at an exact version to match the browsers in Claude's build environment, which has only Chromium.
 
 The full set is every screen on iPhone and iPad in both directions, the real price feeds, backup and restore, and an upgrade from the previous version. Run it before Muz first relies on real data, before stopping Yahoo, and when Muz asks.
 
@@ -559,5 +559,6 @@ This covers code, tests, comments, commit messages, branch names, pull requests,
 - `CHANGELOG.md`: what each version changed, for users.
 - `scripts/`: the personal-data check, and the licence list made by the build.
 - `.github/workflows/checks.yml`: the checks on every pull request, and the release when `main` changes.
+- `e2e/`: the tests that use real browsers.
 - `tests/api-test.html`: browser test page for Finnhub, Coinbase, CoinGecko, Frankfurter and Twelve Data.
 - `.gitignore`: files that must never be committed.

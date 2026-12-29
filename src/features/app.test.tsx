@@ -118,3 +118,19 @@ it('warns when a setting couldn’t be saved', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'OK' }));
   expect(screen.queryByRole('alertdialog')).toBeNull();
 });
+
+it('follows a stock in A$ as well, for watching only', async () => {
+  const user = userEvent.setup();
+  await open({ screen: 'watchlist' });
+  await user.type(screen.getByLabelText(/Name or ticker/), 'DEMO2');
+  await user.click(await screen.findByRole('button', { name: /US stock in A\$/ }));
+  cleanup();
+  await open({ screen: 'stock', id: 'stock:DEMO2/AUD' });
+  expect(screen.getByText(/, in A\$/)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /add a trade/i })).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Remove from watchlist' }));
+  cleanup();
+  await open({ screen: 'trade' });
+  await user.type(screen.getByLabelText(/^Stock/), 'DEMO2');
+  expect(screen.queryByRole('button', { name: /in A\$/ })).toBeNull();
+});
