@@ -11,6 +11,7 @@ it('gives small prices more decimals', () => {
   expect(formatPrice(171.2)).toBe('$171.20');
   expect(formatPrice(0.04512)).toBe('$0.0451');
   expect(formatPrice(100_000.4)).toBe('$100,000');
+  expect(formatPrice(100_000.4, '$', { hasCents: true })).toBe('$100,000.40');
   expect(formatPrice(5, 'US$')).toBe('US$5.00');
 });
 it('shortens large figures for charts', () => {

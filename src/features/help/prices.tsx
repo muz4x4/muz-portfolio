@@ -39,6 +39,7 @@ export const graphs: HelpSection = {
     ['Ticker display', (
       <Illustrated name="ticker" label="Bitcoin filling the screen">
         <p>Open a stock, coin or rate and tap Ticker display. Its live price and graph fill the screen, which stays on until you tap Minimise.</p>
+        <p>When the price changes, the digits that changed turn green if it rose or red if it fell, and stay that way until the next change.</p>
         <p>Tap the screen to choose 1H, 4H, 1D or 1W. The buttons fade by themselves, and each ticker keeps its own choice. Show or hide beside them has the same extras as the other graphs, and changes them all. A stock’s 1H stays empty while its market is closed. Keeping the screen on needs iOS or iPadOS 18.4 or later, and uses more battery.</p>
       </Illustrated>
     )],

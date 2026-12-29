@@ -56,6 +56,8 @@ This is the main screen, because stocks change the most. Muz agreed the designs 
 ### Ticker display
 Opened from any stock, coin or rate (Muz, 29 December 2026). The ticker code in very large letters, a smaller live price with a much smaller currency sign, and the chart, full screen, with a Minimise button (sizes: Muz, 29 December 2026). It never shows what the user holds.
 
+The price shows its cents. From the first digit that changed, the digits are green after a rise or red after a fall, until the next change (`changedDigits`). The change since the start of the period stays on the line under it (Muz, 29 December 2026).
+
 Its own buttons choose 1H, 4H, 1D or 1W, apart from the range that the rest of the app shares (`tickerPeriod`; Muz, 29 December 2026). They fade after a few seconds and a tap brings them back. The choice is kept for each ticker, on the device. "Show or hide" beside them has the same switches as every other chart, and shares their choices (Muz, 29 December 2026). Where another chart's dashed line is the user's average price, this one shows the price at the start of the period (`hidesHolding`). 1H and 4H use prices a minute apart from Twelve Data, then what the app sees live. UNVERIFIED with real Twelve Data prices.
 
 1. It asks the device to keep its screen on (`stayAwake`), and says so if the device refuses. DOCUMENTED: Home Screen apps can do this from iOS and iPadOS 18.4. UNVERIFIED on a real iPhone or iPad.

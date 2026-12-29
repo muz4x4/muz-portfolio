@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { DEFAULT_CHART_OPTIONS, isGold, TICKER_PERIODS, tickerPeriod, type ChartSpan, type Instrument, type PricePoint, type Timestamp } from '../../domain';
 import { stayAwake } from '../../services';
-import { Amounts, formatMove, formatPercent, formatTime, Icon, Move, moveColour, Segments } from '../../ui';
+import { formatMove, formatPercent, formatTime, Icon, Move, moveColour, Segments } from '../../ui';
 import { ChartSwitches } from '../charts/ChartTools';
 import { currencySymbol } from '../currencySymbol';
 import { useApp, useIsOffline, useNow, useQuote, useStore, useWorkspace } from '../hooks';
@@ -11,6 +11,7 @@ import { showPrice } from '../showPrice';
 import { OFFERED, StockChart } from '../stock/StockChart';
 import { ExtendedPrice } from '../stock/StockScreen';
 import { useChart } from '../stock/useChart';
+import { ChangingPrice } from './ChangingPrice';
 import styles from './ticker.module.css';
 
 const BUTTONS_SHOWN_FOR = 5_000;
@@ -38,7 +39,7 @@ export function TickerScreen({ instrument }: { instrument: Instrument }) {
   const { name, symbol, kind, currency } = instrument;
   const { change, changeBase } = state.chart;
   const code = isGold(instrument) ? name : symbol;
-  const price = quote ? showPrice(instrument, quote.price) : 'No price yet';
+  const letters = quote ? showPrice(instrument, quote.price, { hasCents: true }).replace('US$', '$').length : 12;
   const [x, y] = SHIFTS[minute % SHIFTS.length] ?? [0, 0];
 
   return (
@@ -51,7 +52,7 @@ export function TickerScreen({ instrument }: { instrument: Instrument }) {
             {isDemo && <span className={styles.demo}>Demo</span>}
           </div>
         </header>
-        <div className={styles.price} style={{ '--letters': price.replace('US$', '$').length } as CSSProperties}><Amounts>{price}</Amounts></div>
+        <div className={styles.price} style={{ '--letters': letters } as CSSProperties}>{quote ? <ChangingPrice instrument={instrument} price={quote.price} /> : 'No price yet'}</div>
         <div className={styles.change}>
           <Move direction={moveColour(change)}>
             {change !== null && changeBase !== null && (
