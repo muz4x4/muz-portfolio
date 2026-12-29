@@ -90,10 +90,16 @@ it('gives every price in today’s units once a split is entered, and goes back 
   expect(market.view.quoteOf(`${stock.id}/AUD`)?.price).toBe(20);
   expect(market.view.historyOf(stock.id)?.closes.map(({ close }) => close)).toEqual([10, 10]);
   expect(market.view.historyOf(stock.id)).toBe(market.view.historyOf(stock.id));
-  expect((await market.intraday(stock, 5)).map(({ price }) => price)).toEqual([10, 10]);
+  const downloaded = await market.intraday(stock, 5);
+  const saved = await market.savedIntraday(stock, 5);
+  // Saved just as they came, so taking the split back puts the graph right too.
+  expect([downloaded.points, saved?.points]).toEqual([intraday.points, intraday.points]);
+  if (!saved) throw new Error('Nothing was saved.');
+  expect(market.inOwnCurrency(stock, saved).map(({ price }) => price)).toEqual([10, 10]);
   expect(market.samplesOf(stock.id).map(({ price }) => price)).toEqual([10]);
 
   market.setPortfolio(watched);
+  expect(market.inOwnCurrency(stock, saved).map(({ price }) => price)).toEqual([100, 10]);
   expect(market.view.quoteOf(stock.id)?.price).toBe(100);
   expect(market.view.historyOf(stock.id)?.closes.map(({ close }) => close)).toEqual([100, 10]);
   await market.stop();

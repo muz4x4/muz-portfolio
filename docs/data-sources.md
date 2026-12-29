@@ -20,12 +20,14 @@ The owner may change sources later, Kraken included. No screen or calculation ma
 | Gold live and past prices | Coinbase | None | None |
 | US stocks live | Finnhub WebSocket | Finnhub REST quote | Email and key |
 | Price history | Twelve Data | None yet | Email and key |
+| Coins within the day | Kraken | Twelve Data | None |
 | Exchange rates | Twelve Data (about every 5 minutes) | Frankfurter (daily) | Email and key; none for Frankfurter |
 | Anything not covered | Price typed by hand, with its date | | None |
 
 ## Kraken
 - DOCUMENTED: `wss://ws.kraken.com/v2`, channel `ticker`. Send `{"method":"subscribe","params":{"channel":"ticker","symbol":["BTC/AUD"]}}`. By default it updates on every trade; `event_trigger: "bbo"` updates whenever the best bid or offer moves.
 - VERIFIED 27 December 2026 (by its REST service): BTC, ETH, SOL, XRP, ADA, DOGE and LINK are all offered in AUD, and on 29 December 2026 in USD too, as they are by Coinbase's spot price.
+- VERIFIED 29 December 2026: `https://api.kraken.com/0/public/OHLC?pair=BTCUSD&interval=5` gives the latest 720 bars with no key, and allows requests from the app's address. A coin's prices within the day come from here (`krakenIntraday.ts`), with Twelve Data as the fallback, so they use up none of its 8 requests a minute. UNVERIFIED: on a real iPhone.
 - VERIFIED the same day: **AUD pairs trade rarely.** BTC/AUD averaged a trade every 85 seconds and SOL/AUD every 4 minutes. The best bid and offer on BTC/AUD moved every few seconds, 0.08% apart (SOL/AUD: 0.13%, and slower). So the app uses the middle of the bid and offer, with `event_trigger: "bbo"`, and the last trade only when they are far apart.
 - UNVERIFIED: the live feed from the browser.
 
@@ -48,7 +50,7 @@ The owner may change sources later, Kraken included. No screen or calculation ma
 - DOCUMENTED: the free plan allows 8 credits a minute and 800 a day. It **excludes pre-market and after-hours data** (that starts at US$99 a month) and does not list Canada.
 - Errors arrive as HTTP 200 with `{"status":"error","message":...}`, so check the body.
 - The `/quote` `timestamp` looks like the start of the daily bar, not the age of the price.
-- 12 stocks take about 2 minutes to load the first time. Cache history on the device and fetch only what is new.
+- 12 stocks take about 2 minutes to load the first time. Cache history on the device and fetch only what is new. Prices for 1D and 5D go ahead of daily ones (`fetchAhead`). A batch of symbols costs one credit each, so it saves nothing.
 - UNVERIFIED: `outputsize=5000`, how far back ALL goes, and intraday bars for the 1D and 5D charts.
 
 - Reported by the owner: Google refuses to create a new Twelve Data account from inside the Home Screen app, so setup says to use Chrome or Safari.

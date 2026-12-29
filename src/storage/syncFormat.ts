@@ -11,7 +11,7 @@ export function readSyncRecord(value: unknown): SyncRecord {
     earlier: {
       trades: readEach(earlier['trades'], readTimes),
       movements: readEach(earlier['movements'], readTimes),
-      // Missing before 0.16.0.
+      // Missing before 0.17.0.
       splits: earlier['splits'] === undefined ? {} : readEach(earlier['splits'], readTimes),
       watchlist: readTimes(earlier['watchlist']),
       cashFile: readTimes(earlier['cashFile']),

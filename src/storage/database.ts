@@ -32,6 +32,8 @@ export interface SavedSamples {
 export interface SavedIntraday {
   currency: CurrencyCode;
   points: PricePoint[];
+  /** When it was downloaded. Missing from what versions before 0.16.0 saved. */
+  savedAt?: Timestamp;
 }
 
 interface PortfolioDatabase extends DBSchema {
@@ -45,7 +47,7 @@ interface PortfolioDatabase extends DBSchema {
   /** Downloaded price history. Can always be downloaded again. */
   dailySeries: { key: string; value: SavedSeries };
   samples: { key: string; value: SavedSamples };
-  /** The last 1D and 5D prices downloaded for each chart opened, for use offline. */
+  /** The last prices downloaded within the day, shown at once while newer ones load. Can always be downloaded again. */
   intraday: { key: string; value: SavedIntraday };
 }
 

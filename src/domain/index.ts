@@ -11,6 +11,7 @@ export * from './choices';
 export * from './dailySeries';
 export * from './dates';
 export * from './dealCode';
+export * from './heldLately';
 export * from './indicators';
 export * from './instrument';
 export * from './knownInstruments';

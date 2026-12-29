@@ -33,7 +33,7 @@ const UPGRADES: Record<number, Upgrade> = {
   },
   // Version 0.10.0 keeps what a broker's file gave when the user corrects or deletes a trade. What was changed before that isn't known.
   3: (older) => ({ ...record(older, 'portfolio'), removedTrades: {} }),
-  // Version 0.16.0 added share splits.
+  // Version 0.17.0 added share splits.
   4: (older) => {
     const root = record(older, 'portfolio');
     return { ...root, splits: [], changes: { ...record(root['changes'], 'change log'), splits: {}, deletedSplits: {} } };

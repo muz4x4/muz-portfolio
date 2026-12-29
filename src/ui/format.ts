@@ -81,6 +81,10 @@ export function formatDateTime(time: number): string {
   return `${day}, ${formatTime(time)}`;
 }
 
+export function formatWeekdayTime(time: number): string {
+  return new Date(time).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+}
+
 export function formatTime(time: number): string {
   return new Date(time).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 }

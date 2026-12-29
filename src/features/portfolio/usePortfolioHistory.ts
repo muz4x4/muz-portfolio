@@ -1,18 +1,22 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import {
-  currentPoint, dailyHistory, exchangeDate, extendedDay, intradayHistory, localDate, rangeStart, tradesByInstrument,
-  type HistoryPoint, type Instrument, type PortfolioHistory, type PricePoint, type Range,
+  currentPoint, dailyHistory, exchangeDate, extendedDay, heldLately, intradayHistory, isGold, lastRegularMoment, localDate, rangeStart, upToOldest,
+  type HistoryPoint, type PortfolioHistory, type PricePoint, type Range,
 } from '../../domain';
+import { TOTAL_FRESH_FOR } from '../../services';
 import { useMarketVersion, useNow, usePortfolio, useWorkspace } from '../hooks';
+import { oldestSaved, useIntraday, type SavedNote } from '../useIntraday';
 
 const DAY = 86_400_000;
-/** Each stock costs one download, so a total is refreshed less often than one stock's own chart. */
-const FRESH_FOR = 30 * 60_000;
 
 export interface HistoryState extends PortfolioHistory {
   now: HistoryPoint;
   /** How many stocks' prices are here so far. Null once they all are. */
   progress: { done: number; of: number } | null;
+  /** Set while the prices drawn are saved ones that are out of date. */
+  saved: SavedNote | null;
+  /** 1D is showing an earlier day, until the latest one arrives. */
+  isEarlierDay: boolean;
 }
 
 /** The whole portfolio over a range, ending at live prices. */
@@ -23,8 +27,13 @@ export function usePortfolioHistory(range: Range): HistoryState {
   const today = localDate(minute);
   useMarketVersion();
   const days = range === '1D' ? 1 : range === '5D' ? 5 : null;
-  const { prices, progress } = useIntradayOfAll(days);
-  const downloads = `${market.history.version()} ${market.rates.history.version()}`;
+  // No free source has gold within the day, so on 1D it counts at its price now.
+  const wanted = useMemo(() => heldLately(portfolio, minute).filter((instrument) => days !== 1 || !isGold(instrument)), [portfolio, minute, days]);
+  const { prices: loaded, points, progress } = useIntraday(wanted, days === null ? null : 5, TOTAL_FRESH_FOR);
+  const isUpdating = progress !== null;
+  const prices = useMemo(() => (isUpdating ? upToOldest(points, (id) => !loaded.get(id)?.isFresh) : points), [points, loaded, isUpdating]);
+  const saved = useMemo(() => oldestSaved(loaded, progress), [loaded, progress]);
+  const downloads = `${market.history.version()} ${market.rates.history.version()} ${days === null ? '' : market.rates.latest.version()}`;
 
   const past = useMemo(() => {
     if (days === null) return dailyHistory(portfolio, market.view, rangeStart(range, today), today);
@@ -36,61 +45,18 @@ export function usePortfolioHistory(range: Range): HistoryState {
   const newest = Math.max(0, ...Object.keys(portfolio.instruments).map((id) => market.view.quoteOf(id)?.time ?? 0));
   const last = past.points.at(-1)?.time ?? 0;
   const now = currentPoint(portfolio, market.view, Math.max(days === null ? minute : newest || minute, last + 1));
-  return { ...past, now, progress };
+  const newestStock = newestStockTime(prices);
+  const isEarlierDay = days === 1 && saved !== null && newestStock > 0 && exchangeDate(newestStock) < exchangeDate(lastRegularMoment(minute));
+  return { ...past, now, progress, saved, isEarlierDay };
 }
 
 /** One day starts at the latest main session's opening. A coin never closes, so with only coins it is 24 hours. */
 function startOf(days: 1 | 5, prices: ReadonlyMap<string, readonly PricePoint[]>, now: number): number {
   if (days === 5) return now - 7 * DAY;
-  const newest = Math.max(0, ...[...prices].filter(([id]) => id.startsWith('stock:')).map(([, points]) => points.at(-1)?.time ?? 0));
+  const newest = newestStockTime(prices);
   return newest === 0 ? now - DAY : extendedDay(exchangeDate(newest)).regularOpens;
 }
 
-const NOTHING: ReadonlyMap<string, readonly PricePoint[]> = new Map();
-
-/** One at a time, so that opening a stock's own chart never waits behind them all. */
-function useIntradayOfAll(days: 1 | 5 | null) {
-  const { market } = useWorkspace();
-  const portfolio = usePortfolio();
-  const [loaded, setLoaded] = useState<{ key: string; prices: ReadonlyMap<string, readonly PricePoint[]>; done: number }>({ key: '', prices: NOTHING, done: 0 });
-  const wanted = useMemo(() => followedLately(portfolio.instruments, tradesByInstrument(portfolio)), [portfolio]);
-  const key = days === null ? '' : `${days} ${wanted.map(({ id }) => id).join(' ')}`;
-
-  useEffect(() => {
-    if (days === null) return;
-    let isCurrent = true;
-    void (async () => {
-      const prices = new Map<string, readonly PricePoint[]>();
-      for (const [index, instrument] of wanted.entries()) {
-        const points = await market.intraday(instrument, days, FRESH_FOR).catch(() => []);
-        if (!isCurrent) return;
-        if (points.length > 0) prices.set(instrument.id, points);
-        setLoaded({ key, prices: new Map(prices), done: index + 1 });
-      }
-    })();
-    return () => {
-      isCurrent = false;
-    };
-    // `key` stands for the stocks wanted, so an unrelated change to the data doesn't start again.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [market, key, days]);
-
-  const isThis = loaded.key === key;
-  const done = isThis ? loaded.done : 0;
-  const isLoading = days !== null && done < wanted.length;
-  return {
-    // Half the stocks would draw a wrong total, so nothing is drawn until every one has answered.
-    prices: isThis && !isLoading ? loaded.prices : NOTHING,
-    progress: isLoading ? { done, of: wanted.length } : null,
-  };
-}
-
-/** Stocks held now or traded in the last two weeks. */
-function followedLately(instruments: Record<string, Instrument>, trades: ReturnType<typeof tradesByInstrument>): Instrument[] {
-  const since = localDate(Date.now() - 14 * DAY);
-  return Object.values(instruments).filter(({ id, priceSource }) => {
-    const own = trades.get(id) ?? [];
-    const units = own.reduce((sum, trade) => sum + (trade.side === 'sell' ? -trade.units : trade.units), 0);
-    return priceSource === 'feed' && (units > 1e-9 || own.some((trade) => trade.date >= since));
-  });
+function newestStockTime(prices: ReadonlyMap<string, readonly PricePoint[]>): number {
+  return Math.max(0, ...[...prices].filter(([id]) => id.startsWith('stock:')).map(([, points]) => points.at(-1)?.time ?? 0));
 }

@@ -4,7 +4,8 @@
 .amount { font: 700 44px/1.05 var(--heading); }
 .change { font-size: 16px; margin-top: 4px; font-weight: 700; min-height: 21px; }
 .flows { font-size: 14px; color: var(--muted); margin-top: 2px; }
-.chart { height: 280px; margin: 8px 16px 0; }
+.chart { position: relative; height: 280px; margin: 8px 16px 0; }
+.chart[data-noted] { padding-top: 24px; }
 .empty { height: 100%; display: grid; place-items: center; text-align: center; color: var(--muted); padding: 0 24px; background: var(--card); border-radius: 18px; }
 
 /* A phone on its side: give the chart the whole screen. */

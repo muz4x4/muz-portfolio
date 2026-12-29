@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { exchangeDate, exchangeTime, sessionAt } from './marketHours';
+import { exchangeDate, exchangeTime, lastRegularMoment, sessionAt } from './marketHours';
 
 const at = (iso: string) => Date.parse(iso);
 
@@ -35,4 +35,14 @@ describe('exchange dates and times', () => {
     expect(exchangeTime('2026-01-05', 9, 30)).toBe(at('2026-01-05T14:30:00Z'));
     expect(exchangeTime('2026-07-06', 9, 30)).toBe(at('2026-07-06T13:30:00Z'));
   });
+});
+
+it.each([
+  ['during the session', '2026-01-08T18:00:00Z', '2026-01-08T18:00:00Z'],
+  ['in the evening', '2026-01-08T23:00:00Z', '2026-01-08T21:00:00Z'],
+  ['before the next opening', '2026-01-09T14:00:00Z', '2026-01-08T21:00:00Z'],
+  ['on a Sunday', '2026-01-11T12:00:00Z', '2026-01-09T21:00:00Z'],
+  ['in summer', '2026-07-01T23:00:00Z', '2026-07-01T20:00:00Z'],
+])('knows when the main session was last open: %s', (_, now, expected) => {
+  expect(new Date(lastRegularMoment(Date.parse(now))).toISOString().slice(0, 19)).toBe(expected.slice(0, 19));
 });

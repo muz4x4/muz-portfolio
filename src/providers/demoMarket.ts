@@ -121,10 +121,10 @@ export function createDemoMarket() {
       return { currency: instrument.currency, closes };
     },
     async intraday(instrument, span) {
-      const days = span === 'hours' ? 1 : span;
+      const days = span === 'hours' ? 1 : 7;
       const now = Date.now();
       const points: PricePoint[] = [];
-      const step = span === 'hours' ? 60_000 : days === 1 ? 5 * 60_000 : 15 * 60_000;
+      const step = span === 'hours' ? 60_000 : 5 * 60_000;
       if (instrument.kind !== 'stock') {
         for (let time = now - days * 86_400_000; time < now; time += step) {
           points.push({ time, price: priceDaysAgo(instrument, 0) * wobble(instrument, (now - time) / 86_400_000), volume: volumeAt(instrument, (now - time) / 86_400_000, 0.004) });
