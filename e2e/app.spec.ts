@@ -210,13 +210,13 @@ test('Help and Settings stay whole at the top of Home, whatever the sync says', 
   for (const [width, height] of [[1366, 1024], [1024, 1366], [393, 852]] as const) {
     await app.setViewportSize({ width, height });
     for (const text of ['Syncing', 'Update needed', 'Sync problem']) {
-      await words.evaluate((element, value) => { element.textContent = value; }, text);
-      const over = await words.evaluate((element) => {
+      // Turning the screen draws Home again, so this looks until it has settled.
+      await expect.poll(() => words.evaluate((element, value) => {
+        element.textContent = value;
         const home = element.closest('main')?.getBoundingClientRect().right ?? 0;
-        const last = [...document.querySelectorAll('button[aria-label="Settings"]')].map((button) => button.getBoundingClientRect().right).filter((right) => right > 0);
-        return Math.min(...last) - home;
-      });
-      expect(over, `${text} at ${width} wide`).toBeLessThanOrEqual(0);
+        const rights = [...document.querySelectorAll('button[aria-label="Settings"]')].map((button) => button.getBoundingClientRect().right).filter((right) => right > 0);
+        return Math.min(...rights) - home;
+      }, text), `${text} at ${width} wide`).toBeLessThanOrEqual(0);
     }
   }
 });
