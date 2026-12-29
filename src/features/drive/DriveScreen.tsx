@@ -153,7 +153,7 @@ function Connected() {
         <div style={{ color: 'var(--muted)' }}>Last synced {describeAge(state.lastSyncedAt, Math.max(now, state.lastSyncedAt ?? 0))}{state.email && ` with ${state.email}`}</div>
       </Card>
       {state.problem && <div style={{ padding: '10px 12px 0' }}><Message tone="problem">{state.problem}</Message></div>}
-      {state.status === 'sign-in' && <><Note>Google asks for this from time to time. Your changes are safe on this device, and sync once you sign in.</Note><Actions><SignInButton text="Sign in to Google" /></Actions></>}
+      {state.status === 'sign-in' && <>{!state.problem && <Note>Google asks for this from time to time. Your changes are safe on this device, and sync once you sign in.</Note>}<Actions><SignInButton text="Sign in to Google" /></Actions></>}
       {state.status === 'passphrase' && <Unlock />}
       <Questions />
       <BackUpToDrive />
