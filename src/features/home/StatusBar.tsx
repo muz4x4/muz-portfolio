@@ -14,48 +14,57 @@ export function StatusBar() {
   const areAmountsHidden = useStore(app.areAmountsHidden);
   const status = backupStatus(useStore(portfolio).backup, useNow(60_000));
 
+  const [isAsking, setIsAsking] = useState(false);
+
   return (
-    <div className={styles.statusBar}>
-      <VersionButton />
-      {mode === 'real' && status !== 'overdue' && (
-        <button
-          type="button" className={styles.small} style={{ color: status === 'due' ? 'var(--warn)' : 'var(--up)' }} onClick={() => go({ screen: 'backup' })}
-          aria-label={status === 'due' ? 'Back up. Something has changed since the last backup' : 'Backed up. Nothing has changed since'}
-        >
-          <Icon name="backup" size={20} weight={2.4} />
-        </button>
-      )}
-      <SyncStatus />
-      <div className={styles.spacer} />
-      {mode === 'real' && <button type="button" className={styles.demo} onClick={() => void app.enterDemo()}>Demo</button>}
-      <div className={styles.tools}>
-        <IconButton icon={areAmountsHidden ? 'eyeOff' : 'eye'} label={areAmountsHidden ? 'Show dollar amounts' : 'Hide dollar amounts'} onClick={app.toggleAmounts} />
-        <IconButton icon="help" label="Help" onClick={() => go({ screen: 'help' })} />
+    <>
+      <div className={styles.statusRoom}>
+        <div className={styles.statusBar}>
+          <VersionButton onAsk={() => setIsAsking(true)} />
+          {mode === 'real' && status !== 'overdue' && (
+            <button
+              type="button" className={styles.small} style={{ color: status === 'due' ? 'var(--warn)' : 'var(--up)' }} onClick={() => go({ screen: 'backup' })}
+              aria-label={status === 'due' ? 'Back up. Something has changed since the last backup' : 'Backed up. Nothing has changed since'}
+            >
+              <Icon name="backup" size={20} weight={2.4} />
+            </button>
+          )}
+          <SyncStatus />
+          <div className={styles.spacer} />
+          {mode === 'real' && <button type="button" className={styles.demo} onClick={() => void app.enterDemo()}>Demo</button>}
+          <div className={styles.tools}>
+            <IconButton icon={areAmountsHidden ? 'eyeOff' : 'eye'} label={areAmountsHidden ? 'Show dollar amounts' : 'Hide dollar amounts'} onClick={app.toggleAmounts} />
+            <IconButton icon="help" label="Help" onClick={() => go({ screen: 'help' })} />
+          </div>
+          <IconButton isLarge icon="settings" label="Settings" onClick={() => go({ screen: 'settings' })} />
+        </div>
       </div>
-      <IconButton isLarge icon="settings" label="Settings" onClick={() => go({ screen: 'settings' })} />
-    </div>
+      {/* Outside, because in some browsers a window can't grow past an element that measures its room. */}
+      {isAsking && <AskToUpdate onLater={() => setIsAsking(false)} />}
+    </>
   );
 }
 
-function VersionButton() {
+function AskToUpdate({ onLater }: { onLater(): void }) {
+  const update = useStore(useApp().updates.state);
+  return update.stage === 'ready' && <UpdatePrompt version={update.version} onLater={onLater} />;
+}
+
+function VersionButton({ onAsk }: { onAsk(): void }) {
   const { updates } = useApp();
   const update = useStore(updates.state);
-  const [isAsking, setIsAsking] = useState(false);
   const text = {
     current: `v${updates.version}`,
     downloading: 'Getting update',
     ready: update.stage === 'ready' && update.version ? `v${update.version} ready` : 'Update ready',
   }[update.stage];
   return (
-    <>
-      <button
-        type="button" className={styles.version} data-stage={update.stage} aria-label={`Version. ${text}`}
-        onClick={() => (update.stage === 'ready' ? setIsAsking(true) : go({ screen: 'settings' }))}
-      >
-        <span>{text}</span>
-      </button>
-      {isAsking && update.stage === 'ready' && <UpdatePrompt version={update.version} onLater={() => setIsAsking(false)} />}
-    </>
+    <button
+      type="button" className={styles.version} data-stage={update.stage} aria-label={`Version. ${text}`}
+      onClick={() => (update.stage === 'ready' ? onAsk() : go({ screen: 'settings' }))}
+    >
+      <span>{text}</span>
+    </button>
   );
 }
 

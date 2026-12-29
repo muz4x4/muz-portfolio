@@ -36,12 +36,16 @@ export interface PriceChart {
   day: ReturnType<typeof extendedDay> | null;
   /** Units traded, for the same moments as the points. Empty where nobody reports them. */
   volumes: { time: Timestamp; volume: number }[];
+  /** Set when the start of the day is missing, because all there is are prices seen while the app was open. */
+  isPatchy: boolean;
 }
 
 const HOUR = 3_600_000;
+/** A day's first price can come this long after the start without anything being missing. */
+const SLOW_START = HOUR / 2;
 const DAY = 24 * HOUR;
 const QUARTER_HOUR = HOUR / 4;
-const EMPTY: PriceChart = { points: [], extendedPoints: [], reference: null, change: null, changeBase: null, day: null, volumes: [] };
+const EMPTY: PriceChart = { points: [], extendedPoints: [], reference: null, change: null, changeBase: null, day: null, volumes: [], isPatchy: false };
 
 export function buildChart(inputs: ChartInputs, range: ChartSpan): PriceChart {
   if (range === '1H') return lastHours(inputs, 1);
@@ -81,6 +85,7 @@ function stockDay(inputs: ChartInputs): PriceChart {
     changeBase: previousClose,
     day,
     volumes: volumesOf(inputs.intraday, day.opens, day.closes),
+    isPatchy: isPatchy(inputs.intraday, inFrame.filter(({ time }) => time >= day.regularOpens), day.regularOpens),
   };
 }
 
@@ -95,7 +100,14 @@ function lastDay(inputs: ChartInputs): PriceChart {
     change: before === null || !quote ? null : quote.price - before,
     changeBase: before,
     volumes: volumesOf(inputs.intraday, now - DAY),
+    isPatchy: isPatchy(inputs.intraday, points, now - DAY),
   };
+}
+
+/** `shown` holds every price from the start on. A download that has any of it has all there is. */
+function isPatchy(downloaded: readonly PricePoint[], shown: readonly PricePoint[], start: Timestamp): boolean {
+  const [first] = shown;
+  return first !== undefined && first.time > start + SLOW_START && !downloaded.some(({ time }) => time >= start);
 }
 
 /** Every trade counts here, in the main session or not. Changes are measured from the first price in view. */

@@ -187,6 +187,22 @@ describe('prices within the day', () => {
     expect(order).toEqual(['DEMO1 day', 'DEMO day', 'DEMO1 years']);
   });
 
+  it('go to the front, without a second download, once their stock is opened', async () => {
+    let arrive: () => void = () => undefined;
+    const arrived = new Promise<void>((resolve) => { arrive = resolve; });
+    intraday.mockImplementation(async () => { await arrived; return answer(12); });
+    const history = open();
+    void history.fetchAhead([stock], 30 * MINUTE);
+    await settled();
+    expect(intraday.mock.calls[0]?.[2]?.urgency).toBe('last');
+    const shown = history.intraday(stock, 5);
+    await settled();
+    expect(intraday.mock.calls[0]?.[2]?.urgency).toBe('now');
+    arrive();
+    expect((await shown).points[0]?.price).toBe(12);
+    expect(intraday).toHaveBeenCalledTimes(1);
+  });
+
   it('wait a minute and carry on when the plan’s requests are used up', async () => {
     vi.useFakeTimers();
     intraday.mockRejectedValueOnce(new ProviderError('too-many-requests'));
