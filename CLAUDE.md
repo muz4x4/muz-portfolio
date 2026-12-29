@@ -361,9 +361,9 @@ US exchanges trade about 23 hours on weekdays (overnight session since 6 Decembe
 Everyone who uses the app at Muz's address signs in through one Google project that Muz owns. Each user's backups go to their own Drive, and Muz cannot see them.
 
 - DOCUMENTED: `drive.file` is a non-sensitive permission, so it avoids Google's review for sensitive access and its 100-user limit on unapproved apps.
-- DOCUMENTED: while the project is in **Testing**, only 100 named people can sign in, they see a warning, and access lapses after 7 days. That is enough for Muz alone. Opening it to everyone means switching to **In production**.
-- DOCUMENTED: until Google verifies the app's branding, the sign-in screen shows only the web address, not the app's name or logo. Verification needs a home page and a privacy policy on a domain the owner has verified.
-- DOCUMENTED: **the sign-in screen shows a support email address to every user.** It must be the owner's Google account or a Google Group they manage. Muz chooses which before others are let in.
+- DOCUMENTED: while the project is in **Testing**, only 100 named people can sign in, they see a warning, and access lapses after 7 days. **The project stays in Testing** (Muz, 29 December 2026), because there is no support email. So people ask Muz to add their Google account first, and the Help says so. Opening it to everyone means switching to **In production**.
+- DOCUMENTED: until Google verifies the app's branding, the sign-in screen shows only the web address, not the app's name or logo. Verification needs a home page and a privacy policy on a domain the owner has verified. They are `public/about.html` and `public/privacy.html`. Correct the policy in the same release as any change to what leaves the device.
+- DOCUMENTED: **the sign-in screen shows a support email address to every user.** It must be the owner's Google account or a Google Group they manage.
 - UNVERIFIED: whether Google accepts a `github.io` address for branding, and whether unverified branding shows users a warning with this permission.
 - Whatever happens with Google, backup to a file must work without it.
 
@@ -533,7 +533,7 @@ The first version covers steps 2 to 8, without Google Drive, assets and net wort
 8. **First-run setup guide,** joining the forms built above. Muz tries it from an empty app.
 9. **Run beside Yahoo** for a few weeks and explain any difference.
 10. **Full tests.**
-11. **Open to other users:** privacy policy page, support email, Google project to In production.
+11. **Open to other users.** Muz adds each person who wants Google Drive to the Google project, because it stays in Testing (section 7).
 
 Later:
 - Help with pairs trading: selling some of one stock to buy another, with a "sell X, buy Y" what-if. Information only, never advice.
@@ -544,7 +544,6 @@ Ask Muz one at a time, when each matters.
 
 1. If the free feeds miss a stock, or its pre-market and after-hours prices: accept the gap, type a price, or pay?
 2. Is backup and restore enough to keep the iPhone and iPad in step?
-3. Which support email should other users see on the Google sign-in screen? Needed before step 11.
 
 ## 11. Working rules
 
