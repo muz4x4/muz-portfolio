@@ -23,11 +23,15 @@ export const CHART_LOOK = {
   },
   grid: { vertLines: { color: GRID }, horzLines: { visible: false } },
   timeScale: { borderVisible: false, fixLeftEdge: true, fixRightEdge: true, minBarSpacing: 0.02, timeVisible: true, tickMarkFormatter: tickLabel },
-  crosshair: { horzLine: { visible: false, labelVisible: false }, vertLine: { color: '#fff', labelVisible: false } },
+  // Pressing and holding shows an upright line at the moment and a level one at its price.
+  crosshair: { horzLine: { color: '#fff', labelVisible: false }, vertLine: { color: '#fff', labelVisible: false } },
   // Sideways drags move the chart. Up and down ones, and the mouse wheel, still scroll the page.
   handleScroll: { horzTouchDrag: true, pressedMouseMove: true, vertTouchDrag: false, mouseWheel: false },
   handleScale: { pinch: true, mouseWheel: false, axisPressedMouseMove: false, axisDoubleClickReset: false },
 } satisfies DeepPartial<ChartOptions>;
+
+/** The dot where those two lines cross. Large enough to see around a finger. */
+export const DOT = { crosshairMarkerVisible: true, crosshairMarkerRadius: 9, crosshairMarkerBorderWidth: 3, crosshairMarkerBorderColor: '#fff' };
 
 /** `count` is how many points the chart holds. */
 export function zoomChart(api: IChartApi, factor: number, count: number): void {

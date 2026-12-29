@@ -3,6 +3,7 @@
 ## 0.6.4
 - New versions switch by themselves when you open the app or come back to it, never in the middle of something. You can still tap the version on Home to switch at once.
 - Every price now shows in the stock’s own currency, such as US$, and so do its charts and price alerts. Values, gains and totals stay in A$. Alerts you already set are converted at the current exchange rate.
+- Pressing and holding a chart now shows a level line as well as an upright one, with a much larger dot where they cross.
 - Setup no longer shows the passphrase step after a restore, because restoring already sets it.
 - The Welcome screen starts with three clear choices: Try the demo, Set up, or Restore.
 

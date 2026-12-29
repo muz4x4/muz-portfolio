@@ -83,7 +83,7 @@ A list on Home of about 5 items, such as Bitcoin and Solana in AUD, the AUD/USD 
    - A stock with no price that day counts at cost, and is named.
    - 1D and 5D cost one download for each stock, so they load one at a time and keep for 30 minutes.
 3. **Stock:** previous close line, high, low, volume, after-hours, and a "My holdings" box.
-4. The space under the line is shaded. Vertical lines mark the times, with strong contrast above and below the line. The high and low are marked with an arrow and their value, placed to fit any screen shape.
+4. The space under the line is shaded. Vertical lines mark the times, with strong contrast above and below the line. The high and low are marked with an arrow and their value, placed to fit any screen shape. Pressing and holding shows an upright and a level line, with a large dot where they cross.
 5. Home and every chart share one range, remembered on the device (1D the first time). 1D includes the hours outside the main session. Free history leaves those hours out, so the app fills them with prices it saw while open.
 6. Switches for volume, highs and lows, the dashed line, time lines and cash lines are shared by all charts and remembered on the device. Reset restores them and the zoom.
 7. Keep the charts above simple. Everything more goes in the full-screen **Analysis** chart, opened from a stock:
