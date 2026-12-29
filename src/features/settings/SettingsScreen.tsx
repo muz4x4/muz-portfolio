@@ -44,7 +44,8 @@ export function SettingsScreen() {
 }
 
 function VersionCard({ isBackupNeeded }: { isBackupNeeded: boolean }) {
-  const { updates } = useApp();
+  const { updates, movedTo } = useApp();
+  const newAddress = useStore(movedTo);
   const update = useStore(updates.state);
   const { past, undone } = useStore(useWorkspace().portfolio.steps);
   const canUndo = past.length + undone.length > 0;
@@ -63,7 +64,8 @@ function VersionCard({ isBackupNeeded }: { isBackupNeeded: boolean }) {
       <h2 style={{ fontSize: 20 }}>Muz Portfolio</h2>
       <p style={{ fontWeight: 600, marginTop: 2 }}>Version {updates.version}</p>
       <p style={{ color: 'var(--muted)', margin: '4px 0 12px' }}>
-        {update.stage === 'current' && {
+        {update.stage === 'current' && newAddress !== null && `The app has moved to ${new URL(newAddress).host}, so this copy gets no more updates. Home shows how to move your data.`}
+        {update.stage === 'current' && newAddress === null && {
           no: 'Up to date, as far as it knows. New versions arrive by themselves.',
           yes: 'Looking for a new version…',
           found: 'Up to date, as far as it knows. New versions arrive by themselves.',
@@ -87,7 +89,7 @@ function VersionCard({ isBackupNeeded }: { isBackupNeeded: boolean }) {
         </>
       )}
       {update.stage === 'downloading' && update.isSlow && <Button look="raised" onClick={updates.reopen}>Open the app again now</Button>}
-      {update.stage === 'current' && <Button look="raised" disabled={looking === 'yes'} onClick={() => void look()}>{looking === 'yes' ? 'Checking…' : 'Check for a new version'}</Button>}
+      {update.stage === 'current' && newAddress === null && <Button look="raised" disabled={looking === 'yes'} onClick={() => void look()}>{looking === 'yes' ? 'Checking…' : 'Check for a new version'}</Button>}
     </Card>
   );
 }

@@ -6,13 +6,19 @@ import { useUpdateCheck } from '../useUpdateCheck';
 
 /** Sync has stopped here because another device saved something this version can't read. Says so, with the way to fix it. */
 export function OldVersion() {
-  const { drive, updates } = useApp();
+  const { drive, updates, movedTo } = useApp();
   const { mode } = useWorkspace();
   const { stage, status } = useStore(drive.state);
   const update = useStore(updates.state);
+  const newAddress = useStore(movedTo);
   const { looking, look } = useUpdateCheck();
   const [isAsking, setIsAsking] = useState(false);
   if (mode === 'demo' || stage !== 'on' || status !== 'old-version') return null;
+
+  // A copy at the old address gets no more updates, so a button to look for one would lead nowhere.
+  if (newAddress !== null && update.stage === 'current') {
+    return <Message tone="warning"><strong>Another device has a newer version of the app.</strong> This copy can’t be updated, because the app has moved to {new URL(newAddress).host}. Your data here is safe.</Message>;
+  }
 
   return (
     <Stack>

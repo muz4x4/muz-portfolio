@@ -16,7 +16,7 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: true,
   reporter: 'list',
-  use: { baseURL: 'http://localhost:4173/muz-portfolio/', locale: 'en-AU', timezoneId: 'Australia/Brisbane', trace: 'off' },
+  use: { baseURL: 'http://localhost:4173/', locale: 'en-AU', timezoneId: 'Australia/Brisbane', trace: 'off' },
   projects: [
     { name: 'chromium-phone', use: { ...PHONE, browserName: 'chromium' } },
     { name: 'webkit-phone', use: PHONE },
@@ -29,5 +29,5 @@ export default defineConfig({
       { name: 'chromium-us', use: { ...PHONE, browserName: 'chromium' as const, locale: 'en-US', timezoneId: 'America/Los_Angeles' } },
     ] : []),
   ],
-  webServer: { command: 'npm run preview -- --port 4173 --strictPort', url: 'http://localhost:4173/muz-portfolio/', reuseExistingServer: false },
+  webServer: { command: 'npm run preview -- --port 4173 --strictPort', url: 'http://localhost:4173/', reuseExistingServer: false },
 });

@@ -23,7 +23,7 @@ Part of the project brief, [CLAUDE.md](../CLAUDE.md), which says what VERIFIED, 
 1. Keep the newest 7. Delete the oldest only after the new upload is confirmed, and only files this app made. They go to the Drive bin.
    - A job the user starts (back up, connect, restore) goes through `useDriveJob`, with a progress bar and a warning not to leave the app. Back up now shows it in the button's own place, so it can't be missed; the others use a window. Automatic backups and syncs show only on the sync status (owner, 29 December 2026).
    - The app backs up by itself about 20 seconds after a run of changes. A later automatic backup on the same day replaces the earlier one, so 7 reach back 7 days of changes. One made with the button is never replaced this way.
-2. Use Google's `drive.file` permission, which covers only files the app created. Give the app its own OAuth client ID, limited to the Pages address.
+2. Use Google's `drive.file` permission, which covers only files the app created. Give the app its own OAuth client ID, limited to the app's addresses: during the move, both the old and the new one.
 3. Sign in by redirect, without loading Google's script (see Privacy). VERIFIED on a real iPhone and iPad (owner, 29 December 2026).
 4. Google sign-in in a browser app is short-lived, so expect to be asked again.
 
@@ -34,7 +34,7 @@ Everyone who uses the app at the owner's address signs in through one Google pro
 - DOCUMENTED: while the project is in **Testing**, only 100 named people can sign in, they see a warning, and access lapses after 7 days. **The project stays in Testing** (owner, 29 December 2026), because there is no support email. So people ask the owner to add their Google account first, and the Help says so. Opening it to everyone means switching to **In production**.
 - DOCUMENTED: until Google verifies the app's branding, the sign-in screen shows only the web address, not the app's name or logo. Verification needs a home page and a privacy policy on a domain the owner has verified. They are `public/about.html` and `public/privacy.html`. Correct the policy in the same release as any change to what leaves the device.
 - DOCUMENTED: **the sign-in screen shows a support email address to every user.** It must be the owner's Google account or a Google Group they manage.
-- UNVERIFIED: whether Google accepts a `github.io` address for branding, and whether unverified branding shows users a warning with this permission.
+- UNVERIFIED: whether unverified branding shows users a warning with this permission.
 - Whatever happens with Google, backup to a file must work without it.
 
 ## Traffic light on the backup button

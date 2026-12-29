@@ -20,7 +20,7 @@ class PretendRegistration extends EventTarget {
 }
 
 let registration: PretendRegistration;
-let fetchVersion = vi.fn<() => Promise<Response>>();
+let fetchVersion = vi.fn<(address: string, options: RequestInit) => Promise<Response>>();
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -240,4 +240,10 @@ it('still finds a new version when the browser never answers as the app opens', 
   document.dispatchEvent(new Event('visibilitychange'));
   await vi.advanceTimersByTimeAsync(20_000);
   expect(updates.state.get()).toEqual({ stage: 'ready', version: '9.9.9' });
+});
+
+it('never takes a version number from another address, which the old one passes on after a move', async () => {
+  const updates = await start();
+  await updates.check();
+  expect(fetchVersion).toHaveBeenCalledWith(expect.stringContaining('version.json'), expect.objectContaining({ redirect: 'error' }));
 });

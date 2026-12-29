@@ -1,5 +1,9 @@
 # Changes
 
+## 0.18.0
+- **Ready for a new address,** portfolio.muz-apps.com, which keeps your data apart from Muz's other apps. Nothing changes yet. Once the new address opens, Home shows how to move your data across. Your current copy keeps working until you do.
+- **Choosing your own passphrase** on a slow connection could clear what you had just typed. It no longer does.
+
 ## 0.17.3
 - **An iPhone or iPad that misses an update** now finds out by itself. The app also checks the published version number. If a newer one is out but hasn’t arrived, it says so, and gets it by opening itself again.
 - Checking for a new version now shows that it’s looking, even when the answer comes at once, and says what it found. While a new version is on its way, the app says so.

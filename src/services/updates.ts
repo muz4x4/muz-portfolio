@@ -248,9 +248,14 @@ function hasJustReopened(): boolean {
   return Date.now() - Number(sessionStorage.getItem(REOPENED_KEY)) < REOPEN_AGAIN_AFTER;
 }
 
+/**
+ * Only from this copy's own address. Once the app has moved, the old address passes requests on to the new one
+ * (docs/moving-address.md). Trusting that answer could make an old copy let go of its stored files, and the user's
+ * data would then be out of reach.
+ */
 async function publishedVersion(): Promise<string | null> {
   try {
-    const response = await fetch(`${import.meta.env.BASE_URL}version.json`, { cache: 'no-store', signal: AbortSignal.timeout(ANSWER_WITHIN) });
+    const response = await fetch(`${import.meta.env.BASE_URL}version.json`, { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(ANSWER_WITHIN) });
     const { version } = (await response.json()) as { version?: unknown };
     return typeof version === 'string' ? version : null;
   } catch {

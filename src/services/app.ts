@@ -11,6 +11,7 @@ import { openDeviceSettings } from './deviceSettings';
 import { scheduleDriveSync } from './driveSchedule';
 import { createDriveSync } from './driveSync';
 import { openGoogleSignIn } from './googleSignIn';
+import { watchForMove } from './move';
 import { isResting } from './resting';
 import { createSharedHistory } from './sharedHistory';
 import { createSharedSummary } from './sharedSummary';
@@ -128,6 +129,7 @@ export async function startApp(version: string): Promise<AppServices> {
     statements,
     summary,
     updates,
+    movedTo: watchForMove(),
     isSettingUnsaved,
     dismissUnsavedSetting: () => isSettingUnsaved.set(false),
   };

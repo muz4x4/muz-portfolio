@@ -10,6 +10,7 @@ import { describeSplit } from '../describeSplit';
 import { useSplitSuggestions } from '../stock/useSplitSuggestions';
 import { HoldingRow } from './HoldingRow';
 import styles from './home.module.css';
+import { MovedNotice } from './MovedNotice';
 import { NoLongerHeld } from './NoLongerHeld';
 import { OverdueBar, StatusBar } from './StatusBar';
 import { WatchRow } from './WatchRow';
@@ -31,6 +32,7 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
       <div>
         <StatusBar />
         <OverdueBar />
+        <MovedNotice />
         <FinishSetup />
         <LikelySplits />
         <div className={styles.oldVersion}><OldVersion /></div>
