@@ -123,9 +123,12 @@ test('the gear is in the same place on every screen', async ({ app }) => {
   const home = await gear.boundingBox();
   for (const screen of ['cash', 'money', 'watchlist', 'help', 'stock/stock:DEMO1', 'trades/stock:DEMO1']) {
     await show(app, screen);
-    const here = await gear.boundingBox();
-    expect(Math.abs((here?.x ?? 0) - (home?.x ?? 0)), screen).toBeLessThanOrEqual(2);
-    expect(Math.abs((here?.y ?? 0) - (home?.y ?? 0)), screen).toBeLessThanOrEqual(12);
+    // One screen replaces another, so for a moment there may be no gear to measure.
+    await expect(async () => {
+      const here = await gear.boundingBox({ timeout: 1000 });
+      expect(Math.abs((here?.x ?? 0) - (home?.x ?? 0)), screen).toBeLessThanOrEqual(2);
+      expect(Math.abs((here?.y ?? 0) - (home?.y ?? 0)), screen).toBeLessThanOrEqual(12);
+    }).toPass({ timeout: 5000 });
   }
 });
 
