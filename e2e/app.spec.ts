@@ -84,6 +84,20 @@ test('a change can be undone from the bar that follows it, or later from the lis
   await expect(cash).toHaveCount(0);
 });
 
+test('opened from its own icon, setup starts after the step that adds one', async ({ page, context }) => {
+  await context.route((url) => url.hostname !== 'localhost', (route) => route.abort());
+  await page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, 'standalone', { value: true });
+    const real = window.matchMedia.bind(window);
+    window.matchMedia = (query) => (query.includes('display-mode: standalone') ? { ...real(query), matches: true } : real(query));
+  });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Restore' }).click();
+  await expect(page.getByText(/^Step 2 of 9/).filter({ visible: true })).toBeVisible();
+  await page.getByRole('button', { name: 'See all the steps' }).filter({ visible: true }).click();
+  await expect(page.getByRole('button', { name: /^Keep it handy.*Done$/ })).toBeVisible();
+});
+
 test('a 1D graph fills its width, whichever hours have prices', async ({ app }) => {
   await app.getByRole('button', { name: /Try the demo/ }).click();
   // The demo, like free price history, has almost nothing outside the main session.
@@ -223,7 +237,8 @@ test('turning the phone keeps the whole graph, latest prices included', async ({
   // The highest and lowest points show only while they are in view, so their places say how much of the graph is.
   const places = () => app.locator('[class*="_mark_"]').evaluateAll((marks) => {
     const width = document.querySelector('[class*="_canvas_"]')?.clientWidth ?? 1;
-    return marks.map((mark) => (Number.parseFloat((mark as HTMLElement).style.left) / width).toFixed(2)).join(' ');
+    // Adding 0 turns -0 into 0, because both are the left edge.
+    return marks.map((mark) => (Math.round((Number.parseFloat((mark as HTMLElement).style.left) / width) * 100) + 0) / 100).join(' ');
   });
   await expect.poll(places).toMatch(/ /);
   const before = await places();

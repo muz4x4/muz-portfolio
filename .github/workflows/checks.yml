@@ -42,9 +42,41 @@ jobs:
         with:
           path: dist
 
-  browser:
+  # Decides from the files changed whether the browser tests are the fast or the full set.
+  pick:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
+    outputs:
+      size: ${{ steps.pick.outputs.size }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      # What reaches `main` has had its full tests in its pull request, so a release gets the fast ones.
+      - id: pick
+        run: |
+          size=fast
+          if [ -n "$BEFORE" ]; then size=$(node scripts/pick-tests.ts "$BEFORE" "$AFTER"); fi
+          echo "Running the $size browser tests."
+          echo "size=$size" >> "$GITHUB_OUTPUT"
+        env:
+          BEFORE: ${{ github.event.pull_request.base.sha }}
+          AFTER: ${{ github.event.pull_request.head.sha }}
+
+  browser:
+    needs: pick
+    strategy:
+      fail-fast: false
+      matrix:
+        # The full set is shared between machines, so it takes little longer than the fast one.
+        part: ${{ fromJSON(needs.pick.outputs.size == 'full' && '["1/4", "2/4", "3/4", "4/4"]' || '["1/1"]') }}
+    env:
+      FULL_TESTS: ${{ needs.pick.outputs.size == 'full' && 'yes' || '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     # Holds the browsers already, because downloading them on each run sometimes stalled for minutes.
     # Its version must match @playwright/test in package.json, or every test fails at once.
     container: mcr.microsoft.com/playwright:v1.63.0-noble
@@ -56,7 +88,18 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npm run e2e
+      # The version before this change, to test updating from it.
+      - if: env.FULL_TESTS == 'yes'
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: before
+      - if: env.FULL_TESTS == 'yes'
+        run: npm ci && npm run build
+        working-directory: before
+      - run: npm run e2e -- --shard=${{ matrix.part }}
+        env:
+          BUILT_BEFORE: ${{ env.FULL_TESTS == 'yes' && 'before/dist' || '' }}
       # What the screen showed when a test failed. The tests hold made-up data only.
       - if: failure()
         run: cat test-results/*/error-context.md
