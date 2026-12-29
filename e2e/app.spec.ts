@@ -37,6 +37,19 @@ test('the demo opens, draws a chart and fits the screen', async ({ app }) => {
   await expect(app.locator('canvas').first()).toBeVisible();
 });
 
+test('the last button on a screen scrolls clear of the tabs', async ({ app }) => {
+  await app.getByRole('button', { name: /Try the demo/ }).click();
+  await show(app, 'stock/stock:DEMO1');
+  const last = app.getByRole('main').last().getByRole('button', { name: 'Add a trade' });
+  await expect(last).toBeVisible();
+  await app.locator('main:visible').last().evaluate((screen) => { screen.scrollTo(0, screen.scrollHeight); });
+  const button = await last.boundingBox();
+  const tabs = await app.getByRole('navigation').boundingBox();
+  if (!button || !tabs) throw new Error('The button or the tabs are missing.');
+  const isBeside = tabs.x > button.x;
+  if (!isBeside) expect(tabs.y - (button.y + button.height)).toBeGreaterThanOrEqual(24);
+});
+
 test('what is typed is still there after reopening', async ({ app }) => {
   await app.getByRole('button', { name: /Do it later/ }).click();
   await enterCash(app, '1,234.56');

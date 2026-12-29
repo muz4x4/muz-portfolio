@@ -84,7 +84,7 @@ function Screens() {
   const isChartBeside = beside.screen === 'graph' || (beside.screen === 'stock' && instruments[beside.id] !== undefined);
   return (
     <div className={styles.split}>
-      <main className={styles.screen}><HomeScreen openId={'id' in beside ? beside.id : null} isChartBeside={isChartBeside} /></main>
+      <main className={`${styles.screen} ${styles.aboveTabs}`}><HomeScreen openId={'id' in beside ? beside.id : null} isChartBeside={isChartBeside} /></main>
       <Screen route={beside}><Content route={beside} isBeside={beside.screen === 'stock'} /></Screen>
     </div>
   );
@@ -97,7 +97,7 @@ function Screen({ route, children }: { route: Route; children: ReactNode }) {
   useEffect(() => {
     box.current?.scrollTo(0, 0);
   }, [address]);
-  return <main ref={box} className={styles.screen}>{children}</main>;
+  return <main ref={box} className={`${styles.screen} ${styles.aboveTabs}`}>{children}</main>;
 }
 
 function Content({ route, isBeside }: { route: Route; isBeside: boolean }) {
