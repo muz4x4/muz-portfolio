@@ -1,0 +1,97 @@
+# Backup, restore, sync and updates
+
+Part of the project brief, [CLAUDE.md](../CLAUDE.md), which says what VERIFIED, DOCUMENTED and UNVERIFIED mean. Section numbers are the brief's.
+
+## Every backup
+1. The user picks where backups go: **a file on the device** (including iCloud Drive) or **Google Drive**. One button then does the job.
+2. Everything is encrypted on the device first, with the browser's built-in Web Crypto and a passphrase the user chooses. Both places get the same file, and either can be restored.
+3. A forgotten passphrase cannot be recovered. Say so when it is set.
+4. Backups also hold the chart options and price alerts, each with the time it changed. Changing an alert makes a backup due. Changing a chart option doesn't, and goes with the next one.
+5. A file backup also holds the daily prices, compressed and sealed apart from the rest (`history` in the same file), so an older version still opens it and damaged prices never stop a restore. Prices seen during the day are left out.
+6. Leaving or closing the app never leaves half a backup. `unfinishedBackup` remembers one that began. A Drive backup starts again by itself, saying so. For a file, one Finish backup button leads back to "Did it save?". The light changes only when a backup is complete.
+7. File names hold the local date and time, for example `portfolio-2026-01-31-0915.backup`.
+
+## Backup to a file, including iCloud Drive
+1. The button opens the iPhone or iPad share sheet. The user taps Save to Files and picks a folder. One in iCloud Drive can also be opened on their other devices. No account with us or Google is needed.
+2. Where sharing files is not available, download the file instead.
+3. **The app cannot tidy this folder.** A web app cannot see or delete files there, so keeping only 7 is up to the user. The help says so.
+4. **The app cannot tell whether the file was really saved.** Ask "Did it save?" and turn the light green only on a yes. If the user cancels, nothing changes.
+5. Restore opens the file picker, and the user chooses the file.
+6. DOCUMENTED: sharing must start from a tap, and browsers limit which file types can be shared. UNVERIFIED on iPhone: whether encrypting first uses up the tap, and whether the `.backup` ending is accepted. If not, prepare the file first and offer a second tap, or change the ending.
+
+## Backup to Google Drive
+1. Keep the newest 7. Delete the oldest only after the new upload is confirmed, and only files this app made. They go to the Drive bin.
+   - A job the user starts (back up, connect, restore) goes through `useDriveJob`, with a progress bar and a warning not to leave the app. Back up now shows it in the button's own place, so it can't be missed; the others use a window. Automatic backups and syncs show only on the sync status (owner, 29 December 2026).
+   - The app backs up by itself about 20 seconds after a run of changes. A later automatic backup on the same day replaces the earlier one, so 7 reach back 7 days of changes. One made with the button is never replaced this way.
+2. Use Google's `drive.file` permission, which covers only files the app created. Give the app its own OAuth client ID, limited to the Pages address.
+3. Sign in by redirect, without loading Google's script (see Privacy). VERIFIED on a real iPhone and iPad (owner, 29 December 2026).
+4. Google sign-in in a browser app is short-lived, so expect to be asked again.
+
+## Google sign-in for other users
+Everyone who uses the app at the owner's address signs in through one Google project that the owner owns. Each user's backups go to their own Drive, and the owner cannot see them.
+
+- DOCUMENTED: `drive.file` is a non-sensitive permission, so it avoids Google's review for sensitive access and its 100-user limit on unapproved apps.
+- DOCUMENTED: while the project is in **Testing**, only 100 named people can sign in, they see a warning, and access lapses after 7 days. **The project stays in Testing** (owner, 29 December 2026), because there is no support email. So people ask the owner to add their Google account first, and the Help says so. Opening it to everyone means switching to **In production**.
+- DOCUMENTED: until Google verifies the app's branding, the sign-in screen shows only the web address, not the app's name or logo. Verification needs a home page and a privacy policy on a domain the owner has verified. They are `public/about.html` and `public/privacy.html`. Correct the policy in the same release as any change to what leaves the device.
+- DOCUMENTED: **the sign-in screen shows a support email address to every user.** It must be the owner's Google account or a Google Group they manage.
+- UNVERIFIED: whether Google accepts a `github.io` address for branding, and whether unverified branding shows users a warning with this permission.
+- Whatever happens with Google, backup to a file must work without it.
+
+## Traffic light on the backup button
+- **Green:** nothing has changed since the last backup.
+- **Yellow:** something has changed.
+- **Red:** a change has gone 3 days without a backup.
+
+A change means a position, cash, asset, watchlist or setting. Price movements do not count.
+
+## Restore
+1. From Google Drive, list the backups by date and let the user pick one. From a file, open the file picker.
+2. Decrypt and check it fully before touching current data. Then replace everything or nothing.
+3. Older backup formats must always open.
+4. Warn when the last change here is newer than the last change in the backup, and show both times.
+
+## Two devices
+**Without Google Drive,** each device holds its own copy and nothing syncs by itself. Moving data means backing up on one and restoring on the other. Warn before restoring over changes that are not backed up.
+
+**With Google Drive** (0.6.0), devices sync through it. The owner agreed the rules on 27 December 2026 and asked for it to work like Cadence (`muz4x4/Cadence`), improved where something is more reliable, secure or faster.
+
+Rules:
+1. Fetch anything newer when the app opens, on returning to it, and just before a change is made, if online. Send each change about a second after it is saved.
+2. Merge record by record, never file by file. The latest change to a record wins, without asking. A deletion is a change too.
+3. A trade that reached both devices is one trade. ISIN + reference identifies it, or the reference alone.
+4. Never overwrite newer data.
+5. Ask the user only when it is unclear, such as the same record changed on both devices since they last matched, or a merge that would sell more than is held. Until answered, keep both versions.
+6. Offline, changes are saved on the device as usual and merged on reconnecting.
+7. If the saved data can't be read, sync stops until a good copy is loaded.
+
+Kept from Cadence: a change time on every record, one sync at a time with later requests joined into one more run, a tiny version check before any download, sign-in by redirect with `drive.file`, and a sync status on the main screen.
+
+Different from Cadence, and why:
+
+| Cadence | Here | Why |
+| --- | --- | --- |
+| One shared file that every device writes | One file per device, written only by that device. Each reads the others' files and merges them | Two devices saving at the same moment cannot overwrite each other |
+| Plain JSON | Encrypted like every backup, with the same passphrase on each device | Google never sees holdings or values |
+| A clash means both changed since this device's last sync, by the clock | A clash means both differ from the copy last merged, which is kept on the device | Does not depend on two clocks agreeing |
+| Checks every 2 seconds | Checks at the moments in rule 1, and about every 30 seconds while open | Saves battery and data |
+
+**Sync status on Home,** beside the version, with the same words as Cadence: Synced (with how long ago), Saving, Syncing, Sign in, Offline, Sync problem. "Passphrase", "1 to check" and "Update needed" are extra. Tapping it syncs, or opens the fix. It does not appear until Drive is connected. The backup light stays, because a sync copies mistakes too and is not a backup.
+
+How it works:
+1. `src/domain/merge.ts` holds the rules, and `src/services/driveSync.ts` runs them. Their helpers sit beside them, as `mergeParts.ts`, `mergeTwins.ts` and the other `drive*.ts` files. Every device that merges the same copies, in any order, must end up the same. A test makes random edits on three devices to prove it, so extend that test with every new kind of record.
+2. `PortfolioStore` writes the times of trades, movements and the watchlist into `changes`. What those can't show, such as an undone cash balance, goes in the `sync` record saved beside the portfolio. A new field in the portfolio needs a rule in `merge.ts`, or it is lost in a merge.
+3. The broker's own record outranks a typed copy of the same trade, and a statement's short copy.
+4. Undo can't cross a merge, or it would take back the other device's work.
+5. **Restoring while connected** applies the backup as new changes on every device, because merging would bring the newer records straight back.
+6. All devices share one passphrase. After it is changed on one, the others ask for the new one before they sync.
+7. A device that already has data is asked whether to use Drive's copy or combine both.
+8. Daily prices have one shared file in Drive (`Price history`), compressed and encrypted. Any device adds its newer days, about once a day, after everything else. It never shows as a sync problem. Each device still asks Twelve Data for each stock once a day unless another has already shared that day's prices.
+9. The sign-in lasts about an hour. The app renews it by going to Google and straight back, only when nothing is half done.
+10. When another device has a newer version whose data this one can't read, `OldVersion` says so on Home and the Google Drive screen, with a button to update (owner, 29 December 2026). This device still sends its own changes and makes backups. When Google wants a new sign-in, every screen that uses Drive shows it with `DriveProblem`.
+11. After each sign-in the app checks that it is still the same Google account, and sends nothing if it isn't. If its own file or the folder has been deleted or binned, it makes a new one before it says Synced.
+12. VERIFIED on a real iPhone and iPad with real Google Drive, version 0.6.8 (owner, 29 December 2026): a restore from Drive on one and setup on the other, matching totals, cash changed on each reaching the other, and an interrupted backup starting again. So `drive.file` does list files made on another device. UNVERIFIED: the quiet renewal of the sign-in.
+
+## Version and update
+1. Show the version number. Keep it in one place.
+2. New versions download by themselves. The app then switches by itself, with no tap: when it is opened, comes back from the background, or hasn't been touched for 10 seconds, but never while anything is saving, syncing, backing up, typed, or could still be undone (owner, 29 December 2026; `isResting`). The version on Home changes colour when one is ready. Tapping it asks there, Update or Later, and says if a sync is running or something could still be undone (`UpdatePrompt`; owner, 29 December 2026). It suggests a backup first unless the light is green. A stalled download is dropped and tried again (`public/worker-fetch.js`), because one that hangs would hold up every later version.
+3. An update never loses data. Test it with data saved by the previous version.
