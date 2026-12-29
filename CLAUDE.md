@@ -33,8 +33,9 @@ Agreed with Muz on 27 December 2026. Sections below describe the whole app, so c
 9. **0.11.0:** IG screenshots loaded several at a time (Muz, 29 December 2026; section 4).
 10. **0.12.0:** steps for loading statements from email, in setup and Settings (Muz, 29 December 2026).
 11. **0.13.0:** a small US beside a full-size $, graph labels on the graph, and lists on Home that fold away (Muz, 29 December 2026).
-12. **Next:** an export for an assistant to read, and assets and net worth.
-13. **Later:** help with raising cash, and pairs trading.
+12. **0.14.1:** the full help, with pictures, and a Help button on Home (Muz, 29 December 2026).
+13. **Next:** an export for an assistant to read, and assets and net worth.
+14. **Later:** help with raising cash, and pairs trading.
 
 ## 2. Screens
 
@@ -45,7 +46,7 @@ This is the main screen, because stocks change the most. Muz agreed the designs 
 2. **Holdings,** largest value first. Each row: ticker with the company name under it, value with the price and its age under it, and change in % and $ (Muz, 29 December 2026). Holdings and the watchlist start open, fold away under their headings, and stay as the user left them on that device (`foldedLists`; Muz, 29 December 2026).
 3. **Cash,** then the **watchlist** in the user's own order. Watched items never count towards a total.
 4. **No longer held,** folded away under Cash: each stock sold completely, with its final profit in A$ (`listSold`). It opens the same screen as a holding, with what it cost and sold for in place of what is held. Its live price is asked for only while it is open (Muz, 29 December 2026).
-5. **Top line:** the version, which changes colour when a new one is ready; a small backup light; the demo button; an eye that hides dollar amounts; and a large settings gear.
+5. **Top line:** the version, which changes colour when a new one is ready; a small backup light; the demo button; an eye that hides dollar amounts; Help; and a large settings gear. On a narrow phone the version is cut short before anything is pushed off (Muz, 29 December 2026).
 6. When a backup is overdue, the small light becomes a large red bar, and a pop-up must be answered once a day.
 7. **Profit so far,** once anything has been sold: on sales, on what is still held, and the total, whatever the range (Muz, 29 December 2026). It is folded away under an arrow on the portfolio card, and the device remembers if it was left open. The total is the profit graph's latest figure, and the split uses average cost.
 8. No bar of tabs (Muz, 29 December 2026). Everything opens from Home, and every other screen has a Back button in a header that stays in view. Cash is the $ button on the portfolio card, and the Cash row. Adding a trade is in Settings only, because most trades come from the broker's files.
@@ -447,7 +448,7 @@ React is Muz's choice (27 December 2026).
    | `src/backup` | Encryption, Google Drive, restore | `domain`, `storage` |
    | `src/imports` | Reads brokers' files and plans what loading them would change | `domain` |
    | `src/services` | Joins the parts, such as the price service | All of the above |
-   | `src/features` | One folder per screen: home, stock, ticker, analysis, portfolio, watchlist, money, load, drive, settings | `services`, `domain`, `ui` |
+   | `src/features` | One folder per screen: home, help, stock, ticker, analysis, portfolio, watchlist, money, load, drive, settings | `services`, `domain`, `ui` |
    | `src/ui` | Shared buttons, rows and charts | Nothing else |
 
    A lint rule enforces the last column. Tests sit beside the code they test.
@@ -496,23 +497,14 @@ Where the shared release steps for Muz's apps ask for more testing or help updat
 6. Vite must be set to serve from `/muz-portfolio/`. Renaming the repo would change the address and leave saved data behind.
 
 ### Help
-**One basic page, from the first version.** Written for someone who has never met Muz. It covers:
-1. What the app does, what it leaves out, and that prices may be wrong or late.
-2. Where data is kept, and that clearing browser data or losing the device loses it unless there is a backup.
-3. Backing up to a file, iCloud Drive or Google Drive, restoring, deleting old backup files, and that a forgotten passphrase cannot be recovered.
-4. What the green, yellow and red backup light means.
-5. Adding and renaming assets, and updating cash.
-6. What the profit figures on Home mean, how they are worked out, and why IG's differ, with a made-up example that a test checks (Muz, 29 December 2026).
-7. Adding positions and trades by hand, and getting files out of IG and Yahoo step by step, with cropped pictures and the full menu path.
-8. Getting free price keys, connecting Google Drive, and reopening the setup guide.
-9. Using a second device, and updating the app.
-10. The TradingView credit and link.
+**One page, with pictures** (Muz, 29 December 2026), in `src/features/help`. Written for someone who has never met Muz. The order is the benefits, the features, then detailed sections, each with a button in the menu at the top.
 
-Keep it to one page. During development, change it only when one of these facts changes. Describe only what the version really does.
+1. Say only what this version really does. A change that makes the help wrong updates it in the same release.
+2. The benefits, features and pictures are also the app's entry on the Muz Apps page (`muz4x4/muz-apps`), so change both together. The terms in `OwnRiskLine` are a copy of that page's `terms.html`.
+3. `npm run build && npm run pictures` takes every picture again from the demo, in about 10 seconds. Run it after a change to a screen that the help shows, then build again and look at them.
+4. The profit figures have a made-up example that a test checks. Keep the TradingView credit and link.
 
-**The full help file comes near the end.** Order: the benefits, then the features, then detailed sections, with pictures throughout.
-
-Both are part of the app and work offline. Every picture and example uses made-up holdings and values. The pictures of IG and Yahoo are cut down to menus and buttons, with nothing from an account in them.
+The help is part of the app and works offline. Every picture and example uses made-up holdings and values. The pictures of IG and Yahoo are cut down to menus and buttons, with nothing from an account in them.
 
 ### Public repo
 The repo has been public since 27 December 2026, so that others can use the app.
@@ -535,7 +527,7 @@ The first version covers steps 2 to 8, without Google Drive, assets and net wort
 7. **Charts, assets and net worth.**
 8. **First-run setup guide,** joining the forms built above. Muz tries it from an empty app.
 9. **Run beside Yahoo** for a few weeks and explain any difference.
-10. **Full tests and the full help file.**
+10. **Full tests.**
 11. **Open to other users:** privacy policy page, support email, Google project to In production.
 
 Later:
@@ -601,7 +593,7 @@ This covers code, tests, comments, commit messages, branch names, pull requests,
 - `src/`: the app. Section 8 says what each folder is for.
 - `docs/glossary.md`: the words the code uses.
 - `CHANGELOG.md`: what each version changed, for users.
-- `scripts/`: the personal-data check, and the licence list made by the build.
+- `scripts/`: the personal-data check, the licence list made by the build, and the help's pictures.
 - `.github/workflows/checks.yml`: the checks on every pull request, and the release when `main` changes.
 - `e2e/`: the tests that use real browsers.
 - `tests/api-test.html`: browser test page for Finnhub, Coinbase, CoinGecko, Frankfurter and Twelve Data.

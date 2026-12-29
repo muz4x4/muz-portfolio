@@ -6,8 +6,29 @@
 .menu button { min-height: 48px; border-radius: 16px; background: var(--card); padding: 0 12px; font-size: 15px; font-weight: 600; text-align: left; }
 
 .help h2 { padding: 24px 16px 10px; font-size: 22px; }
-.help dl { margin: 0; padding: 0 16px; max-width: 680px; }
-.help dl > div { margin-bottom: 14px; }
+/* Clear of the header that stays at the top. */
+.help h2, .menu { scroll-margin-top: 54px; }
+.help section { container-type: inline-size; }
+.intro { padding: 0 16px; max-width: 712px; color: var(--muted); }
+.lead { padding: 0 16px; max-width: 712px; color: #d0d3dc; }
+.lead strong, .help dd strong { color: var(--ink); }
+.tested { margin: 10px 0; padding: 10px 14px; border-radius: 14px; background: var(--card); color: var(--ink); font-weight: 600; }
+.help dd p + p { margin-top: 8px; }
+
+/* A phone's screen is shown a little smaller than life, so it is clear it can't be tapped. */
+.picture { display: block; width: 100%; max-width: 290px; height: auto; margin: 10px auto; border: 1px solid var(--field-line); border-radius: 16px; }
+.picture[data-wide='true'] { max-width: 712px; }
+.picture[data-strip='true'] { max-width: 420px; border-radius: 10px; }
+.illustrated > div { min-width: 0; }
+.row { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 6px; }
+.row .picture { flex: none; width: 210px; height: auto; align-self: flex-start; margin: 6px 0; scroll-snap-align: start; }
+@container (min-width: 600px) {
+  .illustrated { display: grid; grid-template-columns: 270px 1fr; gap: 20px; align-items: start; }
+  .illustrated .picture { margin: 6px 0; }
+}
+
+.help dl { margin: 0; padding: 0 16px; max-width: 712px; }
+.help dl > div { margin-bottom: 20px; }
 .help dt { font-weight: 700; font-size: 17px; }
 .help dd { margin: 0; color: #d0d3dc; }
 .points { margin: 4px 0; padding-left: 22px; }

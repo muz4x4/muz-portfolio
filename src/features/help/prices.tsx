@@ -1,0 +1,53 @@
+import { Illustrated } from './HelpPicture';
+import styles from './help.module.css';
+import type { HelpSection } from './types';
+
+export const prices: HelpSection = {
+  title: 'Prices and watchlist',
+  topics: [
+    ['What $ means', 'A plain $ is always Australian dollars. Anything else is marked, such as US$ or C$. A price shows in the stock’s own currency, and so do its charts and alerts. What you hold, your gains and your totals are in Australian dollars, so they also move with the exchange rate.'],
+    ['Before and after hours', 'These prices show separately and never count in your totals. Charts of those hours only hold prices the app saw while it was open.'],
+    ['A price in amber', 'It’s old, or you typed it yourself. A missing price is left out of the total, never counted as zero.'],
+    ['Your watchlist', (
+      <Illustrated name="watchlist" label="The watchlist, with a handle on each item">
+        <p>Tap Edit beside Watching on Home. Type a name or ticker to add one, and tap the cross to remove one. To change the order, drag an item by its handle.</p>
+      </Illustrated>
+    )],
+    ['Coins, gold and exchange rates', 'A coin such as Bitcoin can be followed in US$, in Australian dollars ($), or both, as separate items. So can gold, priced by the ounce. Its 1D graph only holds prices the app saw while it was open. USD/AUD is what one US dollar costs in Australian dollars, and AUD/USD is the other way round.'],
+    ['A US stock in Australian dollars', 'Type its ticker when you add to your watchlist, then pick the one marked “in $”. It’s worked out from the US price and today’s exchange rate, so its graph moves with the dollar as well as the stock. It’s only for watching: add trades to the stock itself.'],
+  ],
+};
+
+export const graphs: HelpSection = {
+  title: 'Graphs',
+  topics: [
+    ['Your whole portfolio', (
+      <Illustrated name="graph" label="A year of a portfolio’s value, with money in and out marked">
+        <p>Tap Graph on Home, then Value, Profit or Cash. Green upright lines are money you put in, and red ones money you took out. The figure under the total is what your stocks made or lost, so a deposit never looks like a gain.</p>
+        <p>On days with no price, a stock counts at what you paid.</p>
+      </Illustrated>
+    )],
+    ['Moving around', (
+      <ol key="moving" className={styles.points}>
+        <li>Pinch to zoom, or use − and +. Drag sideways to move.</li>
+        <li>Press and hold to see the price at any moment.</li>
+        <li>Show or hide chooses the extras, such as volume, and the app remembers.</li>
+        <li>Reset puts everything back.</li>
+      </ol>
+    )],
+    ['The dashed line', 'Its name and price are on the graph beside it: yesterday’s close, your average price, or where the graph starts. If it’s too far from the prices to fit, it’s left off.'],
+    ['Ticker display', (
+      <Illustrated name="ticker" label="Bitcoin filling the screen">
+        <p>Open a stock, coin or rate and tap Ticker display. Its live price and graph fill the screen, which stays on until you tap Minimise.</p>
+        <p>Tap the screen to choose 1H, 4H, 1D or 1W. The buttons fade by themselves, and each ticker keeps its own choice. A stock’s 1H stays empty while its market is closed. Keeping the screen on needs iOS or iPadOS 18.4 or later, and uses more battery.</p>
+      </Illustrated>
+    )],
+    ['Analyse a stock', (
+      <Illustrated name="analyse" label="The full-screen chart, with Bollinger Bands and RSI">
+        <p>Open a stock and tap Analyse. The buttons along the top choose the price, your holding’s value with each buy and sale, a comparison with other stocks, or a ratio of two.</p>
+        <p>Options adds candlesticks, averages, Bollinger Bands and RSI, and What’s this? explains them.</p>
+      </Illustrated>
+    )],
+    ['Price alerts', 'In Analyse, choose Price, then Options and Price alerts. Alerts work only while the app is open.'],
+  ],
+};

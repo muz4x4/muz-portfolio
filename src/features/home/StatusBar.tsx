@@ -7,7 +7,7 @@ import { go } from '../router';
 import styles from './home.module.css';
 import { UpdatePrompt } from './UpdatePrompt';
 
-/** The top line of Home: version, backup light, demo, hide amounts and settings. */
+/** The top line of Home: version, backup light, demo, hide amounts, help and settings. */
 export function StatusBar() {
   const app = useApp();
   const { mode, portfolio } = useWorkspace();
@@ -28,8 +28,11 @@ export function StatusBar() {
       <SyncStatus />
       <div className={styles.spacer} />
       {mode === 'real' && <button type="button" className={styles.demo} onClick={() => void app.enterDemo()}>Demo</button>}
-      <IconButton icon={areAmountsHidden ? 'eyeOff' : 'eye'} label={areAmountsHidden ? 'Show dollar amounts' : 'Hide dollar amounts'} onClick={app.toggleAmounts} />
-      <IconButton isLarge icon="settings" label="Settings and help" onClick={() => go({ screen: 'settings' })} />
+      <div className={styles.tools}>
+        <IconButton icon={areAmountsHidden ? 'eyeOff' : 'eye'} label={areAmountsHidden ? 'Show dollar amounts' : 'Hide dollar amounts'} onClick={app.toggleAmounts} />
+        <IconButton icon="help" label="Help" onClick={() => go({ screen: 'help' })} />
+      </div>
+      <IconButton isLarge icon="settings" label="Settings" onClick={() => go({ screen: 'settings' })} />
     </div>
   );
 }

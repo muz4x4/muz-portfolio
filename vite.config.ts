@@ -76,7 +76,7 @@ export default defineConfig({
       },
       workbox: {
         // The PDF reader's worker is the one .mjs file.
-        globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2}', 'licences.txt'],
+        globPatterns: ['**/*.{js,mjs,css,html,svg,png,webp,woff2}', 'licences.txt'],
         // The screenshot reader is about 7 MB and some people never use it, so it is kept from its first use instead.
         globIgnores: ['worker-fetch.js', `${READER_FOLDER}/**`],
         runtimeCaching: [

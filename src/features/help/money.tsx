@@ -1,0 +1,23 @@
+import { Illustrated } from './HelpPicture';
+import type { HelpSection } from './types';
+
+export const money: HelpSection = {
+  title: 'Cash and money',
+  topics: [
+    ['Cash', (
+      <Illustrated name="cash" label="The Cash screen, worked out from files">
+        <p>Tap the $ button on Home. Once you’ve loaded your broker’s Transactions file, cash works itself out from your files, plus any trades and payments you add.</p>
+        <p>Without a file, type the balance. Then a trade changes it only if you tick Update cash too.</p>
+      </Illustrated>
+    )],
+    ['Is my cash right?', 'Compare it with your broker’s own cash figure. If they differ, something is missing, so load newer files. Its colour shows how old the files are: green is under a week, yellow up to 30 days, and red older.'],
+    ['Use my own figure', 'A box on Cash, off to start with. Tick it to type a figure that’s used in place of the one from your files. The app shows how far apart the two are, to the cent. Untick it to go back. Past balances always come from your files.'],
+    ['Money in and out', (
+      <Illustrated name="money" label="Money in and out, adding up to what everything is worth">
+        <p>Open it from Cash. It lists what you’ve put in, such as deposits, and what you’ve taken out, such as pension payments, with a total for each.</p>
+        <p>What went in, less what came out, plus your profit and dividends, should equal what you have now.</p>
+      </Illustrated>
+    )],
+    ['An unexplained amount', 'Any difference shows as unexplained. It usually means a payment, trade or dividend is missing, or the cash you typed is out of date. When cash is worked out from your files there’s nothing separate to check, so compare it with your broker’s figure.'],
+  ],
+};
