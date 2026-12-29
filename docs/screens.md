@@ -1,0 +1,129 @@
+# Screens
+
+Part of the project brief, [CLAUDE.md](../CLAUDE.md), which says what VERIFIED, DOCUMENTED and UNVERIFIED mean. Section numbers are the brief's.
+
+## Home
+This is the main screen, because stocks change the most. The owner agreed the designs on 27 December 2026.
+
+1. **Total** at the top: the whole portfolio, with its change in $ and %. Green for up, red for down. The range buttons change it and every row together. The last choice is remembered on the device; 1D is the first-time default.
+2. **Holdings,** largest value first. Each row: ticker with the company name under it, value with the price and its age under it, and change in % and $ (owner, 29 December 2026). Holdings and the watchlist start open, fold away under their headings, and stay as the user left them on that device (`foldedLists`; owner, 29 December 2026). Holdings, Cash, No longer held and the watchlist each have a card behind them, so their headings stand out (owner, 29 December 2026).
+3. **Cash,** then the **watchlist** in the user's own order. Watched items never count towards a total.
+4. **No longer held,** folded away under Cash: each stock sold completely, with its final profit in A$ (`listSold`). It opens the same screen as a holding, with what it cost and sold for in place of what is held. Its live price is asked for only while it is open (owner, 29 December 2026).
+5. **Top line:** the version, which changes colour when a new one is ready; a small backup light; the demo button; an eye that hides dollar amounts; Help; and a large settings gear. On a narrow phone the version is cut short before anything is pushed off (owner, 29 December 2026).
+6. When a backup is overdue, the small light becomes a large red bar, and a pop-up must be answered once a day.
+7. **Profit so far,** once anything has been sold: on sales, on what is still held, and the total, whatever the range (owner, 29 December 2026). It is folded away under an arrow on the portfolio card, and the device remembers if it was left open. The total is the profit graph's latest figure, and the split uses average cost.
+8. No bar of tabs (owner, 29 December 2026). Everything opens from Home, and every other screen has a Back button, and the gear in the same place as on Home (`HeaderEnd`; a phone held sideways is the exception, because Home has two columns there), in a header that stays in view. Cash is the Cash button, with a small dollar sign, on the portfolio card, and the Cash row (owner, 29 December 2026). Adding a trade is in Settings only, because most trades come from the broker's files.
+9. A wide screen shows Home and the open screen side by side. Only one set of range buttons ever shows: when a stock's chart is beside Home, the buttons under the chart change both.
+
+## Ticker display
+Opened from any stock, coin or rate (owner, 29 December 2026). The ticker code in very large letters, a smaller live price with a much smaller currency sign, and the chart, full screen, with a Minimise button (sizes: The owner, 29 December 2026). It never shows what the user holds.
+
+The price shows its cents. From the first digit that changed, the digits are green after a rise or red after a fall, until the next change (`changedDigits`). The change since the start of the period stays on the line under it (owner, 29 December 2026).
+
+Its own buttons choose 1H, 4H, 1D or 1W, apart from the range that the rest of the app shares (`tickerPeriod`; owner, 29 December 2026). They fade after a few seconds and a tap brings them back. The choice is kept for each ticker, on the device. "Show or hide" beside them has the same switches as every other chart, and shares their choices (owner, 29 December 2026). Where another chart's dashed line is the user's average price, this one shows the price at the start of the period (`hidesHolding`). 1H and 4H use prices a minute apart from Twelve Data, then what the app sees live. UNVERIFIED with real Twelve Data prices.
+
+1. It asks the device to keep its screen on (`stayAwake`), and says so if the device refuses. DOCUMENTED: Home Screen apps can do this from iOS and iPadOS 18.4. UNVERIFIED on a real iPhone or iPad.
+2. While it is open the app doesn't switch version or go to Google to renew the sign-in, and the backup pop-up waits. Price alerts still show.
+3. The picture moves a few pixels each minute, so a screen left on for hours isn't marked.
+
+## Trades of one stock
+Opened from the stock. Newest first, each with its own profit in $ and %, below a summary of the holding. A new trade is always shown for checking before it is added.
+
+A trade from a broker's file opens to read. "Correct this trade" in the small print is the only way to change or delete it (owner, 29 December 2026).
+
+## Changes
+In Settings (owner, 29 December 2026). After a change, `ChangeNotice` shows a bar at the bottom with Undo for 8 seconds, on any screen. It can be swiped away, and the first three say where this list is. Home has no Undo or Redo buttons.
+
+1. **Recent changes:** the same steps that Undo takes back, in words, with their times. Going back to one takes back every change after it, and all of them can be brought back. Kept only while the app is open.
+2. **Broker's trades the user changed:** the broker's figures beside the user's, and "Put back", which is itself a change that Undo can take back. A corrected trade holds the broker's figures in `original`. A deleted one is in `removedTrades`. Both are saved, backed up and synced (`brokerTrades.ts`), since saved format 4. Trades changed before 0.10.0 have neither.
+
+## Several trades at once
+Under a stock's trades, "Select several to delete" shows once two or more were typed. Trades from a broker's file can't be selected, for the reason above.
+
+## Demo
+Fifteen invented companies with moving prices, for trying the app or showing someone. It uses no network and never touches real data. An orange bar and purple cards make it obvious, and buttons in the bar reset it or go back. Its whole portfolio stays under $50,000, in Help and on the Muz Apps page too, because large sums could put people off (owner, 29 December 2026). A test checks it.
+
+## How values roll up
+1. Stock positions add up to the **portfolio**.
+2. Portfolio + cash + other assets = **total assets**.
+3. **Net worth** equals total assets, because the app does not track debts. A user with a loan can enter an asset's value after the loan.
+
+Tapping a total or a row opens its chart and breakdown.
+
+## Cash
+Always shown to the cent (`formatCash`). `cashNow` gives the one figure that every total uses. Rules set by the owner on 29 December 2026:
+
+1. **With a broker's cash file,** cash is worked out from the records: the files, plus any trade or payment added since. Past balances list only that history, never what was typed. A figure below zero is shown, with a warning, because something is missing.
+2. **"Use my own figure"** is off by default. On, the typed figure is used as an override and the gap from the files is shown to the cent. Only the latest one is kept. It never enters the history. It is a cash entry whose id starts `override:`, so the saved format didn't change and older versions still open the data.
+3. **Without a file,** the user types the balance, and those balances are listed. A trade changes it only if "Update cash too" is left ticked.
+4. The colour of the figure (or of the gap, with an override) is the file's age: green under 7 days, yellow 7 to 30, red over 30.
+
+## IG check
+Opened from Cash. It shows each holding the way IG does, to prove the data is right: average price, book cost, value and profit in the stock's own currency, with A$ totals at today's rate. The real A$ profit stays the main figure everywhere else, and this screen explains the difference (owner, 29 December 2026). VERIFIED 29 December 2026 on one account: average prices and book costs match IG's to a few cents.
+
+## Money in and out
+Opened from Cash. It answers one question: does everything add up?
+
+1. Money in, less money out, plus profit and dividends, set against cash plus stocks. Any gap is shown as "unexplained", never hidden or spread around. When cash is worked out from the same records the sum can't fail, so the page says that and claims no check.
+2. Every deposit and every payment out is listed with its total, grouped by financial year.
+3. Entries come from a broker's files, or are typed.
+
+## Watchlist
+A list on Home of about 5 items, such as Bitcoin, gold, the USD/AUD rate, or a stock not held. A coin is a separate item in each currency, US$ or A$ (owner, 29 December 2026; `createCoin`). A$ keeps the plain id, `crypto:BTC`, because coins had it first. A US stock can be watched in A$ too, as `stock:DEMO1/AUD` (`createStockInHome`; owner, 29 December 2026). It has no feed: its price and history are the stock's own, converted, and trades never belong to it. The user edits it in the app, and puts it in order by dragging a handle. Every list the user can order works this way, never with up and down arrows.
+
+## Assets and net worth
+1. The user adds each asset in the app and gives it any name. Assets can be renamed at any time, and a rename keeps the past values. The app ships with none, and no asset type is built in.
+2. Each has a value and a date. A new value adds a point to that asset's chart; it never overwrites the old one.
+3. The net worth chart covers everything entered, with a breakdown by part.
+
+## Charts
+1. Ranges at every level: 1D, 5D, 1M, 6M, YTD, 1Y, 5Y, ALL.
+2. **Portfolio** (Graph on Home): value, profit or cash, zoomed by pinching and moved by dragging. Green upright lines are money in, red ones money out, with amounts, added up by month or year when zoomed out.
+   - The value's headline is what the stocks made or lost, not the change in value, because a deposit would look like a gain.
+   - Profit is stocks only, sales included, so money in or out never changes it.
+   - With a broker's file, cash comes only from the records, and an override shows only as the last point. Without one it starts at the first typed balance, and the screen says so.
+   - A stock with no price that day counts at cost, and is named.
+   - 1D and 5D cost one download for each stock, so they load one at a time and keep for 30 minutes.
+3. **Stock:** hours without prices take no room, so the line always fills the width (owner, 29 December 2026). Previous close line, left off when it would squash the prices, high, low, volume, after-hours, and a "My holdings" box.
+4. The space under the line is shaded. Vertical lines mark the times, with strong contrast above and below the line. The high and low are marked with an arrow and their value, placed to fit any screen shape. Pressing and holding shows an upright and a level line, with a large dot where they cross.
+5. Home and every chart share one range, remembered on the device (1D the first time). 1D includes the hours outside the main session. Free history leaves those hours out, so the app fills them with prices it saw while open.
+6. The dashed line is the previous close (1D), the user's average price, or for something not held, the price at the start of the range. Its name and price sit on the graph beside it, such as "Avg price US$33.55", with no words under the graph (`placeLabel`, which keeps clear of the other labels; owner, 29 December 2026). When it is too far from the prices to draw, or zoomed out of view, its name and price sit at that edge with an arrow, because leaving it out looked like a fault (owner, 29 December 2026). Switches for volume, highs and lows, the dashed line, time lines and cash lines are shared by all charts and remembered on the device. Reset restores them and the zoom.
+   On a phone or tablet held upright, the chart takes whatever height is left, so the buttons under it end at the bottom of the screen. Lines that can be empty keep their place, so nothing jumps between stocks (owner, 29 December 2026).
+7. Keep the charts above simple. Everything more goes in the full-screen **Analysis** chart, opened from a stock:
+   - Four modes, one at a time: Price, My holding, Compare (up to three others, from 0%) and Ratio.
+   - It draws daily prices in the stock's own currency, and Compare and Ratio put the others in that currency too. My holding is in A$. Averages, Bollinger Bands and RSI are worked out in the app from the full history of closes.
+   - Its choices and price alerts are in backups and sync (owner, 29 December 2026). Alerts work only while the app is open, because there is no server.
+   - Information only, never advice.
+
+## First-run setup
+A step-by-step guide opens on first use, for every user. One step per screen, in plain words, with a tick when each is done.
+
+1. **Add to Home Screen.** Comes first, because data entered in Safari may not carry over to the Home Screen app (UNVERIFIED). Skipped if the app already runs from there.
+2. **New here, or restoring?** Restoring asks for the backup and its passphrase, then only for what a backup leaves out: the price keys.
+3. **Finnhub key** for live US stock prices. Links to the sign-up page, then tests the pasted key. UNVERIFIED: which personal details sign-up asks for.
+4. **Twelve Data key** for price history and the live exchange rate. Tested the same way.
+5. **Backup passphrase.** Four suggested words, or the user's own, always visible, with a tick that must be given that it is saved, and a clear warning that it cannot be recovered.
+6. **Choose where backups go:** a file on the device or iCloud Drive, which needs no account, or Google Drive.
+7. **Positions and cash:** by hand or from a file.
+8. **Assets and watchlist.**
+9. **First backup.**
+10. **Load statements from email automatically** (owner, 29 December 2026). Optional, and last because it needs Google Drive. The same steps are on the Statement inbox. They are the user's own Gmail filter, connectors and Claude, started by the words in `claudePrompt.ts`, which rely on `scripts/read-statement.ts` keeping its output. It needs a paid Claude plan and IG Australia. UNVERIFIED with those words on another person's account.
+
+Rules:
+- Start with an overview of every step: what it is for and how long it takes. It can be opened again from any step.
+- The main button of a long screen stays in view (`MainAction`), and a long list folds away, so nobody has to guess that there is more below (owner, 29 December 2026).
+- A step never moves on by itself after a success. It says so and waits for Next.
+- Show the chosen passphrase in plain view, then have it typed or pasted once more in `PassphraseField`: a password box with a hidden username of "Muz Portfolio", so the device's password manager files it under the app's name and Face ID can fill it in (owner, 29 December 2026, as in Spend Analyser). Saving it with Face ID worked on the owner's own device; filling it in on a second one is UNVERIFIED.
+- Every step can be skipped. After leaving part way, Home has a Finish setup button until the last step is reached (`setupLeftAt`). Someone who finished once never sees it again. The passphrase step is passed over after a restore, which already sets it. Closing the app loses nothing.
+- Say what works without each step. Without a Finnhub key, for example, only crypto is live.
+- Explain what each company will learn before sending the user to it.
+- The same screens are used in Settings, so there is one version of each form.
+
+## Look and devices
+1. Dark theme.
+2. iPhone portrait first. iPhone landscape and iPad in both directions must also work.
+3. Runs as a Home Screen web app. No in-app lock: the device's own Face ID or passcode is enough.
+4. Prices show in the stock's own currency (US$, C$ or $), on Home, its page, its charts and its alerts. Values, gains, costs and totals are in Australian dollars, shown everywhere in the app as plain $, and only other currencies are marked (`currencySymbol`; owner, 29 December 2026). The US of US$ is small and its $ is as large as the figure (`Amounts`; owner, 29 December 2026), except on the Analysis chart's price scale, which can't mix sizes. This brief writes A$ to be clear. So a stock's chart can show a different % from its row on Home, which includes the exchange rate (owner, 29 December 2026).
+5. Times in the device's own time zone. Dates and times are stored in one standard form and shown in the device's own style. Australian English, and numbers in the Australian style, because the forms read typed amounts that way.
+6. Undo is in the bar that follows a change, and in Settings, Changes (section 2). The steps last until the app closes, and a restore clears them.
+7. Keep the home currency (AUD) in one setting in the code, not scattered through it, so another could be offered later. AUD is the only choice for now.
