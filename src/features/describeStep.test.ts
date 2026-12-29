@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { addToWatchlist, createInstrument, deleteTrade, EMPTY_PORTFOLIO, moveInWatchlist, saveTrade, setTypedPrice, typeCash, type EditResult, type Trade } from '../domain';
+import { addToWatchlist, createInstrument, deleteTrade, EMPTY_PORTFOLIO, moveInWatchlist, saveSplit, saveTrade, setTypedPrice, typeCash, type EditResult, type Trade } from '../domain';
 import { MASK } from '../ui';
 import { describeStep } from './describeStep';
 
@@ -17,6 +17,12 @@ it('names one trade, whatever happened to it', () => {
   expect(describeStep(start, must(saveTrade(start, demo, { ...buy, units: 110 })), false)).toBe('Changed: Bought 100 DEMO1, now 110');
   expect(describeStep(start, must(deleteTrade(start, 'a')), false)).toBe('Deleted: Bought 100 DEMO1');
   expect(describeStep(EMPTY_PORTFOLIO, start, true)).toBe(`Added: Bought ${MASK} DEMO1`);
+});
+
+it.each([[10, 1, '10-for-1 split'], [1, 10, '1-for-10 reverse split']])('names a %i-for-%i split', (newUnits, oldUnits, words) => {
+  const split = must(saveSplit(start, { id: 's', instrumentId: demo.id, date: '2026-01-06', newUnits, oldUnits, enteredAt: 1 }));
+  expect(describeStep(start, split, false)).toBe(`Added: DEMO1 ${words}`);
+  expect(describeStep(split, start, false)).toBe(`Deleted: DEMO1 ${words}`);
 });
 
 it('counts what a file brought in', () => {

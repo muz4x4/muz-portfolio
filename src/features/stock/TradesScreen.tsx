@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { buildPosition, inTradeOrder, type Instrument, type Trade } from '../../domain';
+import { buildPosition, inTradeOrder, splitsOf, tradesOf, type Instrument, type StockSplit, type Trade } from '../../domain';
 import {
   Actions, Amounts, Button, Card, formatDate, formatMoney, formatMove, formatPercent, formatUnits, Icon, MASK, Message, Move, moveColour, Note, ScreenHeader, SectionTitle,
 } from '../../ui';
+import { describeSplit } from '../describeSplit';
 import { useApp, usePortfolio, useQuote, useStore, useWorkspace } from '../hooks';
 import { go, goBack } from '../router';
 import { showPrice } from '../showPrice';
@@ -21,7 +22,9 @@ export function TradesScreen({ instrument }: { instrument: Instrument }) {
   const rate = market.view.rateOf(instrument.currency);
   const priceNow = quote && rate !== null ? quote.price * rate : null;
 
-  const trades = inTradeOrder(portfolio.trades.filter((trade) => trade.instrumentId === instrument.id));
+  const trades = inTradeOrder(tradesOf(portfolio, instrument.id));
+  const asMade = new Map(portfolio.trades.map((trade) => [trade.id, trade]));
+  const splits = splitsOf(portfolio.splits, instrument.id);
   const position = buildPosition(trades);
   const typed = trades.filter(({ source }) => source === 'typed');
   const [chosen, setChosen] = useState<readonly string[] | null>(null);
@@ -36,16 +39,19 @@ export function TradesScreen({ instrument }: { instrument: Instrument }) {
       />
       {position.units > 0 ? <PositionFacts instrument={instrument} /> : <SoldFacts id={instrument.id} />}
       <SectionTitle title="Transactions" note="Newest first" />
-      {trades.map((trade, index) => (
+      {trades.flatMap((trade, index) => [
+        // A split counts from the start of its day, so it comes before that day's trades.
+        ...splits.filter(({ date }) => date <= trade.date && date > (trades[index - 1]?.date ?? '')).map((split) => <SplitRow key={split.id} split={split} />),
         <TradeRow
-          key={trade.id} trade={trade} instrument={instrument} priceNow={priceNow} isHidden={isHidden}
+          key={trade.id} trade={trade} asMade={asMade.get(trade.id) ?? trade} instrument={instrument} priceNow={priceNow} isHidden={isHidden}
           isChosen={chosen?.includes(trade.id)} onChoose={chosen === null ? undefined : () => choose(trade.id)}
           unitsLeft={position.unitsLeft.get(trade.id) ?? 0} averageBefore={buildPosition(trades.slice(0, index)).averageHome}
-        />
-      )).reverse()}
+        />,
+      ]).concat(splits.filter(({ date }) => date > (trades.at(-1)?.date ?? '')).map((split) => <SplitRow key={split.id} split={split} />)).reverse()}
       {typed.length > 1 && (chosen === null
         ? <Actions><Button look="link" onClick={() => setChosen([])}>Select several to delete</Button></Actions>
         : <DeleteChosen ids={chosen} hasBrokerTrades={typed.length < trades.length} onDone={() => setChosen(null)} />)}
+      {chosen === null && instrument.kind === 'stock' && <Actions><Button look="link" onClick={() => go({ screen: 'add-split', id: instrument.id })}>Add a share split</Button></Actions>}
       <div style={{ height: 16 }} />
       <Card>
         <dl className={styles.profits} style={{ margin: 0 }}>
@@ -91,8 +97,17 @@ function DeleteChosen({ ids, hasBrokerTrades, onDone }: { ids: readonly string[]
   );
 }
 
-function TradeRow({ trade, instrument, priceNow, unitsLeft, averageBefore, isHidden, isChosen = false, onChoose }:
-  { trade: Trade; /** Set while several are being selected. */ onChoose?: (() => void) | undefined; isChosen?: boolean | undefined; instrument: Instrument; priceNow: number | null; unitsLeft: number; averageBefore: number | null; isHidden: boolean }) {
+function SplitRow({ split }: { split: StockSplit }) {
+  return (
+    <button type="button" className={styles.trade} onClick={() => go({ screen: 'split', id: split.id })}>
+      <span><span className={styles.side} data-side="split">Split</span><b>{describeSplit(split)}</b></span>
+      <span><span className={styles.muted}>{formatDate(split.date)}</span></span>
+    </button>
+  );
+}
+
+function TradeRow({ trade, asMade, instrument, priceNow, unitsLeft, averageBefore, isHidden, isChosen = false, onChoose }:
+  { /** In today's units, for the sums. */ trade: Trade; /** As the user or the broker recorded it. */ asMade: Trade; /** Set while several are being selected. */ onChoose?: (() => void) | undefined; isChosen?: boolean | undefined; instrument: Instrument; priceNow: number | null; unitsLeft: number; averageBefore: number | null; isHidden: boolean }) {
   const each = trade.totalHome / trade.units;
   const isSale = trade.side === 'sell';
   // A sale is measured against the average cost just before it, and a buy against the price now.
@@ -100,6 +115,7 @@ function TradeRow({ trade, instrument, priceNow, unitsLeft, averageBefore, isHid
   const worth = isSale ? each : priceNow;
   const units = isSale ? trade.units : unitsLeft;
   const profit = cost === null || worth === null ? null : units * (worth - cost);
+  const nowText = trade.units === asMade.units ? '' : `, ${formatUnits(Number(trade.units.toFixed(4)))} since the split`;
   const leftText = !isSale && unitsLeft < trade.units - 1e-9 ? `, ${formatUnits(Number(unitsLeft.toFixed(4)))} left` : '';
 
   return (
@@ -110,11 +126,11 @@ function TradeRow({ trade, instrument, priceNow, unitsLeft, averageBefore, isHid
       <span>
         {onChoose && trade.source !== 'file' && <i className={styles.choice}>{isChosen && <Icon name="tick" size={16} weight={3} />}</i>}
         <span className={styles.side} data-side={trade.side}>{SIDE_NAMES[trade.side]}</span>
-        <b><Amounts>{isHidden ? MASK : `${formatUnits(trade.units)} at ${tradePrice(trade, instrument)}`}</Amounts></b>
+        <b><Amounts>{isHidden ? MASK : `${formatUnits(asMade.units)} at ${tradePrice(asMade, instrument)}`}</Amounts></b>
         <strong>{formatMoney(trade.totalHome, { isHidden })}</strong>
       </span>
       <span>
-        <span className={styles.muted}>{trade.side === 'opening' ? 'Entered ' : ''}{formatDate(trade.date)}{isHidden ? '' : leftText}</span>
+        <span className={styles.muted}>{trade.side === 'opening' ? 'Entered ' : ''}{formatDate(trade.date)}{isHidden ? '' : nowText + leftText}</span>
         {profit !== null && cost !== null && worth !== null && units > 0 && (
           <Move direction={moveColour(profit)}>
             <strong style={{ fontSize: 14 }}>{formatMove(profit, { isHidden })} ({formatPercent(cost > 0 ? (worth / cost - 1) * 100 : null)})</strong>

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { averagePaidIn, buildChart, buildPosition, inTradeOrder, isGold, localDate, type ChartSpan, type Instrument, type PriceChart } from '../../domain';
+import { averagePaidIn, buildChart, buildPosition, inTradeOrder, isGold, localDate, tradesOf, type ChartSpan, type Instrument, type PriceChart } from '../../domain';
 import { useMarketVersion, useNow, usePortfolio, useQuote, useWorkspace } from '../hooks';
 import { oldestSaved, useIntraday, type SavedNote } from '../useIntraday';
 
@@ -24,7 +24,7 @@ export function useChart(instrument: Instrument, range: ChartSpan, { hidesHoldin
   const now = useNow(60_000);
 
   return useMemo(() => {
-    const trades = hidesHolding ? [] : inTradeOrder(portfolio.trades.filter((trade) => trade.instrumentId === instrument.id));
+    const trades = hidesHolding ? [] : inTradeOrder(tradesOf(portfolio, instrument.id));
     const daily = market.view.historyOf(instrument.id);
     const chart = buildChart(
       {

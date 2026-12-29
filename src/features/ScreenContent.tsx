@@ -15,6 +15,7 @@ import { GraphScreen } from './portfolio/GraphScreen';
 import { goBack, type Route } from './router';
 import { KeysScreen } from './settings/KeysScreen';
 import { SettingsScreen } from './settings/SettingsScreen';
+import { AddSplitScreen, SplitScreen } from './stock/SplitScreens';
 import { StockScreen } from './stock/StockScreen';
 import { TradesScreen } from './stock/TradesScreen';
 import { TypedPriceScreen } from './stock/TypedPriceScreen';
@@ -25,7 +26,7 @@ import { WatchlistScreen } from './watchlist/WatchlistScreen';
 
 /** The screen that an address opens. */
 export function Content({ route, isBeside }: { route: Route; isBeside: boolean }) {
-  const { instruments, trades, movements, changes } = usePortfolio();
+  const { instruments, trades, movements, splits, changes } = usePortfolio();
   if (route.screen === 'edit-trade') {
     const trade = trades.find((candidate) => candidate.id === route.id);
     const instrument = trade && instruments[trade.instrumentId];
@@ -34,6 +35,10 @@ export function Content({ route, isBeside }: { route: Route; isBeside: boolean }
   if (route.screen === 'edit-movement') {
     const movement = movements.find((candidate) => candidate.id === route.id);
     return movement ? <EditMovementScreen key={`${movement.id} ${changes.movements[movement.id]}`} movement={movement} /> : <Gone />;
+  }
+  if (route.screen === 'split') {
+    const split = splits.find((candidate) => candidate.id === route.id);
+    return split ? <SplitScreen split={split} instrument={instruments[split.instrumentId]} /> : <Gone />;
   }
   if (route.screen === 'graph') return <GraphScreen graph={route.id} />;
   if ('id' in route) {
@@ -44,6 +49,8 @@ export function Content({ route, isBeside }: { route: Route; isBeside: boolean }
         return <StockScreen key={route.id} instrument={instrument} isBeside={isBeside} />;
       case 'trades':
         return <TradesScreen instrument={instrument} />;
+      case 'add-split':
+        return <AddSplitScreen instrument={instrument} />;
       case 'typed-price':
         return <TypedPriceScreen instrument={instrument} />;
     }

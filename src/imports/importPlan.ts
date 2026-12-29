@@ -101,7 +101,7 @@ export function planImport(portfolio: Portfolio, contents: ImportContents, choic
   for (const id of new Set(portfolio.trades.map((trade) => trade.instrumentId))) result = dropUnused(result, id);
 
   const problems = Object.values(instruments).flatMap((instrument) => {
-    const problem = checkTrades(result.trades.filter((trade) => trade.instrumentId === instrument.id));
+    const problem = checkTrades(result.trades.filter((trade) => trade.instrumentId === instrument.id), result.splits);
     return problem ? [{ instrument, text: `sells ${problem.sold} on ${problem.date}, but only ${problem.held} were held by then` }] : [];
   });
 

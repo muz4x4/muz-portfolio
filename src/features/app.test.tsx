@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { addDays, exchangeDate, positionOf, splitId } from '../domain';
 import { startApp, type AppServices } from '../services';
 import { App } from './App';
 import { CrashScreen } from './CrashScreen';
@@ -60,6 +61,8 @@ describe('every screen opens', () => {
     [{ screen: 'ticker', id: coin }, /Minimise/],
     [{ screen: 'trades', id: stock }, /buys and sells/],
     [{ screen: 'typed-price', id: stock }, /Price of DEMO1/],
+    [{ screen: 'add-split', id: stock }, /First day at the new price/],
+    [{ screen: 'split', id: 'gone' }, /isn’t in your portfolio any more/],
     [{ screen: 'graph', id: 'value' }, /Portfolio value/],
     [{ screen: 'graph', id: 'profit' }, /Profit and loss/],
     [{ screen: 'graph', id: 'cash' }, /^Cash$/],
@@ -116,6 +119,54 @@ it('has a way back on every screen but Home', async () => {
   }
   await open({ screen: 'stock', id: 'stock:GONE' });
   expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy();
+});
+
+it('adds a reverse split after showing what it does, lists it, and takes it out again', async () => {
+  const user = userEvent.setup();
+  const units = () => positionOf(services.workspace.get().portfolio.get().portfolio, 'stock:DEMO1').units;
+  const before = units();
+  await open({ screen: 'add-split', id: 'stock:DEMO1' });
+  await user.type(screen.getByLabelText('New units'), '1');
+  await user.clear(screen.getByLabelText('For every old'));
+  await user.type(screen.getByLabelText('For every old'), '8');
+  const date = addDays(exchangeDate(Date.now()), -100);
+  fireEvent.change(screen.getByLabelText(/First day at the new price/), { target: { value: date } });
+  expect(screen.getByText(`${before} → ${before / 8}`)).toBeTruthy();
+  expect(screen.getByText(/add a sale of 0\.\d+ units/)).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Save split' }));
+  expect(units()).toBe(before / 8);
+  cleanup();
+  await open({ screen: 'trades', id: 'stock:DEMO1' });
+  await user.click(screen.getByRole('button', { name: /1-for-8 reverse split/ }));
+  cleanup();
+  await vi.waitFor(() => expect(services.workspace.get().market.view.historyOf('stock:DEMO1')).not.toBeNull());
+  await open({ screen: 'home' });
+  await user.click(screen.getByRole('button', { name: /DEMO1: your split doesn’t fit the prices/ }));
+  expect(location.hash).toContain('split/');
+  cleanup();
+  await open({ screen: 'split', id: splitId('stock:DEMO1', date) });
+  expect(screen.getByText(/With it, they don’t/)).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Delete this split' }));
+  await user.click(screen.getByRole('button', { name: 'Delete' }));
+  expect(units()).toBe(before);
+});
+
+it('asks on Home about a split that the old prices point to, until told it never happened', async () => {
+  const user = userEvent.setup();
+  const { portfolio: store, market } = services.workspace.get();
+  const id = 'stock:DEMO2';
+  await vi.waitFor(() => expect(market.view.historyOf(id)).not.toBeNull());
+  await store.edit((data) => ({ ...data, trades: data.trades.map((trade) => (trade.instrumentId === id ? { ...trade, priceEach: (trade.priceEach ?? 0) * 10 } : trade)) }));
+  await open({ screen: 'home' });
+  await user.click(screen.getByRole('button', { name: /DEMO2: 10-for-1 split\? Check it/ }));
+  cleanup();
+  await open({ screen: 'add-split', id });
+  expect(screen.getByLabelText<HTMLInputElement>('New units').value).toBe('10');
+  await user.click(screen.getByRole('button', { name: /It didn’t split/ }));
+  cleanup();
+  await open({ screen: 'home' });
+  expect(screen.queryByText(/Check it/)).toBeNull();
+  await store.undo();
 });
 
 describe('Home', () => {

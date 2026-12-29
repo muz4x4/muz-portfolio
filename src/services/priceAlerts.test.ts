@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { addToWatchlist, createInstrument, EMPTY_PORTFOLIO, type CurrencyCode, type Quote } from '../domain';
+import { addToWatchlist, createInstrument, EMPTY_PORTFOLIO, exchangeTime, saveSplit, splitId, type CurrencyCode, type Quote } from '../domain';
 import { createMemorySettings, type SettingsStore } from '../storage';
 import { createChoices } from './choices';
 import type { MarketData } from './marketData';
@@ -49,6 +49,27 @@ it('does not take moving the line past the price for a crossing', async () => {
   expect(alerts.notices.get()).toEqual([]);
   await show(44);
   expect(alerts.notices.get()).toMatchObject([{ alertPrice: 45, isAbove: false }]);
+});
+
+it('moves an alert set before a split with the price, and not one set after', async () => {
+  vi.setSystemTime(exchangeTime('2026-01-05', 12, 0));
+  const { show, create } = open(createMemorySettings(), 490);
+  const alerts = await create();
+  const before = portfolio.get();
+  alerts.add(stock, 500);
+  vi.setSystemTime(exchangeTime('2026-01-06', 12, 0));
+  await show(49);
+  alerts.add(stock, 51);
+  const result = saveSplit(before.portfolio, { id: splitId(stock.id, '2026-01-06'), instrumentId: stock.id, date: '2026-01-06', newUnits: 10, oldUnits: 1, enteredAt: 1 });
+  if (!result.ok) throw new Error(result.problem);
+  portfolio.set({ portfolio: result.portfolio });
+  expect(alerts.list.get().map(({ price }) => price)).toEqual([50, 51]);
+  expect(alerts.notices.get()).toEqual([]);
+  await show(50.5);
+  expect(alerts.notices.get()).toMatchObject([{ alertPrice: 50, isAbove: true }]);
+  portfolio.set(before);
+  expect(alerts.list.get().map(({ price }) => price)).toEqual([500, 51]);
+  alerts.close();
 });
 
 it('remembers alerts, and tells on opening of one crossed while the app was closed', async () => {

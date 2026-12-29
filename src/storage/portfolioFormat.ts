@@ -1,5 +1,5 @@
 import {
-  CURRENCIES, checkTrades, type BrokerValues, type CashEntry, type ChangeLog, type Instrument, type Movement, type Portfolio, type Trade, type TradeVersion, type TypedPrice,
+  CURRENCIES, checkTrades, type BrokerValues, type CashEntry, type ChangeLog, type Instrument, type Movement, type Portfolio, type StockSplit, type Trade, type TradeVersion, type TypedPrice,
 } from '../domain';
 import { amount, fail, isoDate, list, NewerVersionError, number, oneOf, record, text } from './savedFields';
 
@@ -8,7 +8,7 @@ import { amount, fail, isoDate, list, NewerVersionError, number, oneOf, record, 
  * shape, raise this, add a step to UPGRADES, and test it with data from the old version.
  * The trades and movements in a sync record (syncFormat.ts) have the same shape, so upgrade those too.
  */
-export const PORTFOLIO_FORMAT = 4;
+export const PORTFOLIO_FORMAT = 5;
 
 type Upgrade = (older: unknown) => unknown;
 /** UPGRADES[1] turns format 1 into format 2, and so on. */
@@ -33,6 +33,11 @@ const UPGRADES: Record<number, Upgrade> = {
   },
   // Version 0.10.0 keeps what a broker's file gave when the user corrects or deletes a trade. What was changed before that isn't known.
   3: (older) => ({ ...record(older, 'portfolio'), removedTrades: {} }),
+  // Version 0.17.0 added share splits.
+  4: (older) => {
+    const root = record(older, 'portfolio');
+    return { ...root, splits: [], changes: { ...record(root['changes'], 'change log'), splits: {}, deletedSplits: {} } };
+  },
 };
 
 export function readPortfolio(format: unknown, value: unknown): Portfolio {
@@ -58,6 +63,7 @@ function checkPortfolio(value: unknown): Portfolio {
     trades: list(root['trades'], 'trades').map(readTrade),
     cashEntries: list(root['cashEntries'], 'cashEntries').map(readCashEntry),
     movements: list(root['movements'], 'movements').map(readMovement),
+    splits: list(root['splits'], 'splits').map(readSplit),
     watchlist: list(root['watchlist'], 'watchlist').map((id) => text(id, 'watchlist')),
     typedPrices: Object.fromEntries(
       Object.entries(record(root['typedPrices'], 'typedPrices')).map(([id, item]) => [id, readTypedPrice(item)]),
@@ -76,7 +82,7 @@ function checkPortfolio(value: unknown): Portfolio {
     if (!Object.hasOwn(portfolio.instruments, id)) fail('an item is missing its details');
   }
   for (const id of Object.keys(portfolio.instruments)) {
-    if (checkTrades(portfolio.trades.filter((trade) => trade.instrumentId === id))) fail('a sale is larger than the holding');
+    if (checkTrades(portfolio.trades.filter((trade) => trade.instrumentId === id), portfolio.splits)) fail('a sale is larger than the holding');
   }
   return portfolio;
 }
@@ -149,6 +155,16 @@ export function readMovement(value: unknown): Movement {
   };
 }
 
+export function readSplit(value: unknown): StockSplit {
+  const split = record(value, 'split');
+  const [newUnits, oldUnits] = [amount(split['newUnits'], 'newUnits'), amount(split['oldUnits'], 'oldUnits')];
+  if (newUnits === 0 || oldUnits === 0) fail('a split has no units');
+  return {
+    id: text(split['id'], 'id'), instrumentId: text(split['instrumentId'], 'instrumentId'), date: isoDate(split['date']), newUnits, oldUnits,
+    enteredAt: amount(split['enteredAt'], 'enteredAt'),
+  };
+}
+
 function readTypedPrice(value: unknown): TypedPrice {
   const typed = record(value, 'typed price');
   return { price: amount(typed['price'], 'price'), enteredAt: amount(typed['enteredAt'], 'enteredAt') };
@@ -163,6 +179,8 @@ function readChangeLog(value: unknown): ChangeLog {
     deletedTrades: times('deletedTrades'),
     movements: times('movements'),
     deletedMovements: times('deletedMovements'),
+    splits: times('splits'),
+    deletedSplits: times('deletedSplits'),
     watchlist: log['watchlist'] === null ? null : amount(log['watchlist'], 'watchlist time'),
   };
 }

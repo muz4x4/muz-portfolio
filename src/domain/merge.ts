@@ -1,7 +1,7 @@
 import { logChanges } from './changeLog';
 import { copyCashEntry } from './cashRecord';
 import { byId, byTime, inIdOrder, isOpen, putTogether, takeApart } from './mergeParts';
-import { isSameMovement, joinSameMovements, joinSameTrades } from './mergeTwins';
+import { isSameMovement, isSameSplit, joinNearSplits, joinSameMovements, joinSameTrades } from './mergeTwins';
 import { latestCash, setCash } from './portfolio';
 import type { Clash, SyncRecord, UserData } from './syncRecord';
 import type { CashEntry, Instrument, Portfolio, Timestamp, TradeVersion } from './types';
@@ -25,12 +25,17 @@ export function mergeCopies(mine: UserData, theirs: UserData): UserData {
     clashes.push({ kind: 'movement', recordId: id, ...clash });
   });
   joinSameMovements(movements);
+  const splits = mergeVersions(a.splits, b.splits, isSameSplit, ({ id, ...clash }) => {
+    clashes.push({ kind: 'split', recordId: id, ...clash });
+  });
+  joinNearSplits(splits, clashes);
   const cashClash = findCashClash(mine, theirs);
   if (cashClash) clashes.push(cashClash);
 
   const merged = putTogether({
     trades,
     movements,
+    splits,
     cash: mergeNoted(a.cash, b.cash, enteredAt),
     prices: mergeNoted(a.prices, b.prices, enteredAt),
     names: mergeNoted(a.names, b.names, never),
@@ -58,6 +63,7 @@ export function recordEdit(before: UserData, after: Portfolio, at: Timestamp): U
     earlier: {
       trades: addEarlier(earlier.trades, { ...old.trades, ...old.deletedTrades }, { ...now.trades, ...now.deletedTrades }),
       movements: addEarlier(earlier.movements, { ...old.movements, ...old.deletedMovements }, { ...now.movements, ...now.deletedMovements }),
+      splits: addEarlier(earlier.splits, { ...old.splits, ...old.deletedSplits }, { ...now.splits, ...now.deletedSplits }),
       watchlist: old.watchlist !== null && now.watchlist !== old.watchlist ? joinTimes(earlier.watchlist, [old.watchlist]) : earlier.watchlist,
       cashFile: isCashFileChanged && was.cashFile.changedAt !== null ? joinTimes(earlier.cashFile, [was.cashFile.changedAt]) : earlier.cashFile,
     },
@@ -88,6 +94,7 @@ export function answerClash(data: UserData, clash: Clash, answer: 'kept' | 'othe
     if (kept) versions.set(clash.recordId, replaceVersion(kept, answer === 'kept' ? kept.current : other, at));
   };
   if (clash.kind === 'trade') choose(parts.trades, clash.other);
+  else if (clash.kind === 'split') choose(parts.splits, clash.other);
   else choose(parts.movements, clash.other);
   return putTogether(parts, data.sync.clashes);
 }
@@ -115,6 +122,7 @@ export function restoreEverywhere(data: UserData, backup: Portfolio, at: Timesta
     ...backup,
     trades: keepSame(backup.trades, portfolio.trades),
     movements: keepSame(backup.movements, portfolio.movements),
+    splits: keepSame(backup.splits, portfolio.splits),
     cashEntries: keepSame(backup.cashEntries, portfolio.cashEntries),
     typedPrices: Object.fromEntries(Object.entries(backup.typedPrices).map(([id, typed]) => {
       const current = portfolio.typedPrices[id];
@@ -134,6 +142,7 @@ export function restoreEverywhere(data: UserData, backup: Portfolio, at: Timesta
         ...earlier,
         trades: addEarlier(earlier.trades, backup.changes.trades, changes.trades),
         movements: addEarlier(earlier.movements, backup.changes.movements, changes.movements),
+        splits: addEarlier(earlier.splits, backup.changes.splits, changes.splits),
       },
     },
   };
@@ -207,6 +216,6 @@ function keepSame<T extends { id: string }>(wanted: readonly T[], current: reado
 
 function inFixedOrder(portfolio: Portfolio): Portfolio {
   return {
-    ...portfolio, trades: inIdOrder(portfolio.trades), movements: inIdOrder(portfolio.movements), cashEntries: inIdOrder(portfolio.cashEntries),
+    ...portfolio, trades: inIdOrder(portfolio.trades), movements: inIdOrder(portfolio.movements), splits: inIdOrder(portfolio.splits), cashEntries: inIdOrder(portfolio.cashEntries),
   };
 }

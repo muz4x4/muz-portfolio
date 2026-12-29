@@ -10,6 +10,9 @@ One word for one idea. Use these words in code, tests and comments. The types ar
 | **opening** | A position held before the user started using the app. On screen: "Already hold". |
 | **position** | The units held of one instrument and what they cost, worked out from its trades. |
 | **broker check** | The holdings worked out the way a broker shows them, to compare. On screen: "IG check". |
+| **split** | A share split or a reverse one: so many new units for so many old, from the start of a day. Not the **profit split**. |
+| **today's units** | Trades and prices from before a split, counted as if it had already happened. Names ending in `Now`, such as `unitsNow`, are in them. |
+| **split suggestion** | A split the app thinks the user hasn't entered, because old trades don't fit the daily prices. Only ever a question. |
 | **profit split** | Profit on stocks since the start, in two parts: sold, and still held. |
 | **holding** | A position as Home shows it, with its value and gain. |
 | **portfolio** | Everything the user has entered. This is what a backup holds. |

@@ -1,5 +1,6 @@
 import { HOME_CURRENCY } from './instrument';
-import type { CurrencyCode, IsoDate, Trade } from './types';
+import { inUnitsNow, splitsOf, unitsNow } from './splits';
+import type { CurrencyCode, IsoDate, StockSplit, Trade } from './types';
 
 /** What is held of one instrument, worked out from its trades. */
 export interface Position {
@@ -18,6 +19,7 @@ export interface Position {
 export interface TradeProblem {
   kind: 'oversold';
   date: IsoDate;
+  /** In the units of that date. */
   held: number;
   sold: number;
 }
@@ -38,6 +40,8 @@ export function inTradeOrder(trades: readonly Trade[]): Trade[] {
 /**
  * Average-cost method: a buy re-averages the cost, and a sale takes the same share
  * from every earlier purchase, so it never changes the average.
+ *
+ * The trades must be in today's units, as `tradesOf` and `tradesByInstrument` give them.
  */
 export function buildPosition(trades: readonly Trade[]): Position {
   let units = 0;
@@ -82,12 +86,15 @@ export function averagePaidIn(currency: CurrencyCode, { averageHome, averageOwn 
   return currency === HOME_CURRENCY ? averageHome : averageOwn;
 }
 
-/** Finds the first sale that is larger than what was held on its date. */
-export function checkTrades(trades: readonly Trade[]): TradeProblem | null {
+/** Finds the first sale that is larger than what was held on its date. Takes one stock's trades just as they were saved. */
+export function checkTrades(trades: readonly Trade[], splits: readonly StockSplit[]): TradeProblem | null {
   let held = 0;
-  for (const trade of inTradeOrder(trades)) {
+  for (const trade of inTradeOrder(inUnitsNow(trades, splits))) {
     if (trade.side === 'sell') {
-      if (trade.units > held + DUST) return { kind: 'oversold', date: trade.date, held, sold: trade.units };
+      if (trade.units > held + DUST) {
+        const perUnitThen = unitsNow(1, trade.date, splitsOf(splits, trade.instrumentId));
+        return { kind: 'oversold', date: trade.date, held: held / perUnitThen, sold: trade.units / perUnitThen };
+      }
       held -= trade.units;
     } else {
       held += trade.units;

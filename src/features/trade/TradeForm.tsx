@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import {
-  buildPosition, localDate, readTradeEntry, type EntryProblems, type Instrument, type TradeEntry, type TradeSide, type TradeValues,
+  localDate, positionOf, readTradeEntry, type EntryProblems, type Instrument, type TradeEntry, type TradeSide, type TradeValues,
 } from '../../domain';
 import { Button, Field, formatUnits, MainAction, Row, Segments, Stack } from '../../ui';
 import { currencySymbol } from '../currencySymbol';
@@ -45,7 +45,7 @@ export function TradeForm({ instrument: initial, canChangeInstrument, entry: ini
     return <Stack><InstrumentPicker label="Stock" isForWatching={false} onPick={setInstrument} /></Stack>;
   }
 
-  const held = buildPosition(portfolio.trades.filter((trade) => trade.instrumentId === instrument.id)).units;
+  const held = positionOf(portfolio, instrument.id).units;
   const symbol = currencySymbol(instrument.currency);
 
   function submit(event: FormEvent): void {

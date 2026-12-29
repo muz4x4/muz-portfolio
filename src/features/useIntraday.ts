@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Instrument, IntradaySpan, PricePoint } from '../domain';
 import type { IntradayPrices } from '../services';
-import { useMarketVersion, useWorkspace } from './hooks';
+import { useMarketVersion, usePortfolio, useWorkspace } from './hooks';
 
 /** The free plan counts by the minute, so a refused download is tried again after one. */
 const TRY_AGAIN_AFTER = 61_000;
@@ -41,6 +41,7 @@ const NOTHING: IntradayState = { prices: new Map(), points: new Map(), progress:
  */
 export function useIntraday(wanted: readonly Instrument[], span: IntradaySpan | null, freshFor?: number): IntradayState {
   const { market } = useWorkspace();
+  const { splits } = usePortfolio();
   useMarketVersion();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const key = `${span} ${wanted.map(({ id }) => id).join(' ')}`;
@@ -96,8 +97,8 @@ export function useIntraday(wanted: readonly Instrument[], span: IntradaySpan | 
     const own = prices.get(instrument.id);
     const converted = own ? market.inOwnCurrency(instrument, own) : [];
     return converted.length > 0 ? [[instrument.id, converted] as const] : [];
-    // `rates` stands for the exchange rates read through `market`.
+    // `rates` and `splits` stand for what is read through `market`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  })), [market, prices, rates, key]);
+  })), [market, prices, rates, splits, key]);
   return { prices, points, progress };
 }

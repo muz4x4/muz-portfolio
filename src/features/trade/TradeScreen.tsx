@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  buildPosition, cashNow, saveTrade, type Instrument, type Trade, type TradeEntry, type TradeValues,
+  cashNow, positionOf, saveTrade, type Instrument, type Trade, type TradeEntry, type TradeValues,
 } from '../../domain';
 import {
   Actions, Button, Card, formatCash, formatPrice, formatUnits, MASK, Message, Note, Row, ScreenHeader,
@@ -107,8 +107,4 @@ function CheckTrade({ draft, onBack }: { draft: Draft; onBack(): void }) {
       </Actions>
     </>
   );
-}
-
-function positionOf(portfolio: ReturnType<typeof usePortfolio>, instrumentId: string) {
-  return buildPosition(portfolio.trades.filter((trade) => trade.instrumentId === instrumentId));
 }

@@ -5,6 +5,8 @@ import { OldVersion } from '../drive/OldVersion';
 import { useApp, useIsOffline, useNow, usePortfolio, useStore, useSummary, useWorkspace } from '../hooks';
 import { RangePicker } from '../RangePicker';
 import { go } from '../router';
+import { describeSplit } from '../describeSplit';
+import { useSplitSuggestions } from '../stock/useSplitSuggestions';
 import { HoldingRow } from './HoldingRow';
 import styles from './home.module.css';
 import { NoLongerHeld } from './NoLongerHeld';
@@ -29,6 +31,7 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
         <StatusBar />
         <OverdueBar />
         <FinishSetup />
+        <LikelySplits />
         <div className={styles.oldVersion}><OldVersion /></div>
         <Hero summary={summary} range={range} isHidden={isHidden} />
         {/* The buttons under a chart beside Home change both, so there is only ever one set. */}
@@ -91,6 +94,15 @@ function FinishSetup() {
   const step = useStore(app.setupLeftAt);
   if (mode === 'demo' || step === null) return null;
   return <button type="button" className={styles.finishSetup} onClick={() => app.setSetupStep(step)}><Icon name="guide" size={22} />Finish setup<Icon name="next" size={18} weight={2.5} /></button>;
+}
+
+/** A missing split makes the total badly wrong, so Home asks. */
+function LikelySplits() {
+  return useSplitSuggestions().map(({ key, instrument, doubted, newUnits, oldUnits }) => (
+    <button key={key} type="button" className={styles.finishSetup} onClick={() => go(doubted ? { screen: 'split', id: doubted.id } : { screen: 'add-split', id: instrument.id })}>
+      <Icon name="trade" size={22} />{instrument.symbol}: {doubted ? 'your split doesn’t fit the prices' : `${describeSplit({ newUnits, oldUnits })}? Check it`}<Icon name="next" size={18} weight={2.5} />
+    </button>
+  ));
 }
 
 function Hero({ summary, range, isHidden }: { summary: PortfolioSummary; range: Range; isHidden: boolean }) {

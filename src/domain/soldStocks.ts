@@ -1,3 +1,4 @@
+import { tradesByInstrument } from './portfolioSummary';
 import { buildPosition } from './position';
 import type { Instrument, IsoDate, Portfolio, Trade } from './types';
 
@@ -15,10 +16,8 @@ export interface SoldStock {
 }
 
 /** The stocks no longer held, the latest sale first. A sold stock that was bought again is a holding. */
-export function listSold({ trades, instruments }: Pick<Portfolio, 'trades' | 'instruments'>): SoldStock[] {
-  const byInstrument = new Map<string, Trade[]>();
-  for (const trade of trades) byInstrument.set(trade.instrumentId, [...(byInstrument.get(trade.instrumentId) ?? []), trade]);
-  return [...byInstrument].flatMap(([id, own]) => {
+export function listSold({ instruments, ...portfolio }: Pick<Portfolio, 'trades' | 'splits' | 'instruments'>): SoldStock[] {
+  return [...tradesByInstrument(portfolio)].flatMap(([id, own]) => {
     const instrument = instruments[id];
     const sold = instrument && summariseSold(instrument, own);
     return sold ? [sold] : [];
