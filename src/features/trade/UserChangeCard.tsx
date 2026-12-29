@@ -1,5 +1,5 @@
 import type { Instrument, Trade, UserChange } from '../../domain';
-import { Button, Card, formatDate, formatMoney, formatPrice, formatUnits, MASK } from '../../ui';
+import { Amounts, Button, Card, formatDate, formatMoney, formatPrice, formatUnits, MASK } from '../../ui';
 import { currencySymbol } from '../currencySymbol';
 import { useApp, useStore } from '../hooks';
 import { tradePrice } from '../tradePrice';
@@ -16,7 +16,7 @@ export function UserChangeCard({ change: { instrument, broker, yours }, isNamed,
       {isNamed && <h2 style={{ fontSize: 19, marginBottom: 6 }}>{instrument.symbol}, {formatDate(broker.date)}</h2>}
       {yours
         ? <Comparison instrument={instrument} broker={broker} yours={yours} isHidden={isHidden} />
-        : <p style={{ marginBottom: 12 }}><strong style={{ color: 'var(--mark)' }}>You deleted this.</strong> {SIDES[broker.side]} {units} at {tradePrice(broker, instrument)}, {formatMoney(broker.totalHome, { decimals: 2, isHidden })} in all.</p>}
+        : <p style={{ marginBottom: 12 }}><strong style={{ color: 'var(--mark)' }}>You deleted this.</strong> {SIDES[broker.side]} {units} at <Amounts>{tradePrice(broker, instrument)}</Amounts>, {formatMoney(broker.totalHome, { decimals: 2, isHidden })} in all.</p>}
       <Button look="raised" onClick={onPutBack}>Put back the broker’s</Button>
     </Card>
   );
@@ -29,7 +29,7 @@ function Comparison({ instrument, broker, yours, isHidden }: { instrument: Instr
   return (
     <table className={styles.compare}>
       <thead><tr><th /><th>Broker</th><th>Yours</th></tr></thead>
-      <tbody>{rows.map(({ name, text, mine }) => <tr key={name}><th>{name}</th><td>{text}</td><td>{mine}</td></tr>)}</tbody>
+      <tbody>{rows.map(({ name, text, mine }) => <tr key={name}><th>{name}</th><td><Amounts>{text}</Amounts></td><td><Amounts>{mine}</Amounts></td></tr>)}</tbody>
     </table>
   );
 }

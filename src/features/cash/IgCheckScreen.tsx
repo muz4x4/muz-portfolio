@@ -1,5 +1,5 @@
 import { brokerCheck, type BrokerCheck, type BrokerLine } from '../../domain';
-import { Card, formatMoney, formatMove, formatUnits, MASK, Move, moveColour, Note, ScreenHeader, SectionTitle } from '../../ui';
+import { Amounts, Card, formatMoney, formatMove, formatUnits, MASK, Move, moveColour, Note, ScreenHeader, SectionTitle } from '../../ui';
 import { currencySymbol } from '../currencySymbol';
 import { useApp, useStore, useSummary, useWorkspace } from '../hooks';
 import { goBack } from '../router';
@@ -54,7 +54,7 @@ function Line({ line, isHidden }: { line: BrokerLine; isHidden: boolean }) {
     <section className={styles.igLine}>
       <header><b>{instrument.symbol}</b><span>{instrument.name}</span><b>{isHidden ? MASK : formatUnits(units)}</b></header>
       <dl>
-        <div><dt>Avg price, {currencySymbol(instrument.currency)}</dt><dd>{average === null ? '–' : formatMoney(average, { symbol: '', decimals: 4 })}</dd></div>
+        <div><dt>Avg price, <Amounts>{currencySymbol(instrument.currency)}</Amounts></dt><dd>{average === null ? '–' : formatMoney(average, { symbol: '', decimals: 4 })}</dd></div>
         <div><dt>Book cost</dt><dd>{money(bookCost)}</dd></div>
         <div><dt>Value</dt><dd>{money(value)}</dd></div>
         <div><dt>P&amp;L</dt><dd>{profit === null ? '–' : <Move direction={moveColour(profit)}>{formatMove(profit, { decimals: 2, isHidden })}</Move>}</dd></div>

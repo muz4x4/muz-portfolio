@@ -16,6 +16,8 @@ export interface DeviceSettings {
   hideAmounts: boolean;
   /** Whether Home shows the profit split under the total. */
   showProfitSplit: boolean;
+  /** Lists on Home that the user has folded away. */
+  foldedLists: readonly HomeList[];
   /** How many times the user has been told where the list of changes is. */
   undoHints: number;
   /** The time range last chosen, for Home and the charts. */
@@ -70,6 +72,9 @@ export interface DriveRecord {
   /** The shared price history as last seen in Drive: the day each series in it was downloaded. Missing before 0.6.6. */
   history?: { checksum: string; dates: Record<string, IsoDate>; salt: string };
 }
+
+/** The lists on Home that start open and can be folded away. */
+export type HomeList = 'holdings' | 'watching';
 
 export interface SettingsStore {
   get<K extends keyof DeviceSettings>(name: K): Promise<DeviceSettings[K] | undefined>;

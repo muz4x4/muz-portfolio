@@ -3,6 +3,7 @@ import type { ProviderKeys } from '../providers';
 import { testFinnhubKey, testTwelveDataKey } from '../providers';
 import {
   createHistoryCache, createPortfolioRepository, createSettingsStore, openDatabase, type SettingsStore,
+  type HomeList,
 } from '../storage';
 import { createBackups, type Backups } from './backups';
 import { createChoices } from './choices';
@@ -42,6 +43,9 @@ export interface AppServices {
   /** Whether Home shows the profit split under the total. */
   isProfitSplitOpen: Store<boolean>;
   toggleProfitSplit(): void;
+  /** The lists on Home that are folded away. */
+  foldedLists: Store<readonly HomeList[]>;
+  toggleList(list: HomeList): void;
   /** Whether to say where the list of changes is. Only the first few times, on this device. */
   needsUndoHint(): boolean;
   noteUndoHint(): void;
@@ -94,6 +98,7 @@ export async function startApp(version: string): Promise<AppServices> {
   const areAmountsHidden = createStore((await settings.get('hideAmounts')) ?? false);
   let undoHints = (await settings.get('undoHints')) ?? 0;
   const isProfitSplitOpen = createStore((await settings.get('showProfitSplit')) ?? false);
+  const foldedLists = createStore((await settings.get('foldedLists')) ?? []);
   const range = createStore(readRange(await settings.get('range')));
   const tickerPeriods = createStore((await settings.get('tickerPeriods')) ?? {});
   const saveTickerPeriods = remember(tickerPeriods, (periods) => settings.set('tickerPeriods', periods), onUnsaved);
@@ -133,6 +138,7 @@ export async function startApp(version: string): Promise<AppServices> {
   }
 
   const showProfitSplit = remember(isProfitSplitOpen, (isOpen) => settings.set('showProfitSplit', isOpen), onUnsaved);
+  const foldLists = remember(foldedLists, (lists) => settings.set('foldedLists', lists), onUnsaved);
   const hideAmounts = remember(areAmountsHidden, (isHidden) => settings.set('hideAmounts', isHidden), onUnsaved);
 
   return {
@@ -171,6 +177,11 @@ export async function startApp(version: string): Promise<AppServices> {
     isProfitSplitOpen,
     toggleProfitSplit() {
       showProfitSplit(!isProfitSplitOpen.get());
+    },
+    foldedLists,
+    toggleList(list) {
+      const folded = foldedLists.get();
+      foldLists(folded.includes(list) ? folded.filter((other) => other !== list) : [...folded, list]);
     },
     toggleAmounts() {
       hideAmounts(!areAmountsHidden.get());

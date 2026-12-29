@@ -54,15 +54,13 @@ export function StockChart({ instrument, range, state, isTicker = false }: Stock
 
   const show = (price: number) => showPrice(instrument, price);
   const tools = !isTicker && <div className={styles.tools}><ChartTools chart={handle} offered={OFFERED} onReset={() => setResets(resets + 1)} /></div>;
-  // Beside the user's own figures these lines keep their place while empty, so nothing below them jumps from one stock to the next.
+  // Beside the user's own figures this line keeps its place while empty, so nothing below it jumps from one stock to the next.
   const hasSessions = isTicker ? sessions !== null : range === '1D' && instrument.kind === 'stock';
-  const hasReference = options.reference && (!isTicker || reference !== null);
   if (points.length + extendedPoints.length < 2) {
     return (
       <>
         <div className={styles.chart}><div className={styles.chartEmpty}><EmptyReason instrument={instrument} isLoading={isLoading} range={range} /></div></div>
         {!isTicker && hasSessions && <div className={styles.sessions} />}
-        {!isTicker && hasReference && <div className={styles.reference} />}
         {tools}
       </>
     );
@@ -73,14 +71,14 @@ export function StockChart({ instrument, range, state, isTicker = false }: Stock
         <Suspense fallback={<div className={styles.chartEmpty}>Opening the chart…</div>}>
           <PriceChart
             {...drawing} ref={handle} view={`${instrument.id} ${range} ${resets}`} label={`Price chart of ${instrument.name}`}
-            reference={options.reference ? (reference?.value ?? null) : null} volumes={options.volumes ? volumes : undefined}
+            reference={options.reference ? (reference?.value ?? null) : null} referenceName={reference ? REFERENCE_NAMES[reference.kind] : undefined}
+            volumes={options.volumes ? volumes : undefined}
             hasExtremes={options.extremes} hasTimeLines={options.timeLines}
             step={range === '1H' || range === '4H' ? MINUTE : range === '1D' ? DAY_STEP : range === '5D' ? 15 * MINUTE : 'days'} formatPrice={show}
           />
         </Suspense>
       </div>
       {hasSessions && <div className={styles.sessions}>{sessions?.map(({ name, share }) => <span key={name} style={{ flexGrow: share }}>{name}</span>)}</div>}
-      {hasReference && <div className={styles.reference}>{reference ? `${REFERENCE_NAMES[reference.kind]}, ${show(reference.value)}` : 'No dashed line, because the earlier price isn’t known'}</div>}
       {options.volumes && volumes.length === 0 && <div className={styles.own}>No volumes for this one.</div>}
       {tools}
     </>
@@ -92,12 +90,8 @@ function stepsIn(points: readonly PricePoint[]): number {
   return new Set(points.map(({ time }) => Math.floor(time / DAY_STEP))).size;
 }
 
-const REFERENCE_NAMES = {
-  'previous-close': 'Dashed line, if in view: previous close',
-  'day-ago': 'Dashed line, if in view: 24 hours ago',
-  'average-cost': 'Dashed line, if in view: your average price',
-  'range-start': 'Dashed line: where this graph starts',
-};
+/** Short, because they sit on the chart beside the dashed line. */
+const REFERENCE_NAMES = { 'previous-close': 'Prev close', 'day-ago': '24 hours ago', 'average-cost': 'Avg price', 'range-start': 'Start' };
 
 export function EmptyReason({ instrument, isLoading, range }: { instrument: Instrument; isLoading: boolean; range?: ChartSpan }) {
   const { market } = useWorkspace();

@@ -1,5 +1,5 @@
 import type { Instrument } from '../../domain';
-import { formatPercent, Move, moveColour } from '../../ui';
+import { Amounts, formatPercent, Move, moveColour } from '../../ui';
 import { useQuote } from '../hooks';
 import { go } from '../router';
 import { showPrice } from '../showPrice';
@@ -14,7 +14,7 @@ export function WatchRow({ instrument }: { instrument: Instrument }) {
   return (
     <button type="button" className={styles.watch} onClick={() => go({ screen: 'stock', id: instrument.id })}>
       <span>{name}</span>
-      <span>{price}</span>
+      <span><Amounts>{price}</Amounts></span>
       <Move direction={moveColour(change)}>{formatPercent(change)}</Move>
     </button>
   );

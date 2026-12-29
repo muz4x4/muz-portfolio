@@ -71,3 +71,6 @@
 .up { color: var(--up); }
 .down { color: var(--down); }
 .flat { color: var(--muted); }
+
+/* The US of US$, beside a full-size $ and figure. */
+.country { font-size: max(0.62em, 10px); }

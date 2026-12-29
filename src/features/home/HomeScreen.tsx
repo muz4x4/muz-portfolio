@@ -19,6 +19,9 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
   const portfolio = usePortfolio();
   const isHidden = useStore(app.areAmountsHidden);
   const isEmpty = summary.holdings.length === 0;
+  const folded = useStore(app.foldedLists);
+  const areHoldingsOpen = !folded.includes('holdings');
+  const isWatchingOpen = !folded.includes('watching');
 
   return (
     <div className={styles.home}>
@@ -31,7 +34,12 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
         {!isChartBeside && <div className={styles.ranges}><RangePicker /></div>}
       </div>
       <div>
-        <SectionTitle title="My holdings" note={isEmpty ? '' : 'Largest first'} />
+        {isEmpty ? <SectionTitle title="My holdings" /> : (
+          <header className={styles.columns}>
+            <FoldHeading isOpen={areHoldingsOpen} onToggle={() => app.toggleList('holdings')}>{areHoldingsOpen ? 'My holdings' : `My holdings (${summary.holdings.length})`}</FoldHeading>
+            {areHoldingsOpen ? <><span>Value</span><span>Largest first</span></> : <b>{formatMoney(summary.stocksValue, { isHidden })}</b>}
+          </header>
+        )}
         {isEmpty && (
           <div className={styles.empty}>
             <p style={{ marginBottom: 12 }}>Nothing here yet. Load your broker’s files, add a stock by hand, or try the demo.</p>
@@ -39,7 +47,7 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
             <Button look="link" onClick={() => go({ screen: 'trade' })}>Add a stock</Button>
           </div>
         )}
-        {summary.holdings.map(({ instrument, value, gain }) => (
+        {areHoldingsOpen && summary.holdings.map(({ instrument, value, gain }) => (
           <HoldingRow
             key={instrument.id} id={instrument.id} symbol={instrument.symbol} name={instrument.name} kind={instrument.kind}
             currency={instrument.currency}
@@ -54,11 +62,11 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
         <NoLongerHeld openId={openId} />
         <section className={styles.watching}>
           <header>
-            <h2>Watching</h2>
+            <FoldHeading isOpen={isWatchingOpen} onToggle={() => app.toggleList('watching')}>{isWatchingOpen ? 'Watching' : `Watching (${portfolio.watchlist.length})`}</FoldHeading>
             <button type="button" onClick={() => go({ screen: 'watchlist' })}>Edit</button>
           </header>
-          {portfolio.watchlist.length === 0 && <p className={styles.empty}>Add prices to follow, such as Bitcoin.</p>}
-          {portfolio.watchlist.map((id) => {
+          {isWatchingOpen && portfolio.watchlist.length === 0 && <p className={styles.empty}>Add prices to follow, such as Bitcoin.</p>}
+          {isWatchingOpen && portfolio.watchlist.map((id) => {
             const instrument = portfolio.instruments[id];
             return instrument && <WatchRow key={id} instrument={instrument} />;
           })}
@@ -66,6 +74,11 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
       </div>
     </div>
   );
+}
+
+/** A list's heading, which folds the list away or opens it again. */
+function FoldHeading({ isOpen, onToggle, children }: { isOpen: boolean; onToggle: () => void; children: string }) {
+  return <h2 className={styles.fold}><button type="button" aria-expanded={isOpen} onClick={onToggle}><Icon name="next" size={18} />{children}</button></h2>;
 }
 
 function Hero({ summary, range, isHidden }: { summary: PortfolioSummary; range: Range; isHidden: boolean }) {

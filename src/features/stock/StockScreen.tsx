@@ -2,13 +2,13 @@ import {
   averagePaidIn, buildPosition, HOME_CURRENCY, isStockInHome, listSold, pricedFrom, RANGE_NAMES, removeFromWatchlist, sessionAt, type Instrument, type Quote,
 } from '../../domain';
 import {
-  Actions, Button, Card, formatDate, formatMoney, formatMove, formatPercent, formatPrice, formatUnits, Icon, IconButton, MASK, Move, moveColour, ScreenHeader,
+  Actions, Amounts, Button, Card, formatDate, formatMoney, formatMove, formatPercent, formatPrice, formatUnits, Icon, IconButton, MASK, Move, moveColour, ScreenHeader,
 } from '../../ui';
 import { currencySymbol } from '../currencySymbol';
 import { useApp, useNow, usePortfolio, useQuote, useStore, useSummary, useWorkspace } from '../hooks';
 import { RangePicker } from '../RangePicker';
 import { goBack, go, goInstead } from '../router';
-import { showPrice, splitPrice } from '../showPrice';
+import { showPrice } from '../showPrice';
 import { describeCoin } from '../tickerLabel';
 import { StockChart } from './StockChart';
 import styles from './stock.module.css';
@@ -29,7 +29,6 @@ export function StockScreen({ instrument, isBeside }: { instrument: Instrument; 
   const source = portfolio.instruments[pricedFrom(instrument).id];
   const hasTrades = portfolio.trades.some((trade) => trade.instrumentId === id);
   const { change, changeBase } = state.chart;
-  const { unit, figure } = splitPrice(quote ? showPrice(instrument, quote.price) : 'No price yet');
   const since = range === 'ALL' && !hasTrades ? 'since records start' : RANGE_NAMES[range];
 
   return (
@@ -38,7 +37,7 @@ export function StockScreen({ instrument, isBeside }: { instrument: Instrument; 
         <Neighbours id={id} />
       </ScreenHeader>
       <div className={styles.top}>
-        <div className={styles.price}>{unit && <small>{unit}</small>}{figure}</div>
+        <div className={styles.price}><Amounts>{quote ? showPrice(instrument, quote.price) : 'No price yet'}</Amounts></div>
         <div className={styles.change}>
           <Move direction={moveColour(change)}>
             {change !== null && changeBase !== null && (
@@ -67,7 +66,7 @@ export function StockScreen({ instrument, isBeside }: { instrument: Instrument; 
           </Button>
         )}
       </Actions></div>
-      {quote?.delivery === 'typed' && <p className={styles.reference} style={{ padding: '0 16px 16px' }}>You typed this price on {formatDate(new Date(quote.time).toISOString().slice(0, 10))}.</p>}
+      {quote?.delivery === 'typed' && <p className={styles.typed}>You typed this price on {formatDate(new Date(quote.time).toISOString().slice(0, 10))}.</p>}
     </div>
   );
 }
@@ -80,7 +79,7 @@ export function ExtendedPrice({ instrument, quote }: { instrument: Instrument; q
   return (
     <div className={styles.late}>
       <i aria-hidden="true" />
-      <span>{name} {showPrice(instrument, extended.price)} ({formatPercent((extended.price / quote.price - 1) * 100)})</span>
+      <span>{name} <Amounts>{showPrice(instrument, extended.price)}</Amounts> ({formatPercent((extended.price / quote.price - 1) * 100)})</span>
     </div>
   );
 }
@@ -123,7 +122,7 @@ export function PositionFacts({ instrument }: { instrument: Instrument }) {
       <dl className={styles.facts} style={{ margin: 0 }}>
         <div>
           <dt>Average price paid</dt>
-          <dd>{averagePaid === null ? (averageInHome ?? '–') : showPrice(instrument, averagePaid)}</dd>
+          <dd>{averagePaid === null ? (averageInHome ?? '–') : <Amounts>{showPrice(instrument, averagePaid)}</Amounts>}</dd>
           {averagePaid !== null && instrument.currency !== HOME_CURRENCY && <dt>{averageInHome}</dt>}
         </div>
         <div><dt>Total value</dt><dd>{value === null ? 'No price yet' : formatMoney(value, { isHidden })}</dd></div>

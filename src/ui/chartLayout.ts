@@ -54,6 +54,41 @@ export function fitLabels<T extends { x: number; text: string }>(flows: readonly
   return flows.map((flow) => ({ ...flow, isOnLeft: isPastEdge(flow), text: kept.has(flow) ? flow.text : '' }));
 }
 
-function lengthOf(text: string): number {
+/** Roughly how wide a label is, since it is placed before it is drawn. */
+export function lengthOf(text: string): number {
   return text.length * LETTER + GAP;
+}
+
+export interface Box {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+const LABEL_HEIGHT = 20;
+/** Clear of the line itself, and of the chart's edges. */
+const LABEL_GAP = 4;
+
+/**
+ * Where to put a level line's name, so it can be read on any size of screen: just above or below the
+ * line, at the left, the middle or the right. Never over another label if that can be helped, and then
+ * wherever it covers least of the prices. Null if the line isn't in view.
+ */
+export function placeLabel(text: string, y: number, chart: { width: number; height: number }, labels: readonly Box[], prices: readonly { x: number; y: number }[]): Box | null {
+  if (y < 0 || y > chart.height) return null;
+  const width = lengthOf(text);
+  const right = Math.max(chart.width - width - LABEL_GAP, LABEL_GAP);
+  const tops = [y - LABEL_HEIGHT - LABEL_GAP, y + LABEL_GAP].filter((top) => top >= 0 && top + LABEL_HEIGHT <= chart.height);
+  const places = tops.flatMap((top) => [LABEL_GAP, right / 2, right].map((left): Box => ({ left, top, width, height: LABEL_HEIGHT })));
+  const cost = (box: Box) => labels.filter((label) => isOver(box, label)).length * (prices.length + 1)
+    + prices.filter(({ x, y: priceY }) => isOver(box, { left: x, top: priceY, width: 0, height: 0 })).length;
+  return places.reduce<{ box: Box; cost: number } | null>((best, box) => {
+    const found = cost(box);
+    return best && best.cost <= found ? best : { box, cost: found };
+  }, null)?.box ?? null;
+}
+
+function isOver(a: Box, b: Box): boolean {
+  return a.left < b.left + b.width + 0.01 && b.left < a.left + a.width && a.top < b.top + b.height + 0.01 && b.top < a.top + a.height;
 }

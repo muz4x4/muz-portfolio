@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Instrument, Trade } from '../../domain';
-import { formatDate, formatMoney, formatPrice, formatUnits, MASK } from '../../ui';
+import { Amounts, formatDate, formatMoney, formatPrice, formatUnits, MASK } from '../../ui';
 import { currencySymbol } from '../currencySymbol';
 import { useApp, useStore } from '../hooks';
 import styles from './trade.module.css';
@@ -23,7 +23,7 @@ export function TradeFacts({ trade, instrument, action }: { trade: Trade; instru
         {action}
       </div>
       <dl className={styles.facts}>
-        {facts.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}
+        {facts.map(([name, value]) => <div key={name}><dt>{name}</dt><dd><Amounts>{value}</Amounts></dd></div>)}
       </dl>
     </>
   );

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import type { Instrument } from '../../domain';
-import { Icon } from '../../ui';
+import { Amounts, Icon } from '../../ui';
 import { currencySymbol } from '../currencySymbol';
 import { useQuote, useStore, useWorkspace } from '../hooks';
 import { showPrice } from '../showPrice';
@@ -39,7 +39,7 @@ export function AlertEditor({ instrument }: { instrument: Instrument }) {
       {isWrong && <p className={styles.problem} role="alert">Type a price, such as 25.50.</p>}
       {list.map(({ id, price }) => (
         <div key={id} className={styles.alertRow}>
-          <span>{showPrice(instrument, price)}</span>
+          <span><Amounts>{showPrice(instrument, price)}</Amounts></span>
           <button type="button" aria-label={`Remove the alert at ${showPrice(instrument, price)}`} onClick={() => alerts.remove(id)}>Remove</button>
         </div>
       ))}

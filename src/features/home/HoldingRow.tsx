@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import type { CurrencyCode, InstrumentKind } from '../../domain';
-import { Move } from '../../ui';
+import { Amounts, Move } from '../../ui';
 import { useQuote, useWorkspace } from '../hooks';
 import { PriceAge } from '../PriceAge';
 import { go } from '../router';
@@ -25,7 +25,7 @@ interface HoldingRowProps {
 export const HoldingRow = memo(function HoldingRow({ id, symbol, name, kind, currency, value, percent, gain, direction, isOpen }: HoldingRowProps) {
   const quote = useQuote(id);
   const { market } = useWorkspace();
-  const price = quote && <small>{showPrice({ kind, currency }, quote.price)}, <PriceAge kind={kind} quote={quote} /></small>;
+  const price = quote && <small><Amounts>{showPrice({ kind, currency }, quote.price)}</Amounts>, <PriceAge kind={kind} quote={quote} /></small>;
   return (
     <button type="button" className={styles.holding} aria-current={isOpen} onClick={() => go({ screen: 'stock', id })}>
       <span>

@@ -1,6 +1,6 @@
 import { buildPosition, inTradeOrder, type Instrument, type Trade } from '../../domain';
 import {
-  Card, formatDate, formatMoney, formatMove, formatPercent, formatUnits, MASK, Move, moveColour, Note, ScreenHeader, SectionTitle,
+  Amounts, Card, formatDate, formatMoney, formatMove, formatPercent, formatUnits, MASK, Move, moveColour, Note, ScreenHeader, SectionTitle,
 } from '../../ui';
 import { useApp, usePortfolio, useQuote, useStore, useWorkspace } from '../hooks';
 import { go, goBack } from '../router';
@@ -67,7 +67,7 @@ function TradeRow({ trade, instrument, priceNow, unitsLeft, averageBefore, isHid
     <button type="button" className={styles.trade} onClick={() => go({ screen: 'edit-trade', id: trade.id })}>
       <span>
         <span className={styles.side} data-side={trade.side}>{SIDE_NAMES[trade.side]}</span>
-        <b>{isHidden ? MASK : `${formatUnits(trade.units)} at ${tradePrice(trade, instrument)}`}</b>
+        <b><Amounts>{isHidden ? MASK : `${formatUnits(trade.units)} at ${tradePrice(trade, instrument)}`}</Amounts></b>
         <strong>{formatMoney(trade.totalHome, { isHidden })}</strong>
       </span>
       <span>

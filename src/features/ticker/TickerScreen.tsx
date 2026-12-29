@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { isGold, TICKER_PERIODS, tickerPeriod, type ChartSpan, type Instrument, type PricePoint, type Timestamp } from '../../domain';
 import { stayAwake } from '../../services';
-import { formatMove, formatPercent, formatTime, Icon, Move, moveColour, Segments } from '../../ui';
+import { Amounts, formatMove, formatPercent, formatTime, Icon, Move, moveColour, Segments } from '../../ui';
 import { currencySymbol } from '../currencySymbol';
 import { useApp, useIsOffline, useNow, useQuote, useStore, useWorkspace } from '../hooks';
 import { PriceAge } from '../PriceAge';
 import { goBack } from '../router';
-import { showPrice, splitPrice } from '../showPrice';
+import { showPrice } from '../showPrice';
 import { StockChart } from '../stock/StockChart';
 import { ExtendedPrice } from '../stock/StockScreen';
 import { useChart } from '../stock/useChart';
@@ -35,7 +35,6 @@ export function TickerScreen({ instrument }: { instrument: Instrument }) {
   const { change, changeBase } = state.chart;
   const code = isGold(instrument) ? name : symbol;
   const price = quote ? showPrice(instrument, quote.price) : 'No price yet';
-  const { unit, figure } = splitPrice(price);
   const [x, y] = SHIFTS[minute % SHIFTS.length] ?? [0, 0];
 
   return (
@@ -48,7 +47,7 @@ export function TickerScreen({ instrument }: { instrument: Instrument }) {
             {isDemo && <span className={styles.demo}>Demo</span>}
           </div>
         </header>
-        <div className={styles.price} style={{ '--letters': figure.length } as CSSProperties}>{unit && <small>{unit}</small>}{figure}</div>
+        <div className={styles.price} style={{ '--letters': price.replace('US$', '$').length } as CSSProperties}><Amounts>{price}</Amounts></div>
         <div className={styles.change}>
           <Move direction={moveColour(change)}>
             {change !== null && changeBase !== null && (
