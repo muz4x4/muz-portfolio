@@ -479,7 +479,7 @@ Muz wants quick versions to try, so match the testing to the risk. Rules about m
 | Money maths, imports, saved data, backup or providers | The above, plus new tests for that change. **Never skipped.** |
 | Milestone | The full set |
 
-`src/features/app.test.tsx` opens every screen in the demo, so add each new screen to its list. `npm run e2e` runs the built app in real browsers: the demo, typed data after reopening, a backup and restore, and opening offline. GitHub runs it on every pull request in Chromium and in WebKit, Safari's engine, and won't release without it. `@playwright/test` is held at an exact version to match the browsers in Claude's build environment, which has only Chromium.
+`src/features/app.test.tsx` opens every screen in the demo, so add each new screen to its list. `npm run e2e` runs the built app in real browsers: the demo, typed data after reopening, a backup and restore, and opening offline. GitHub runs it on every pull request in Chromium and in WebKit, Safari's engine. `main` requires the `test` check, which passes only when the `code` and `browser` jobs both have. `@playwright/test` is held at an exact version to match the browsers in Claude's build environment, which has only Chromium.
 
 The full set is every screen on iPhone and iPad in both directions, the real price feeds, backup and restore, and an upgrade from the previous version. Run it before Muz first relies on real data, before stopping Yahoo, and when Muz asks.
 
