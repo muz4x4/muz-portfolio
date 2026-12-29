@@ -1,5 +1,10 @@
 # Changes
 
+## 0.8.4
+- IG’s daily statements can now hold sales and deposits. The app used to refuse them.
+- Fixed: a trade loaded from both a statement and the Trade history file could be added twice.
+- The app asks before it loads statements from an account it hasn’t seen, so another account’s trades can’t be mixed in by mistake.
+
 ## 0.8.3
 - Getting a new version can no longer hang. A download that stalls, such as when the device goes to sleep, is dropped and tried again. If it’s slow, Settings says so and what to do.
 

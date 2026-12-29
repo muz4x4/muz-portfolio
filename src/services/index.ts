@@ -15,7 +15,7 @@ export type { Workspace } from './workspace';
 export { isSamePassphrase, passphraseProblem } from '../backup';
 export { ProviderError, type SearchResult } from '../providers';
 export { UnreadableDataError } from '../storage';
-export { openFiles, type OpenedFiles } from './fileImport';
+export { openFiles, type AccountQuestion, type KnownAccounts, type OpenedFiles } from './fileImport';
 export { lookUpTickers } from './tickerLookup';
 export {
   ImportError, instrumentFromYahoo, planImport, type ImportChoices, type ImportPlan, type ImportQuestion, type StockName,

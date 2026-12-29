@@ -45,6 +45,8 @@ export interface FileFacts {
 /** One of the statements a broker emails after each trading day. */
 export interface StatementFile {
   kind: 'broker-statement';
+  /** Whose it is, as printed, or only a fingerprint of that once it has been through the inbox. */
+  account: string;
   printedAt: Timestamp;
   /** The day printed on it, on the broker's own calendar. */
   printedOn: IsoDate;

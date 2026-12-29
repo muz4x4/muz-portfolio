@@ -19,6 +19,7 @@ export interface Workspace {
   portfolio: PortfolioStore;
   market: MarketData;
   alerts: PriceAlerts;
+  choices: ChoiceStore;
   /** Stops prices and lets go of the data. */
   close(): Promise<void>;
 }
@@ -57,5 +58,5 @@ async function join(mode: Workspace['mode'], portfolio: PortfolioStore, market: 
     alerts.close();
     return market.stop();
   };
-  return { mode, portfolio, market, alerts, close };
+  return { mode, portfolio, market, alerts, choices, close };
 }

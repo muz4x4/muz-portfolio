@@ -69,3 +69,14 @@ it('ends the same on three devices, in whatever order they merge', () => {
     for (const other of others) expect(other).toEqual(first);
   }
 });
+
+it('shares accepted accounts, and one taken back by a restore is asked about again', () => {
+  const [a, b] = [device(), device()];
+  a.change({ accounts: ['sha256:1'] }, 1);
+  b.change({ accounts: ['sha256:2'] }, 2);
+  b.take(a.records());
+  expect([...b.choices().accounts].sort()).toEqual(['sha256:1', 'sha256:2']);
+  b.change({ accounts: ['sha256:2'] }, 3);
+  a.take(b.records());
+  expect(a.choices().accounts).toEqual(['sha256:2']);
+});

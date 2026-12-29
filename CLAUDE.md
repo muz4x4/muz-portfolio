@@ -28,7 +28,7 @@ Agreed with Muz on 27 December 2026. Sections below describe the whole app, so c
 4. **0.4.1:** loading IG's daily statement PDFs (Muz, 29 December 2026).
 5. **0.5.0:** the full-screen analysis chart (Muz, 29 December 2026).
 6. **0.6.0:** Google Drive backup with sync between devices (Muz, 29 December 2026; section 7).
-7. **Being built:** statements loaded by themselves from a Google Sheet, and an export for an assistant to read (Muz, 29 December 2026). 0.8.1 only makes the sheet and counts its rows (`statementInbox.ts`).
+7. **Being built:** statements loaded by themselves from a Google Sheet, and an export for an assistant to read (Muz, 29 December 2026). 0.8.1 only makes the sheet and counts its rows (`statementInbox.ts`). `scripts/read-statement.ts` turns a PDF into one row (`inboxRow.ts`).
 8. **Next:** slip photos, and assets and net worth.
 9. **Later:** help with raising cash, and pairs trading.
 
@@ -173,7 +173,7 @@ A short form adds or corrects a position or a trade. This is the way that works 
 **Which files.** Each is recognised by its columns, never its name.
 1. **IG, the main source:** `TransactionHistory` (the cash record) and `TradeHistory` (every trade, with its A$ total). `ActivityHistory` is optional and only gives ticker codes.
 2. **Yahoo:** `portfolio.csv`. It has no A$ totals, so the app uses that day's exchange rate, and its cash is often incomplete, so cash lines start unticked. Chosen with IG files, it only helps find tickers.
-3. **IG's daily statement PDFs,** chosen or pasted, several at once. The CSV files win over them. A statement with a line the app doesn't know, or sums that don't add up, is refused whole. Sales, deposits and fees have not been seen on one, so those are refused too, with advice to use the CSV files.
+3. **IG's daily statement PDFs,** chosen or pasted, several at once. The CSV files win over them. A statement with a line the app doesn't know, or sums that don't add up, is refused whole. It reads buys, sales, dividends, payments and deposits. Other lines, such as fees, have not been seen on one. The app asks before it loads a statement from an account it hasn't seen, because one person can have several. It remembers a yes as a fingerprint (`accounts` in the choices), never the name.
 
 **Loading again** (rules agreed with Muz, 29 December 2026)
 1. What is already here is skipped, and only new entries are added.
@@ -191,8 +191,9 @@ A short form adds or corrects a position or a trade. This is the way that works 
 4. The activity file's codes can be old or differ from the ticker in use, so they are only suggestions.
 5. Yahoo can date a trade a day away from IG.
 6. Statement times are Sydney's, not UTC, and its prices are rounded to 2 decimals.
-7. A statement shows only the end of a trade's order reference, and puts an extra 2 in front of a cash reference.
-8. A statement is printed early in the morning, so it covers cash only to the day before.
+7. A statement shows only the last 9 characters of a trade's order reference, so `001~10001` and `1001~1001` are both whole codes. It puts an extra digit in front of a cash reference: 2 for dividends and payments, 6 for deposits (one sample).
+8. A sale's amount on a statement is already net of its charge, as in `TradeHistory`.
+9. A statement is printed early in the morning, so it covers cash only to the day before.
 
 Another broker is one more reader in `src/imports`, giving the same records.
 
@@ -217,7 +218,7 @@ No company should need to know more about a user than a phone number and email a
 1. Prefer data sources that need no account. Next best is an account needing only an email. Do not add a source that wants more without Muz's yes.
 2. No analytics, trackers, ads, or scripts, fonts or images from other sites. Enforce it with a Content Security Policy that lists only the data hosts in use.
 3. Price requests carry ticker symbols only. A search sends what the user types, or one company name from a file, and nothing else. Never send units, values, costs, names or any identity.
-4. All data stays on the device, except the encrypted backup. **One agreed exception** (Muz, 29 December 2026): the statement inbox, a Google Sheet that isn't encrypted, made only if the user asks for it, with a warning on its screen. UNVERIFIED: whether an assistant's Google connection can add rows to a sheet the app made.
+4. All data stays on the device, except the encrypted backup. **One agreed exception** (Muz, 29 December 2026): the statement inbox, a Google Sheet that isn't encrypted, made only if the user asks for it, with a warning on its screen. VERIFIED 29 December 2026: an assistant's Google connection can add rows to it, and the app reads them.
 5. API keys are typed into Settings on each device. They are never in the repo, the logs, an import file or a backup.
 
 What this cannot hide:

@@ -1,10 +1,10 @@
 import { DriveError, type DriveFile, type GoogleDrive } from '../backup';
-import { readCsv } from '../imports';
+import { INBOX_COLUMNS, readCsv } from '../imports';
 import type { DriveFolder } from './driveFolder';
 import { DRIVE_PROBLEMS, STATUS_PROBLEMS } from './driveProblems';
 
 const NAME = 'Statement inbox';
-const HEADINGS = 'version,key,contents,checksum';
+const HEADINGS = INBOX_COLUMNS.join(',');
 
 export interface InboxContents {
   rowCount: number;
