@@ -1,7 +1,7 @@
 import { isDealCode, isSameDeal, isStatementNumberOf } from './dealCode';
 import { tidyReference } from './position';
-import type { Clash, TradeVersion } from './syncRecord';
-import type { Movement, Trade } from './types';
+import type { Clash } from './syncRecord';
+import type { Movement, Trade, TradeVersion } from './types';
 import { plainText, replaceVersion, type Version, type Versions } from './versions';
 
 /** One record that reached both devices, under two ids. */

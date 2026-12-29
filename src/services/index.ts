@@ -8,7 +8,7 @@ export type { Connection } from './liveQuotes';
 export type { MarketData } from './marketData';
 export type { ChoiceStore } from './choices';
 export type { AlertNotice, PriceAlerts } from './priceAlerts';
-export type { PortfolioStore } from './portfolioStore';
+export type { PortfolioStore, Step, Steps } from './portfolioStore';
 export type { KeyedStore, Store } from './store';
 export { stayAwake } from './stayAwake';
 export { switchBeforeStart, type UpdateState, type Updates } from './updates';

@@ -59,6 +59,10 @@ One word for one idea. Use these words in code, tests and comments. The types ar
 | **clean statement** | One in the inbox that is proved right, so it can load with nobody looking: known account and stocks, and cash that agrees to the cent. |
 | **doubt** | Why a statement in the inbox needs the user. |
 | **settled** | Said of a statement in the inbox that has been loaded or left out, so it never loads by itself again. |
+| **original** | What a broker's file gave for a trade that the user has corrected since. |
+| **removed trade** | A broker's trade that the user deleted, kept so it can be put back. |
+| **step** | One change that Undo can take back. |
+| **change notice** | The bar that says what the user just changed, with Undo. |
 | **choice** | Something the user has chosen that isn't money: a chart option or a price alert. Backed up and synced one by one. |
 | **shared history** | The daily prices that devices and file backups pass on, so they aren't all downloaded again. |
 | **unfinished backup** | One that began and hasn't ended, because the app was left or closed part way. |

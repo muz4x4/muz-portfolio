@@ -42,6 +42,7 @@ describe('every screen opens', () => {
     [{ screen: 'money' }, /Money in and out/],
     [{ screen: 'add-movement' }, /Amount/],
     [{ screen: 'load-files' }, /Load files/],
+    [{ screen: 'changes' }, /just as the broker gave it/],
     [{ screen: 'watchlist' }, /Add a price to follow/],
     [{ screen: 'backup' }, /Back up/],
     [{ screen: 'restore' }, /Restore/],
@@ -91,7 +92,7 @@ it('folds the profit split away, and remembers when it is opened', async () => {
 });
 
 it('has a way back on every screen but Home', async () => {
-  for (const name of ['trade', 'cash', 'money', 'add-movement', 'load-files', 'watchlist', 'backup', 'restore', 'settings', 'keys', 'help', 'drive', 'statement-inbox', 'ig-check'] as const) {
+  for (const name of ['trade', 'cash', 'money', 'add-movement', 'load-files', 'watchlist', 'backup', 'restore', 'settings', 'keys', 'help', 'drive', 'statement-inbox', 'ig-check', 'changes'] as const) {
     await open({ screen: name });
     expect(screen.getByRole('button', { name: 'Back' }), name).toBeTruthy();
     cleanup();

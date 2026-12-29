@@ -1,5 +1,5 @@
-import type { Clash, SyncRecord, Timestamp, TradeVersion } from '../domain';
-import { amount, list, oneOf, readInstrument, readMovement, readTrade, record, text } from './portfolioFormat';
+import type { Clash, SyncRecord, Timestamp } from '../domain';
+import { amount, list, oneOf, readMovement, readVersion, record, text } from './portfolioFormat';
 
 /** Reads the part of the saved data that only merging uses. Fails like `readPortfolio`, because it can hold trades. */
 export function readSyncRecord(value: unknown): SyncRecord {
@@ -34,12 +34,6 @@ function readClash(value: unknown): Clash {
   const other = clash['other'];
   if (kind === 'trade') return { kind, ...shared, other: other === null ? null : readVersion(other) };
   return { kind, ...shared, other: other === null ? null : readMovement(other) };
-}
-
-function readVersion(value: unknown): TradeVersion {
-  const version = record(value, 'trade version');
-  const trade = readTrade(version['trade']);
-  return { trade, instrument: readInstrument(trade.instrumentId, version['instrument']) };
 }
 
 function readEach<T>(value: unknown, read: (item: unknown) => T): Record<string, T> {

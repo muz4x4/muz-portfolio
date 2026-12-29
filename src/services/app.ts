@@ -20,6 +20,9 @@ import { openDemoWorkspace, openRealWorkspace, withNewKeys, type Workspace } fro
 
 export type KeyName = 'finnhub' | 'twelveData';
 
+/** How many times the bar after a change says where the list is. */
+const MOST_UNDO_HINTS = 3;
+
 /** Everything the screens can use. */
 export interface AppServices {
   workspace: Store<Workspace>;
@@ -39,6 +42,9 @@ export interface AppServices {
   /** Whether Home shows the profit split under the total. */
   isProfitSplitOpen: Store<boolean>;
   toggleProfitSplit(): void;
+  /** Whether to say where the list of changes is. Only the first few times, on this device. */
+  needsUndoHint(): boolean;
+  noteUndoHint(): void;
   /** The one time range that Home and the charts share. */
   range: Store<Range>;
   setRange(range: Range): void;
@@ -86,6 +92,7 @@ export async function startApp(version: string): Promise<AppServices> {
   const keys = createStore(whichKeys(providerKeys));
   const setupStep = createStore((await settings.get('setupStep')) ?? 0);
   const areAmountsHidden = createStore((await settings.get('hideAmounts')) ?? false);
+  let undoHints = (await settings.get('undoHints')) ?? 0;
   const isProfitSplitOpen = createStore((await settings.get('showProfitSplit')) ?? false);
   const range = createStore(readRange(await settings.get('range')));
   const tickerPeriods = createStore((await settings.get('tickerPeriods')) ?? {});
@@ -147,6 +154,13 @@ export async function startApp(version: string): Promise<AppServices> {
     setupStep,
     setSetupStep: remember(setupStep, (step) => settings.set('setupStep', step), onUnsaved),
     areAmountsHidden,
+    needsUndoHint: () => undoHints < MOST_UNDO_HINTS,
+    noteUndoHint() {
+      if (undoHints >= MOST_UNDO_HINTS) return;
+      undoHints += 1;
+      // If it can't be saved, the only loss is one more hint.
+      void settings.set('undoHints', undoHints).catch(() => undefined);
+    },
     isProfitSplitOpen,
     toggleProfitSplit() {
       showProfitSplit(!isProfitSplitOpen.get());

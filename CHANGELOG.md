@@ -1,5 +1,13 @@
 # Changes
 
+## 0.10.0
+- **Trades from your broker’s files are safe from slips.** Tapping one now shows its details only. To change it, tap “correct this trade” in the small print.
+- **Undo and Redo no longer take up room on Home.** After a change, a small bar at the bottom says what changed, with Undo. It goes away after a few seconds, or swipe it away.
+- **Changes**, in Settings, lists what you’ve changed since you opened the app, with the times. Go back to before any of them, or bring them back.
+- The same screen lists every broker’s trade you’ve corrected or deleted, with the broker’s figures beside yours. Put back returns one to what the broker gave. These stay after you close the app, and are in backups and on your other devices.
+- Editing a trade now has a Cancel button beside Save.
+- When a new version is ready, tapping the version on Home asks there whether to update now or later. It says if a sync is still running, or if you’d lose the chance to undo something.
+
 ## 0.9.1
 - On an iPhone, the app now fills the whole screen. A strip at the bottom was left empty, which cut off My buys and sells.
 - The graph on a stock’s page takes the space that’s left, so its buttons fit on more screens without scrolling.

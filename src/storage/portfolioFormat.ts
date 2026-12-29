@@ -1,5 +1,5 @@
 import {
-  CURRENCIES, checkTrades, isIsoDate, type CashEntry, type ChangeLog, type Instrument, type Movement, type Portfolio, type Trade, type TypedPrice,
+  CURRENCIES, checkTrades, isIsoDate, type BrokerValues, type CashEntry, type ChangeLog, type Instrument, type Movement, type Portfolio, type Trade, type TradeVersion, type TypedPrice,
 } from '../domain';
 
 /**
@@ -7,7 +7,7 @@ import {
  * shape, raise this, add a step to UPGRADES, and test it with data from the old version.
  * The trades and movements in a sync record (syncFormat.ts) have the same shape, so upgrade those too.
  */
-export const PORTFOLIO_FORMAT = 3;
+export const PORTFOLIO_FORMAT = 4;
 
 type Upgrade = (older: unknown) => unknown;
 /** UPGRADES[1] turns format 1 into format 2, and so on. */
@@ -30,6 +30,8 @@ const UPGRADES: Record<number, Upgrade> = {
       .filter(({ source, reference }) => source === 'file' && reference !== null).map(({ date }) => date);
     return { ...root, cashFileOn: fileDates.sort().at(-1) ?? null };
   },
+  // Version 0.10.0 keeps what a broker's file gave when the user corrects or deletes a trade. What was changed before that isn't known.
+  3: (older) => ({ ...record(older, 'portfolio'), removedTrades: {} }),
 };
 
 /** Saved data that cannot be trusted. The app must stop and say so, never replace it. */
@@ -68,6 +70,9 @@ function checkPortfolio(value: unknown): Portfolio {
       Object.entries(record(root['brokerNames'], 'brokerNames')).map(([name, id]) => [name, text(id, 'brokerNames')]),
     ),
     cashFileOn: root['cashFileOn'] === null ? null : isoDate(root['cashFileOn']),
+    removedTrades: Object.fromEntries(
+      Object.entries(record(root['removedTrades'], 'removedTrades')).map(([id, item]) => [id, readVersion(item)]),
+    ),
     changes: readChangeLog(root['changes']),
   };
 
@@ -93,21 +98,34 @@ export function readInstrument(id: string, value: unknown): Instrument {
   };
 }
 
+export function readVersion(value: unknown): TradeVersion {
+  const version = record(value, 'trade version');
+  const trade = readTrade(version['trade']);
+  return { trade, instrument: readInstrument(trade.instrumentId, version['instrument']) };
+}
+
 export function readTrade(value: unknown): Trade {
   const trade = record(value, 'trade');
-  const units = amount(trade['units'], 'units');
-  if (units === 0) fail('a trade has no units');
   return {
     id: text(trade['id'], 'id'),
     instrumentId: text(trade['instrumentId'], 'instrumentId'),
+    ...readBrokerValues(trade),
+    source: oneOf(trade['source'], ['typed', 'file'], 'source'),
+    enteredAt: amount(trade['enteredAt'], 'enteredAt'),
+    ...(trade['original'] === undefined ? {} : { original: readBrokerValues(record(trade['original'], 'original')) }),
+  };
+}
+
+function readBrokerValues(trade: Record<string, unknown>): BrokerValues {
+  const units = amount(trade['units'], 'units');
+  if (units === 0) fail('a trade has no units');
+  return {
     side: oneOf(trade['side'], ['opening', 'buy', 'sell'], 'side'),
     units,
     priceEach: trade['priceEach'] === null ? null : amount(trade['priceEach'], 'priceEach'),
     totalHome: amount(trade['totalHome'], 'totalHome'),
     date: isoDate(trade['date']),
     reference: trade['reference'] === null ? null : text(trade['reference'], 'reference'),
-    source: oneOf(trade['source'], ['typed', 'file'], 'source'),
-    enteredAt: amount(trade['enteredAt'], 'enteredAt'),
   };
 }
 

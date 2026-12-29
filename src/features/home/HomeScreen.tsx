@@ -7,7 +7,7 @@ import { go } from '../router';
 import { HoldingRow } from './HoldingRow';
 import styles from './home.module.css';
 import { NoLongerHeld } from './NoLongerHeld';
-import { OverdueBar, StatusBar, UndoBar } from './StatusBar';
+import { OverdueBar, StatusBar } from './StatusBar';
 import { WatchRow } from './WatchRow';
 
 /** The main screen: what it's all worth, then each holding, largest first. */
@@ -23,7 +23,6 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
     <div className={styles.home}>
       <div>
         <StatusBar />
-        <UndoBar />
         <OverdueBar />
         <Hero summary={summary} range={range} isHidden={isHidden} />
         {/* The buttons under a chart beside Home change both, so there is only ever one set. */}

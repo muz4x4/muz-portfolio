@@ -17,7 +17,7 @@ export function LoadedMessage({ loaded, onDone }: { loaded: Loaded; onDone(): vo
         </Message>
       </Stack>
       <Actions><Button onClick={onDone}>Done</Button></Actions>
-      <Note>If something looks wrong, Undo on Home takes the whole load back until you close the app. Once you’re happy, make a backup.</Note>
+      <Note>If something looks wrong, you can go back to before it in Settings, Changes, until you close the app. Once you’re happy, make a backup.</Note>
     </>
   );
 }

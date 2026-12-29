@@ -16,6 +16,8 @@ export interface DeviceSettings {
   hideAmounts: boolean;
   /** Whether Home shows the profit split under the total. */
   showProfitSplit: boolean;
+  /** How many times the user has been told where the list of changes is. */
+  undoHints: number;
   /** The time range last chosen, for Home and the charts. */
   range: Range;
   /** The period last chosen for each ticker on the ticker display, by instrument id. */

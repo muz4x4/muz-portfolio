@@ -7,8 +7,6 @@
 .small { width: 40px; height: 44px; display: grid; place-items: center; }
 .demo { height: 44px; padding: 0 10px; font-size: 14px; font-weight: 700; color: #ffb469; }
 
-.undo { margin: 0 12px 8px; display: flex; gap: 8px; }
-.undo button { flex: 1; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--card); font-size: 15px; font-weight: 700; }
 
 .overdue { margin: 2px 12px 10px; border-radius: 20px; background: var(--danger); padding: 10px 10px 10px 14px; display: flex; align-items: center; gap: 10px; }
 .overdue div { flex: 1; min-width: 0; line-height: 1.25; font-size: 14px; }

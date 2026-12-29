@@ -112,7 +112,7 @@ export function copyCashEntry(entry: CashEntry, id: string, enteredAt: Timestamp
   return { ...entry, id: isOverride(entry) ? OVERRIDE + id : id, enteredAt };
 }
 
-function isOverride({ id }: Pick<CashEntry, 'id'>): boolean {
+export function isOverride({ id }: Pick<CashEntry, 'id'>): boolean {
   return id.startsWith(OVERRIDE);
 }
 
