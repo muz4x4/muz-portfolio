@@ -5,3 +5,5 @@
 .tools button[aria-expanded='true'] { background: var(--card-raised); }
 .options button { color: var(--muted); }
 .options button[aria-pressed='true'] { background: #fff; color: var(--ink-dark); }
+
+.saved { position: absolute; top: 0; left: 0; right: 0; height: 20px; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--muted); }

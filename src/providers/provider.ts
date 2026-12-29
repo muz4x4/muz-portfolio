@@ -31,7 +31,7 @@ export type QuoteProviderFactory = (events: QuoteEvents) => QuoteProvider;
 export interface HistoryProvider {
   /** Daily closes, from a date or as far back as the provider goes. */
   daily(instrument: Instrument, from: IsoDate | null): Promise<DailySeries>;
-  /** Prices a few minutes apart, for the last `days` trading days. */
+  /** Prices a minute apart for the last few hours, or five minutes apart for the last week. */
   intraday(instrument: Instrument, span: IntradaySpan): Promise<{ currency: CurrencyCode; points: PricePoint[] }>;
 }
 

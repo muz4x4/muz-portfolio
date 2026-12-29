@@ -40,13 +40,14 @@ export interface PriceChart {
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
+const QUARTER_HOUR = HOUR / 4;
 const EMPTY: PriceChart = { points: [], extendedPoints: [], reference: null, change: null, changeBase: null, day: null, volumes: [] };
 
 export function buildChart(inputs: ChartInputs, range: ChartSpan): PriceChart {
   if (range === '1H') return lastHours(inputs, 1);
   if (range === '4H') return lastHours(inputs, 4);
   if (range === '1D') return inputs.instrument.kind === 'stock' ? stockDay(inputs) : lastDay(inputs);
-  if (range === '5D') return { ...withChange(inputs, fiveDays(inputs)), volumes: volumesOf(inputs.intraday, inputs.now - 7 * DAY) };
+  if (range === '5D') return { ...withChange(inputs, fiveDays(inputs)), volumes: volumesByQuarterHour(volumesOf(inputs.intraday, inputs.now - 7 * DAY)) };
   return { ...withChange(inputs, longRange(inputs, range)), volumes: dailyVolumes(inputs, range) };
 }
 
@@ -133,6 +134,16 @@ function dailyVolumes(inputs: ChartInputs, range: Range): PriceChart['volumes'] 
 
 function volumesOf(points: readonly PricePoint[], from: Timestamp, to = Infinity): PriceChart['volumes'] {
   return points.flatMap(({ time, volume }) => (volume && time >= from && time <= to ? [{ time, volume }] : []));
+}
+
+/** The 5D chart draws a bar for each quarter of an hour, so the volumes inside it are added up. */
+function volumesByQuarterHour(volumes: PriceChart['volumes']): PriceChart['volumes'] {
+  const byTime = new Map<Timestamp, number>();
+  for (const { time, volume } of volumes) {
+    const start = Math.floor(time / QUARTER_HOUR) * QUARTER_HOUR;
+    byTime.set(start, (byTime.get(start) ?? 0) + volume);
+  }
+  return [...byTime].map(([time, volume]) => ({ time, volume }));
 }
 
 /** Ends the line at the live price and measures the change from its first point, which is also the reference for one not held. */

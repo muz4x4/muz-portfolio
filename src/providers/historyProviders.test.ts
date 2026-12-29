@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createInstrument } from '../domain';
 import { createFrankfurter } from './frankfurter';
+import { realProviders } from './providerConfig';
 import { createTwelveData } from './twelveData';
 
 const stock = createInstrument('stock', 'DEMO1', '', 'USD');
@@ -31,7 +32,7 @@ describe('Twelve Data', () => {
 
   it('reads times as UTC', async () => {
     fetchMock.mockResolvedValue(reply({ status: 'ok', values: [{ datetime: '2026-01-05 14:35:00', close: '10', volume: '70' }, { datetime: '2026-01-05 14:40:00', close: '11' }] }));
-    const { points } = await createTwelveData('demo-key').intraday(stock, 1);
+    const { points } = await createTwelveData('demo-key').intraday(stock, 5);
     expect(points).toEqual([{ time: Date.parse('2026-01-05T14:35:00Z'), price: 10, volume: 70 }, { time: Date.parse('2026-01-05T14:40:00Z'), price: 11 }]);
     expect(asked().searchParams.get('timezone')).toBe('UTC');
   });
@@ -53,6 +54,25 @@ describe('Twelve Data', () => {
   it('never puts the key in an error', async () => {
     fetchMock.mockRejectedValue(new TypeError('failed: https://demo.invalid?apikey=demo-key'));
     await expect(createTwelveData('demo-key').daily(stock, null)).rejects.toThrow(/^unreachable$/);
+  });
+});
+
+describe('coins within the day', () => {
+  /** The latest bars, oldest first, as Kraken sends them: time in seconds, open, high, low, close and more. */
+  const bars = (...rows: [number, string][]) => reply({ error: [], result: { XDEMOZUSD: rows.map(([time, close]) => [time, '1', '1', '1', close, '1', '1', 1]), last: 9 } });
+  const history = () => realProviders({ finnhub: null, twelveData: 'demo-key' }).history;
+  const hosts = () => fetchMock.mock.calls.map(([address]) => new URL(String(address)).host);
+
+  it('come from Kraken, finer where it has them, without using up Twelve Data', async () => {
+    fetchMock.mockImplementation(async (address: string) => (address.endsWith('interval=15') ? bars([900, '10'], [1800, '11'], [2700, '12']) : bars([1800, '20'], [2100, '21'])));
+    const prices = await history()?.intraday(coin, 5);
+    expect(prices).toEqual({ currency: 'USD', points: [{ time: 900_000, price: 10 }, { time: 1_800_000, price: 20 }, { time: 2_100_000, price: 21 }] });
+    expect(new Set(hosts())).toEqual(new Set(['api.kraken.com']));
+  });
+
+  it('come from Twelve Data when Kraken lacks the coin', async () => {
+    fetchMock.mockImplementation(async (address: string) => (address.includes('kraken') ? reply({ error: ['EQuery:Unknown asset pair'] }) : reply({ status: 'ok', values: [{ datetime: '2026-01-05 14:35:00', close: '10' }] })));
+    expect((await history()?.intraday(coin, 5))?.points).toEqual([{ time: Date.parse('2026-01-05T14:35:00Z'), price: 10 }]);
   });
 });
 

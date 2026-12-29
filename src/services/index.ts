@@ -7,7 +7,7 @@ export type { InboxContents } from './statementInbox';
 export type { InboxNotice, StatementLoader } from './statementLoader';
 export type { ExchangeRate } from './exchangeRates';
 export type { Connection } from './liveQuotes';
-export type { MarketData } from './marketData';
+export { TOTAL_FRESH_FOR, type IntradayPrices, type MarketData } from './marketData';
 export type { ChoiceStore } from './choices';
 export type { AlertNotice, PriceAlerts } from './priceAlerts';
 export type { PortfolioStore, Step, Steps } from './portfolioStore';

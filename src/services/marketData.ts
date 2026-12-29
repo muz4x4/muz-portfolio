@@ -1,9 +1,9 @@
 import {
-  convertSeries, crossRate, localDate, isStockInHome, pairPrice, pricedFrom, typedQuote, type CurrencyCode, type DailySeries, type Instrument, type IntradaySpan,
-  type MarketView, type Portfolio, type PricePoint, type Quote, type TypedPrice,
+  convertSeries, crossRate, heldLately, localDate, isStockInHome, pairPrice, pricedFrom, typedQuote, type CurrencyCode, type DailySeries, type Instrument, type IntradaySpan,
+  type MarketView, type Portfolio, type PricePoint, type Quote, type Timestamp, type TypedPrice,
 } from '../domain';
 import type { ProviderFailure, ProviderSet, SymbolSearch } from '../providers';
-import type { HistoryCache, SettingsStore } from '../storage';
+import type { HistoryCache, SavedIntraday, SettingsStore } from '../storage';
 import { createExchangeRates, type ExchangeRates } from './exchangeRates';
 import { createLiveQuotes, type Connection } from './liveQuotes';
 import { createPriceHistory } from './priceHistory';
@@ -42,9 +42,25 @@ export interface MarketData {
   samplesOf(instrumentId: string): readonly PricePoint[];
   /** The same, seconds apart, for the last few hours and only since the app opened. */
   recentOf(instrumentId: string): readonly PricePoint[];
-  /** Prices a few minutes apart, in the instrument's own currency. `freshFor` is how old a stored answer may be. */
-  intraday(instrument: Instrument, span: IntradaySpan, freshFor?: number): Promise<PricePoint[]>;
+  /** Prices within the day already on this device, however old. Null if there are none. */
+  savedIntraday(instrument: Instrument, span: IntradaySpan, freshFor?: number): Promise<IntradayPrices | null>;
+  /** The same, downloaded again if they are older than `freshFor` and could have changed. */
+  intraday(instrument: Instrument, span: IntradaySpan, freshFor?: number): Promise<IntradayPrices>;
+  /** The same prices in the instrument's own currency, at the rate now. Ask again when the rate changes, or the line won't meet the live price. */
+  inOwnCurrency(instrument: Instrument, prices: IntradayPrices): PricePoint[];
 }
+
+/** Prices within the day, in the currency they were downloaded in. */
+export interface IntradayPrices {
+  currency: CurrencyCode;
+  points: PricePoint[];
+  /** When they were downloaded. Null if an older version didn't note it. */
+  savedAt: Timestamp | null;
+  isFresh: boolean;
+}
+
+/** A total takes one download for each stock, so it is refreshed less often than one stock's own chart. */
+export const TOTAL_FRESH_FOR = 30 * 60_000;
 
 export function createMarketData(providers: ProviderSet, cache: HistoryCache, settings: SettingsStore): MarketData {
   const quotes = createKeyedStore<Quote>(SCREEN_GAP);
@@ -138,6 +154,16 @@ export function createMarketData(providers: ProviderSet, cache: HistoryCache, se
     return to;
   }
 
+  /** What is held comes first, because the total needs all of it. */
+  function fetchAhead(portfolio: Portfolio): void {
+    const wanted = [...heldLately(portfolio, Date.now()), ...stillFollowed(portfolio, null)].map(pricedFrom);
+    void history.fetchAhead([...new Map(wanted.map((instrument) => [instrument.id, instrument])).values()], TOTAL_FRESH_FOR);
+  }
+
+  function withAge(instrument: Instrument, saved: SavedIntraday, freshFor: number | undefined): IntradayPrices {
+    return { ...saved, savedAt: saved.savedAt ?? null, isFresh: history.isFresh(pricedFrom(instrument), saved, freshFor) };
+  }
+
   async function saveLatest(): Promise<void> {
     await Promise.all([
       settings.set('lastQuotes', quotes.entries()),
@@ -171,6 +197,8 @@ export function createMarketData(providers: ProviderSet, cache: HistoryCache, se
       }
       for (const [currency, latest] of (await settings.get('lastRates')) ?? []) rates.latest.set(currency, latest);
       await samples.load(Object.keys(portfolio.instruments));
+      // Before the daily prices, which `adopt` asks for.
+      fetchAhead(portfolio);
       adopt(portfolio);
     },
     setPortfolio: adopt,
@@ -183,6 +211,7 @@ export function createMarketData(providers: ProviderSet, cache: HistoryCache, se
       if (timers.length > 0) return;
       live.start();
       void rates.refresh(currenciesInUse());
+      if (held) fetchAhead(held);
       history.request(instruments.map(pricedFrom));
       timers = [
         setInterval(() => void rates.refresh(currenciesInUse()), RATE_REFRESH),
@@ -197,10 +226,17 @@ export function createMarketData(providers: ProviderSet, cache: HistoryCache, se
     },
     samplesOf: samples.of,
     recentOf: samples.recent,
+    async savedIntraday(instrument, span, freshFor) {
+      const saved = await history.savedIntraday(pricedFrom(instrument), span);
+      return saved ? withAge(instrument, saved, freshFor) : null;
+    },
     async intraday(instrument, span, freshFor) {
-      const { currency, points } = await history.intraday(pricedFrom(instrument), span, freshFor);
+      return withAge(instrument, await history.intraday(pricedFrom(instrument), span, freshFor), freshFor);
+    },
+    inOwnCurrency(instrument, { currency, points }) {
       const rate = crossRate(currency, instrument.currency, rates.rateOf);
-      return rate === null ? [] : points.map((point) => ({ time: point.time, price: point.price * rate }));
+      if (rate === 1) return points;
+      return rate === null ? [] : points.map((point) => ({ ...point, price: point.price * rate }));
     },
   };
 }

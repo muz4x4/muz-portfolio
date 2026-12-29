@@ -35,8 +35,9 @@ Agreed with the owner on 27 December 2026. Sections below describe the whole app
 11. **0.13.0:** a small US beside a full-size $, graph labels on the graph, and lists on Home that fold away (owner, 29 December 2026).
 12. **0.14.1:** the full help, with pictures, and a Help button on Home (owner, 29 December 2026).
 13. **0.15.0:** a summary an assistant can read (owner, 29 December 2026; section 5).
-14. **Next:** assets and net worth.
-15. **Later:** help with raising cash, and pairs trading.
+14. **0.16.0:** 1D and 5D graphs that open at once from saved prices (owner, 29 December 2026).
+15. **Next:** assets and net worth.
+16. **Later:** help with raising cash, and pairs trading.
 
 ## 2. Screens
 **Read [docs/screens.md](docs/screens.md) before changing a screen.** It holds every design decision and why. The ones that apply everywhere:
@@ -95,7 +96,7 @@ What this cannot hide:
 
 1. Aim: real time, as cheap as possible. Do not sign up for a paid plan without the owner's yes.
 2. No screen or calculation may know which provider is in use. Each is one module behind a shared interface, and one config file picks them.
-3. In use: Kraken and Coinbase for coins and gold, Finnhub for live US stocks, Twelve Data for history and exchange rates, Frankfurter as a spare for exchange rates.
+3. In use: Kraken and Coinbase for coins and gold, Kraken for coins within the day, Finnhub for live US stocks, Twelve Data for history and exchange rates, Frankfurter as a spare for exchange rates.
 4. Show the age of every price. A missing price is shown as missing, never as zero.
 5. Work out market hours from the New York time zone.
 

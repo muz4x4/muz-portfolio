@@ -10,9 +10,10 @@ const LONGEST_HISTORY = 5000;
 
 const INTRADAY = {
   hours: { interval: '1min', outputsize: 300 },
-  1: { interval: '5min', outputsize: 300 },
-  5: { interval: '15min', outputsize: 700 },
+  5: { interval: '5min', outputsize: 500 },
 } as const;
+/** A coin trades all week, so a week of it holds more. */
+const COIN_WEEK = 2_100;
 
 export function createTwelveData(key: string): HistoryProvider & RateProvider {
   const limited = createRateLimiter(REQUESTS_PER_MINUTE, 61_000);
@@ -63,7 +64,7 @@ export function createTwelveData(key: string): HistoryProvider & RateProvider {
         const body = await ask('time_series', {
           ...symbolFor(instrument),
           interval,
-          outputsize: String(outputsize),
+          outputsize: String(span === 5 && instrument.kind === 'crypto' ? COIN_WEEK : outputsize),
           timezone: 'UTC',
         });
         const points = asList(body['values']).flatMap(({ datetime, close, volume }): PricePoint[] => {

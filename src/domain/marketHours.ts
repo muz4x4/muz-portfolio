@@ -1,3 +1,4 @@
+import { addDays, isWeekend } from './dates';
 import type { IsoDate, MarketSession, Timestamp } from './types';
 
 /** US market hours, in minutes after midnight in New York. Public holidays are not known here. */
@@ -63,6 +64,16 @@ export function exchangeTime(date: IsoDate, hours: number, minutes: number): Tim
   const clock = exchangeClock(winter);
   // In summer the same moment reads an hour later in New York.
   return clock.date === date && clock.minutes === hours * 60 + minutes ? winter : winter - 3_600_000;
+}
+
+/**
+ * The latest moment the main session was open: now while it is, and otherwise when it last closed.
+ * Prices saved since then can't be out of date. A public holiday counts as open, which costs one needless download.
+ */
+export function lastRegularMoment(now: Timestamp): Timestamp {
+  let date = exchangeDate(now);
+  while (isWeekend(date) || extendedDay(date).regularOpens > now) date = addDays(date, -1);
+  return Math.min(now, extendedDay(date).regularCloses);
 }
 
 /** The frame of a one-day stock chart: 4am to 8pm in New York. */

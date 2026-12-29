@@ -4,7 +4,7 @@ import { createInstrument } from './instrument';
 import { EMPTY_PORTFOLIO } from './portfolio';
 import { groupFlows, moneyMoved } from './moneyFlows';
 import type { HistoryPoint } from './pastRecord';
-import { currentPoint, dailyHistory, gainSince, intradayHistory, splitProfit } from './portfolioHistory';
+import { currentPoint, dailyHistory, gainSince, intradayHistory, splitProfit, upToOldest } from './portfolioHistory';
 import type { MarketView } from './portfolioSummary';
 import type { Movement, Portfolio, Quote, Trade } from './types';
 
@@ -177,4 +177,12 @@ describe('gainSince', () => {
     expect(gainSince(point(50), point(80), false)).toBe(30);
     expect(gainSince(undefined, point(80), true)).toBeNull();
   });
+});
+
+it('draws a part-updated total only as far as the oldest stock goes', () => {
+  const at = (...times: number[]) => times.map((time) => ({ time, price: 1 }));
+  const prices = new Map([['stock:NEW', at(1, 2, 3, 4)], ['stock:OLD', at(1, 2)], ['crypto:DEMO', at(1)]]);
+  const cut = upToOldest(prices, (id) => id !== 'stock:NEW');
+  expect([...cut.values()].map((points) => points.length)).toEqual([2, 2, 1]);
+  expect(upToOldest(prices, () => false)).toBe(prices);
 });

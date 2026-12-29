@@ -1,6 +1,7 @@
 /** The only addresses the app may contact. The build puts these in the Content Security Policy. */
 export const ALLOWED_HOSTS = [
   'wss://ws.kraken.com',
+  'https://api.kraken.com',
   'https://api.coinbase.com',
   'wss://ws.finnhub.io',
   'https://finnhub.io',
