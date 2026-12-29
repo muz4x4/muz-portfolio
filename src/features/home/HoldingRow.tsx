@@ -10,6 +10,7 @@ import styles from './home.module.css';
 interface HoldingRowProps {
   id: string;
   symbol: string;
+  name: string;
   kind: InstrumentKind;
   /** What the price is quoted in. The value and gain are in the home currency. */
   currency: CurrencyCode;
@@ -21,22 +22,24 @@ interface HoldingRowProps {
 }
 
 /** Takes finished text, so a row redraws only when something on it really changes. */
-export const HoldingRow = memo(function HoldingRow({ id, symbol, kind, currency, value, percent, gain, direction, isOpen }: HoldingRowProps) {
+export const HoldingRow = memo(function HoldingRow({ id, symbol, name, kind, currency, value, percent, gain, direction, isOpen }: HoldingRowProps) {
   const quote = useQuote(id);
   const { market } = useWorkspace();
+  const price = quote && <small>{showPrice({ kind, currency }, quote.price)}, <PriceAge kind={kind} quote={quote} /></small>;
   return (
     <button type="button" className={styles.holding} aria-current={isOpen} onClick={() => go({ screen: 'stock', id })}>
       <span>
         <b>{symbol}</b>
-        <small>{quote ? <>{showPrice({ kind, currency }, quote.price)}, <PriceAge kind={kind} quote={quote} /></> : 'Left out of the total'}</small>
+        {/* A ticker typed without a name has only itself. */}
+        {name !== symbol && <small>{name}</small>}
       </span>
       {value === null ? (
-        <span className={styles.missing}>{missingReason(market.hasStockFeed, quote !== undefined)}</span>
+        <span className={styles.missing}>{missingReason(market.hasStockFeed, quote !== undefined)}{price ?? <small>Left out of the total</small>}</span>
       ) : (
         <>
-          <span className={styles.right}><b>{value}</b></span>
+          <span className={styles.right}><b>{value}</b>{price}</span>
           <Move direction={direction}>
-            <span className={styles.right}><b>{percent}</b><small>{gain}</small></span>
+            <span className={styles.right}><b>{percent}</b><small className={styles.gained}>{gain}</small></span>
           </Move>
         </>
       )}

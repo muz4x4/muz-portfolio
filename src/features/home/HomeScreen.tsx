@@ -38,7 +38,7 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
         )}
         {summary.holdings.map(({ instrument, value, gain }) => (
           <HoldingRow
-            key={instrument.id} id={instrument.id} symbol={instrument.symbol} kind={instrument.kind}
+            key={instrument.id} id={instrument.id} symbol={instrument.symbol} name={instrument.name} kind={instrument.kind}
             currency={instrument.currency}
             value={value === null ? null : formatMoney(value, { isHidden })}
             percent={formatPercent(gain && gainPercent(gain))}

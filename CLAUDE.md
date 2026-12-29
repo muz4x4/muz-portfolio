@@ -37,7 +37,7 @@ Agreed with Muz on 27 December 2026. Sections below describe the whole app, so c
 This is the main screen, because stocks change the most. Muz agreed the designs on 27 December 2026.
 
 1. **Total** at the top: the whole portfolio, with its change in $ and %. Green for up, red for down. The range buttons change it and every row together. The last choice is remembered on the device; 1D is the first-time default.
-2. **Holdings,** largest value first. Each row: ticker, price and its age, value, and change in % and $.
+2. **Holdings,** largest value first. Each row: ticker with the company name under it, value with the price and its age under it, and change in % and $ (Muz, 29 December 2026).
 3. **Cash,** then the **watchlist** in the user's own order. Watched items never count towards a total.
 4. **Top line:** the version, which changes colour when a new one is ready; a small backup light; the demo button; an eye that hides dollar amounts; and a large settings gear.
 5. When a backup is overdue, the small light becomes a large red bar, and a pop-up must be answered once a day.
