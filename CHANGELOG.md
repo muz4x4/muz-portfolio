@@ -1,5 +1,9 @@
 # Changes
 
+## 0.18.2
+- **The Australian-dollar version of a coin or stock now says A$** when you add it and in your watchlist, so you can tell it from the US$ one. Amounts still show a plain $.
+- **Canadian dollars are no longer offered.** Anything you already have in C$, and Yahoo files with Canadian stocks, still work.
+
 ## 0.18.1
 - **Help has one button at the bottom, ↑ Top.** The menu is at the top, so the separate Menu button is gone.
 
