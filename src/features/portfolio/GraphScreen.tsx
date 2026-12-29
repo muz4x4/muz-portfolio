@@ -1,5 +1,5 @@
 import { lazy, Suspense, useMemo, useRef, useState } from 'react';
-import { gainPercent, groupFlows, latestCash, localDate, RANGE_NAMES, type FlowPeriod, type HistoryPoint, type Range } from '../../domain';
+import { gainPercent, gainSince, groupFlows, latestCash, localDate, moneyMoved, RANGE_NAMES, type FlowPeriod, type HistoryPoint, type Range } from '../../domain';
 import { formatDate, formatMoney, formatMove, formatPercent, formatShortMove, MASK, Move, moveColour, Note, ScreenHeader, Segments } from '../../ui';
 import type { ChartFlow, ChartHandle } from '../../ui/PriceChart';
 import { ChartTools } from '../charts/ChartTools';
@@ -28,7 +28,9 @@ export function GraphScreen({ graph }: { graph: Graph }) {
 
   // A day is measured from the previous close, as on Home. Anything longer starts at the graph's first point.
   const base = range === '1D' && graph !== 'cash' ? current - dayGain.amount : (history.points[0]?.[graph] ?? null);
-  const change = base === null ? null : current - base;
+  // The value also moves when money goes in or out, so its change alone would show a deposit as a gain.
+  const gain = range === '1D' ? dayGain.amount : gainSince(history.points[0], history.now, range === 'ALL');
+  const change = graph === 'cash' ? (base === null ? null : current - base) : gain;
   const percent = range === '1D' && graph !== 'cash' ? gainPercent(dayGain) : null;
 
   return (
@@ -38,11 +40,11 @@ export function GraphScreen({ graph }: { graph: Graph }) {
       <div className={styles.top}>
         <div className={styles.amount}>{graph === 'profit' ? formatMove(current, { symbol: 'A$', isHidden }) : formatMoney(current, { isHidden })}</div>
         <div className={styles.change}>
-          {change !== null && <Move direction={moveColour(change)}>{formatMove(change, { isHidden })}{percent !== null && ` (${formatPercent(percent)})`} {range === 'ALL' ? 'since the start' : RANGE_NAMES[range]}</Move>}
+          {change !== null && <Move direction={moveColour(change)}>{formatMove(change, { isHidden })}{percent !== null && ` (${formatPercent(percent)})`}{graph === 'value' && (change < 0 ? ' lost on stocks' : ' made on stocks')} {range === 'ALL' ? 'since the start' : RANGE_NAMES[range]}</Move>}
         </div>
-        {graph === 'value' && <FlowsInside from={history.points[0]} isHidden={isHidden} />}
+        {graph === 'value' && <FlowsLeftOut from={history.points[0]} isFromStart={range === 'ALL'} isHidden={isHidden} />}
       </div>
-      <History graph={graph} range={range} history={history} base={base} isHidden={isHidden} />
+      <History graph={graph} range={range} history={history} base={base} isDown={change !== null && change < 0} isHidden={isHidden} />
       <div className={styles.ranges}><RangePicker /></div>
       <Caveats graph={graph} history={history} range={range} />
     </>
@@ -54,17 +56,19 @@ interface HistoryProps {
   range: Range;
   history: ReturnType<typeof usePortfolioHistory>;
   base: number | null;
+  /** Whether it lost over the range. */
+  isDown: boolean;
   isHidden: boolean;
 }
 
-function History({ graph, range, history, base, isHidden }: HistoryProps) {
+function History({ graph, range, history, base, isDown, isHidden }: HistoryProps) {
   const options = useStore(useApp().chartOptions);
   const handle = useRef<ChartHandle>(null);
   const [resets, setResets] = useState(0);
   const isIntraday = range === '1D' || range === '5D';
   const { points: past, now, progress } = history;
   const latest = now[graph];
-  const colour = graph === 'cash' ? COLOURS.cash : latest < (base ?? latest) ? COLOURS.down : COLOURS.up;
+  const colour = graph === 'cash' ? COLOURS.cash : isDown ? COLOURS.down : COLOURS.up;
 
   const lines = useMemo(() => {
     const points = past.map((point: HistoryPoint) => ({ time: point.time, price: point[graph] }));
@@ -107,18 +111,15 @@ function useFlows(isIntraday: boolean, isHidden: boolean): (pixelsPerDay: number
   }, [movements, isIntraday, isHidden]);
 }
 
-/** Money put in or taken out moves the value too, so it is named beside the change. */
-function FlowsInside({ from, isHidden }: { from: HistoryPoint | undefined; isHidden: boolean }) {
+/** Explains why the line can rise while the stocks lost money. */
+function FlowsLeftOut({ from, isFromStart, isHidden }: { from: HistoryPoint | undefined; isFromStart: boolean; isHidden: boolean }) {
   const { movements } = usePortfolio();
   if (!from) return null;
-  const start = localDate(from.time);
-  const totals = groupFlows(movements.filter(({ date }) => date > start), 'day');
-  const moneyIn = totals.reduce((sum, { amount }) => sum + Math.max(amount, 0), 0);
-  const moneyOut = totals.reduce((sum, { amount }) => sum + Math.min(amount, 0), 0);
+  const { moneyIn, moneyOut } = moneyMoved(movements, isFromStart ? null : localDate(from.time));
   if (moneyIn === 0 && moneyOut === 0) return null;
   return (
     <div className={styles.flows}>
-      That includes {[moneyIn > 0 && `${formatMove(moneyIn, { isHidden })} put in`, moneyOut < 0 && `${formatMove(moneyOut, { isHidden })} taken out`].filter(Boolean).join(' and ')}.
+      Not counting {[moneyIn > 0 && `${formatMoney(moneyIn, { isHidden })} put in`, moneyOut > 0 && `${formatMoney(moneyOut, { isHidden })} taken out`].filter(Boolean).join(' or ')}.
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createInstrument } from './instrument';
 import { EMPTY_PORTFOLIO } from './portfolio';
-import { currentPoint, dailyHistory, groupFlows, intradayHistory, type HistoryPoint } from './portfolioHistory';
+import { currentPoint, dailyHistory, gainSince, groupFlows, intradayHistory, moneyMoved, type HistoryPoint } from './portfolioHistory';
 import type { MarketView } from './portfolioSummary';
 import type { Movement, Portfolio, Quote, Trade } from './types';
 
@@ -125,5 +125,28 @@ describe('groupFlows', () => {
       { date: '2026-01-20', amount: 150, count: 2 }, { date: '2026-01-20', amount: -30, count: 1 }, { date: '2026-03-02', amount: -40, count: 1 },
     ]);
     expect(groupFlows(movements, 'year')).toEqual([{ date: '2026-01-20', amount: 150, count: 2 }, { date: '2026-03-02', amount: -70, count: 2 }]);
+  });
+});
+
+describe('gainSince', () => {
+  it('shows a loss as a loss, however much money went in', () => {
+    const portfolio = portfolioWith({
+      trades: [trade('a', { totalHome: 1_000 })],
+      movements: [movement('first', 10, '2026-01-02'), movement('in', 2_000, '2026-01-05'), movement('out', -300, '2026-01-07')],
+    });
+    const prices = market({ [one.id]: DEMO1 }, { [one.id]: { price: 80 } });
+    const { points: [first] } = dailyHistory(portfolio, prices, null, '2026-01-08');
+    const now = currentPoint(portfolio, prices, new Date(2026, 0, 8, 12).getTime());
+    expect(first?.value).toBe(10);
+    expect(now.value).toBe(1_510);
+    expect(gainSince(first, now, true)).toBe(-200);
+    expect(moneyMoved(portfolio.movements, null)).toEqual({ moneyIn: 2_010, moneyOut: 300 });
+    expect(moneyMoved(portfolio.movements, '2026-01-05')).toEqual({ moneyIn: 0, moneyOut: 300 });
+  });
+
+  it('measures a shorter range from its first point', () => {
+    const point = (profit: number): HistoryPoint => ({ time: 0, stocks: 0, cash: 0, value: 0, profit });
+    expect(gainSince(point(50), point(80), false)).toBe(30);
+    expect(gainSince(undefined, point(80), true)).toBeNull();
   });
 });

@@ -1,10 +1,12 @@
-import { beforeEach, expect, it } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { createLock, DriveError, type DriveFile, type GoogleDrive } from '../backup';
 import { EMPTY_PORTFOLIO, EMPTY_SYNC_RECORD, latestCash, NEVER_CHANGED, setCash } from '../domain';
-import { createMemoryRepository, createMemorySettings } from '../storage';
+import { createMemoryHistoryCache, createMemoryRepository, createMemorySettings, type SavedSeries } from '../storage';
 import { createBackups } from './backups';
+import { createChoices } from './choices';
 import { createDriveSync } from './driveSync';
 import { createPortfolioStore } from './portfolioStore';
+import { createSharedHistory } from './sharedHistory';
 
 const PASSPHRASE = 'four made up words';
 const MINUTE = 60_000;
@@ -67,7 +69,10 @@ async function device(drive: GoogleDrive, passphrase: string | null = PASSPHRASE
   const settings = createMemorySettings({ finnhubKey: 'demo-key' });
   const start = { portfolio: EMPTY_PORTFOLIO, backup: NEVER_CHANGED, sync: EMPTY_SYNC_RECORD };
   const store = createPortfolioStore(createMemoryRepository(start), start, () => time);
-  const backups = await createBackups(settings, '0.6.0');
+  const choices = await createChoices(settings, () => (time += 1));
+  const cache = createMemoryHistoryCache();
+  const history = createSharedHistory(cache, () => true, () => time);
+  const backups = await createBackups(settings, '0.6.0', choices, history);
   // Fewer rounds than the real one, so the tests are quick.
   if (passphrase) await backups.useLock({ ...(await createLock(passphrase, 1)), madeAt: (time += 1) });
   let token: string | null = 'pass';
@@ -80,10 +85,15 @@ async function device(drive: GoogleDrive, passphrase: string | null = PASSPHRASE
       mustAsk = isWrong ?? false;
     }, forget: async () => void (token = null),
   };
-  const sync = await createDriveSync({ settings, portfolio: store, backups, signIn, signInProblem: null, justSignedIn: true, appVersion: '0.6.0', drive, now: () => time, isOnline: () => true });
+  const sync = await createDriveSync({ settings, portfolio: store, backups, choices, history, signIn, signInProblem: null, justSignedIn: true, appVersion: '0.6.0', drive, now: () => time, isOnline: () => true });
   const cash = (balance: number) => store.edit((p) => setCash(p, { id: crypto.randomUUID(), balance, enteredAt: (time += 1_000), note: null }));
   const balance = () => latestCash(store.get().portfolio)?.balance;
-  return { store, backups, sync, settings, cash, balance, mustAsk: () => mustAsk, setToken: (value: string | null) => (token = value) };
+  /** A sync, and then the price history that follows it. */
+  const syncAll = async () => {
+    await sync.sync();
+    await vi.waitFor(() => expect(sync.isWorking()).toBe(false));
+  };
+  return { store, backups, choices, cache, history, syncAll, sync, settings, cash, balance, mustAsk: () => mustAsk, setToken: (value: string | null) => (token = value) };
 }
 
 async function pair() {
@@ -387,4 +397,92 @@ it('makes a new folder when the whole folder is in the bin', async () => {
   await pad.sync.sync();
   expect(pad.balance()).toBe(45);
   expect([...cloud.files.values()].filter(({ role }) => role === 'folder')).toHaveLength(1);
+});
+
+it('shares chart options and price alerts, each on its own', async () => {
+  const { phone, pad } = await pair();
+  const alert = { id: 'a', instrumentId: 'stock:DEMO1', price: 12, currency: 'USD' } as const;
+  phone.choices.change({ alerts: [alert] });
+  pad.choices.change({ chart: { ...pad.choices.get().chart, volumes: true } });
+  for (const each of [phone, pad, phone]) await each.sync.sync();
+  expect(phone.choices.get()).toEqual(pad.choices.get());
+  expect(phone.choices.get()).toMatchObject({ alerts: [alert], chart: { volumes: true } });
+  pad.choices.change({ alerts: [] });
+  for (const each of [pad, phone, pad]) await each.sync.sync();
+  expect(phone.choices.get().alerts).toEqual([]);
+});
+
+const pricesOn = (checkedOn: string): SavedSeries => ({ series: { currency: 'USD', closes: [{ date: '2026-01-02', close: 10 }] }, checkedOn });
+const historyFiles = (cloud: ReturnType<typeof pretendDrive>) => [...cloud.files.values()].filter(({ role }) => role === 'history');
+
+it('sends daily prices once a run of downloads has ended, and gives them to a new device', async () => {
+  const cloud = pretendDrive();
+  const phone = await device(cloud.drive);
+  await phone.history.cache.putSeries('stock:DEMO1', pricesOn('2026-01-05'));
+  await phone.sync.join('combine', null);
+  await phone.syncAll();
+  expect(historyFiles(cloud)).toEqual([]);
+  time += 2 * MINUTE;
+  await phone.syncAll();
+  const [file] = historyFiles(cloud);
+  expect(file?.text).toBeDefined();
+  expect(file?.text).not.toContain('DEMO1');
+
+  const pad = await device(cloud.drive, null);
+  await pad.sync.join('combine', PASSPHRASE);
+  expect(await pad.cache.getSeries('stock:DEMO1')).toEqual(pricesOn('2026-01-05'));
+
+  // Then it goes quiet, until there is a new day or a new stock.
+  time += 2 * MINUTE;
+  for (const each of [phone, pad, phone, pad]) await each.syncAll();
+  const writes = cloud.writes();
+  await pad.history.cache.putSeries('stock:DEMO2', pricesOn('2026-01-05'));
+  time += 2 * MINUTE;
+  for (const each of [phone, pad, phone, pad]) await each.syncAll();
+  expect(cloud.writes()).toBe(writes + 1);
+  expect(await phone.cache.getSeries('stock:DEMO2')).toBeDefined();
+});
+
+it('replaces price history that is damaged, binned or locked with an old passphrase', async () => {
+  const { cloud, phone } = await pair();
+  await phone.history.cache.putSeries('stock:DEMO1', pricesOn('2026-01-05'));
+  time += 2 * MINUTE;
+  await phone.syncAll();
+  const file = () => {
+    const [found] = historyFiles(cloud);
+    if (!found) throw new Error('no price history');
+    return found;
+  };
+  cloud.files.set(file().id, { ...file(), text: 'damaged', checksum: 'bad' });
+  await phone.syncAll();
+  expect(file().text).not.toBe('damaged');
+
+  cloud.moveToBin(file().id);
+  await phone.syncAll();
+  const before = file().text;
+
+  await phone.backups.useLock({ ...(await createLock('another four made up words', 1)), madeAt: (time += 1) });
+  await phone.syncAll();
+  expect(file().text).not.toBe(before);
+  expect(phone.sync.state.get().status).toBe('synced');
+});
+
+it('stays synced when price history can’t be sent, and leaves it a while', async () => {
+  const cloud = pretendDrive();
+  let tries = 0;
+  const create: GoogleDrive['create'] = async (file, folderId) => {
+    if (file.role !== 'history') return cloud.drive.create(file, folderId);
+    tries += 1;
+    throw new DriveError('unreachable');
+  };
+  const phone = await device({ ...cloud.drive, create });
+  await phone.history.cache.putSeries('stock:DEMO1', pricesOn('2026-01-05'));
+  time += 2 * MINUTE;
+  await phone.sync.join('combine', null);
+  for (let turn = 0; turn < 3; turn += 1) await phone.syncAll();
+  expect(tries).toBe(1);
+  expect(phone.sync.state.get()).toMatchObject({ status: 'synced', problem: null });
+  time += 31 * MINUTE;
+  await phone.syncAll();
+  expect(tries).toBe(2);
 });

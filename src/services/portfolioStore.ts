@@ -40,6 +40,8 @@ export interface PortfolioStore extends Store<PortfolioState> {
   answerClash(clash: Clash, answer: 'kept' | 'other'): Promise<string | null>;
   /** Deletes a sale that didn't fit the other trades. */
   dropSetAside(tradeId: string): Promise<string | null>;
+  /** Something else that backups hold has changed, such as a price alert. */
+  noteChange(): Promise<string | null>;
   confirmBackup(madeAt: Timestamp): Promise<string | null>;
   snoozeBackupReminder(): Promise<string | null>;
 }
@@ -152,6 +154,7 @@ export function createPortfolioStore(
     replaceWith: (copy, backedUpAt) => takeCopy(copy, backedUpAt, () => copy),
     answerClash: (clash, answer) => updateShared((data, at) => answerClash(data, clash, answer, at, crypto.randomUUID())),
     dropSetAside: (tradeId) => updateShared((data, at) => dropSetAside(data, tradeId, at)),
+    noteChange: () => update((state) => ({ ...state, backup: recordChange(state.backup, now()) })),
     confirmBackup: (madeAt) => update((state) => ({ ...state, backup: recordBackup(state.backup, madeAt, now()) })),
     snoozeBackupReminder: () => update((state) => ({ ...state, backup: snoozeReminder(state.backup, now()) })),
   };

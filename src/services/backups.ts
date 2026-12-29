@@ -1,9 +1,11 @@
 import {
-  backupFileName, createLock, isSameLock, openBackup, openBackupWithLock, readEnvelope, sealBackup, shareOrDownload, suggestPassphrase, tidyPassphrase, type BackupContents, type BackupLock, type ShareOutcome,
+  attachHistory, backupFileName, createLock, isSameLock, openAttachedHistory, openBackup, openBackupWithLock, readEnvelope, sealBackup, sealHistory, shareOrDownload, toBase64, suggestPassphrase, tidyPassphrase, type BackupContents, type BackupLock, type ShareOutcome,
 } from '../backup';
 import type { Timestamp } from '../domain';
-import type { SettingsStore } from '../storage';
+import type { SavedHistory, SettingsStore } from '../storage';
+import type { ChoiceStore } from './choices';
 import type { PortfolioStore } from './portfolioStore';
+import type { SharedHistory } from './sharedHistory';
 import { createStore, type Store } from './store';
 
 export interface PreparedBackup {
@@ -12,7 +14,8 @@ export interface PreparedBackup {
   madeAt: Timestamp;
 }
 
-export type OpenedBackup = BackupContents & { lock: BackupLock };
+/** Backups in Google Drive hold no price history, because it has a file of its own there. */
+export type OpenedBackup = BackupContents & { lock: BackupLock; history: SavedHistory | null };
 
 export interface Backups {
   hasPassphrase: Store<boolean>;
@@ -32,7 +35,7 @@ export interface Backups {
   useLock(lock: BackupLock): Promise<void>;
 }
 
-export async function createBackups(settings: SettingsStore, appVersion: string): Promise<Backups> {
+export async function createBackups(settings: SettingsStore, appVersion: string, choices: ChoiceStore, shared: SharedHistory): Promise<Backups> {
   let lock = await settings.get('backupLock');
   const hasPassphrase = createStore(lock !== undefined);
 
@@ -42,6 +45,21 @@ export async function createBackups(settings: SettingsStore, appVersion: string)
     hasPassphrase.set(true);
   }
 
+  /** Compressing years of prices takes a moment, so it is done again only when they have changed. */
+  let sealed: { from: string; text: string } | null = null;
+
+  async function withHistory(text: string, by: BackupLock): Promise<string> {
+    const dates = await shared.dates();
+    if (Object.keys(dates).length === 0) return text;
+    const from = JSON.stringify([dates, toBase64(by.salt)]);
+    if (sealed?.from !== from) sealed = { from, text: await sealHistory(await shared.all(), by) };
+    return attachHistory(text, sealed.text);
+  }
+
+  async function openWith(text: string, opened: Omit<OpenedBackup, 'history'>): Promise<OpenedBackup> {
+    return { ...opened, history: await openAttachedHistory(text, opened.lock) };
+  }
+
   return {
     hasPassphrase,
     suggestPassphrase,
@@ -49,24 +67,28 @@ export async function createBackups(settings: SettingsStore, appVersion: string)
     async prepare(store) {
       if (!lock) throw new Error('Choose a backup passphrase first.');
       const madeAt = Date.now();
-      const text = await sealBackup({ portfolio: store.get().portfolio, createdAt: madeAt, appVersion }, lock);
-      return { fileName: backupFileName(madeAt), text, madeAt };
+      const text = await sealBackup({ portfolio: store.get().portfolio, choices: choices.records(), createdAt: madeAt, appVersion }, lock);
+      // Prices can be downloaded again, so trouble with them never stops a backup.
+      return { fileName: backupFileName(madeAt), text: await withHistory(text, lock).catch(() => text), madeAt };
     },
     share: ({ fileName, text }) => shareOrDownload(fileName, text),
     async open(text, passphrase) {
       const tidy = tidyPassphrase(passphrase);
       try {
-        return await openBackup(text, tidy);
+        return await openWith(text, await openBackup(text, tidy));
       } catch (error) {
         // Before 0.4.0 a passphrase was kept exactly as typed, stray spaces included.
         if (tidy === passphrase) throw error;
-        return openBackup(text, passphrase);
+        return openWith(text, await openBackup(text, passphrase));
       }
     },
-    openHere: async (text) => (lock && isSameLock(readEnvelope(text), lock) ? openBackupWithLock(text, lock) : null),
+    openHere: async (text) => (lock && isSameLock(readEnvelope(text), lock) ? openWith(text, await openBackupWithLock(text, lock)) : null),
     async restore(store, opened, everywhere) {
+      // Before the stocks appear, so that nothing here is downloaded again.
+      if (opened.history) await shared.take(opened.history).catch(() => undefined);
       const problem = await store.restore(opened.portfolio, everywhere);
       if (problem) throw new Error(problem);
+      if (opened.choices) await choices.restore(opened.choices);
       if (!lock) await keepLock(opened.lock);
     },
     lock: () => lock ?? null,

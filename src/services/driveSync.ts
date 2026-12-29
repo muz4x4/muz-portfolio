@@ -1,15 +1,18 @@
 import {
-  backupFileName, BackupError, createGoogleDrive, deriveLock, DriveError, fingerprint, isSameLock, openSyncFile, readEnvelope, sealBackup, sealSyncFile, tidyPassphrase, toBase64, unseal,
+  backupFileName, BackupError, createGoogleDrive, deriveLock, DriveError, fingerprint, isSameLock, openHistory, openSyncFile, readEnvelope, sealBackup, sealHistory, sealSyncFile, tidyPassphrase, toBase64, unseal,
   type BackupLock, type DriveFile, type DriveProblem, type Envelope, type GoogleDrive, type SyncContents,
 } from '../backup';
-import { EMPTY_PORTFOLIO, EMPTY_SYNC_RECORD, localDate, mergeCopies, type Timestamp, type UserData } from '../domain';
-import { UnreadableDataError, type DriveRecord, type SettingsStore } from '../storage';
+import { EMPTY_PORTFOLIO, EMPTY_SYNC_RECORD, localDate, mergeChoices, mergeCopies, type ChoiceRecords, type IsoDate, type Timestamp, type UserData } from '../domain';
+import { UnreadableDataError, type DriveRecord, type SavedHistory, type SettingsStore } from '../storage';
 import type { Backups, OpenedBackup } from './backups';
+import type { ChoiceStore } from './choices';
 import type { GoogleSignIn, SignInProblem } from './googleSignIn';
 import type { PortfolioStore } from './portfolioStore';
+import type { SharedHistory } from './sharedHistory';
 import { createStore, type Store } from './store';
 
 const ignoreStep: OnStep = () => undefined;
+const newest = (dates: Record<string, IsoDate>) => Object.values(dates).reduce((latest, date) => (date > latest ? date : latest), '');
 
 const FOLDER = 'Muz Portfolio';
 const KEPT_BACKUPS = 7;
@@ -17,6 +20,8 @@ const KEPT_BACKUPS = 7;
 const BACK_UP_AFTER = 20_000;
 /** The device that made a change backs it up. The others step in only if it hasn't. */
 const BACK_UP_FOR_OTHERS_AFTER = 10 * 60_000;
+/** Price history is megabytes, so a failed transfer isn't tried again at once. */
+const RETRY_HISTORY_AFTER = 30 * 60_000;
 
 export type DriveStatus = 'synced' | 'saving' | 'syncing' | 'sign-in' | 'offline' | 'problem' | 'passphrase';
 
@@ -77,6 +82,8 @@ interface Parts {
   settings: SettingsStore;
   portfolio: PortfolioStore;
   backups: Backups;
+  choices: ChoiceStore;
+  history: SharedHistory;
   signIn: GoogleSignIn;
   signInProblem: SignInProblem | null;
   justSignedIn: boolean;
@@ -87,7 +94,7 @@ interface Parts {
 }
 
 export async function createDriveSync({
-  settings, portfolio, backups, signIn, signInProblem, justSignedIn, appVersion,
+  settings, portfolio, backups, choices, history, signIn, signInProblem, justSignedIn, appVersion,
   drive = createGoogleDrive(signIn.token), now = Date.now, isOnline = () => navigator.onLine,
 }: Parts): Promise<DriveSync> {
   let record: DriveRecord = (await settings.get('drive')) ?? { deviceId: crypto.randomUUID(), hasJoined: false, sent: null, merged: {}, lastSyncedAt: null };
@@ -108,6 +115,11 @@ export async function createDriveSync({
   /** Made since the app opened, so perhaps too new for a list of files made a moment ago. */
   let ownFileId: string | null = null;
   let folderId: string | null = null;
+  let historyFileId: string | null = null;
+  let isSharingHistory = false;
+  let historyWaitsUntil = 0;
+  /** A price history file that couldn't be opened, so it isn't downloaded again just to fail. */
+  let unreadableHistory: string | null = null;
   /** The pass already known to be for this device's account. */
   let checkedToken: string | null = null;
   let wrongAccount: string | null = null;
@@ -156,6 +168,7 @@ export async function createDriveSync({
       }
       await keepRecord({ lastSyncedAt: now() });
       say({ status: outcome ? 'problem' : 'synced', problem: outcome, lastSyncedAt: record.lastSyncedAt });
+      void shareHistory(files);
     } catch (error) {
       await fail(error);
     }
@@ -206,6 +219,7 @@ export async function createDriveSync({
         const copy = await openSyncFile(envelope, lock);
         const refused = await takeIn(() => portfolio.merge(copy, copy.backedUpAt));
         if (refused) return refused;
+        if (copy.choices) await choices.merge(copy.choices);
         await keepRecord({ merged: { ...record.merged, [file.id]: file.checksum } });
       } catch (error) {
         if (error instanceof DriveError) throw error;
@@ -228,16 +242,17 @@ export async function createDriveSync({
     const lock = needLock();
     const { portfolio: data, sync: syncRecord, backup } = portfolio.get();
     const backedUpAt = backup.firstUnsavedChangeAt === null ? backup.lastBackupAt : null;
-    const print = await fingerprint(JSON.stringify([data, syncRecord, backedUpAt, toBase64(lock.salt)]));
+    const chosen = choices.records();
+    const print = await fingerprint(JSON.stringify([data, syncRecord, chosen, backedUpAt, toBase64(lock.salt)]));
     const [mine, ...extra] = files.filter(({ role, deviceId }) => role === 'device' && deviceId === record.deviceId);
     if (mine && record.sent?.fingerprint === print && record.sent.checksum === mine.checksum) return;
 
     // A file made a moment ago can be missing from the list, but so is one the user has deleted.
-    if (!mine && ownFileId && !(await drive.isThere(ownFileId))) ownFileId = null;
+    if (!mine) ownFileId = await stillThere(ownFileId);
     if (!mine && ownFileId && record.sent?.fingerprint === print) return;
 
     say({ status: 'saving' });
-    const contents: SyncContents = { portfolio: data, sync: syncRecord, backedUpAt, createdAt: now(), appVersion };
+    const contents: SyncContents = { portfolio: data, choices: chosen, sync: syncRecord, backedUpAt, createdAt: now(), appVersion };
     const text = await sealSyncFile(contents, lock);
     const known = mine?.id ?? ownFileId;
     const saved = known
@@ -246,6 +261,66 @@ export async function createDriveSync({
     ownFileId = saved.id;
     await keepRecord({ sent: { fingerprint: print, checksum: saved.checksum } });
     for (const { id } of extra) await drive.bin(id);
+  }
+
+  const stillThere = async (id: string | null) => (id !== null && (await drive.isThere(id)) ? id : null);
+
+  /**
+   * Shares the daily prices through one more file, so a new device can draw its charts at once.
+   * It is large and can be downloaded again, so it goes after everything else, only when a day's
+   * new prices are in, and never shows as a sync problem.
+   */
+  async function shareHistory(files: readonly DriveFile[]): Promise<void> {
+    if (isSharingHistory || now() < historyWaitsUntil) return;
+    isSharingHistory = true;
+    try {
+      await takeHistory(files, needLock());
+      await sendHistory(files, needLock());
+    } catch {
+      historyWaitsUntil = now() + RETRY_HISTORY_AFTER;
+    } finally {
+      isSharingHistory = false;
+    }
+  }
+
+  const historyFilesIn = (files: readonly DriveFile[]) => files.filter(({ role }) => role === 'history').sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1));
+
+  async function takeHistory(files: readonly DriveFile[], lock: BackupLock): Promise<void> {
+    const [file] = historyFilesIn(files);
+    if (!file || file.checksum === record.history?.checksum || file.checksum === unreadableHistory) return;
+    const text = await drive.read(file.id, file.size);
+    try {
+      const shared = await openHistory(readEnvelope(text), lock);
+      await history.take(shared);
+      await keepHistoryRecord(file.checksum, shared, lock);
+    } catch {
+      // Damaged, or locked with an older passphrase. This device's own prices replace it.
+      unreadableHistory = file.checksum;
+    }
+  }
+
+  async function sendHistory(files: readonly DriveFile[], lock: BackupLock): Promise<void> {
+    const [file, ...extra] = historyFilesIn(files);
+    if (!file) historyFileId = await stillThere(historyFileId);
+    const id = file?.id ?? historyFileId;
+    const isKnown = id !== null && (!file || record.history?.checksum === file.checksum) && record.history?.salt === toBase64(lock.salt);
+    const there = isKnown ? (record.history?.dates ?? {}) : {};
+    const here = await history.dates();
+    const isMissing = Object.keys(here).some((series) => !(series in there));
+    if (history.isSettled() && (isMissing || newest(here) > newest(there))) {
+      const all = await history.all();
+      const text = await sealHistory(all, lock);
+      const saved = id ? await drive.replace(id, text) : await drive.create({ name: 'Price history', role: 'history', text }, await folderIn(files));
+      historyFileId = saved.id;
+      await keepHistoryRecord(saved.checksum, all, lock);
+    }
+    for (const each of extra) await drive.bin(each.id);
+  }
+
+  async function keepHistoryRecord(checksum: string, shared: SavedHistory, lock: BackupLock): Promise<void> {
+    if (state.get().stage === 'off') return;
+    const dates = Object.fromEntries(Object.entries(shared).map(([id, { checkedOn }]) => [id, checkedOn]));
+    await keepRecord({ history: { checksum, dates, salt: toBase64(lock.salt) } });
   }
 
   function isBackupDue(): boolean {
@@ -259,7 +334,7 @@ export async function createDriveSync({
   async function makeBackup(files: readonly DriveFile[], isAutomatic: boolean, onStep: OnStep = ignoreStep): Promise<void> {
     onStep('Locking your data with your passphrase…', 0.3);
     const madeAt = now();
-    const text = await sealBackup({ portfolio: portfolio.get().portfolio, createdAt: madeAt, appVersion }, needLock());
+    const text = await sealBackup({ portfolio: portfolio.get().portfolio, choices: choices.records(), createdAt: madeAt, appVersion }, needLock());
     onStep('Sending it to Google Drive…', 0.45);
     const made = await drive.create({ name: backupFileName(madeAt), role: 'backup', isAutomatic, text }, await folderIn(files));
     const refused = await takeIn(() => portfolio.confirmBackup(madeAt));
@@ -288,7 +363,7 @@ export async function createDriveSync({
 
   async function folderIn(files: readonly DriveFile[]): Promise<string> {
     const oldest = files.filter(({ role }) => role === 'folder').sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1))[0];
-    if (!oldest && folderId && !(await drive.isThere(folderId))) folderId = null;
+    if (!oldest) folderId = await stillThere(folderId);
     folderId = oldest?.id ?? folderId ?? (await drive.createFolder(FOLDER)).id;
     return folderId;
   }
@@ -339,7 +414,7 @@ export async function createDriveSync({
   return {
     isOffered: signIn.isOffered,
     state,
-    isWorking: () => running !== null || isBackingUp,
+    isWorking: () => running !== null || isBackingUp || isSharingHistory,
     signIn: signIn.begin,
     async look() {
       const email = await drive.email();
@@ -356,11 +431,15 @@ export async function createDriveSync({
       if (newest) {
         onStep('Unlocking the data from your other device…', 0.3);
         const lock = await lockFor(newest.envelope, passphrase);
+        onStep('Getting your price history…', 0.4);
+        // Before the stocks arrive, or this device would start downloading them all again.
+        await drive.list().then((files) => takeHistory(files, lock)).catch(() => undefined);
         if (how === 'drive') {
           const copies = await Promise.all(others.filter(({ envelope }) => isSameLock(envelope, lock)).map(({ envelope }) => openSyncFile(envelope, lock)));
           const all = copies.reduce<UserData>(mergeCopies, { portfolio: EMPTY_PORTFOLIO, sync: EMPTY_SYNC_RECORD });
           const refused = await takeIn(() => portfolio.replaceWith(all, null));
           if (refused) throw new Error(refused);
+          await choices.replaceWith(copies.reduce<ChoiceRecords>((sum, copy) => mergeChoices(sum, copy.choices ?? {}), {}));
         }
         if (lock !== backups.lock()) await backups.useLock(lock);
       }
@@ -385,6 +464,7 @@ export async function createDriveSync({
       record = { deviceId: crypto.randomUUID(), hasJoined: false, sent: null, merged: {}, lastSyncedAt: null };
       ownFileId = null;
       folderId = null;
+      historyFileId = null;
       checkedToken = null;
       wrongAccount = null;
       state.set({ stage: 'off', status: 'synced', problem: null, lastSyncedAt: null, email: null });

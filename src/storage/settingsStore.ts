@@ -1,7 +1,7 @@
-import type { AnalysisOptions, ChartOptions, PriceAlert, Quote, Range, Timestamp } from '../domain';
+import type { AnalysisOptions, ChartOptions, ChoiceTimes, IsoDate, PriceAlert, Quote, Range, Timestamp } from '../domain';
 import type { Database } from './database';
 
-/** Settings that belong to this device. None of them is ever put in a backup. */
+/** Settings kept on this device. Only the choices are ever put in a backup or synced. */
 export interface DeviceSettings {
   finnhubKey: string;
   twelveDataKey: string;
@@ -14,12 +14,14 @@ export interface DeviceSettings {
   hideAmounts: boolean;
   /** The time range last chosen, for Home and the charts. */
   range: Range;
-  /** What the charts show. Any that a later version adds are missing here until chosen. */
+  /** The choices (domain/choices.ts): what the charts show. Any that a later version adds are missing here until chosen. */
   chartOptions: Partial<ChartOptions>;
   /** The same for the full-screen analysis chart. */
   analysisOptions: Partial<AnalysisOptions>;
   /** Prices the user wants to hear about. */
   priceAlerts: readonly PriceAlert[];
+  /** When each of those three last changed, for merging. Missing before 0.6.6. */
+  choiceTimes: ChoiceTimes;
   /** The last prices seen, so the app opens offline with something to show. */
   lastQuotes: [instrumentId: string, quote: Quote][];
   lastRates: [currency: string, latest: { rate: number; time: Timestamp }][];
@@ -48,6 +50,8 @@ export interface DriveRecord {
   /** The checksum of each other device's file when it was last merged, by file id. */
   merged: Record<string, string>;
   lastSyncedAt: Timestamp | null;
+  /** The shared price history as last seen in Drive: the day each series in it was downloaded. Missing before 0.6.6. */
+  history?: { checksum: string; dates: Record<string, IsoDate>; salt: string };
 }
 
 export interface SettingsStore {

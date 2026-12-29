@@ -5,6 +5,7 @@ export * from './cashRecord';
 export * from './changeLog';
 export * from './chart';
 export * from './chartOptions';
+export * from './choices';
 export * from './dailySeries';
 export * from './dates';
 export * from './dealCode';

@@ -1,0 +1,55 @@
+import {
+  DEFAULT_CHOICES, listChoices, mergeChoices, timeChoices, toChoices, type ChoiceRecords, type Choices, type ChoiceTimes, type Timestamp,
+} from '../domain';
+import type { SettingsStore } from '../storage';
+import { createStore, type Store } from './store';
+
+/** The user's chart options and price alerts, saved on the device and shared with their backups and other devices. */
+export interface ChoiceStore extends Store<Choices> {
+  change(change: Partial<Choices>): void;
+  /** Each choice with the time it changed, for a backup or another device. */
+  records(): ChoiceRecords;
+  /** Adds what another device has. */
+  merge(records: ChoiceRecords): Promise<void>;
+  /** Uses another device's in place of these. */
+  replaceWith(records: ChoiceRecords): Promise<void>;
+  /** Goes back to a backup's, as a new change, so that other devices follow. */
+  restore(records: ChoiceRecords): Promise<void>;
+}
+
+export async function createChoices(settings: SettingsStore, now: () => Timestamp = Date.now): Promise<ChoiceStore> {
+  const store = createStore<Choices>({
+    chart: { ...DEFAULT_CHOICES.chart, ...(await settings.get('chartOptions')) },
+    analysis: { ...DEFAULT_CHOICES.analysis, ...(await settings.get('analysisOptions')) },
+    alerts: (await settings.get('priceAlerts')) ?? [],
+  });
+  let times: ChoiceTimes = (await settings.get('choiceTimes')) ?? {};
+
+  async function save(next: Choices, nextTimes: ChoiceTimes): Promise<void> {
+    times = nextTimes;
+    store.set(next);
+    await Promise.all([
+      settings.set('chartOptions', next.chart), settings.set('analysisOptions', next.analysis), settings.set('priceAlerts', next.alerts), settings.set('choiceTimes', times),
+    ]);
+  }
+
+  const records = () => listChoices(store.get(), times);
+  const change = (next: Choices) => save(next, timeChoices(store.get(), next, times, now()));
+  /** Alerts that still wait for an exchange rate are known only here, so nothing from elsewhere may drop them. */
+  const withWaiting = (next: Choices): Choices => ({ ...next, alerts: [...next.alerts, ...store.get().alerts.filter(({ currency }) => currency === undefined)] });
+  const adopt = (next: ChoiceRecords) => save(withWaiting(toChoices(next)), Object.fromEntries(Object.entries(next).map(([key, { changedAt }]) => [key, changedAt])));
+
+  return {
+    get: store.get,
+    subscribe: store.subscribe,
+    change: (part) => void change({ ...store.get(), ...part }),
+    records,
+    async merge(theirs) {
+      const mine = records();
+      const merged = mergeChoices(mine, theirs);
+      if (Object.keys(merged).some((key) => merged[key] !== mine[key])) await adopt(merged);
+    },
+    replaceWith: adopt,
+    restore: (theirs) => change(withWaiting(toChoices(theirs))),
+  };
+}

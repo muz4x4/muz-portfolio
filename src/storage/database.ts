@@ -37,7 +37,7 @@ export interface SavedIntraday {
 interface PortfolioDatabase extends DBSchema {
   /** `format-1` and so on hold the data as it was before each upgrade, in case a new version must be undone. */
   portfolio: { key: 'current' | `format-${number}`; value: SavedPortfolio };
-  /** Device-only settings and secrets, such as price keys. Never in a backup. */
+  /** Settings and secrets, such as price keys. settingsStore.ts says what may leave the device. */
   settings: { key: string; value: unknown };
   /** Downloaded price history. Can always be downloaded again. */
   dailySeries: { key: string; value: SavedSeries };

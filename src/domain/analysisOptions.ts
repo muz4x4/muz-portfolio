@@ -16,7 +16,7 @@ export interface AnalysisSwitches {
   alerts: boolean;
 }
 
-/** The user's choices for the analysis chart. Kept on the device, and shared by every stock. */
+/** The user's choices for the analysis chart, shared by every stock. Backed up and synced. */
 export interface AnalysisOptions extends AnalysisSwitches {
   mode: AnalysisMode;
   /** Instrument ids. Some may belong to the other workspace, or no longer be followed. */

@@ -1,9 +1,11 @@
-import { localDate, pad, type Portfolio, type Timestamp } from '../domain';
-import { PORTFOLIO_FORMAT, readPortfolio } from '../storage';
+import { localDate, pad, type ChoiceRecords, type Portfolio, type Timestamp } from '../domain';
+import { PORTFOLIO_FORMAT, readChoices, readPortfolio } from '../storage';
 import { deriveLock, readEnvelope, seal, unseal, type BackupLock } from './envelope';
 
 export interface BackupContents {
   portfolio: Portfolio;
+  /** Chart options and price alerts. Null in backups from before 0.6.6. */
+  choices: ChoiceRecords | null;
   createdAt: Timestamp;
   appVersion: string;
 }
@@ -25,6 +27,7 @@ export async function openBackupWithLock(text: string, lock: BackupLock): Promis
 export function readContents(contents: Record<string, unknown>): BackupContents {
   return {
     portfolio: readPortfolio(contents['portfolioFormat'], contents['portfolio']),
+    choices: contents['choices'] ? readChoices(contents['choices']) : null,
     createdAt: Number(contents['createdAt']),
     appVersion: String(contents['appVersion']),
   };
