@@ -1,5 +1,10 @@
 # Changes
 
+## 0.16.0
+- **1D and 5D graphs open at once.** The app keeps their prices on your device, shows them straight away and updates them behind. It also fetches them as soon as it opens, before you tap a graph. While newer prices load, the graph says how old it is.
+- While the US market is closed, nothing needs downloading again.
+- Bitcoin and other coins now get these prices from Kraken, so they no longer slow down your stocks.
+
 ## 0.15.7
 - **An update that gets stuck** no longer needs you to close the app. It opens itself again, once you stop touching the screen. Settings also has a button to do it straight away.
 - Tapping Update or Switch now shows at once that it’s working.

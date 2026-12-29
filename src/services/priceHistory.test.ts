@@ -92,23 +92,120 @@ describe('price history', () => {
     expect(history.problem.get()).toBeNull();
   });
 
-  it('shows the last intraday prices when offline, even after reopening the app', async () => {
-    const prices = { currency: 'USD' as const, points: [{ time: 1, price: 10 }, { time: 2, price: 11 }] };
-    intraday.mockResolvedValueOnce(prices);
-    await createPriceHistory(provider, cache, now).intraday(stock, 1);
-    intraday.mockRejectedValue(new ProviderError('unreachable'));
-    const reopened = createPriceHistory(provider, cache, now);
-    expect(await reopened.intraday(stock, 1)).toEqual(prices);
-    await expect(reopened.intraday(stock, 5)).rejects.toThrow('unreachable');
-    await reopened.intraday(stock, 1);
-    expect(intraday).toHaveBeenCalledTimes(4); // A stored answer never stops the next try.
-  });
-
   it('reports a refused key', async () => {
     daily.mockRejectedValue(new ProviderError('key-refused'));
     const history = createPriceHistory(provider, cache, now);
     history.request([stock]);
     await settled();
     expect(history.problem.get()).toBe('key-refused');
+  });
+});
+
+describe('prices within the day', () => {
+  /** 8 January 2026 was a Thursday. The main session in New York ran from 14:30 to 21:00 in UTC. */
+  const at = (time: string) => Date.parse(`2026-01-${time}:00Z`);
+  const MINUTE = 60_000;
+  const answer = (price: number) => ({ currency: 'USD' as const, points: [{ time: at('08T20:55'), price }] });
+  const other = createInstrument('stock', 'DEMO2', '', 'USD');
+  const coin = createInstrument('crypto', 'DEMO', '', 'USD');
+  let time: number;
+  const open = () => createPriceHistory(provider, cache, () => time);
+
+  beforeEach(() => {
+    time = at('08T18:00');
+    intraday.mockResolvedValue(answer(10));
+  });
+
+  it('are used again after reopening the app, without a download', async () => {
+    await open().intraday(stock, 5);
+    time += 2 * MINUTE;
+    expect((await open().intraday(stock, 5)).points).toEqual(answer(10).points);
+    expect(intraday).toHaveBeenCalledTimes(1);
+    time += 5 * MINUTE;
+    await open().intraday(stock, 5);
+    expect(intraday).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ['a stock saved after the close, the same night', stock, '08T21:20', '09T10:00', 1],
+    ['a stock saved after Friday’s close, on Sunday', stock, '09T21:20', '11T10:00', 1],
+    ['a stock saved just before the close', stock, '08T20:50', '09T10:00', 2],
+    ['a stock saved before the latest session', stock, '08T21:20', '09T15:00', 2],
+    ['a coin, which never closes', coin, '08T21:20', '09T10:00', 2],
+  ])('%s', async (_, instrument, savedAt, openedAt, downloads) => {
+    time = at(savedAt);
+    await open().intraday(instrument, 5);
+    time = at(openedAt);
+    await open().intraday(instrument, 5);
+    expect(intraday).toHaveBeenCalledTimes(downloads);
+  });
+
+  it('downloads again what an earlier version saved, and shows it meanwhile', async () => {
+    await cache.putIntraday(stock.id, 5, answer(9));
+    const history = open();
+    expect(await history.savedIntraday(stock, 5)).toEqual(answer(9));
+    expect((await history.intraday(stock, 5)).points[0]?.price).toBe(10);
+  });
+
+  it('gives saved prices, still marked old, when a download fails', async () => {
+    await open().intraday(stock, 5);
+    time += 60 * MINUTE;
+    intraday.mockRejectedValue(new ProviderError('unreachable'));
+    const history = open();
+    const saved = await history.intraday(stock, 5);
+    expect(saved.points).toEqual(answer(10).points);
+    expect(history.isFresh(stock, saved)).toBe(false);
+    await expect(history.intraday(other, 5)).rejects.toThrow('unreachable');
+  });
+
+  it('never replaces saved prices with none', async () => {
+    await open().intraday(stock, 5);
+    time += 60 * MINUTE;
+    intraday.mockResolvedValue({ currency: 'USD', points: [] });
+    expect((await open().intraday(stock, 5)).points).toEqual(answer(10).points);
+  });
+
+  it('remembers for a while that the provider lacks a stock', async () => {
+    intraday.mockRejectedValue(new ProviderError('not-covered'));
+    expect((await open().intraday(stock, 5)).points).toEqual([]);
+    await open().intraday(stock, 5);
+    expect(intraday).toHaveBeenCalledTimes(1);
+    time += 31 * MINUTE;
+    await open().intraday(stock, 5);
+    expect(intraday).toHaveBeenCalledTimes(2);
+  });
+
+  it('are fetched ahead of daily prices, one at a time, and only where out of date', async () => {
+    await open().intraday(other, 5);
+    const order: string[] = [];
+    intraday.mockImplementation(async ({ symbol }) => { order.push(`${symbol} day`); return answer(11); });
+    daily.mockImplementation(async ({ symbol }) => { order.push(`${symbol} years`); return stored; });
+    const history = open();
+    void history.fetchAhead([stock, other, coin], 30 * MINUTE);
+    history.request([stock]);
+    await settled();
+    expect(order).toEqual(['DEMO1 day', 'DEMO day', 'DEMO1 years']);
+  });
+
+  it('wait a minute and carry on when the plan’s requests are used up', async () => {
+    vi.useFakeTimers();
+    intraday.mockRejectedValueOnce(new ProviderError('too-many-requests'));
+    void open().fetchAhead([stock, other], 30 * MINUTE);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(intraday).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(61_000);
+    expect(intraday.mock.calls.map(([{ symbol }]) => symbol)).toEqual(['DEMO1', 'DEMO1', 'DEMO2']);
+    vi.useRealTimers();
+  });
+
+  it('don’t hold up daily prices when they can’t be fetched', async () => {
+    intraday.mockRejectedValue(new ProviderError('unreachable'));
+    daily.mockResolvedValue(stored);
+    const history = open();
+    void history.fetchAhead([stock, other], 30 * MINUTE);
+    history.request([stock]);
+    await settled();
+    expect(intraday).toHaveBeenCalledTimes(1);
+    expect(daily).toHaveBeenCalledTimes(1);
   });
 });

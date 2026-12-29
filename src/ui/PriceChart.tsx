@@ -54,6 +54,9 @@ export default function PriceChart(props: PriceChartProps) {
       cancelAnimationFrame(frameRequest);
       frameRequest = requestAnimationFrame(() => setLayout(measure(api, series.current, latest.current)));
     };
+    // The library's own size event leaves out a change of height alone. Its observer was set up first, so it has resized by then.
+    const resizes = new ResizeObserver(place);
+    resizes.observe(holder.current);
     api.timeScale().subscribeSizeChange(place);
     api.timeScale().subscribeVisibleLogicalRangeChange((shown) => {
       const count = series.current[0]?.data().length ?? 0;
@@ -72,6 +75,7 @@ export default function PriceChart(props: PriceChartProps) {
     });
     return () => {
       cancelAnimationFrame(frameRequest);
+      resizes.disconnect();
       api.remove();
       chart.current = null;
       series.current = [];

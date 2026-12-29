@@ -58,6 +58,12 @@ describe('one-day stock chart', () => {
 });
 
 describe('volumes', () => {
+  it('adds up each quarter of an hour on the 5D chart', () => {
+    const minutes = (past: number, volume: number) => ({ time: at('2026-01-05T15:00:00Z') + past * 60_000, price: 100, volume });
+    const { volumes } = buildChart({ ...inputs, intraday: [minutes(0, 1), minutes(5, 2), minutes(10, 4), minutes(15, 8)] }, '5D');
+    expect(volumes).toEqual([{ time: at('2026-01-05T15:00:00Z'), volume: 7 }, { time: at('2026-01-05T15:15:00Z'), volume: 8 }]);
+  });
+
   it('come with the prices of the day shown, and are never converted', () => {
     const intraday = inputs.intraday.map((point, index) => ({ ...point, volume: 100 + index }));
     expect(buildChart({ ...inputs, intraday }, '1D').volumes.map(({ volume }) => volume)).toEqual([101, 102]);

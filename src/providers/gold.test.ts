@@ -52,7 +52,7 @@ it('leaves out days when the source was stuck on one price', async () => {
 
 it('has no prices within a day, and one for each day of a week', async () => {
   const history = createGoldHistory();
-  await expect(history.intraday(inUsd, 1)).rejects.toMatchObject({ reason: 'not-covered' });
+  await expect(history.intraday(inUsd, 'hours')).rejects.toMatchObject({ reason: 'not-covered' });
   const { points } = await history.intraday(inUsd, 5);
   expect(points.map(({ time }) => new Date(time).toISOString().slice(0, 10))).toEqual(['2026-01-07', '2026-01-08', '2026-01-09', '2026-01-10', '2026-01-11', '2026-01-12', '2026-01-13']);
 });

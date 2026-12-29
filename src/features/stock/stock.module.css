@@ -6,7 +6,8 @@
 .extended { height: 24px; margin-top: 4px; line-height: 24px; white-space: nowrap; }
 .late { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .late i { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
-.chart { height: var(--chart-height, 260px); margin-top: 8px; }
+.chart { position: relative; height: var(--chart-height, 260px); margin-top: 8px; }
+.chart[data-noted] { padding-top: 24px; }
 .chartEmpty { height: 100%; display: grid; place-items: center; text-align: center; color: var(--muted); padding: 0 24px; background: var(--card); border-radius: 18px; }
 .sessions { display: flex; gap: 12px; font-size: 13px; color: var(--muted); text-align: center; margin-top: 2px; min-height: 18px; line-height: 18px; }
 .sessions span { flex-basis: 0; white-space: nowrap; }
@@ -53,7 +54,8 @@
   .page { min-height: calc(100% - var(--end)); display: flex; flex-direction: column; }
   .page .top { flex: 1; display: flex; flex-direction: column; }
   .page .chart { flex: 1 0 180px; height: auto; position: relative; }
-  .page .chart > * { position: absolute; inset: 0; }
+  .page .chart > :not([role='status']) { position: absolute; inset: 0; }
+  .page .chart[data-noted] > :not([role='status']) { top: 24px; height: calc(100% - 24px); }
 }
 @media (min-width: 744px) and (min-height: 500px) {
   .chart { height: var(--chart-height, 380px); }

@@ -3,6 +3,7 @@ import { cashNow, gainPercent, gainSince, groupFlows, localDate, moneyMoved, RAN
 import { formatDate, formatMoney, formatMove, formatPercent, formatShortMove, MASK, Move, moveColour, Note, ScreenHeader, Segments } from '../../ui';
 import type { ChartFlow, ChartHandle } from '../../ui/PriceChart';
 import { ChartTools } from '../charts/ChartTools';
+import { SavedPrices, useSavedNote } from '../charts/SavedPrices';
 import { useApp, usePortfolio, useStore, useSummary, useWorkspace } from '../hooks';
 import { RangePicker } from '../RangePicker';
 import { goBack, goInstead, type Graph } from '../router';
@@ -70,14 +71,16 @@ function History({ graph, range, history, base, isDown, isHidden }: HistoryProps
   const handle = useRef<ChartHandle>(null);
   const [resets, setResets] = useState(0);
   const isIntraday = range === '1D' || range === '5D';
-  const { points: past, now, progress } = history;
+  const { points: past, now, progress, saved, isEarlierDay } = history;
+  const note = useSavedNote(saved, isEarlierDay);
   const latest = now[graph];
   const colour = graph === 'cash' ? COLOURS.cash : isDown ? COLOURS.down : COLOURS.up;
 
   const lines = useMemo(() => {
     const points = past.map((point: HistoryPoint) => ({ time: point.time, price: point[graph] }));
-    return [{ points: [...points, { time: now.time, price: latest }], colour }];
-  }, [past, graph, now.time, latest, colour]);
+    // The live value belongs to a later day than an earlier day's line.
+    return [{ points: isEarlierDay ? points : [...points, { time: now.time, price: latest }], colour }];
+  }, [past, graph, now.time, latest, colour, isEarlierDay]);
   const flowsFor = useFlows(isIntraday, isHidden);
 
   if (past.length === 0) {
@@ -86,16 +89,17 @@ function History({ graph, range, history, base, isDown, isHidden }: HistoryProps
   const reference = graph === 'profit' && range !== '1D' ? 0 : range === '1D' && graph !== 'cash' ? base : null;
   return (
     <>
-      <div className={styles.chart}>
+      <div className={styles.chart} data-noted={note ? '' : undefined}>
         <Suspense fallback={<div className={styles.empty}>Opening the chart…</div>}>
           <PriceChart
             ref={handle} view={`${graph} ${range} ${resets}`} label={`${TITLES[graph]} over time`} lines={lines}
-            reference={options.reference ? reference : null} referenceName={graph === 'profit' && range !== '1D' ? 'Break even' : 'Prev close'}
+            reference={options.reference && !isEarlierDay ? reference : null} referenceName={graph === 'profit' && range !== '1D' ? 'Break even' : 'Prev close'}
             hasExtremes={options.extremes} hasTimeLines={options.timeLines}
             flowsFor={options.flows ? flowsFor : undefined} step={range === '1D' ? 5 * MINUTE : range === '5D' ? 15 * MINUTE : 'days'}
             shade={null} formatPrice={(amount) => formatMoney(amount, { symbol: '$', decimals: decimalsOf(graph), isHidden })}
           />
         </Suspense>
+        <SavedPrices note={note} />
       </div>
       <ChartTools chart={handle} offered={OFFERED} onReset={() => setResets(resets + 1)} />
     </>

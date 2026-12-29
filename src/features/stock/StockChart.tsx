@@ -2,6 +2,7 @@ import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { isGold, type ChartSpan, type Instrument, type PricePoint } from '../../domain';
 import type { ChartHandle } from '../../ui/PriceChart';
 import { ChartTools } from '../charts/ChartTools';
+import { SavedPrices, useSavedNote } from '../charts/SavedPrices';
 import { useApp, useIsOffline, useStore, useWorkspace } from '../hooks';
 import { showPrice } from '../showPrice';
 import styles from './stock.module.css';
@@ -27,7 +28,8 @@ interface StockChartProps {
 }
 
 export function StockChart({ instrument, range, state, isTicker = false }: StockChartProps) {
-  const { chart, isLoading } = state;
+  const { chart, isLoading, saved } = state;
+  const note = useSavedNote(saved);
   const { points, extendedPoints, day, reference, volumes } = chart;
   const options = useStore(useApp().chartOptions);
   const handle = useRef<ChartHandle>(null);
@@ -67,7 +69,7 @@ export function StockChart({ instrument, range, state, isTicker = false }: Stock
   }
   return (
     <>
-      <div className={styles.chart}>
+      <div className={styles.chart} data-noted={note ? '' : undefined}>
         <Suspense fallback={<div className={styles.chartEmpty}>Opening the chart…</div>}>
           <PriceChart
             {...drawing} ref={handle} view={`${instrument.id} ${range} ${resets}`} label={`Price chart of ${instrument.name}`}
@@ -77,6 +79,7 @@ export function StockChart({ instrument, range, state, isTicker = false }: Stock
             step={range === '1H' || range === '4H' ? MINUTE : range === '1D' ? DAY_STEP : range === '5D' ? 15 * MINUTE : 'days'} formatPrice={show}
           />
         </Suspense>
+        <SavedPrices note={note} />
       </div>
       {hasSessions && <div className={styles.sessions}>{sessions?.map(({ name, share }) => <span key={name} style={{ flexGrow: share }}>{name}</span>)}</div>}
       {options.volumes && volumes.length === 0 && <div className={styles.own}>No volumes for this one.</div>}

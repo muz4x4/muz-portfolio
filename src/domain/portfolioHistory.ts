@@ -113,6 +113,17 @@ export function intradayHistory(
   return { points, atCost: [...atCost], cashFrom: null };
 }
 
+/**
+ * While some stocks are still being updated, a total can only be drawn as far as the oldest of them
+ * goes. Past that, they would be counted at an earlier day's price beside the new ones.
+ */
+export function upToOldest(prices: ReadonlyMap<string, readonly PricePoint[]>, isOld: (id: string) => boolean): ReadonlyMap<string, readonly PricePoint[]> {
+  const ends = [...prices].filter(([id]) => id.startsWith('stock:') && isOld(id)).map(([, own]) => own.at(-1)?.time ?? 0);
+  if (ends.length === 0) return prices;
+  const end = Math.min(...ends);
+  return new Map([...prices].map(([id, own]) => [id, own.filter(({ time }) => time <= end)]));
+}
+
 function homePrice(portfolio: Portfolio, market: Pick<MarketView, 'rateOf'>, id: string, price: number | null): number | null {
   const instrument = portfolio.instruments[id];
   const rate = instrument ? market.rateOf(instrument.currency) : null;

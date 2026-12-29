@@ -4,6 +4,7 @@ import { createDemoMarket } from './demoMarket';
 import { createFinnhubQuotes, createFinnhubSearch } from './finnhub';
 import { createFrankfurter } from './frankfurter';
 import { createKrakenQuotes } from './kraken';
+import { krakenIntraday } from './krakenIntraday';
 import type { HistoryProvider, QuoteProviderFactory, RateHistoryProvider, RateProvider, SymbolSearch } from './provider';
 import { createTwelveData } from './twelveData';
 
@@ -29,10 +30,19 @@ export function realProviders({ finnhub, twelveData }: ProviderKeys): ProviderSe
   return {
     cryptoQuotes: [createKrakenQuotes, createCoinbaseQuotes],
     stockQuotes: finnhub ? [createFinnhubQuotes(finnhub)] : [],
-    history: twelve && withGold(twelve),
+    history: twelve && withGold(withCoins(twelve)),
     rates: twelve ? [twelve, frankfurter] : [frankfurter],
     rateHistory: frankfurter,
     search: finnhub ? createFinnhubSearch(finnhub) : null,
+  };
+}
+
+/** Coins within the day come from Kraken, which needs no key, so they use up none of Twelve Data's few requests. */
+function withCoins(others: HistoryProvider): HistoryProvider {
+  return {
+    daily: others.daily,
+    intraday: (instrument, span) =>
+      instrument.kind === 'crypto' ? krakenIntraday(instrument, span).catch(() => others.intraday(instrument, span)) : others.intraday(instrument, span),
   };
 }
 
