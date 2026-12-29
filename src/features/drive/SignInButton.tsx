@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Button, Message, Stack } from '../../ui';
+import { Actions, Button, Message, Note, Stack } from '../../ui';
 import { useApp, useStore } from '../hooks';
+import { go } from '../router';
 
 /** Goes to Google's own page, which comes back to the screen it left. */
 export function SignInButton({ text }: { text: string }) {
@@ -38,4 +39,14 @@ export function DriveProblem({ problem }: { problem: string | null }) {
     );
   }
   return problem && <Stack><Message tone="problem">{problem}</Message></Stack>;
+}
+
+/** For a screen that is no use until Google Drive is connected. */
+export function NotConnected() {
+  return (
+    <>
+      <Note>This needs Google Drive.</Note>
+      <Actions><Button onClick={() => go({ screen: 'drive' })}>Connect Google Drive</Button></Actions>
+    </>
+  );
 }

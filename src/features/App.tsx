@@ -10,6 +10,7 @@ import { RestoreScreen } from './backups/RestoreScreen';
 import { CashScreen } from './cash/CashScreen';
 import { IgCheckScreen } from './cash/IgCheckScreen';
 import { DriveScreen } from './drive/DriveScreen';
+import { AssistantSummaryScreen } from './drive/AssistantSummaryScreen';
 import { StatementInboxScreen } from './drive/StatementInboxScreen';
 import { HelpScreen } from './help/HelpScreen';
 import { HomeScreen } from './home/HomeScreen';
@@ -170,6 +171,8 @@ function Content({ route, isBeside }: { route: Route; isBeside: boolean }) {
       return <KeysScreen />;
     case 'drive':
       return <DriveScreen />;
+    case 'assistant-summary':
+      return <AssistantSummaryScreen />;
     case 'statement-inbox':
       return <StatementInboxScreen />;
     case 'help':

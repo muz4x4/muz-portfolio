@@ -16,9 +16,11 @@ export interface Choices {
   loadsStatements: boolean;
   /** Checksums of the inbox's statements already dealt with, so one that was undone or left out never comes back by itself. */
   doneStatements: readonly string[];
+  /** Whether a summary that isn't encrypted is kept in the user's Drive for an assistant to read. */
+  sharesSummary: boolean;
 }
 
-export const DEFAULT_CHOICES: Choices = { chart: DEFAULT_CHART_OPTIONS, analysis: DEFAULT_ANALYSIS_OPTIONS, alerts: [], accounts: [], loadsStatements: false, doneStatements: [] };
+export const DEFAULT_CHOICES: Choices = { chart: DEFAULT_CHART_OPTIONS, analysis: DEFAULT_ANALYSIS_OPTIONS, alerts: [], accounts: [], loadsStatements: false, doneStatements: [], sharesSummary: false };
 
 /**
  * The choices one by one, each with the time it last changed, so that each merges on its own.
@@ -33,6 +35,7 @@ const ALERT = 'alert ';
 const ACCOUNT = 'account ';
 const STATEMENT = 'statement ';
 const LOADS_STATEMENTS = 'inbox automatic';
+const SHARES_SUMMARY = 'summary shared';
 
 /** Leaves out what was never changed. Choices from before 0.6.6 have no time, so anything timed outranks them. */
 export function listChoices(choices: Choices, times: ChoiceTimes): ChoiceRecords {
@@ -65,6 +68,7 @@ export function toChoices(records: ChoiceRecords): Choices {
     accounts: ticked(ACCOUNT),
     loadsStatements: records[LOADS_STATEMENTS]?.value === true,
     doneStatements: ticked(STATEMENT),
+    sharesSummary: records[SHARES_SUMMARY]?.value === true,
   };
 }
 
@@ -75,7 +79,7 @@ export function timeChoices(before: Choices, after: Choices, times: ChoiceTimes,
   return { ...times, ...Object.fromEntries(changed.map((key) => [key, timeAfter(times[key] ?? null, at)])) };
 }
 
-function toValues({ chart, analysis, alerts, accounts, loadsStatements, doneStatements }: Choices): Record<string, unknown> {
+function toValues({ chart, analysis, alerts, accounts, loadsStatements, doneStatements, sharesSummary }: Choices): Record<string, unknown> {
   const withPrefix = (prefix: string, items: object) => Object.entries(items).map(([name, value]) => [`${prefix}${name}`, value] as const);
   return Object.fromEntries([
     ...withPrefix(CHART, chart),
@@ -84,6 +88,7 @@ function toValues({ chart, analysis, alerts, accounts, loadsStatements, doneStat
     ...alerts.filter(({ currency }) => currency !== undefined).map((alert) => [`${ALERT}${alert.id}`, alert] as const),
     ...accounts.map((fingerprint) => [`${ACCOUNT}${fingerprint}`, true] as const),
     [LOADS_STATEMENTS, loadsStatements] as const,
+    [SHARES_SUMMARY, sharesSummary] as const,
     ...doneStatements.map((checksum) => [`${STATEMENT}${checksum}`, true] as const),
   ]);
 }
