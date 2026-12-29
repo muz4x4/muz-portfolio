@@ -6,7 +6,8 @@
 .late i { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
 .chart { height: var(--chart-height, 260px); margin-top: 8px; }
 .chartEmpty { height: 100%; display: grid; place-items: center; text-align: center; color: var(--muted); padding: 0 24px; background: var(--card); border-radius: 18px; }
-.sessions { display: grid; grid-template-columns: 330fr 390fr 240fr; font-size: 13px; color: var(--muted); text-align: center; margin-top: 2px; }
+.sessions { display: flex; gap: 12px; font-size: 13px; color: var(--muted); text-align: center; margin-top: 2px; }
+.sessions span { flex-basis: 0; white-space: nowrap; }
 .reference { font-size: 14px; color: var(--mark); margin-top: 6px; }
 .ranges { margin: 8px 12px; }
 .tools { margin: 0 -12px; }

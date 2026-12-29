@@ -92,7 +92,7 @@ function History({ graph, range, history, base, isDown, isHidden }: HistoryProps
             ref={handle} view={`${graph} ${range} ${resets}`} label={`${TITLES[graph]} over time`} lines={lines}
             reference={options.reference ? reference : null} hasExtremes={options.extremes} hasTimeLines={options.timeLines}
             flowsFor={options.flows ? flowsFor : undefined} step={range === '1D' ? 5 * MINUTE : range === '5D' ? 15 * MINUTE : 'days'}
-            frame={null} shade={null} formatPrice={(amount) => formatMoney(amount, { symbol: '$', decimals: decimalsOf(graph), isHidden })}
+            shade={null} formatPrice={(amount) => formatMoney(amount, { symbol: '$', decimals: decimalsOf(graph), isHidden })}
           />
         </Suspense>
       </div>

@@ -102,7 +102,7 @@ A list on Home of about 5 items, such as Bitcoin, gold, the USD/AUD rate, or a s
    - With a broker's file, cash comes only from the records, and an override shows only as the last point. Without one it starts at the first typed balance, and the screen says so.
    - A stock with no price that day counts at cost, and is named.
    - 1D and 5D cost one download for each stock, so they load one at a time and keep for 30 minutes.
-3. **Stock:** previous close line, high, low, volume, after-hours, and a "My holdings" box.
+3. **Stock:** hours without prices take no room, so the line always fills the width (Muz, 29 December 2026). Previous close line, left off when it would squash the prices, high, low, volume, after-hours, and a "My holdings" box.
 4. The space under the line is shaded. Vertical lines mark the times, with strong contrast above and below the line. The high and low are marked with an arrow and their value, placed to fit any screen shape. Pressing and holding shows an upright and a level line, with a large dot where they cross.
 5. Home and every chart share one range, remembered on the device (1D the first time). 1D includes the hours outside the main session. Free history leaves those hours out, so the app fills them with prices it saw while open.
 6. Switches for volume, highs and lows, the dashed line, time lines and cash lines are shared by all charts and remembered on the device. Reset restores them and the zoom.

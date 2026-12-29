@@ -13,6 +13,8 @@ const UP = '#45e397';
 const DOWN = '#ff8278';
 const LATE = '#aab5ff';
 const MINUTE = 60_000;
+/** How far apart the points of a 1D chart sit. */
+const DAY_STEP = 5 * MINUTE;
 const OFFERED = ['volumes', 'extremes', 'reference', 'timeLines'] as const;
 
 interface StockChartProps {
@@ -32,7 +34,7 @@ export function StockChart({ instrument, range, state, isTicker = false }: Stock
   const [resets, setResets] = useState(0);
   const colour = (chart.change ?? 0) < 0 ? DOWN : UP;
 
-  const drawing = useMemo(() => {
+  const { sessions, ...drawing } = useMemo(() => {
     const isBefore = (point: PricePoint) => day !== null && point.time < day.regularOpens;
     const lines = [
       { points, colour },
@@ -41,8 +43,12 @@ export function StockChart({ instrument, range, state, isTicker = false }: Stock
     ];
     return {
       lines,
-      frame: day && { start: day.opens, end: day.closes },
       shade: day && { start: day.regularOpens, end: day.regularCloses },
+      sessions: day && [
+        { name: 'Pre-market', share: stepsIn(extendedPoints.filter(isBefore)) },
+        { name: 'Main session', share: stepsIn(points) },
+        { name: 'After hours', share: stepsIn(extendedPoints.filter((point) => point.time >= day.regularCloses)) },
+      ].filter(({ share }) => share > 0),
     };
   }, [points, extendedPoints, day, colour]);
 
@@ -58,11 +64,11 @@ export function StockChart({ instrument, range, state, isTicker = false }: Stock
             {...drawing} ref={handle} view={`${instrument.id} ${range} ${resets}`} label={`Price chart of ${instrument.name}`}
             reference={options.reference ? (reference?.value ?? null) : null} volumes={options.volumes ? volumes : undefined}
             hasExtremes={options.extremes} hasTimeLines={options.timeLines}
-            step={range === '1H' || range === '4H' ? MINUTE : range === '1D' ? 5 * MINUTE : range === '5D' ? 15 * MINUTE : 'days'} formatPrice={show}
+            step={range === '1H' || range === '4H' ? MINUTE : range === '1D' ? DAY_STEP : range === '5D' ? 15 * MINUTE : 'days'} formatPrice={show}
           />
         </Suspense>
       </div>
-      {day && <div className={styles.sessions}><span>Pre-market</span><span>Main session</span><span>After hours</span></div>}
+      {sessions && <div className={styles.sessions}>{sessions.map(({ name, share }) => <span key={name} style={{ flexGrow: share }}>{name}</span>)}</div>}
       {reference && options.reference && (
         <div className={styles.reference}>
           {REFERENCE_NAMES[reference.kind]}, {show(reference.value)}
@@ -74,9 +80,14 @@ export function StockChart({ instrument, range, state, isTicker = false }: Stock
   );
 }
 
+/** How much of a 1D chart's width these take, as only steps with a price have any. */
+function stepsIn(points: readonly PricePoint[]): number {
+  return new Set(points.map(({ time }) => Math.floor(time / DAY_STEP))).size;
+}
+
 const REFERENCE_NAMES = {
-  'previous-close': 'Dashed line: previous close',
-  'day-ago': 'Dashed line: 24 hours ago',
+  'previous-close': 'Dashed line, if in view: previous close',
+  'day-ago': 'Dashed line, if in view: 24 hours ago',
   'average-cost': 'Dashed line, if in view: your average price',
 };
 
