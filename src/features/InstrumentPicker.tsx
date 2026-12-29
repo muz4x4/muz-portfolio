@@ -2,13 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { createInstrument, createStockInHome, findKnown, isGold, isStockInHome, type CurrencyCode, type Instrument } from '../domain';
 import type { SearchResult } from '../services';
 import { Field, Row, Segments } from '../ui';
-import { currencySymbol } from './currencySymbol';
+import { currencyName, OFFERED_CURRENCIES } from './currencySymbol';
 import { useIsOffline, usePortfolio, useWorkspace } from './hooks';
 import { describeLookup, type Lookup } from './instrumentLookup';
 import { describeCoin } from './tickerLabel';
 
 const SEARCH_DELAY = 400;
-const TYPED_CURRENCIES = (['USD', 'CAD', 'AUD'] as const).map((value: CurrencyCode) => ({ value, text: currencySymbol(value) }));
+const TYPED_CURRENCIES = OFFERED_CURRENCIES.map((value) => ({ value, text: currencyName(value) }));
 
 interface InstrumentPickerProps {
   label: string;
@@ -31,7 +31,7 @@ export function InstrumentPicker({ label, isForWatching, onPick }: InstrumentPic
     const own = Object.values(instruments).filter(({ symbol, name }) => `${symbol} ${name}`.toLowerCase().includes(lower));
     // Room is kept for the user's own, which come last.
     const stocks = found.slice(0, 5).map(({ symbol, name }) => createInstrument('stock', symbol, name, 'USD'));
-    const known = findKnown(wanted);
+    const known = findKnown(wanted).filter(({ currency }) => OFFERED_CURRENCIES.includes(currency));
     // Typing a full name, such as Gold, means that one rather than the many companies named after it.
     const exact = known.filter(({ name }) => name.toLowerCase() === lower);
     const unique = new Map([...exact, ...stocks, ...known, ...own].map((option) => [option.id, option]));
@@ -56,7 +56,7 @@ export function InstrumentPicker({ label, isForWatching, onPick }: InstrumentPic
         <>
           {lookup !== 'done' && <Row title={`Use ${wanted.toUpperCase()}`} detail="US stock, not checked" onClick={() => onPick(createInstrument('stock', wanted, '', 'USD'))} />}
           <Row
-            title={`Not listed? Add ${wanted.toUpperCase()} anyway`} detail={`You type its price yourself, in ${currencySymbol(typedCurrency)}`}
+            title={`Not listed? Add ${wanted.toUpperCase()} anyway`} detail={`You type its price yourself, in ${currencyName(typedCurrency)}`}
             onClick={() => onPick(createInstrument('stock', wanted, '', typedCurrency, 'typed'))}
           />
           <div style={{ marginTop: 8 }}>
@@ -80,9 +80,9 @@ function withStockInHome(options: Instrument[], wanted: string): Instrument[] {
 function describe(instrument: Instrument): string {
   const { kind, symbol, currency, priceSource } = instrument;
   if (isGold(instrument)) return describeCoin(instrument);
-  if (kind === 'crypto') return `${symbol}, in ${currencySymbol(currency)}`;
+  if (kind === 'crypto') return `${symbol}, in ${currencyName(currency)}`;
   if (kind === 'currency') return 'Exchange rate';
-  if (isStockInHome(instrument)) return `${symbol}, US stock in ${currencySymbol(currency)}`;
+  if (isStockInHome(instrument)) return `${symbol}, US stock in ${currencyName(currency)}`;
   return priceSource === 'typed' ? `${symbol}, you type the price` : `${symbol}, US stock`;
 }
 

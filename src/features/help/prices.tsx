@@ -5,7 +5,7 @@ import type { HelpSection } from './types';
 export const prices: HelpSection = {
   title: 'Prices and watchlist',
   topics: [
-    ['What $ means', 'A plain $ is always Australian dollars. Anything else is marked, such as US$ or C$. A price shows in the stock’s own currency, and so do its charts and alerts. What you hold, your gains and your totals are in Australian dollars, so they also move with the exchange rate.'],
+    ['What $ means', 'A plain $ is always Australian dollars. Other currencies are marked, such as US$. When the same thing comes in two currencies, the Australian one is named A$. A price shows in the stock’s own currency, and so do its charts and alerts. What you hold, your gains and your totals are in Australian dollars, so they also move with the exchange rate.'],
     ['Before and after hours', 'These prices show separately and never count in your totals. Charts of those hours only hold prices the app saw while it was open.'],
     ['A price in amber', 'It’s old, or you typed it yourself. A missing price is left out of the total, never counted as zero.'],
     ['Your watchlist', (
@@ -13,8 +13,8 @@ export const prices: HelpSection = {
         <p>Tap Edit beside Watching on Home. Type a name or ticker to add one, and tap the cross to remove one. To change the order, drag an item by its handle.</p>
       </Illustrated>
     )],
-    ['Coins, gold and exchange rates', 'A coin such as Bitcoin can be followed in US$, in Australian dollars ($), or both, as separate items. So can gold, priced by the ounce. Its 1D graph only holds prices the app saw while it was open. USD/AUD is what one US dollar costs in Australian dollars, and AUD/USD is the other way round.'],
-    ['A US stock in Australian dollars', 'Type its ticker when you add to your watchlist, then pick the one marked “in $”. It’s worked out from the US price and today’s exchange rate, so its graph moves with the dollar as well as the stock. It’s only for watching: add trades to the stock itself.'],
+    ['Coins, gold and exchange rates', 'A coin such as Bitcoin can be followed in US$, in Australian dollars (A$), or both, as separate items. So can gold, priced by the ounce. Its 1D graph only holds prices the app saw while it was open. USD/AUD is what one US dollar costs in Australian dollars, and AUD/USD is the other way round.'],
+    ['A US stock in Australian dollars', 'Type its ticker when you add to your watchlist, then pick the one marked “in A$”. It’s worked out from the US price and today’s exchange rate, so its graph moves with the dollar as well as the stock. It’s only for watching: add trades to the stock itself.'],
   ],
 };
 

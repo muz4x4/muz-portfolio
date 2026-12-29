@@ -320,20 +320,37 @@ it('warns when a setting couldn’t be saved', async () => {
   expect(screen.queryByRole('alertdialog')).toBeNull();
 });
 
-it('follows a stock in $ as well, for watching only', async () => {
+it('follows a stock in A$ as well, for watching only', async () => {
   const user = userEvent.setup();
   await open({ screen: 'watchlist' });
   await user.type(screen.getByLabelText(/Name or ticker/), 'DEMO2');
-  await user.click(await screen.findByRole('button', { name: /US stock in \$/ }));
+  await user.click(await screen.findByRole('button', { name: /US stock in A\$/ }));
   cleanup();
   await open({ screen: 'stock', id: 'stock:DEMO2/AUD' });
-  expect(screen.getByText(/, in \$/)).toBeTruthy();
+  expect(document.body.textContent).toContain(', in A$');
   expect(screen.queryByRole('button', { name: /add a trade/i })).toBeNull();
   await user.click(screen.getByRole('button', { name: 'Remove from watchlist' }));
   cleanup();
   await open({ screen: 'trade' });
   await user.type(screen.getByLabelText(/^Stock/), 'DEMO2');
-  expect(screen.queryByRole('button', { name: /in \$/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /in A?\$/ })).toBeNull();
+});
+
+it('tells apart the two versions of a coin, and no longer offers C$', async () => {
+  const user = userEvent.setup();
+  await open({ screen: 'watchlist' });
+  const box = screen.getByLabelText(/Name or ticker/);
+  await user.type(box, 'ethereum');
+  expect(await screen.findByRole('button', { name: /ETH, in US\$/ })).toBeTruthy();
+  expect(screen.getByRole('button', { name: /ETH, in A\$/ })).toBeTruthy();
+  await user.clear(box);
+  await user.type(box, 'AUD/');
+  expect(await screen.findByRole('button', { name: /^AUD\/USD\s?Exchange rate/ })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /AUD\/CAD/ })).toBeNull();
+  await user.clear(box);
+  await user.type(box, 'DEMZ');
+  expect(await screen.findByRole('button', { name: 'A$' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'C$' })).toBeNull();
 });
 
 it('keeps a period for each ticker, apart from the shared range', async () => {

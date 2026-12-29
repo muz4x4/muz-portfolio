@@ -1,10 +1,10 @@
 import { Children, Fragment, isValidElement, type ReactNode } from 'react';
 import styles from './controls.module.css';
 
-const COUNTRY = /\b(US|C)(?=\$)/;
+const COUNTRY = /\b(US|A|C)(?=\$)/;
 
 /**
- * Shows the letters of US$ and C$ small, with the $ as large as the figure. The shared rows, messages
+ * Shows the letters of US$, A$ and C$ small, with the $ as large as the figure. The shared rows, messages
  * and headings do this to their own text, so only text placed straight into a screen needs it.
  */
 export function Amounts({ children }: { children: ReactNode }): ReactNode {

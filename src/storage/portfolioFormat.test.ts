@@ -52,6 +52,15 @@ describe('readPortfolio', () => {
     }));
   });
 
+  it('still opens an item in C$, which the app no longer offers', () => {
+    const inCad = {
+      'stock:DEMB.TO': { id: 'stock:DEMB.TO', kind: 'stock', symbol: 'DEMB.TO', name: 'Demo listed elsewhere', currency: 'CAD', priceSource: 'typed' },
+      'currency:AUD/CAD': { id: 'currency:AUD/CAD', kind: 'currency', symbol: 'AUD/CAD', name: 'AUD/CAD', currency: 'CAD', priceSource: 'feed' },
+    };
+    const saved = { ...FORMAT_1, instruments: { ...FORMAT_1.instruments, ...inCad }, watchlist: ['stock:DEMB.TO', 'currency:AUD/CAD'] };
+    expect(readPortfolio(1, saved)).toMatchObject({ instruments: inCad, watchlist: saved.watchlist });
+  });
+
   it('opens data saved by version 0.3.0', () => {
     expect(readPortfolio(2, FORMAT_2)).toEqual(upgraded({ ...FORMAT_2, cashFileOn: null, removedTrades: {} }));
   });

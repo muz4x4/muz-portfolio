@@ -44,7 +44,7 @@ export function WatchlistEditor() {
         {/* The key clears the search box after each one is added. */}
         <InstrumentPicker key={watchlist.length} label="Name or ticker" isForWatching onPick={(instrument) => void store.edit((data) => addToWatchlist(data, instrument))} />
       </div>
-      <Note>Try Bitcoin, gold, USD/AUD or a US stock. Each can be added in US$, in Australian dollars ($), or both. For a stock, type its ticker. These never count in your totals.</Note>
+      <Note>Try Bitcoin, gold, USD/AUD or a US stock. Each can be added in US$, in Australian dollars (A$), or both. For a stock, type its ticker. These never count in your totals.</Note>
     </>
   );
 }

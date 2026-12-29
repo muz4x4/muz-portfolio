@@ -6,6 +6,7 @@ const show = (node: React.ReactNode) => renderToStaticMarkup(<Amounts>{node}</Am
 
 it('makes only the country small, wherever it is in the text', () => {
   expect(show('US$33.55')).toBe('<span><span>US</span>$33.55</span>');
+  expect(show('BTC A$')).toBe('<span>BTC <span>A</span>$</span>');
   expect(show('+US$1.00, or C$1.40')).toBe('<span>+<span>US</span>$1.00, or <span>C</span>$1.40</span>');
 });
 

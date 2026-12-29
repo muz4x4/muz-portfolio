@@ -4,7 +4,7 @@ import {
 import {
   Actions, Amounts, Button, Card, formatDate, formatMoney, formatMove, formatPercent, formatPrice, formatUnits, Icon, IconButton, MASK, Move, moveColour, ScreenHeader,
 } from '../../ui';
-import { currencySymbol } from '../currencySymbol';
+import { currencyName, currencySymbol } from '../currencySymbol';
 import { useApp, useNow, usePortfolio, useQuote, useStore, useSummary, useWorkspace } from '../hooks';
 import { RangePicker } from '../RangePicker';
 import { goBack, go, goInstead } from '../router';
@@ -33,7 +33,7 @@ export function StockScreen({ instrument, isBeside }: { instrument: Instrument; 
 
   return (
     <div className={styles.page}>
-      <ScreenHeader title={kind === 'stock' ? instrument.symbol : instrument.name} subtitle={isInHome ? `${instrument.name}, in ${currencySymbol(currency)}` : kind === 'stock' ? instrument.name : kind === 'crypto' ? describeCoin(instrument) : 'Exchange rate'} onBack={isBeside ? undefined : goBack}>
+      <ScreenHeader title={kind === 'stock' ? instrument.symbol : instrument.name} subtitle={isInHome ? `${instrument.name}, in ${currencyName(currency)}` : kind === 'stock' ? instrument.name : kind === 'crypto' ? describeCoin(instrument) : 'Exchange rate'} onBack={isBeside ? undefined : goBack}>
         <Neighbours id={id} />
       </ScreenHeader>
       <div className={styles.top}>
