@@ -37,7 +37,7 @@ export const features: HelpSection = {
         <li>Graphs of your portfolio, your profit, your cash and each stock</li>
         <li>Any number of assets, each with its own graph, dated valuations and comments</li>
         <li>Total assets, always on Home, with its own graph</li>
-        <li>A full-screen chart with averages, Bollinger Bands, RSI, comparisons and price alerts</li>
+        <li>A full-screen chart with averages, Bollinger Bands, RSI and comparisons</li>
         <li>A ticker display that keeps your screen on</li>
         <li>Cash to the cent, and all the money you’ve put in and taken out</li>
         <li>Stocks you’ve sold, with their final profit</li>

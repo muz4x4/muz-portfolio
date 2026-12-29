@@ -483,17 +483,42 @@ it('makes a new folder when the whole folder is in the bin', async () => {
   expect([...cloud.files.values()].filter(({ role }) => role === 'folder')).toHaveLength(1);
 });
 
-it('shares chart options and price alerts, each on its own', async () => {
+it('shares chart options and accepted accounts, each on its own', async () => {
   const { phone, pad } = await pair();
-  const alert = { id: 'a', instrumentId: 'stock:DEMO1', price: 12, currency: 'USD' } as const;
-  phone.choices.change({ alerts: [alert] });
+  phone.choices.change({ accounts: ['sha256:1'] });
   pad.choices.change({ chart: { ...pad.choices.get().chart, volumes: true } });
   for (const each of [phone, pad, phone]) await each.sync.sync();
   expect(phone.choices.get()).toEqual(pad.choices.get());
-  expect(phone.choices.get()).toMatchObject({ alerts: [alert], chart: { volumes: true } });
-  pad.choices.change({ alerts: [] });
+  expect(phone.choices.get()).toMatchObject({ accounts: ['sha256:1'], chart: { volumes: true } });
+  pad.choices.change({ accounts: [] });
   for (const each of [pad, phone, pad]) await each.sync.sync();
-  expect(phone.choices.get().alerts).toEqual([]);
+  expect(phone.choices.get().accounts).toEqual([]);
+});
+
+it('syncs with a device that still has price alerts, without taking them in or telling it to delete them', async () => {
+  const { phone, pad } = await pair();
+  const alert = { id: 'a', instrumentId: 'stock:DEMO1', price: 12, currency: 'USD' };
+  const { records } = pad.choices;
+  // As a version before 0.23.0 sends them.
+  pad.choices.records = () => ({ ...records(), 'alert a': { value: alert, changedAt: time }, 'analysis alerts': { value: false, changedAt: time } });
+  await pad.cash(70);
+  pad.choices.change({ chart: { ...pad.choices.get().chart, volumes: true } });
+  for (const each of [pad, phone, pad, phone]) await each.sync.sync();
+  expect(phone.balance()).toBe(70);
+  expect(phone.choices.get().chart.volumes).toBe(true);
+  expect(Object.keys(phone.choices.records())).toEqual(['chart volumes']);
+});
+
+it('leaves alerts saved by an earlier version where they are, and sends nothing about them', async () => {
+  const old = { priceAlerts: [{ id: 'a', instrumentId: 'stock:DEMO1', price: 12, currency: 'USD' }], choiceTimes: { 'alert a': 5, 'analysis alerts': 6 }, analysisOptions: { alerts: false } };
+  const settings = createMemorySettings(old as object);
+  const { drive } = pretendDrive();
+  const phone = await device(drive, PASSPHRASE, { settings });
+  expect(phone.choices.records()).toEqual({});
+  phone.choices.change({ chart: { ...phone.choices.get().chart, volumes: true } });
+  await phone.sync.join('combine', null);
+  expect(Object.keys(phone.choices.records())).toEqual(['chart volumes']);
+  expect(await settings.get('priceAlerts' as never)).toEqual(old.priceAlerts);
 });
 
 it('takes in after an update what the version before it didn’t know, though the other device sends nothing new', async () => {

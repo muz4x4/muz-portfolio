@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { createLock, sealBackup } from '../backup';
-import { EMPTY_PORTFOLIO, EMPTY_SYNC_RECORD, NEVER_CHANGED, setCash } from '../domain';
+import { DEFAULT_CHOICES, EMPTY_PORTFOLIO, EMPTY_SYNC_RECORD, NEVER_CHANGED, setCash } from '../domain';
 import { createMemoryHistoryCache, createMemoryRepository, createMemorySettings, type SavedSeries } from '../storage';
 import { createBackups } from './backups';
 import { createChoices } from './choices';
@@ -59,16 +59,16 @@ it('opens a backup whatever stray spaces were typed, then or now', async () => {
 
 const prices: SavedSeries = { series: { currency: 'USD', closes: [{ date: '2026-01-02', close: 10, volume: 5 }, { date: '2026-01-05', close: 11, volume: null }] }, checkedOn: '2026-01-06' };
 
-it('carries chart options, price alerts and daily prices, and brings them back', async () => {
+it('carries chart options and daily prices, and brings them back', async () => {
   const first = await device();
   await first.backups.setPassphrase(passphrase);
   await first.history.cache.putSeries('stock:DEMO1', prices);
-  first.choices.change({ alerts: [{ id: 'a', instrumentId: 'stock:DEMO1', price: 12, currency: 'USD' }], chart: { ...first.choices.get().chart, volumes: true } });
+  first.choices.change({ accounts: ['sha256:1'], chart: { ...first.choices.get().chart, volumes: true } });
   const { text } = await first.backups.prepare(first.store);
   expect(text).not.toMatch(/DEMO1|closes|volumes/);
 
   const second = await device();
-  second.choices.change({ alerts: [{ id: 'b', instrumentId: 'stock:DEMO2', price: 1, currency: 'USD' }] });
+  second.choices.change({ accounts: ['sha256:2'] });
   await second.backups.restore(second.store, await second.backups.open(text, passphrase));
   expect(second.choices.get()).toEqual(first.choices.get());
   expect(await second.cache.getSeries('stock:DEMO1')).toEqual(prices);
@@ -81,6 +81,20 @@ it('still opens a backup whose price history is damaged', async () => {
   const file = JSON.parse((await backups.prepare(store)).text) as { history: { data: string } };
   file.history.data = 'AAAA';
   expect(await backups.open(JSON.stringify(file), passphrase)).toMatchObject({ history: null });
+}, 20_000);
+
+it('restores a backup that holds price alerts, which are no longer used', async () => {
+  const { store, backups, choices } = await device();
+  const portfolio = setCash(EMPTY_PORTFOLIO, { id: 'a', balance: 1234, enteredAt: 1, note: null });
+  const records = {
+    'alert a': { value: { id: 'a', instrumentId: 'stock:DEMO1', price: 12, currency: 'USD' }, changedAt: 1 },
+    'analysis alerts': { value: false, changedAt: 2 },
+    'analysis bands': { value: true, changedAt: 3 },
+  };
+  const old = await sealBackup({ portfolio, choices: records, createdAt: 1, appVersion: '0.22.0' }, await createLock(passphrase));
+  await backups.restore(store, await backups.open(old, passphrase));
+  expect(store.get().portfolio.cashEntries[0]?.balance).toBe(1234);
+  expect(choices.get()).toEqual({ ...DEFAULT_CHOICES, analysis: { ...DEFAULT_CHOICES.analysis, bands: true } });
 }, 20_000);
 
 it('leaves the choices alone when an older backup has none', async () => {

@@ -2,7 +2,7 @@ import { useMemo, type RefObject } from 'react';
 import { HOME_CURRENCY, type AnalysisOptions, type Instrument, type Trade } from '../../domain';
 import { Amounts } from '../../ui';
 import type { ChartHandle } from '../../ui/chartSetup';
-import { useApp, useStore, useWorkspace } from '../hooks';
+import { useApp, useStore } from '../hooks';
 import styles from './analysis.module.css';
 import { ChartArea } from './ChartArea';
 import { useDailyPrices, type DailyPrices } from './useDailyPrices';
@@ -44,12 +44,10 @@ function PriceMode({ chart, instruments: [instrument], prices: [prices], trades,
 
 function PriceChartArea({ chart, instrument, prices, trades, from, options, view }: Omit<ModeProps, 'instruments' | 'prices'> & { instrument: Instrument; prices: DailyPrices }) {
   const drawing = usePriceDrawing(prices, instrument, trades, from, options);
-  const all = useStore(useWorkspace().alerts.list);
-  const alerts = useMemo(() => all.filter(({ instrumentId }) => instrumentId === instrument.id), [all, instrument.id]);
   return (
     <ChartArea
       chart={chart} instrument={instrument} drawing={drawing} label={`Price chart of ${instrument.name}`} view={view} days={prices.days}
-      {...(options.trades && { trades })} {...(options.alerts && { alerts })}
+      {...(options.trades && { trades })}
     >
       {options.candles && !drawing.hasCandles && (
         <p className={styles.note}>Candlesticks need each day’s open, high and low, and this device doesn’t have them for this range, so here’s the line instead.</p>

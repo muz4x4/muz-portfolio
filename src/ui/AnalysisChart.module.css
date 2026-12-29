@@ -1,15 +1,2 @@
 .frame { position: relative; height: 100%; overflow: hidden; }
 .canvas { position: absolute; inset: 0; }
-
-/* The line lets touches through to the chart. Only its handle takes them. */
-.alert { position: absolute; z-index: 3; left: 0; right: 0; height: 0; border-top: 2px dotted #fff; pointer-events: none; }
-.alert[data-dragging] { border-top-style: solid; }
-.alertHandle { position: absolute; left: 0; display: flex; align-items: center; transform: translateY(-50%); }
-.alertHandle button { height: 44px; display: flex; align-items: center; pointer-events: auto; }
-.alertGrip { touch-action: none; cursor: ns-resize; }
-/* Smaller to look at than to touch. */
-.alertGrip::before, .alertRemove::before { content: ''; position: absolute; z-index: -1; top: 8px; bottom: 8px; background: #fff; }
-.alertGrip { position: relative; gap: 5px; padding: 0 8px 0 10px; color: var(--ink-dark); font-size: 14px; font-weight: 700; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.alertGrip::before { left: 4px; right: 0; border-radius: 14px 0 0 14px; }
-.alertRemove { position: relative; width: 44px; justify-content: center; color: var(--ink-dark); }
-.alertRemove::before { left: 1px; right: 8px; border-radius: 0 14px 14px 0; }

@@ -5,7 +5,7 @@ import type { HelpSection } from './types';
 export const prices: HelpSection = {
   title: 'Prices and watchlist',
   topics: [
-    ['What $ means', 'A plain $ is always Australian dollars. Other currencies are marked, such as US$. When the same thing comes in two currencies, the Australian one is named A$. A price shows in the stock’s own currency, and so do its charts and alerts. What you hold, your gains and your totals are in Australian dollars, so they also move with the exchange rate.'],
+    ['What $ means', 'A plain $ is always Australian dollars. Other currencies are marked, such as US$. When the same thing comes in two currencies, the Australian one is named A$. A price shows in the stock’s own currency, and so do its charts. What you hold, your gains and your totals are in Australian dollars, so they also move with the exchange rate.'],
     ['Before and after hours', 'These prices show separately and never count in your totals. Charts of those hours only hold prices the app saw while it was open.'],
     ['A price in amber', 'It’s old, or you typed it yourself. A missing price is left out of the total, never counted as zero.'],
     ['Your watchlist', (
@@ -50,6 +50,5 @@ export const graphs: HelpSection = {
         <p>Options adds candlesticks, averages, Bollinger Bands and RSI, and What’s this? explains them.</p>
       </Illustrated>
     )],
-    ['Price alerts', 'In Analyse, choose Price, then Options and Price alerts. Alerts work only while the app is open.'],
   ],
 };

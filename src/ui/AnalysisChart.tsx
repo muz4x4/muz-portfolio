@@ -1,6 +1,5 @@
 import { createChart, createSeriesMarkers, LineStyle, type IChartApi, type ISeriesMarkersPluginApi, type Logical, type SeriesMarkerShape, type Time } from 'lightweight-charts';
-import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { AlertLine } from './AlertLine';
+import { useCallback, useEffect, useImperativeHandle, useRef } from 'react';
 import styles from './AnalysisChart.module.css';
 import { chartTime, dateOf, lastDate, mainValueOn } from './analysisChartData';
 import type { AnalysisChartProps, ChartMarkLook } from './analysisChartTypes';
@@ -19,11 +18,11 @@ const REACH = 26;
 const MARGINS = { hasVolumes: { top: 0.1, bottom: 0.24 }, plain: { top: 0.1, bottom: 0.1 } };
 
 /**
- * The full-screen chart for one stock: daily values only, with a scale, extra lines, marks for
- * trades and alert lines to drag. It draws what it is given and works nothing out.
+ * The full-screen chart for one stock: daily values only, with a scale, extra lines and
+ * marks for trades. It draws what it is given and works nothing out.
  */
 export default function AnalysisChart(props: AnalysisChartProps) {
-  const { ref, label, view, from, candles, lines, volumes, strength, levels, marks, selected, alerts, formatValue, onMoveAlert, onRemoveAlert } = props;
+  const { ref, label, view, from, candles, lines, volumes, strength, levels, marks, selected } = props;
   const holder = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
   const drawn = useRef(new Map<string, { series: AnySeries; data: unknown }>());
@@ -31,17 +30,10 @@ export default function AnalysisChart(props: AnalysisChartProps) {
   const main = useRef<MainSeries | null>(null);
   const shownView = useRef('');
   const latest = useRef(props);
-  const [scale, setScale] = useState<Scale>({ height: 0, right: 0, spots: [] });
 
   useEffect(() => {
     latest.current = props;
   });
-
-  const measure = useCallback(() => {
-    const series = main.current;
-    const height = chart.current?.panes()[0]?.getHeight() ?? 0;
-    setScale({ height, right: series?.priceScale().width() ?? 0, spots: latest.current.alerts.map(({ price }) => series?.priceToCoordinate(price) ?? null) });
-  }, []);
 
   /** Crosses the lines on the main line, not on whichever average or band is nearest the finger. */
   const crossAt = useCallback((time: Time) => {
@@ -69,17 +61,7 @@ export default function AnalysisChart(props: AnalysisChartProps) {
       timeScale: { ...CHART_LOOK.timeScale, lockVisibleTimeRangeOnResize: true },
     });
     chart.current = api;
-    let frame = 0;
-    // After the library's own redraw, so alert lines use the scale it settled on.
-    const place = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(measure);
-    };
-    api.timeScale().subscribeSizeChange(() => {
-      place();
-      requestAnimationFrame(pointToSelected);
-    });
-    api.timeScale().subscribeVisibleLogicalRangeChange(place);
+    api.timeScale().subscribeSizeChange(() => void requestAnimationFrame(pointToSelected));
     api.subscribeCrosshairMove(({ time }) => {
       if (time !== undefined) crossAt(time);
       latest.current.onInspect(time === undefined ? null : dateOf(time));
@@ -102,7 +84,6 @@ export default function AnalysisChart(props: AnalysisChartProps) {
       onTap(nearest?.date ?? null);
     });
     return () => {
-      cancelAnimationFrame(frame);
       api.remove();
       chart.current = null;
       main.current = null;
@@ -110,7 +91,7 @@ export default function AnalysisChart(props: AnalysisChartProps) {
       series.clear();
       shownView.current = '';
     };
-  }, [measure, pointToSelected, crossAt]);
+  }, [pointToSelected, crossAt]);
 
   useEffect(pointToSelected, [selected, pointToSelected]);
 
@@ -153,28 +134,11 @@ export default function AnalysisChart(props: AnalysisChartProps) {
       time.setVisibleLogicalRange({ from: start as unknown as Logical, to: (end + 0.5) as Logical });
       shownView.current = view;
     }
-    const frame = requestAnimationFrame(measure);
-    return () => cancelAnimationFrame(frame);
-  }, [candles, lines, volumes, strength, levels, marks, alerts, view, from, formatValue, measure]);
+  }, [candles, lines, volumes, strength, levels, marks, view, from]);
 
   return (
     <div className={styles.frame} role="group" aria-label={label}>
       <div ref={holder} className={styles.canvas} />
-      {alerts.map((alert, index) => (
-        <AlertLine
-          key={alert.id} price={alert.price} y={scale.spots[index] ?? null} height={scale.height} right={scale.right} formatPrice={formatValue}
-          priceAt={(y) => main.current?.coordinateToPrice(y) ?? null}
-          onMove={(price) => onMoveAlert(alert.id, price)} onRemove={() => onRemoveAlert(alert.id)}
-        />
-      ))}
     </div>
   );
-}
-
-/** Where each alert falls, in the same order. Null before the chart is ready. */
-interface Scale {
-  height: number;
-  /** The width of the scale on the right, which alert lines stop short of. */
-  right: number;
-  spots: (number | null)[];
 }

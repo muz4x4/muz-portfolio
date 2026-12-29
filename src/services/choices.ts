@@ -4,7 +4,7 @@ import {
 import type { SettingsStore } from '../storage';
 import { createStore, type Store } from './store';
 
-/** The user's chart options, price alerts, and what they chose about statements, saved on the device and shared with their backups and other devices. */
+/** The user's chart options, and what they chose about statements, saved on the device and shared with their backups and other devices. */
 export interface ChoiceStore extends Store<Choices> {
   change(change: Partial<Choices>): void;
   /** Each choice with the time it changed, for a backup or another device. */
@@ -23,7 +23,6 @@ export async function createChoices(settings: SettingsStore, now: () => Timestam
   const store = createStore<Choices>({
     chart: { ...DEFAULT_CHOICES.chart, ...(await settings.get('chartOptions')) },
     analysis: { ...DEFAULT_CHOICES.analysis, ...(await settings.get('analysisOptions')) },
-    alerts: (await settings.get('priceAlerts')) ?? [],
     accounts: (await settings.get('statementAccounts')) ?? [],
     loadsStatements: inbox?.isAutomatic ?? false,
     doneStatements: inbox?.done ?? [],
@@ -37,7 +36,7 @@ export async function createChoices(settings: SettingsStore, now: () => Timestam
     times = nextTimes;
     store.set(next);
     await Promise.all([
-      settings.set('chartOptions', next.chart), settings.set('analysisOptions', next.analysis), settings.set('priceAlerts', next.alerts),
+      settings.set('chartOptions', next.chart), settings.set('analysisOptions', next.analysis),
       settings.set('statementAccounts', next.accounts),
       settings.set('statementInbox', { isAutomatic: next.loadsStatements, done: next.doneStatements }), settings.set('choiceTimes', times),
       settings.set('sharesSummary', next.sharesSummary), settings.set('showsInsights', next.showsInsights), settings.set('insightsTask', next.insightsTask),
@@ -46,9 +45,7 @@ export async function createChoices(settings: SettingsStore, now: () => Timestam
 
   const records = () => listChoices(store.get(), times);
   const change = (next: Choices) => save(next, timeChoices(store.get(), next, times, now()));
-  /** Alerts that still wait for an exchange rate are known only here, so nothing from elsewhere may drop them. */
-  const withWaiting = (next: Choices): Choices => ({ ...next, alerts: [...next.alerts, ...store.get().alerts.filter(({ currency }) => currency === undefined)] });
-  const adopt = (next: ChoiceRecords) => save(withWaiting(toChoices(next)), Object.fromEntries(Object.entries(next).map(([key, { changedAt }]) => [key, changedAt])));
+  const adopt = (next: ChoiceRecords) => save(toChoices(next), Object.fromEntries(Object.entries(next).map(([key, { changedAt }]) => [key, changedAt])));
 
   return {
     get: store.get,
@@ -62,6 +59,6 @@ export async function createChoices(settings: SettingsStore, now: () => Timestam
     },
     replaceWith: adopt,
     // An old backup must never start sharing something that isn't encrypted, or stop it unasked.
-    restore: (theirs) => change({ ...withWaiting(toChoices(theirs)), sharesSummary: store.get().sharesSummary }),
+    restore: (theirs) => change({ ...toChoices(theirs), sharesSummary: store.get().sharesSummary }),
   };
 }

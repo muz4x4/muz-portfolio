@@ -57,8 +57,6 @@ One word for one idea. Use these words in code, tests and comments. The types ar
 | **period** | How far back the ticker display goes: 1H, 4H, 1D or 1W. Each ticker has its own, unlike the shared **range**. |
 | **analysis** | The full-screen chart of one stock, in one of four modes: price, holding, compare or ratio. |
 | **indicator** | A line worked out from closes: a moving average, Bollinger Bands or RSI. |
-| **price alert** | A price the user wants to hear about while the app is open, in the instrument's own currency. |
-| **notice** | What the app shows when a price crosses an alert. |
 | **ratio** | One stock's price divided by another's. |
 | **provider** | One company's price service, behind a shared interface. |
 | **covered** | Offered by a provider. |
@@ -77,7 +75,7 @@ One word for one idea. Use these words in code, tests and comments. The types ar
 | **removed trade** | A broker's trade that the user deleted, kept so it can be put back. |
 | **step** | One change that Undo can take back. |
 | **change notice** | The bar that says what the user just changed, with Undo. |
-| **choice** | Something the user has chosen that isn't money: a chart option or a price alert. Backed up and synced one by one. |
+| **choice** | Something the user has chosen that isn't money, such as a chart option. Backed up and synced one by one. |
 | **shared history** | The daily prices that devices and file backups pass on, so they aren't all downloaded again. |
 | **unfinished backup** | One that began and hasn't ended, because the app was left or closed part way. |
 | **sync record** | What merging needs beyond the portfolio: the times of replaced versions, noted changes, clashes and set-aside sales. |

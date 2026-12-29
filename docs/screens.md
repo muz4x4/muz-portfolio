@@ -37,7 +37,7 @@ The price shows its cents. From the first digit that changed, the digits are gre
 Its own buttons choose 1H, 4H, 1D or 1W, apart from the range that the rest of the app shares (`tickerPeriod`; owner, 29 December 2026). They fade after a few seconds and a tap brings them back. The choice is kept for each ticker, on the device. "Show or hide" beside them has the same switches as every other chart, and shares their choices (owner, 29 December 2026). Where another chart's dashed line is the user's average price, this one shows the price at the start of the period (`hidesHolding`). 1H and 4H use prices a minute apart from Twelve Data, then what the app sees live. UNVERIFIED with real Twelve Data prices.
 
 1. It asks the device to keep its screen on (`stayAwake`), and says so if the device refuses. DOCUMENTED: Home Screen apps can do this from iOS and iPadOS 18.4. UNVERIFIED on a real iPhone or iPad.
-2. While it is open the app doesn't switch version or go to Google to renew the sign-in, and the backup pop-up waits. Price alerts still show.
+2. While it is open the app doesn't switch version or go to Google to renew the sign-in, and the backup pop-up waits.
 3. The picture moves a few pixels each minute, so a screen left on for hours isn't marked.
 
 ## Trades of one stock
@@ -117,7 +117,7 @@ Agreed with the owner on 30 December 2026. An asset is anything the user values 
 7. Keep the charts above simple. Everything more goes in the full-screen **Analysis** chart, opened from a stock:
    - Four modes, one at a time: Price, My holding, Compare (up to three others, from 0%) and Ratio.
    - It draws daily prices in the stock's own currency, and Compare and Ratio put the others in that currency too. My holding is in A$. Averages, Bollinger Bands and RSI are worked out in the app from the full history of closes.
-   - Its choices and price alerts are in backups and sync (owner, 29 December 2026). Alerts work only while the app is open, because there is no server.
+   - Its choices are in backups and sync (owner, 29 December 2026). Price alerts were removed in 0.23.0 (owner, 30 December 2026): with no server, they worked only while the app was open.
    - Information only, never advice.
 
 ## First-run setup
@@ -148,7 +148,7 @@ Rules:
 1. Dark theme.
 2. iPhone portrait first. iPhone landscape and iPad in both directions must also work.
 3. Runs as a Home Screen web app. No in-app lock: the device's own Face ID or passcode is enough.
-4. Prices show in the stock's own currency (US$ or $), on Home, its page, its charts and its alerts. Values, gains, costs and totals are in Australian dollars, shown everywhere in the app as plain $, and only other currencies are marked (`currencySymbol`; owner, 29 December 2026). The US of US$ is small and its $ is as large as the figure (`Amounts`; owner, 29 December 2026), except on the Analysis chart's price scale, which can't mix sizes. A$ is used only to name one of two versions of the same thing, such as Bitcoin or a stock in the watchlist (`currencyName`; owner, 30 December 2026). C$ is no longer offered (owner, 30 December 2026), but older data, backups and Yahoo's files can still hold it, so the app must keep reading and converting it. This brief writes A$ to be clear. So a stock's chart can show a different % from its row on Home, which includes the exchange rate (owner, 29 December 2026).
+4. Prices show in the stock's own currency (US$ or $), on Home, its page and its charts. Values, gains, costs and totals are in Australian dollars, shown everywhere in the app as plain $, and only other currencies are marked (`currencySymbol`; owner, 29 December 2026). The US of US$ is small and its $ is as large as the figure (`Amounts`; owner, 29 December 2026), except on the Analysis chart's price scale, which can't mix sizes. A$ is used only to name one of two versions of the same thing, such as Bitcoin or a stock in the watchlist (`currencyName`; owner, 30 December 2026). C$ is no longer offered (owner, 30 December 2026), but older data, backups and Yahoo's files can still hold it, so the app must keep reading and converting it. This brief writes A$ to be clear. So a stock's chart can show a different % from its row on Home, which includes the exchange rate (owner, 29 December 2026).
 5. Times in the device's own time zone. Dates and times are stored in one standard form and shown in the device's own style. Australian English, and numbers in the Australian style, because the forms read typed amounts that way.
 6. Undo is in the bar that follows a change, and in Settings, Changes (section 2). The steps last until the app closes, and a restore clears them.
 7. Keep the home currency (AUD) in one setting in the code, not scattered through it, so another could be offered later. AUD is the only choice for now.

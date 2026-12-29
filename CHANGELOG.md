@@ -1,5 +1,8 @@
 # Changes
 
+## 0.23.0
+- **Price alerts are gone.** They worked only while the app was open on your screen, so they were little help. Any you had set no longer show, and nothing else changes. Older backups still open.
+
 ## 0.22.0
 - **Choose when your Insights are written.** The setup suggests two times that suit where you live, and you can change them or keep only one. Help says how to change them later.
 - **Insights use less of your Claude allowance.** A script now gets the prices, sums and headlines, so Claude has less to read and write. If you set yours up before this version, set up the task again to get it, and delete the old one in Claude.

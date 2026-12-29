@@ -30,7 +30,6 @@ export * from './portfolioHistory';
 export type { HistoryPoint } from './pastRecord';
 export * from './portfolioSummary';
 export * from './position';
-export * from './priceAlerts';
 export * from './quote';
 export * from './range';
 export * from './soldStocks';

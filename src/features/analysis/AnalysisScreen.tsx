@@ -74,7 +74,7 @@ export function AnalysisScreen({ instrument }: { instrument: Instrument }) {
         {days.length < 2
           ? <div className={styles.empty}><EmptyReason instrument={instrument} isLoading={false} /></div>
           : <Mode {...mode} />}
-        {isPanelShown && <aside id={panelId} className={styles.panel} aria-label="Chart options"><OptionsPanel instrument={instrument} candidates={candidates} hasTrades={trades.length > 0} /></aside>}
+        {isPanelShown && <aside id={panelId} className={styles.panel} aria-label="Chart options"><OptionsPanel candidates={candidates} hasTrades={trades.length > 0} /></aside>}
       </div>
 
       <div className={styles.bottom}>
