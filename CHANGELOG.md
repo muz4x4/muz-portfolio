@@ -1,5 +1,10 @@
 # Changes
 
+## 0.6.6
+- Portfolio value now shows what your stocks made or lost over the range. Before, money you put in looked like a gain.
+- Backups and sync now include your chart options and price alerts.
+- Daily prices are shared too, so a new device draws its charts straight away. In Google Drive they have a file of their own, and a file backup holds them inside it, so it is larger than before.
+
 ## 0.6.5
 - If you sign in to Google with a different account, the app now says so and sends nothing, instead of showing Synced while your devices drift apart.
 - If the app’s sync file or its folder is deleted in Google Drive, the app makes a new one by itself.

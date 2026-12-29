@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { addToWatchlist, createInstrument, EMPTY_PORTFOLIO, type CurrencyCode, type Quote } from '../domain';
 import { createMemorySettings, type SettingsStore } from '../storage';
+import { createChoices } from './choices';
 import type { MarketData } from './marketData';
 import { createPriceAlerts } from './priceAlerts';
 import { createKeyedStore, createStore } from './store';
@@ -23,7 +24,7 @@ function open(settings: SettingsStore, firstPrice: number, isRateKnown = () => t
   void show(firstPrice);
   const market = { quotes, rates: { latest }, view } as unknown as MarketData;
   const showRate = () => latest.set('USD', { rate: 2, time: 1 });
-  return { show, showRate, create: () => createPriceAlerts(market, portfolio, settings, () => 5) };
+  return { show, showRate, create: async () => createPriceAlerts(market, portfolio, await createChoices(settings), undefined, () => 5) };
 }
 
 it('tells once when the price in its own currency crosses the line, whichever screen is open', async () => {

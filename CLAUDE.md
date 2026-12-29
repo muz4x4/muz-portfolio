@@ -78,6 +78,7 @@ A list on Home of about 5 items, such as Bitcoin and Solana in AUD, the AUD/USD 
 ### Charts
 1. Ranges at every level: 1D, 5D, 1M, 6M, YTD, 1Y, 5Y, ALL.
 2. **Portfolio** (Graph on Home): value, profit or cash, zoomed by pinching and moved by dragging. Green upright lines are money in, red ones money out, with amounts, added up by month or year when zoomed out.
+   - The value's headline is what the stocks made or lost, not the change in value, because a deposit would look like a gain.
    - Profit is stocks only, sales included, so money in or out never changes it.
    - Cash comes from the records up to the broker file's date, then from any balance typed since. Without records it starts at the first typed balance, and the screen says so.
    - A stock with no price that day counts at cost, and is named.
@@ -89,7 +90,7 @@ A list on Home of about 5 items, such as Bitcoin and Solana in AUD, the AUD/USD 
 7. Keep the charts above simple. Everything more goes in the full-screen **Analysis** chart, opened from a stock:
    - Four modes, one at a time: Price, My holding, Compare (up to three others, from 0%) and Ratio.
    - It draws daily prices in the stock's own currency, and Compare and Ratio put the others in that currency too. My holding is in A$. Averages, Bollinger Bands and RSI are worked out in the app from the full history of closes.
-   - Its choices and price alerts are kept on the device and are not in backups. Alerts work only while the app is open, because there is no server.
+   - Its choices and price alerts are in backups and sync (Muz, 29 December 2026). Alerts work only while the app is open, because there is no server.
    - Information only, never advice.
 
 ### First-run setup
@@ -275,7 +276,9 @@ US exchanges trade about 23 hours on weekdays (overnight session since 6 Decembe
 1. The user picks where backups go: **a file on the device** (including iCloud Drive) or **Google Drive**. One button then does the job.
 2. Everything is encrypted on the device first, with the browser's built-in Web Crypto and a passphrase the user chooses. Both places get the same file, and either can be restored.
 3. A forgotten passphrase cannot be recovered. Say so when it is set.
-4. File names hold the local date and time, for example `portfolio-2026-01-31-0915.backup`.
+4. Backups also hold the chart options and price alerts, each with the time it changed. Changing an alert makes a backup due. Changing a chart option doesn't, and goes with the next one.
+5. A file backup also holds the daily prices, compressed and sealed apart from the rest (`history` in the same file), so an older version still opens it and damaged prices never stop a restore. Prices seen during the day are left out.
+6. File names hold the local date and time, for example `portfolio-2026-01-31-0915.backup`.
 
 ### Backup to a file, including iCloud Drive
 1. The button opens the iPhone or iPad share sheet. The user taps Save to Files and picks a folder. One in iCloud Drive can also be opened on their other devices. No account with us or Google is needed.
@@ -351,9 +354,10 @@ How it works:
 5. **Restoring while connected** applies the backup as new changes on every device, because merging would bring the newer records straight back.
 6. All devices share one passphrase. After it is changed on one, the others ask for the new one before they sync.
 7. A device that already has data is asked whether to use Drive's copy or combine both.
-8. The sign-in lasts about an hour. The app renews it by going to Google and straight back, only when nothing is half done.
-9. After each sign-in the app checks that it is still the same Google account, and sends nothing if it isn't. If its own file or the folder has been deleted or binned, it makes a new one before it says Synced.
-10. UNVERIFIED on a real iPhone or iPad and with real Google sign-in: the redirect from the Home Screen app, the quiet renewal, and that `drive.file` lists files made on another device.
+8. Daily prices have one shared file in Drive (`Price history`), compressed and encrypted. Any device adds its newer days, about once a day, after everything else. It never shows as a sync problem. Each device still asks Twelve Data for each stock once a day unless another has already shared that day's prices.
+9. The sign-in lasts about an hour. The app renews it by going to Google and straight back, only when nothing is half done.
+10. After each sign-in the app checks that it is still the same Google account, and sends nothing if it isn't. If its own file or the folder has been deleted or binned, it makes a new one before it says Synced.
+11. UNVERIFIED on a real iPhone or iPad and with real Google sign-in: the redirect from the Home Screen app, the quiet renewal, and that `drive.file` lists files made on another device.
 
 ### Version and update
 1. Show the version number. Keep it in one place.

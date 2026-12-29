@@ -7,9 +7,11 @@ const FOLDER_TYPE = 'application/vnd.google-apps.folder';
 const FILE_FIELDS = 'id,name,md5Checksum,size,createdTime,appProperties';
 const APP = 'muz-portfolio';
 const TIMEOUT = 30_000;
+/** On top of that, for a slow connection: characters a millisecond. */
+const SLOWEST = 20;
 
-/** `device` is one device's copy for syncing. `folder` holds the rest. */
-export type DriveFileRole = 'backup' | 'device' | 'folder';
+/** `device` is one device's copy for syncing, `history` the daily prices they share, and `folder` holds the rest. */
+export type DriveFileRole = 'backup' | 'device' | 'history' | 'folder';
 
 export interface DriveFile {
   id: string;
@@ -38,8 +40,9 @@ export class DriveError extends Error {
 export interface GoogleDrive {
   /** Every file the app has made, in one small request. */
   list(): Promise<DriveFile[]>;
-  read(fileId: string): Promise<string>;
-  create(file: { name: string; role: 'backup' | 'device'; deviceId?: string; isAutomatic?: boolean; text: string }, folderId: string): Promise<DriveFile>;
+  /** A known size allows a large file longer to arrive. */
+  read(fileId: string, size?: number): Promise<string>;
+  create(file: { name: string; role: Exclude<DriveFileRole, 'folder'>; deviceId?: string; isAutomatic?: boolean; text: string }, folderId: string): Promise<DriveFile>;
   createFolder(name: string): Promise<DriveFile>;
   replace(fileId: string, text: string): Promise<DriveFile>;
   /** Moves it to the Drive bin, where Google keeps it for 30 days. */
@@ -52,7 +55,7 @@ export interface GoogleDrive {
 
 /** `getToken` gives null when signed out. */
 export function createGoogleDrive(getToken: () => string | null): GoogleDrive {
-  async function send(url: string, options: RequestInit = {}): Promise<Response> {
+  async function send(url: string, options: RequestInit = {}, size = 0): Promise<Response> {
     const token = getToken();
     if (!token) throw new DriveError('signed-out');
     let response: Response;
@@ -63,7 +66,7 @@ export function createGoogleDrive(getToken: () => string | null): GoogleDrive {
         credentials: 'omit',
         referrerPolicy: 'no-referrer',
         cache: 'no-store',
-        signal: AbortSignal.timeout(TIMEOUT),
+        signal: AbortSignal.timeout(TIMEOUT + size / SLOWEST),
       });
     } catch {
       throw new DriveError('unreachable');
@@ -85,7 +88,7 @@ export function createGoogleDrive(getToken: () => string | null): GoogleDrive {
       const { files } = (await (await send(`${FILES}?${query}`)).json()) as { files?: unknown[] };
       return (files ?? []).map(toFile);
     },
-    read: async (fileId) => (await send(`${FILES}/${encodeURIComponent(fileId)}?alt=media`)).text(),
+    read: async (fileId, size) => (await send(`${FILES}/${encodeURIComponent(fileId)}?alt=media`, {}, size)).text(),
     async create({ name, role, deviceId, isAutomatic, text }, folderId) {
       const details = {
         name,
@@ -101,7 +104,7 @@ export function createGoogleDrive(getToken: () => string | null): GoogleDrive {
       ].join('\r\n');
       return readFile(await send(`${UPLOADS}?uploadType=multipart&fields=${FILE_FIELDS}`, {
         method: 'POST', body, headers: { 'Content-Type': `multipart/related; boundary=${edge}` },
-      }));
+      }, body.length));
     },
     createFolder: async (name) => readFile(await send(`${FILES}?fields=${FILE_FIELDS}`, {
       method: 'POST',
@@ -110,7 +113,7 @@ export function createGoogleDrive(getToken: () => string | null): GoogleDrive {
     })),
     replace: async (fileId, text) => readFile(await send(`${UPLOADS}/${encodeURIComponent(fileId)}?uploadType=media&fields=${FILE_FIELDS}`, {
       method: 'PATCH', body: text, headers: { 'Content-Type': 'application/octet-stream' },
-    })),
+    }, text.length)),
     async bin(fileId) {
       await send(`${FILES}/${encodeURIComponent(fileId)}?fields=id`, {
         method: 'PATCH', body: JSON.stringify({ trashed: true }), headers: { 'Content-Type': 'application/json' },

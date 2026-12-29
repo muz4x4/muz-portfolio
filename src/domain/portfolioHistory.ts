@@ -25,6 +25,26 @@ export interface PortfolioHistory {
   cashFrom: IsoDate | null;
 }
 
+/**
+ * What was made or lost on stocks from the first point until now. The value can't show it, because
+ * money put in or taken out moves the value too. Null if there is nothing to measure from.
+ */
+export function gainSince(first: HistoryPoint | undefined, now: HistoryPoint, isFromStart: boolean): number | null {
+  if (!first) return null;
+  return isFromStart ? now.profit : now.profit - first.profit;
+}
+
+/** Money put in and taken out, both as positive amounts. `after` leaves out that day and any before it. */
+export function moneyMoved(movements: readonly Movement[], after: IsoDate | null): { moneyIn: number; moneyOut: number } {
+  let [moneyIn, moneyOut] = [0, 0];
+  for (const { kind, amount, date } of movements) {
+    if (after !== null && date <= after) continue;
+    if (kind === 'money-in') moneyIn += amount;
+    if (kind === 'money-out') moneyOut -= amount;
+  }
+  return { moneyIn, moneyOut };
+}
+
 const NOTHING: PortfolioHistory = { points: [], atCost: [], cashFrom: null };
 
 /** One point for each weekday, from the start of a range (or the first record) up to yesterday. */

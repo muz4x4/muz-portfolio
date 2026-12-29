@@ -1,14 +1,16 @@
-import { DEFAULT_ANALYSIS_OPTIONS, DEFAULT_CHART_OPTIONS, readRange, type AnalysisOptions, type ChartOptions, type Range } from '../domain';
+import { readRange, type AnalysisOptions, type ChartOptions, type Range } from '../domain';
 import type { ProviderKeys } from '../providers';
 import { testFinnhubKey, testTwelveDataKey } from '../providers';
 import {
   createHistoryCache, createPortfolioRepository, createSettingsStore, openDatabase, type SettingsStore,
 } from '../storage';
 import { createBackups, type Backups } from './backups';
+import { createChoices } from './choices';
 import { scheduleDriveSync } from './driveSchedule';
 import { createDriveSync, type DriveSync } from './driveSync';
 import { openGoogleSignIn } from './googleSignIn';
 import { isResting } from './resting';
+import { createSharedHistory } from './sharedHistory';
 import { createStore, type Store, type WritableStore } from './store';
 import { createUpdates, type Updates } from './updates';
 import { openDemoWorkspace, openRealWorkspace, withNewKeys, type Workspace } from './workspace';
@@ -53,17 +55,17 @@ export async function startApp(version: string): Promise<AppServices> {
   const database = await openDatabase();
   const settings = createSettingsStore(database);
   const { signIn, justSignedIn, problem: signInProblem } = await openGoogleSignIn(settings);
-  const cache = createHistoryCache(database);
   const providerKeys = await readKeys(settings);
+  const choices = await createChoices(settings);
+  /** Exchange rates are kept beside the prices of what the user follows. */
+  const history = createSharedHistory(createHistoryCache(database), (id) => id.startsWith('rate:') || Object.hasOwn(real.portfolio.get().portfolio.instruments, id));
 
-  let real = await openRealWorkspace(createPortfolioRepository(database), cache, settings, providerKeys);
+  let real = await openRealWorkspace(createPortfolioRepository(database), history.cache, settings, choices, providerKeys);
   let demo: Workspace | null = null;
   const workspace = createStore(real);
   const keys = createStore(whichKeys(providerKeys));
   const setupStep = createStore((await settings.get('setupStep')) ?? 0);
   const areAmountsHidden = createStore((await settings.get('hideAmounts')) ?? false);
-  const chartOptions = createStore({ ...DEFAULT_CHART_OPTIONS, ...(await settings.get('chartOptions')) });
-  const analysisOptions = createStore({ ...DEFAULT_ANALYSIS_OPTIONS, ...(await settings.get('analysisOptions')) });
   const range = createStore(readRange(await settings.get('range')));
 
   // Asks the browser not to clear this app's data when space runs low.
@@ -71,8 +73,8 @@ export async function startApp(version: string): Promise<AppServices> {
 
   followVisibility(workspace);
 
-  const backups = await createBackups(settings, version);
-  const drive = await createDriveSync({ settings, portfolio: real.portfolio, backups, signIn, signInProblem, justSignedIn, appVersion: version });
+  const backups = await createBackups(settings, version, choices, history);
+  const drive = await createDriveSync({ settings, portfolio: real.portfolio, backups, choices, history, signIn, signInProblem, justSignedIn, appVersion: version });
   const ownPortfolio = real.portfolio;
   const isAppResting = () => isResting(workspace, ownPortfolio, setupStep);
   if (signIn.isOffered) scheduleDriveSync(drive, signIn, ownPortfolio, isAppResting);
@@ -86,7 +88,7 @@ export async function startApp(version: string): Promise<AppServices> {
   async function changeKeys(): Promise<void> {
     const next = await readKeys(settings);
     const isShowingReal = workspace.get() === real;
-    real = await withNewKeys(real, cache, settings, next);
+    real = await withNewKeys(real, history.cache, settings, choices, next);
     keys.set(whichKeys(next));
     if (isShowingReal) await show(real);
   }
@@ -124,10 +126,10 @@ export async function startApp(version: string): Promise<AppServices> {
     },
     range,
     setRange: remember(range, (chosen) => settings.set('range', chosen)),
-    chartOptions,
-    setChartOptions: remember(chartOptions, (chosen) => settings.set('chartOptions', chosen)),
-    analysisOptions,
-    setAnalysisOptions: remember(analysisOptions, (chosen) => settings.set('analysisOptions', chosen)),
+    chartOptions: { get: () => choices.get().chart, subscribe: choices.subscribe },
+    setChartOptions: (chart) => choices.change({ chart }),
+    analysisOptions: { get: () => choices.get().analysis, subscribe: choices.subscribe },
+    setAnalysisOptions: (analysis) => choices.change({ analysis }),
     backups,
     drive,
     updates: createUpdates(version, () => isAppResting() && !drive.isWorking() && drive.state.get().stage !== 'joining'),

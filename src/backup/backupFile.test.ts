@@ -8,7 +8,7 @@ const passphrase = 'four made up words';
 const FEW = 1_000; // Real backups use far more. This only keeps the tests quick.
 
 async function seal() {
-  return sealBackup({ portfolio, createdAt: 1_767_000_000_000, appVersion: '0.1.0' }, await createLock(passphrase, FEW));
+  return sealBackup({ portfolio, choices: null, createdAt: 1_767_000_000_000, appVersion: '0.1.0' }, await createLock(passphrase, FEW));
 }
 
 describe('backup file', () => {
@@ -26,7 +26,7 @@ describe('backup file', () => {
 
   it('never repeats, so two backups of the same data differ', async () => {
     const lock = await createLock(passphrase, FEW);
-    const contents = { portfolio, createdAt: 1, appVersion: '0.1.0' };
+    const contents = { portfolio, choices: null, createdAt: 1, appVersion: '0.1.0' };
     expect(await sealBackup(contents, lock)).not.toBe(await sealBackup(contents, lock));
   });
 

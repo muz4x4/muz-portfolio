@@ -4,6 +4,7 @@ import type { Database, SavedIntraday, SavedSamples, SavedSeries } from './datab
 export interface HistoryCache {
   getSeries(id: string): Promise<SavedSeries | undefined>;
   putSeries(id: string, saved: SavedSeries): Promise<void>;
+  allSeries(): Promise<Record<string, SavedSeries>>;
   getSamples(id: string): Promise<SavedSamples | undefined>;
   putSamples(id: string, saved: SavedSamples): Promise<void>;
   getIntraday(id: string, days: number): Promise<SavedIntraday | undefined>;
@@ -15,6 +16,12 @@ export function createHistoryCache(database: Database): HistoryCache {
     getSeries: (id) => database.get('dailySeries', id),
     putSeries: async (id, saved) => {
       await database.put('dailySeries', saved, id);
+    },
+    async allSeries() {
+      // One transaction, so the ids and what they name can't drift apart.
+      const { store } = database.transaction('dailySeries');
+      const [ids, saved] = await Promise.all([store.getAllKeys(), store.getAll()]);
+      return Object.fromEntries(ids.flatMap((id, place) => (saved[place] ? [[id, saved[place]]] : [])));
     },
     getSamples: (id) => database.get('samples', id),
     putSamples: async (id, saved) => {
@@ -34,6 +41,7 @@ export function createMemoryHistoryCache(): HistoryCache {
   return {
     getSeries: async (id) => series.get(id),
     putSeries: async (id, saved) => void series.set(id, saved),
+    allSeries: async () => Object.fromEntries(series),
     getSamples: async (id) => samples.get(id),
     putSamples: async (id, saved) => void samples.set(id, saved),
     getIntraday: async (id, days) => intraday.get(`${id} ${days}`),

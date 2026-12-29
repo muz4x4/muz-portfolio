@@ -1,4 +1,4 @@
-/** Parts of a chart that the user can turn on and off. The choices are kept on the device. */
+/** Parts of a chart that the user can turn on and off. The choices are backed up and synced. */
 export interface ChartOptions {
   /** Green and red lines for money in and out. */
   flows: boolean;

@@ -1,5 +1,5 @@
 import { upgradeAlert, watchAlert, type AlertWatch, type Instrument, type Portfolio, type PriceAlert, type Timestamp } from '../domain';
-import type { SettingsStore } from '../storage';
+import type { ChoiceStore } from './choices';
 import type { MarketData } from './marketData';
 import { createStore, type Store } from './store';
 
@@ -31,35 +31,30 @@ export interface PriceAlerts {
 
 const MOST_NOTICES = 3;
 
-export async function createPriceAlerts(
+export function createPriceAlerts(
   market: Pick<MarketData, 'quotes' | 'rates' | 'view'>,
   portfolio: Store<{ portfolio: Portfolio }>,
-  settings: SettingsStore,
+  choices: Pick<ChoiceStore, 'get' | 'subscribe' | 'change'>,
+  /** Told when the user adds, moves or removes one. */
+  onEdit: () => void = () => undefined,
   now: () => Timestamp = Date.now,
-): Promise<PriceAlerts> {
-  const saved = (await settings.get('priceAlerts')) ?? [];
-  const list = createStore<readonly PriceAlert[]>(saved.filter(({ currency }) => currency !== undefined));
-  /** Old alerts in the home currency, kept aside until an exchange rate can put them in the stock's own. */
-  let waiting = saved.filter(({ currency }) => currency === undefined);
+): PriceAlerts {
+  /** Old alerts in the home currency are left out until an exchange rate can put them in the stock's own. */
+  const ready = () => choices.get().alerts.filter(({ currency }) => currency !== undefined);
+  const list = createStore<readonly PriceAlert[]>(ready());
   const notices = createStore<readonly AlertNotice[]>([]);
-  const watches = new Map<string, AlertWatch>();
-
-  function save(): void {
-    void settings.set('priceAlerts', [...list.get(), ...waiting]);
-  }
+  /** A moved line starts afresh, wherever it was moved. Moving it past the price is not a crossing. */
+  const watches = new Map<string, { alertPrice: number; watch: AlertWatch }>();
 
   function upgradeWaiting(): void {
-    if (waiting.length === 0) return;
+    const { alerts } = choices.get();
+    if (alerts.every(({ currency }) => currency !== undefined)) return;
     const { instruments } = portfolio.get().portfolio;
-    const upgraded = waiting.flatMap((alert) => {
+    const upgraded = alerts.map((alert) => {
       const instrument = instruments[alert.instrumentId];
-      return (instrument && upgradeAlert(alert, instrument, market.view)) ?? [];
+      return (instrument && upgradeAlert(alert, instrument, market.view)) ?? alert;
     });
-    if (upgraded.length === 0) return;
-    const ids = new Set(upgraded.map(({ id }) => id));
-    waiting = waiting.filter(({ id }) => !ids.has(id));
-    list.set([...list.get(), ...upgraded]);
-    save();
+    if (upgraded.some((alert, place) => alert !== alerts[place])) choices.change({ alerts: upgraded });
   }
 
   function check(): void {
@@ -67,33 +62,34 @@ export async function createPriceAlerts(
     for (const { id, instrumentId, price: alertPrice } of list.get()) {
       const price = market.view.quoteOf(instrumentId)?.price;
       if (price === undefined) continue;
-      const { watch, hasCrossed } = watchAlert(watches.get(id), alertPrice, price);
-      watches.set(id, watch);
+      const known = watches.get(id);
+      const { watch, hasCrossed } = watchAlert(known?.alertPrice === alertPrice ? known.watch : undefined, alertPrice, price);
+      watches.set(id, { alertPrice, watch });
       if (!hasCrossed) continue;
       const notice = { id: crypto.randomUUID(), instrumentId, alertPrice, price, isAbove: watch.isAbove, at: now() };
       notices.set([...notices.get(), notice].slice(-MOST_NOTICES));
     }
   }
 
-  function change(alerts: readonly PriceAlert[]): void {
-    list.set(alerts);
-    save();
+  function edit(change: (alerts: readonly PriceAlert[]) => readonly PriceAlert[]): void {
+    choices.change({ alerts: change(choices.get().alerts) });
+    onEdit();
+  }
+
+  function follow(): void {
+    list.set(ready());
     check();
   }
 
-  const stops = [market.quotes.subscribeAll(check), market.rates.latest.subscribeAll(check)];
+  const stops = [choices.subscribe(follow), market.quotes.subscribeAll(check), market.rates.latest.subscribeAll(check)];
   // The last prices kept from before count as seen, so a crossing while the app was closed is told on opening it.
   check();
 
   return {
     list,
-    add: ({ id: instrumentId, currency }, price) => change([...list.get(), { id: crypto.randomUUID(), instrumentId, price, currency }]),
-    move(id, price) {
-      // A moved line starts afresh. Dragging it past the price is not a crossing.
-      watches.delete(id);
-      change(list.get().map((alert) => (alert.id === id ? { ...alert, price } : alert)));
-    },
-    remove: (id) => change(list.get().filter((alert) => alert.id !== id)),
+    add: ({ id: instrumentId, currency }, price) => edit((alerts) => [...alerts, { id: crypto.randomUUID(), instrumentId, price, currency }]),
+    move: (id, price) => edit((alerts) => alerts.map((alert) => (alert.id === id ? { ...alert, price } : alert))),
+    remove: (id) => edit((alerts) => alerts.filter((alert) => alert.id !== id)),
     notices,
     dismiss: (noticeId) => notices.set(notices.get().filter(({ id }) => id !== noticeId)),
     close: () => stops.forEach((stop) => stop()),

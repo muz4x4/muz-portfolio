@@ -55,9 +55,17 @@ export async function deriveLock(
   return { key, salt, iterations, madeAt: lockMadeAt };
 }
 
-export async function seal(contents: object, lock: BackupLock): Promise<string> {
+export function seal(contents: object, lock: BackupLock): Promise<string> {
+  return encrypt(new TextEncoder().encode(JSON.stringify(contents)), lock);
+}
+
+/** The same, compressed first. For large contents only, because versions before 0.6.6 can't open it. */
+export async function sealCompressed(contents: object, lock: BackupLock): Promise<string> {
+  return encrypt(await pass(JSON.stringify(contents), new CompressionStream('gzip')), lock);
+}
+
+async function encrypt(plain: Uint8Array<ArrayBuffer>, lock: BackupLock): Promise<string> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const plain = new TextEncoder().encode(JSON.stringify(contents));
   const sealed = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, lock.key, plain);
   return JSON.stringify({
     app: APP,
@@ -71,13 +79,30 @@ export async function seal(contents: object, lock: BackupLock): Promise<string> 
 }
 
 export async function unseal(envelope: Envelope, lock: BackupLock): Promise<Record<string, unknown>> {
-  let plain: ArrayBuffer;
+  const plain = new TextDecoder().decode(await decrypt(envelope, lock));
   try {
-    plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: envelope.iv }, lock.key, envelope.data);
+    return JSON.parse(plain) as Record<string, unknown>;
+  } catch {
+    // Such as the price history file, which looks the same from outside.
+    throw notABackup();
+  }
+}
+
+export async function unsealCompressed(envelope: Envelope, lock: BackupLock): Promise<Record<string, unknown>> {
+  const plain = await pass(await decrypt(envelope, lock), new DecompressionStream('gzip'));
+  return JSON.parse(new TextDecoder().decode(plain)) as Record<string, unknown>;
+}
+
+async function pass(contents: BlobPart, through: CompressionStream | DecompressionStream): Promise<Uint8Array<ArrayBuffer>> {
+  return new Uint8Array(await new Response(new Blob([contents]).stream().pipeThrough(through)).arrayBuffer());
+}
+
+async function decrypt(envelope: Envelope, lock: BackupLock): Promise<ArrayBuffer> {
+  try {
+    return await crypto.subtle.decrypt({ name: 'AES-GCM', iv: envelope.iv }, lock.key, envelope.data);
   } catch {
     throw new BackupError('That passphrase doesn’t open this backup. If you’re sure it’s right, the file is damaged.');
   }
-  return JSON.parse(new TextDecoder().decode(plain)) as Record<string, unknown>;
 }
 
 export function isSameLock(envelope: Envelope, lock: BackupLock): boolean {
