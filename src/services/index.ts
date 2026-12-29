@@ -16,8 +16,8 @@ export type { Workspace } from './workspace';
 export { isSamePassphrase, passphraseProblem } from '../backup';
 export { ProviderError, type SearchResult } from '../providers';
 export { UnreadableDataError } from '../storage';
-export { openFiles, type AccountQuestion, type KnownAccounts, type OpenedFiles } from './fileImport';
+export { openFiles, type AccountQuestion, type FileQuestions, type OpenedFiles } from './fileImport';
 export { lookUpTickers } from './tickerLookup';
 export {
-  ImportError, instrumentFromYahoo, openStatement, planImport, planInbox, type Doubt, type ImportChoices, type InboxItem, type ImportPlan, type ImportQuestion, type StockName,
+  ImportError, instrumentFromYahoo, openStatement, planImport, planInbox, tradeFromSlip, type Doubt, type FileTrade, type SlipPicture, type ImportChoices, type InboxItem, type ImportPlan, type ImportQuestion, type StockName,
 } from '../imports';

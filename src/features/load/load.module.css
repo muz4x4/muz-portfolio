@@ -34,3 +34,21 @@
 .pasteArea:empty::before { content: attr(data-hint); color: var(--muted); font-size: 15px; }
 .pasteArea:focus { outline: 3px solid var(--mark); outline-offset: 2px; }
 .pasteProblem { flex-basis: 100%; }
+
+/* Leaves room for the header that stays in view. */
+.checkSlip { scroll-margin-top: 72px; }
+.slip { display: block; width: calc(100% - 24px); max-width: 480px; margin: 4px auto 10px; border-radius: 18px; border: 1px solid var(--line); }
+.slipFacts h3 { font-size: 20px; line-height: 1.25; margin-bottom: 6px; }
+.slipFacts dl { margin: 0; font-size: 16px; }
+.slipFacts dl div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--card-raised); }
+.slipFacts dt { color: var(--muted); }
+.slipFacts dd { margin: 0; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+/* On a phone held sideways, the details sit beside the picture, or the button would hide them. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .checkSlip:has(.slipFacts) { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+  .checkSlip:has(.slipFacts) > :not(.slip, .slipFacts) { grid-column: 1 / -1; }
+  .slipFacts h3 { font-size: 17px; margin-bottom: 2px; }
+  .slipFacts dl { font-size: 14px; }
+  .slipFacts dl div { padding: 4px 0; }
+}
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }

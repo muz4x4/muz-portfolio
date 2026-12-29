@@ -30,8 +30,9 @@ Agreed with Muz on 27 December 2026. Sections below describe the whole app, so c
 6. **0.6.0:** Google Drive backup with sync between devices (Muz, 29 December 2026; section 7).
 7. **0.9.0:** statements loaded by themselves from a Google Sheet (Muz, 29 December 2026; section 4).
 8. **0.10.0:** safer trade edits (Muz, 29 December 2026; section 2).
-9. **Next:** IG screenshots loaded several at a time (Muz, 29 December 2026), an export for an assistant to read, and assets and net worth.
-10. **Later:** help with raising cash, and pairs trading.
+9. **0.11.0:** IG screenshots loaded several at a time (Muz, 29 December 2026; section 4).
+10. **Next:** an export for an assistant to read, and assets and net worth.
+11. **Later:** help with raising cash, and pairs trading.
 
 ## 2. Screens
 
@@ -173,7 +174,7 @@ Rules:
 
 ## 4. Getting positions in
 
-There are three ways in: by hand and from a file now, and from a photo later. All of them show a preview, then apply everything or nothing. **One agreed exception** (Muz, 29 December 2026): the statement inbox can load a clean statement without one, only if the user turns that on.
+There are three ways in: by hand, from a file, and from screenshots of trades. All of them show a preview, then apply everything or nothing. **One agreed exception** (Muz, 29 December 2026): the statement inbox can load a clean statement without one, only if the user turns that on.
 
 ### By hand
 A short form adds or corrects a position or a trade. This is the way that works for every user and every broker.
@@ -188,7 +189,7 @@ A short form adds or corrects a position or a trade. This is the way that works 
 
 **Loading again** (rules agreed with Muz, 29 December 2026)
 1. What is already here is skipped, and only new entries are added.
-2. The file has the final word. It replaces a trade that was typed or read from a slip, and the preview says how many.
+2. The file has the final word. It replaces a trade that was typed or read from a screenshot, and the preview says how many.
 3. Match by reference. Without one, match by date, stock, units and price.
 4. When unsure, ask. Never guess.
 5. A trade already loaded from a file but missing from a newer one is kept.
@@ -214,21 +215,28 @@ An assistant puts each statement in a Google Sheet, one a row, and the app loads
 1. "Load clean statements by themselves" is off until the user turns it on, in Settings, Google Drive, Statement inbox. The choice goes to their other devices.
 2. **Clean** means the row passes every check, the account is one the user has accepted, every stock is known, and its closing cash is what the records then come to, to the cent (`judgeStatement.ts`). Anything else loads nothing and waits for the user.
 3. Oldest first. The first unclear one stops those after it, because their cash builds on it (`planInbox.ts`).
-4. It looks after a sync, at most every 10 minutes (`statementLoader.ts`). One load is one Undo, offered in a message. Statements undone, left out or loaded are remembered by checksum, and never load by themselves again.
+4. It looks after a sync, at most every 10 minutes (`statementLoader.ts`). **Always sync before reading the sheet,** and skip what another device has already loaded: a whole statement by its checksum, and each trade by IG's reference. One load is one Undo, offered in a message. Statements undone, left out or loaded are remembered by checksum, and never load by themselves again.
 5. The sheet isn't encrypted and others may write to it, so treat each row as untrusted text. A row that fails a check is named on the screen and never used.
 6. Tested with a pretend Google Drive, two devices included. UNVERIFIED with real statements through real Drive.
 
 ### From a photo of a broker's trade slip
-The app reads the photo on the device if that proves reliable, shows the trade for approval, adds it, and never stores the photo. The fallback is to give the slip to an AI assistant such as Claude, check the fields it read, and load the import file it makes.
+Chosen in Load files with any other files, several at once (Muz, 29 December 2026). `pictureText.ts` reads them on the device with Tesseract, `CheckSlips` shows each one beside what was read, and only approved details are kept. The picture is only ever held in memory.
 
-Each broker's slip is one documented format, so others can be added without changing the app. Every format must give: security name and ISIN, buy or sell, units, price and its currency, total cost in AUD, trade date, and a reference number. ISIN + reference identifies a trade, and one already loaded is skipped. The user confirms the ticker the first time, because slips often lack it.
+1. **It counts as typed** until the broker's record comes. A statement or file then replaces it without asking, matched by reference, or by date, stock, units and price, because one character of a reference can be misread. A screenshot never changes a trade that is already here. One like a saved trade in all but its reference is a question (`mergeSlips.ts`).
+2. Cash moves with it when it is worked out from the records. A typed balance moves only if the user ticks it.
+3. A statement in the inbox may still load by itself when it only confirms these trades.
+4. The reader is about 7 MB, so it is fetched the first time it is used, then kept for offline use. It is part of the app, never from another site.
+5. Screenshots read well. Photos of a screen mostly fail, so the app doesn't suggest them. Three real screenshots read right in Node. UNVERIFIED on a real iPhone or iPad.
+
+Each broker's slip is one documented format (`SlipFormat`), so others can be added without changing the app. Every format must give: security name, buy or sell, units, price and its currency, total cost in AUD, trade date and time, and a reference. The user confirms the ticker the first time, because slips lack it.
 
 **First supported format: IG-style slips**
 1. The price is in US cents, so divide by 100. Check that units × price ÷ 100 matches Consideration (US$).
 2. A SELL shows a negative quantity.
 3. Total Value is in AUD. Use it for the AUD cost, not a market exchange rate.
 4. The slip is in US$ even when the price feed quotes the stock in C$. Never mix the two.
-5. The trade date can be a day different from other records because of time zones.
+5. The trade date and time are UTC, the same to the second as in `TradeHistory`.
+6. A decimal point can be lost in reading. Units × price against the Consideration shows where it belongs.
 
 Slips and import files hold personal data and never go in this repo.
 
@@ -443,7 +451,7 @@ React is Muz's choice (27 December 2026).
 2. One price service feeds the whole app. Screens never talk to a provider (see section 6).
 3. Prices arrive faster than a screen needs. Group updates and redraw only the rows that changed, never the whole list on every trade.
 4. Store daily closing prices per ticker, and daily exchange rates. Portfolio and net worth charts are worked out from these and the change log (section 3), so they load at once.
-5. **The app must work offline** (Muz, 27 December 2026). A service worker opens it, and everything except new prices, new history and stock search keeps working: the last prices and exchange rate, marked with their age; stored charts; trades, cash and file backups; and the demo. Home says when the device is offline. The service worker must never hold the app on an old version. `scripts/check-offline.ts` fails the build if any file is left out. Forcing a newer `minimatch` on the service worker's library did that silently (29 December 2026), so the alerts about it and `glob`, which only the build uses, wait for that library's own update.
+5. **The app must work offline** (Muz, 27 December 2026). A service worker opens it, and everything except new prices, new history and stock search keeps working: the last prices and exchange rate, marked with their age; stored charts; trades, cash and file backups; and the demo. The screenshot reader is the one part fetched later (section 4). Home says when the device is offline. The service worker must never hold the app on an old version. `scripts/check-offline.ts` fails the build if any file is left out. Forcing a newer `minimatch` on the service worker's library did that silently (29 December 2026), so the alerts about it and `glob`, which only the build uses, wait for that library's own update.
 
 ### Code rules
 1. Write it for the next programmer: small modules, clear names, and comments that explain why. Use one word for one idea everywhere (for example always `quote`, never also `tick` or `priceUpdate`), and list those words in `docs/glossary.md`.

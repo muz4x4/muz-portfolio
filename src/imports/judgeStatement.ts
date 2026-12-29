@@ -2,6 +2,7 @@ import type { Portfolio, Timestamp } from '../domain';
 import { addHomeTotals, combineFiles, type ImportContents } from './importContents';
 import type { StatementFile } from './importedRecords';
 import { planImport, type ImportPlan } from './importPlan';
+import { toCents } from './statements';
 import { listStocks, type StockName } from './stockNames';
 
 /** Why a statement needs the user. */
@@ -35,9 +36,15 @@ export function judgeStatement(portfolio: Portfolio, statement: StatementFile, n
   if (portfolio.cashFileOn === null) return unclear({ reason: 'no-history' });
   if (plan.cash === null) return unclear({ reason: 'older' });
   if (plan.cash.statementOutBy !== 0) return unclear({ reason: 'cash', outBy: plan.cash.statementOutBy });
-  // The final word over what the user typed is theirs to see first.
-  if (plan.replacedTrades.length + plan.replacedMovements.length > 0) return unclear({ reason: 'replaces' });
+  // The final word over what the user typed is theirs to see first, unless it says the same.
+  if (!plan.replacedTrades.every(isOnlyConfirmed) || plan.replacedMovements.length > 0) return unclear({ reason: 'replaces' });
   return { verdict: 'clear', plan };
+}
+
+/** What was typed or read from a slip, and the statement now has in the same words. Its short code differs, and its price is rounded. */
+function isOnlyConfirmed({ saved, now }: ImportPlan['replacedTrades'][number]): boolean {
+  return saved.source === 'typed' && saved.instrumentId === now.instrumentId && saved.side === now.side && saved.units === now.units
+    && saved.date === now.date && toCents(saved.totalHome) === toCents(now.totalHome);
 }
 
 /** Gets one ready to load. It always gives its A$ totals, so no exchange rate is needed. */

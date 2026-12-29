@@ -1,6 +1,6 @@
 import { isDealCode, isSameDeal, type Trade } from '../domain';
 import type { ImportContents } from './importContents';
-import { daysApart, isYahoos, NEAR_DAYS, SAME_DAY, type Ask, type Merged } from './importMatching';
+import { daysApart, isClose, isSureMatch, isYahoos, NEAR_DAYS, SAME_DAY, type Ask, type Merged } from './importMatching';
 
 /**
  * A trade from the broker has the final word over one the user typed or read from a photo.
@@ -24,6 +24,8 @@ export function mergeTrades(saved: readonly Trade[], incoming: readonly Trade[],
     if (!match) unmatched.push(trade);
     // Even an exact short copy gains the full reference, or the next statement could not be told from another trade.
     else if (isRoundedCopy(match, trade)) replacements.set(match.id, { ...trade, id: match.id });
+    // What was typed, or read from a slip, becomes the broker's own record once a file agrees with it.
+    else if (source !== 'yahoo' && match.source === 'typed' && match.reference !== null) replacements.set(match.id, { ...trade, id: match.id });
     // Yahoo's copy of a trade never outranks what the broker's file has already settled, and nor does a statement's.
     else if (hasSameValues(match, trade) || (source === 'yahoo' && match.reference !== null) || (source === 'statement' && isSettled(match))) unchanged.add(match.id);
     else if (match.source === 'typed' || ask({ id: `changed ${match.id}`, kind: 'changed-trade', saved: match, incoming: trade })) {
@@ -106,11 +108,6 @@ function hasSameValues(a: Trade, b: Trade): boolean {
     && Math.abs(a.totalHome - b.totalHome) < 0.005 && (a.priceEach === b.priceEach || isClose(a.priceEach, b.priceEach, 1e-6));
 }
 
-function isSureMatch(a: Trade, b: Trade): boolean {
-  return a.instrumentId === b.instrumentId && a.side === b.side && a.units === b.units && daysApart(a, b) <= SAME_DAY
-    && (isClose(a.priceEach, b.priceEach, 0.005) || isClose(a.totalHome, b.totalHome, 0.03));
-}
-
 /** The same trade with something mistyped, or under another ticker. */
 function isPossibleMatch(a: Trade, b: Trade): boolean {
   if (a.side !== b.side) return false;
@@ -122,8 +119,4 @@ function isPossibleMatch(a: Trade, b: Trade): boolean {
 function closest(trade: Trade, candidates: readonly Trade[]): Trade | null {
   const distance = (other: Trade) => daysApart(trade, other) + Math.abs(other.totalHome - trade.totalHome) / (trade.totalHome || 1);
   return candidates.reduce<Trade | null>((best, other) => (best === null || distance(other) < distance(best) ? other : best), null);
-}
-
-function isClose(a: number | null, b: number | null, share: number): boolean {
-  return a !== null && b !== null && Math.abs(a - b) <= share * Math.max(Math.abs(a), Math.abs(b));
 }

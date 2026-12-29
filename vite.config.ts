@@ -9,6 +9,9 @@ import { ALLOWED_HOSTS } from './src/providers/allowedHosts.ts';
 
 const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
 
+/** Where the build puts the files that read screenshots. */
+const READER_FOLDER = 'reader';
+
 /** Lets the app load only its own files and contact only the price providers in use. */
 const CONTENT_SECURITY_POLICY = [
   "default-src 'none'",
@@ -74,7 +77,16 @@ export default defineConfig({
       workbox: {
         // The PDF reader's worker is the one .mjs file.
         globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2}', 'licences.txt'],
-        globIgnores: ['worker-fetch.js'],
+        // The screenshot reader is about 7 MB and some people never use it, so it is kept from its first use instead.
+        globIgnores: ['worker-fetch.js', `${READER_FOLDER}/**`],
+        runtimeCaching: [
+          {
+            urlPattern: new RegExp(`/muz-portfolio/${READER_FOLDER}/`),
+            handler: 'CacheFirst',
+            // Its three files. Older ones are dropped when an update changes them.
+            options: { cacheName: 'muz-portfolio-reader', expiration: { maxEntries: 3 } },
+          },
+        ],
         importScripts: ['worker-fetch.js'],
         cleanupOutdatedCaches: true,
         // All of Muz's apps share one address, so keep this app's cache apart.
@@ -83,6 +95,16 @@ export default defineConfig({
     }),
   ],
   // The security policy refuses fonts written into the stylesheet, so keep every file separate.
-  build: { target: 'es2022', assetsInlineLimit: 0 },
+  build: {
+    target: 'es2022',
+    assetsInlineLimit: 0,
+    rolldownOptions: {
+      output: {
+        // Tesseract looks for its language file by name, so the hash goes in the folder instead.
+        assetFileNames: ({ originalFileNames }) =>
+          originalFileNames.some((name) => name.includes('tesseract')) ? `${READER_FOLDER}/[hash]/[name][extname]` : 'assets/[name]-[hash][extname]',
+      },
+    },
+  },
   test: { environment: 'node', restoreMocks: false, include: ['{src,scripts}/**/*.test.{ts,tsx}'] },
 });

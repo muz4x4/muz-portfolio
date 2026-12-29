@@ -45,8 +45,8 @@ export function PasteBox({ isDisabled, onFiles }: { isDisabled: boolean; onFiles
       const items = await navigator.clipboard.read();
       const files: File[] = [];
       for (const item of items) {
-        const type = item.types.find((name) => name === 'application/pdf' || name === 'text/csv');
-        if (type) files.push(new File([await item.getType(type)], type === 'text/csv' ? 'Pasted file.csv' : 'Pasted statement.pdf', { type }));
+        const type = item.types.find((name) => name === 'application/pdf' || name === 'text/csv' || name.startsWith('image/'));
+        if (type) files.push(new File([await item.getType(type)], type === 'text/csv' ? 'Pasted file.csv' : type === 'application/pdf' ? 'Pasted statement.pdf' : 'Pasted screenshot', { type }));
       }
       if (files.length > 0) onFiles(files);
       else setProblem(items.some((item) => item.types.includes('text/plain')) ? NOT_A_FILE : NOTHING_CAME);

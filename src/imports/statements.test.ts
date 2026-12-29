@@ -174,7 +174,7 @@ describe('Yahoo', () => {
 describe('cash', () => {
   it('is offered from the newest statement, and brings the records up to the day before it', () => {
     const { portfolio, cash: offered } = plan([statement], history);
-    expect(offered).toEqual({ balance: 6515, shortOn: null, statementOn: '2026-01-09', statementOutBy: 0, isWorkedOut: true, isSuggested: true });
+    expect(offered).toEqual({ balance: 6515, shortOn: null, statementOn: '2026-01-09', statementOutBy: 0, isWorkedOut: true, isFromTyped: false, isSuggested: true });
     expect(cashNow(portfolio)).toMatchObject({ balance: 6515, source: 'records' });
     expect(portfolio.cashFileOn).toBe('2026-01-08');
   });

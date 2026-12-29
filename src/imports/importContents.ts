@@ -11,6 +11,8 @@ export interface ImportContents {
   tickerCodes: Map<string, string>;
   /** Daily statements, kept apart because the other files outrank them. Null without one. */
   statements: StatementContents | null;
+  /** From screenshots, kept apart because every other record of a trade outranks them. */
+  slips: FileTrade[];
   /** Trades from a Yahoo file chosen beside a broker's. They carry tickers. */
   yahooHints: FileTrade[];
   /** Lines that couldn't be used, each with its reason. */
@@ -28,6 +30,7 @@ export function combineFiles(files: readonly ImportFile[], portfolio: Portfolio)
   const trades = files.flatMap((file) => (file.kind === 'broker-trades' ? file.trades : []));
   const cashFiles = files.flatMap((file) => (file.kind === 'broker-cash' ? [file] : []));
   const yahoo = files.flatMap((file) => (file.kind === 'yahoo' ? [file] : []));
+  const slips = unique(files.flatMap((file) => (file.kind === 'broker-slip' ? [file.trade] : [])));
   const { statements, warnings } = combineStatements(files.flatMap((file) => (file.kind === 'broker-statement' ? [file] : [])));
   const isBroker = trades.length > 0 || cashFiles.length > 0 || yahoo.length === 0;
   const used = isBroker ? files.filter((file) => file.kind !== 'yahoo') : files;
@@ -36,7 +39,7 @@ export function combineFiles(files: readonly ImportFile[], portfolio: Portfolio)
   const cashDays = joinSpans(cashFiles.map((file) => file.covers));
   const tradeCash = new Map(cashFiles.flatMap((file) => [...file.tradeCash]));
   const known = new Map([...portfolio.trades.map((trade) => [trade.reference, trade.totalHome] as const),
-    ...uniqueTrades.map((trade) => [trade.reference, trade.totalHome ?? 0] as const)]);
+    ...[...slips, ...uniqueTrades].map((trade) => [trade.reference, trade.totalHome ?? 0] as const)]);
   const fromStatements = [...portfolio.trades, ...(statements?.trades ?? [])].filter(({ reference }) => isDealCode(reference));
   const isOnStatement = ([reference, amount]: [string, number]) =>
     fromStatements.some((trade) => isDealCodeOf(trade.reference, reference) && Math.abs((trade.totalHome ?? 0) - Math.abs(amount)) < 0.005);
@@ -54,6 +57,7 @@ export function combineFiles(files: readonly ImportFile[], portfolio: Portfolio)
     source: isBroker ? 'broker' : 'yahoo',
     trades: uniqueTrades,
     statements,
+    slips,
     movements: unique(isBroker ? cashFiles.flatMap((file) => file.movements) : yahoo.flatMap((file) => file.movements)),
     watched: isBroker ? [] : [...new Set(yahoo.flatMap((file) => file.watched))],
     tickerCodes: new Map(files.flatMap((file) => (file.kind === 'broker-activity' ? [...file.tickers] : []))),

@@ -53,7 +53,7 @@ export function CheckImport({ contents, saved, planFor, onSave, onTickers, onCan
       <Row title="New trades" end={<strong>{plan.addedTrades.length}</strong>} />
       <NewMovements movements={plan.addedMovements} isHidden={isHidden} />
       {replaced.length > 0 && (
-        <Row title="Corrected from the file" detail="Ones you’d typed, or loaded from Yahoo or a statement. The file has the final word." end={<strong>{replaced.length}</strong>} />
+        <Row title="Updated from the file" detail="Ones you’d typed, or loaded from a screenshot, a statement or Yahoo. The file has the final word." end={<strong>{replaced.length}</strong>} />
       )}
       {plan.unchanged > 0 && <Row title="Already here" detail="Skipped, so nothing is added twice" end={<strong>{plan.unchanged}</strong>} />}
 
@@ -70,7 +70,8 @@ export function CheckImport({ contents, saved, planFor, onSave, onTickers, onCan
         <Choice isOn={withCash} onChange={setCashChoice} title={`Set cash to ${formatMoney(cash.balance, { decimals: 2, isHidden })}`}>
           {cash.statementOn
             ? `The closing cash on your statement of ${formatDate(cash.statementOn)}${cash.isSuggested ? '' : ', though you’ve typed a balance since'}`
-            : 'Everything in, less everything out. It should match your broker’s cash figure'}{currentCash === undefined ? '' : `. Now ${formatMoney(currentCash, { decimals: 2, isHidden })}`}.
+            : cash.isFromTyped ? `The balance you typed, with ${plan.addedTrades.length === 1 ? 'this trade' : 'these trades'} counted${cash.isSuggested ? '' : '. You typed it after trading, so it may count them already'}`
+              : 'Everything in, less everything out. It should match your broker’s cash figure'}{currentCash === undefined ? '' : `. Now ${formatMoney(currentCash, { decimals: 2, isHidden })}`}.
         </Choice>
       )}
 
@@ -123,7 +124,7 @@ export function CheckImport({ contents, saved, planFor, onSave, onTickers, onCan
       )}
       {isNothingNew && unanswered === 0 && <div className={styles.message}><Message tone="good">Nothing new in there. You’re up to date.</Message></div>}
       <Actions>
-        {(isYahoo ? 0 : contents.trades.length) + (contents.statements?.trades.length ?? 0) > 0 && <Button look="raised" disabled={isSaving} onClick={onTickers}>Check the tickers again</Button>}
+        {(isYahoo ? 0 : contents.trades.length) + (contents.statements?.trades.length ?? 0) + contents.slips.length > 0 && <Button look="raised" disabled={isSaving} onClick={onTickers}>Check the tickers again</Button>}
         <Button look="link" disabled={isSaving} onClick={onCancel}>Cancel</Button>
       </Actions>
       <MainAction>
