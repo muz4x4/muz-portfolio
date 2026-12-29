@@ -2,6 +2,7 @@ import type { AnalysisOptions, ChartOptions } from '../domain';
 import type { Backups } from './backups';
 import type { DeviceSettings } from './deviceSettings';
 import type { DriveSync } from './driveState';
+import type { InsightsFeed } from './insightsFeed';
 import type { SharedSummary } from './sharedSummary';
 import type { StatementLoader } from './statementLoader';
 import type { Store } from './store';
@@ -38,6 +39,8 @@ export interface AppServices extends DeviceSettings {
   drive: DriveSync;
   /** The statement inbox. Always the user's own data too. */
   statements: StatementLoader;
+  /** Market summaries the user's assistant writes. Theirs too, never the demo's. */
+  insights: InsightsFeed;
   /** The summary an assistant may read. Always the user's own data too. */
   summary: SharedSummary;
   updates: Updates;

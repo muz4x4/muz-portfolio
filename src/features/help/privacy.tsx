@@ -3,7 +3,7 @@ import type { HelpSection } from './types';
 export const privacy: HelpSection = {
   title: 'Your data and privacy',
   topics: [
-    ['Where your data is', 'Only on this device, unless you connect Google Drive, which holds a locked copy. The Statement inbox, if you make one, is a sheet in your Drive that isn’t locked. Neither is the Summary for Claude, if you turn it on.'],
+    ['Where your data is', 'Only on this device, unless you connect Google Drive, which holds a locked copy. The Statement inbox, if you make one, is a sheet in your Drive that isn’t locked. Neither are the Summary for Claude and the Insights sheet, if you turn them on.'],
     ['Ask Claude about your portfolio', 'Summary for Claude keeps a plain text file in your Google Drive with what you hold, what it’s worth, your cash and your profit, so an assistant you’ve connected to your Drive can answer questions about it. It’s off until you turn it on: tap the gear, Google Drive, then Summary for Claude. The file isn’t locked, so Google and anything you let into your Drive can read it. It never holds your assets, trades, price keys or passphrase. Turning it off moves the file to your Drive’s bin.'],
     ['How it can be lost', 'Removing the app from your Home Screen, clearing browser data or losing the device can delete everything for good, unless you have a backup. So back up first.'],
     ['What the price companies see', 'Your internet address and the tickers you follow or search for, linked to the email you signed up with if you use a price key. Never how many you hold, what you paid or who you are from this app.'],

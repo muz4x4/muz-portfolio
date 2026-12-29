@@ -4,7 +4,7 @@ A private tracker for your stocks, cash and other assets, on your phone. No ads,
 
 It shows live prices, gains and losses, and what everything is worth in Australian dollars. It never trades.
 
-**[Open the app](https://muz4x4.github.io/muz-portfolio/)**. Tap **Demo** to look around with made-up data.
+**[Open the app](https://muz4x4.github.io/muz-portfolio/)**. Tap **Try the demo** to look around with made-up data.
 
 **Prices may be wrong or late, and nothing here is financial advice.**
 

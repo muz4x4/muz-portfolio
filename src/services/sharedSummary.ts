@@ -1,74 +1,17 @@
-import { DriveError, type DriveFile, type GoogleDrive } from '../backup';
 import type { Portfolio, Timestamp } from '../domain';
 import type { ChoiceStore } from './choices';
-import type { DriveFolder } from './driveFolder';
-import { textOf, wordsFor } from './driveProblems';
+import { textOf } from './driveProblems';
 import type { DriveState } from './driveState';
+import type { DriveText } from './driveText';
 import type { PortfolioStore } from './portfolioStore';
 import { createStore, type Store } from './store';
 
-const NAME = 'Portfolio summary.txt';
+/** The summary's file in the user's Drive. */
+export const SUMMARY_FILE = { name: 'Portfolio summary.txt', role: 'summary' } as const;
 /** Prices always move, so without a change of the user's own it is only refreshed this often. */
 const REFRESH_EVERY = 60 * 60_000;
 /** How long to wait for prices after the app opens, before saying one is missing. */
 const PRICES_BY = 60_000;
-
-/** The summary's file in the user's Drive. Unlike everything else the app keeps there, it isn't encrypted. */
-export interface SummaryFile {
-  write(text: string): Promise<void>;
-  /** Moves every copy to the Drive bin. */
-  remove(): Promise<void>;
-  isWorking(): boolean;
-  forget(): void;
-}
-
-interface FileParts {
-  drive: GoogleDrive;
-  folder: DriveFolder;
-  /** Fails with words for the user if Drive can't be used. */
-  prepare(): Promise<void>;
-  onSignedOut(error: DriveError): Promise<void>;
-}
-
-export function createSummaryFile({ drive, folder, prepare, onSignedOut }: FileParts): SummaryFile {
-  /** Perhaps too new for a list of files made a moment ago. */
-  let fileId: string | null = null;
-  let isWorking = false;
-
-  const summariesIn = (files: readonly DriveFile[]) => files.filter(({ role }) => role === 'summary').sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1));
-
-  async function run(work: () => Promise<void>): Promise<void> {
-    isWorking = true;
-    try {
-      await prepare();
-      await work();
-    } catch (error) {
-      if (!(error instanceof DriveError)) throw error;
-      if (error.reason === 'signed-out') await onSignedOut(error);
-      throw new Error(wordsFor(error.reason), { cause: error });
-    } finally {
-      isWorking = false;
-    }
-  }
-
-  return {
-    isWorking: () => isWorking,
-    write: (text) => run(async () => {
-      const files = await drive.list();
-      const id = summariesIn(files)[0]?.id ?? (await folder.stillThere(fileId));
-      fileId = (id ? await drive.replace(id, text, 'text/plain') : await drive.create({ name: NAME, role: 'summary', text }, await folder.idIn(files))).id;
-    }),
-    remove: () => run(async () => {
-      const listed = summariesIn(await drive.list()).map(({ id }) => id);
-      const recent = await folder.stillThere(fileId);
-      for (const id of new Set([...listed, ...(recent ? [recent] : [])])) await drive.bin(id);
-      fileId = null;
-    }),
-    forget() {
-      fileId = null;
-    },
-  };
-}
 
 export interface SummaryState {
   /** When this device last wrote it. Null until it has, and once it is turned off. */
@@ -85,7 +28,7 @@ export interface SharedSummary {
 }
 
 interface Parts {
-  file: SummaryFile;
+  file: Pick<DriveText, 'write' | 'remove'>;
   driveState: Store<DriveState>;
   portfolio: PortfolioStore;
   choices: ChoiceStore;

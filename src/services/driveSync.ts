@@ -9,14 +9,17 @@ import { createDriveCopies } from './driveCopies';
 import { watchEdits } from './driveEdits';
 import { createDriveFolder } from './driveFolder';
 import { createDriveHistory } from './driveHistory';
+import { createDriveSheet } from './driveSheet';
 import { createDriveJoin } from './driveJoin';
 import { DRIVE_PROBLEMS, SIGN_IN_PROBLEMS, STATUS_PROBLEMS, textOf, wordsFor } from './driveProblems';
 import { ignoreStep, type DriveState, type DriveSync, type OnStep } from './driveState';
 import type { GoogleSignIn, SignInProblem } from './googleSignIn';
 import type { PortfolioStore } from './portfolioStore';
 import type { SharedHistory } from './sharedHistory';
-import { createSummaryFile } from './sharedSummary';
-import { createStatementInbox } from './statementInbox';
+import { createDriveText } from './driveText';
+import { INSIGHTS_SHEET, WISHES_FILE } from './insightsFeed';
+import { SUMMARY_FILE } from './sharedSummary';
+import { createStatementInbox, INBOX_SHEET } from './statementInbox';
 import { createStore } from './store';
 
 interface Parts {
@@ -172,8 +175,10 @@ export async function createDriveSync({
     },
     onSignedOut: fail,
   };
-  const inbox = createStatementInbox(apart);
-  const summaryFile = createSummaryFile(apart);
+  const inbox = createStatementInbox(createDriveSheet(apart, INBOX_SHEET));
+  const insightsWishes = createDriveText(apart, WISHES_FILE);
+  const insightsSheet = createDriveSheet(apart, INSIGHTS_SHEET);
+  const summaryFile = createDriveText(apart, SUMMARY_FILE);
 
   function needSynced(): void {
     const { status, problem } = state.get();
@@ -197,8 +202,10 @@ export async function createDriveSync({
     isOffered: signIn.isOffered,
     state,
     inbox,
+    insightsSheet,
+    insightsWishes,
     summaryFile,
-    isWorking: () => running !== null || isBackingUp || inbox.isWorking() || summaryFile.isWorking() || sharedPrices.isSharing(),
+    isWorking: () => running !== null || isBackingUp || inbox.isWorking() || insightsSheet.isWorking() || insightsWishes.isWorking() || summaryFile.isWorking() || sharedPrices.isSharing(),
     signIn: signIn.begin,
     ...createDriveJoin({ drive, signIn, portfolio, backups, choices, sharedPrices, ownId: () => record.deviceId, say, request, checkAccount, takeIn, needLock, start, sync }),
     async disconnect() {
@@ -210,6 +217,8 @@ export async function createDriveSync({
       copies.forget();
       folder.forget();
       inbox.forget();
+      insightsSheet.forget();
+      insightsWishes.forget();
       summaryFile.forget();
       sharedPrices.forget();
       account.forget();

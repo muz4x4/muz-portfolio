@@ -12,6 +12,7 @@ import { scheduleDriveSync } from './driveSchedule';
 import { createDriveSync } from './driveSync';
 import { openGoogleSignIn } from './googleSignIn';
 import { isResting } from './resting';
+import { createInsightsFeed } from './insightsFeed';
 import { createSharedHistory } from './sharedHistory';
 import { createSharedSummary } from './sharedSummary';
 import { createStatementLoader } from './statementLoader';
@@ -59,6 +60,7 @@ export async function startApp(version: string): Promise<AppServices> {
   const backups = await createBackups(settings, version, choices, history);
   const drive = await createDriveSync({ settings, portfolio: real.portfolio, backups, choices, history, signIn, signInProblem, justSignedIn, isStartingOver: damage.get() !== null, appVersion: version });
   const statements = createStatementLoader({ inbox: drive.inbox, driveState: drive.state, portfolio: real.portfolio, choices });
+  const insights = await createInsightsFeed({ sheet: drive.insightsSheet, wishes: drive.insightsWishes, driveState: drive.state, choices, settings });
   const summary = createSharedSummary({
     file: drive.summaryFile, driveState: drive.state, portfolio: real.portfolio, choices,
     write() {
@@ -126,6 +128,7 @@ export async function startApp(version: string): Promise<AppServices> {
     unfinishedBackups,
     drive,
     statements,
+    insights,
     summary,
     updates,
     isSettingUnsaved,

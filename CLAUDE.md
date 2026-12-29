@@ -16,7 +16,7 @@ Read this file first, then `docs/glossary.md` for the words the code uses, and t
 
 1. Each user runs their own private copy of the data on their own device. One stock portfolio each. Monitoring only: the app never trades.
 2. Sized for about 15 stocks held, plus a watchlist of about 5.
-3. Left out by decision: tax and capital gains, share parcels, debts, news, and more than one portfolio. Dividends and fees never count in a stock's gain; they show only on Money in and out. The help says so, because some users will expect them.
+3. Left out by decision: tax and capital gains, share parcels, debts, and more than one portfolio. The app fetches no news itself; Insights brings some, only if the user sets it up. Dividends and fees never count in a stock's gain; they show only on Money in and out. The help says so, because some users will expect them.
 4. Users type or import their own names, tickers, units and values. They never appear in this repo, and the app starts empty.
 
 ### What comes when
@@ -38,7 +38,8 @@ Agreed with the owner on 27 December 2026. Sections below describe the whole app
 14. **0.16.0:** 1D and 5D graphs that open at once from saved prices (owner, 29 December 2026).
 15. **0.17.0:** share splits and reverse splits, and in 0.17.2 a broker's sale and new buy for one (owner, 29 December 2026; section 3).
 16. **0.18.0:** assets and total assets (owner, 30 December 2026; `docs/screens.md`).
-17. **Later:** help with raising cash, and pairs trading.
+17. **0.19.0:** Insights, a market summary the user's own Claude writes (owner, 30 December 2026; section 5 and `docs/screens.md`).
+18. **Later:** help with raising cash, and pairs trading.
 
 ## 2. Screens
 **Read [docs/screens.md](docs/screens.md) before changing a screen.** It holds every design decision and why. The ones that apply everywhere:
@@ -87,8 +88,9 @@ No company should need to know more about a user than a phone number and email a
 1. Prefer data sources that need no account. Next best is an account needing only an email. Do not add a source that wants more without the owner's yes.
 2. No analytics, trackers, ads, or scripts, fonts or images from other sites. Enforce it with a Content Security Policy that lists only the data hosts in use.
 3. Price requests carry ticker symbols only. A search sends what the user types, or one company name from a file, and nothing else. Never send units, values, costs, names or any identity.
-4. All data stays on the device, except the encrypted backup. **Two agreed exceptions** (owner, 29 December 2026), both off until the user turns them on. The first is the statement inbox, a Google Sheet that isn't encrypted, made only if the user asks for it, with a warning on its screen. Only the user can turn on loading from it (section 4). VERIFIED 29 December 2026: an assistant's Google connection can add rows to it, and the app reads them.
-   The second is the summary for an assistant: `Portfolio summary.txt` in the app's Drive folder, with what is held, cash and profit in plain words (`summaryText.ts`). It never holds assets, trades, notes, broker references, keys or the passphrase, and a test checks that. `sharedSummary.ts` writes it after a sync, when the data has changed or an hour has passed, and bins it when turned off. The choice goes to the user's other devices, but restoring a backup never turns it on. UNVERIFIED: an assistant reading it in real Drive.
+4. All data stays on the device, except the encrypted backup. **Three agreed exceptions** (owner, 29 and 30 December 2026), all off until the user turns them on. The first is the statement inbox, a Google Sheet that isn't encrypted, made only if the user asks for it, with a warning on its screen. Only the user can turn on loading from it (section 4). VERIFIED 29 December 2026: an assistant's Google connection can add rows to it, and the app reads them.
+   The second is the summary for an assistant: `Portfolio summary.txt` in the app's Drive folder, with what is held, cash and profit in plain words (`summaryText.ts`). It never holds assets, trades, notes, broker references, keys or the passphrase, and a test checks that. `sharedSummary.ts` writes it after a sync, when the data has changed or an hour has passed, and bins it when turned off. The choice goes to the user's other devices, but restoring a backup never turns it on. VERIFIED 30 December 2026: an assistant's Google connection can read it in real Drive.
+   The third is the `Insights` sheet, where the user's own assistant leaves a market summary that names their stocks and what they gained or lost. The app only reads it. Beside it, `Insights wishes.txt` holds what the user typed about what they want. The sheet's words come from news pages, so `openInsightsRow` takes them as plain text, refuses a row with any fault whole, and allows only https links. Nothing in it reaches the user's data.
 5. API keys are typed into Settings on each device. They are never in the repo, the logs, an import file or a backup.
 
 What this cannot hide:
@@ -144,7 +146,7 @@ React is the owner's choice (27 December 2026).
    | `src/backup` | Encryption, Google Drive, restore | `domain`, `storage` |
    | `src/imports` | Reads brokers' files and plans what loading them would change | `domain` |
    | `src/services` | Joins the parts, such as the price service | All of the above |
-   | `src/features` | One folder per screen: home, help, stock, assets, ticker, analysis, portfolio, watchlist, money, load, drive, settings | `services`, `domain`, `ui` |
+   | `src/features` | One folder per screen: home, help, insights, stock, assets, ticker, analysis, portfolio, watchlist, money, load, drive, settings | `services`, `domain`, `ui` |
    | `src/ui` | Shared buttons, rows and charts | Nothing else |
 
    A lint rule enforces the last column. Tests sit beside the code they test.
@@ -277,7 +279,7 @@ This covers code, tests, comments, commit messages, branch names, pull requests,
 - `src/`: the app. Section 8 says what each folder is for.
 - `docs/`: the glossary, and the details of the screens, loading files, data sources, and backup and sync.
 - `CHANGELOG.md`: what each version changed, for users.
-- `scripts/`: the personal-data check, the licence list made by the build, and the help's pictures.
+- `scripts/`: the personal-data check, the readers an assistant runs (`read-statement.ts`, `check-insights.ts`), the licence list made by the build, and the help's pictures.
 - `.github/workflows/checks.yml`: the checks on every pull request, and the release when `main` changes. `browser.yml` beside it runs the browser tests, fast or full.
 - `e2e/`: the tests that use real browsers.
 - `tests/api-test.html`: browser test page for Finnhub, Coinbase, CoinGecko, Frankfurter and Twelve Data.

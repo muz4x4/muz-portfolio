@@ -64,6 +64,9 @@ One word for one idea. Use these words in code, tests and comments. The types ar
 | **workspace** | One set of data with its own prices. There are two: the user's own, and the demo. |
 | **lock** | The key made from the backup passphrase. |
 | **device file** | One device's own encrypted copy in Google Drive. Only that device writes it, and the others merge it in. |
+| **insights** | One market summary, written by the user's own assistant. It arrives as a row of the Insights sheet. |
+| **wishes** | What the user wants in their insights, in their own words. On screen: "Guide my Insights". |
+| **mover** | A stock with a line of its own in the insights, because it moved a lot or made the most difference. |
 | **statement inbox** | A Google Sheet the app makes in Drive, so an assistant can pass it broker statements, one a row. Not encrypted. |
 | **clean statement** | One in the inbox that is proved right, so it can load with nobody looking: known account and stocks, and cash that agrees to the cent. |
 | **doubt** | Why a statement in the inbox needs the user. |

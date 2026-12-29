@@ -3,11 +3,12 @@ import { backupStatus } from '../../domain';
 import { Icon, IconButton } from '../../ui';
 import { SyncStatus } from '../drive/SyncStatus';
 import { useApp, useNow, useStore, useWorkspace } from '../hooks';
+import { InsightsButton } from '../insights/InsightsButton';
 import { go } from '../router';
 import styles from './home.module.css';
 import { UpdatePrompt } from './UpdatePrompt';
 
-/** The top line of Home: version, backup light, demo, hide amounts, help and settings. */
+/** The top line of Home: version, backup light, Insights, hide amounts, help and settings. */
 export function StatusBar() {
   const app = useApp();
   const { mode, portfolio } = useWorkspace();
@@ -31,7 +32,7 @@ export function StatusBar() {
           )}
           <SyncStatus />
           <div className={styles.spacer} />
-          {mode === 'real' && <button type="button" className={styles.demo} onClick={() => void app.enterDemo()}>Demo</button>}
+          <InsightsButton />
           <div className={styles.tools}>
             <IconButton icon={areAmountsHidden ? 'eyeOff' : 'eye'} label={areAmountsHidden ? 'Show dollar amounts' : 'Hide dollar amounts'} onClick={app.toggleAmounts} />
             <IconButton icon="help" label="Help" onClick={() => go({ screen: 'help' })} />

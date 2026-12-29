@@ -13,7 +13,7 @@ function isKnown(key: string, value: unknown): boolean {
   const [group, name = ''] = [key.slice(0, key.indexOf(' ')), key.slice(key.indexOf(' ') + 1)];
   if (group === 'chart') return Object.hasOwn(DEFAULT_CHOICES.chart, name) && typeof value === 'boolean';
   if (group === 'alert') return value === null || isAlert(name, value);
-  if (key === 'inbox automatic' || key === 'summary shared') return typeof value === 'boolean';
+  if (key === 'inbox automatic' || key === 'summary shared' || key === 'insights shown') return typeof value === 'boolean';
   if (group === 'account' || group === 'statement') return (value === true || value === null) && name !== '';
   if (group !== 'analysis' || !Object.hasOwn(DEFAULT_CHOICES.analysis, name)) return false;
   if (name === 'mode') return ANALYSIS_MODES.some((mode) => mode === value);

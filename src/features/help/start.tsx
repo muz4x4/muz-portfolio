@@ -44,6 +44,7 @@ export const features: HelpSection = {
         <li>A check of your holdings against IG’s own figures</li>
         <li>Undo for every change</li>
         <li>Locked backups to a file. Google Drive backup and sync between devices too, once Muz has added your Google account</li>
+        <li>Insights: a short market summary each trading morning, written by your own Claude</li>
         <li>A demo with made-up data</li>
       </ul>
     </>
@@ -54,7 +55,7 @@ export const features: HelpSection = {
 export const gettingStarted: HelpSection = {
   title: 'Getting started',
   topics: [
-    ['Look around first', 'Tap Demo at the top of Home, or Try the demo when you first open the app. It has made-up companies and moving prices, and never touches your own data. An orange bar shows while it’s on, with a button to go back.'],
+    ['Look around first', 'Tap Try the demo when you first open the app. Later, tap the gear, then Demo. It has made-up companies and moving prices, and never touches your own data. An orange bar shows while it’s on, with a button to go back.'],
     ['Set it up', (
       <Illustrated name="welcome" label="The welcome screen, with Try the demo, Set up and Restore">
         <ol className={styles.points}>
@@ -78,12 +79,11 @@ export const findingYourWay: HelpSection = {
         <ol className={styles.points}>
           <li><strong>Version.</strong> It turns blue when a new one is ready.</li>
           <li><strong>Backup light.</strong> Green, yellow or red. Tap it to back up.</li>
-          <li><strong>Demo.</strong> Made-up data to try things on. On a very small screen it’s only in Settings.</li>
           <li><strong>The eye.</strong> Hides your dollar amounts, for when someone is looking.</li>
           <li><strong>Help.</strong> This page.</li>
           <li><strong>The gear.</strong> Settings. On a phone it’s at the top of every other screen too.</li>
         </ol>
-        <p>Once Google Drive is connected, how your sync is going shows beside the light.</p>
+        <p>Once Google Drive is connected, how your sync is going shows beside the light. So does Insights, once you set it up. It’s green when there’s one you haven’t read.</p>
       </>
     )],
     ['Home', (

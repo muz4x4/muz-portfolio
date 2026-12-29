@@ -1,4 +1,4 @@
-import type { AnalysisOptions, ChartOptions, ChoiceTimes, IsoDate, PriceAlert, Quote, Range, TickerPeriod, Timestamp } from '../domain';
+import type { AnalysisOptions, ChartOptions, ChoiceTimes, InsightsRow, IsoDate, PriceAlert, Quote, Range, TickerPeriod, Timestamp } from '../domain';
 import type { Database } from './database';
 
 /** Settings kept on this device. Only the choices are ever put in a backup or synced. */
@@ -38,6 +38,9 @@ export interface DeviceSettings {
   statementAccounts: readonly string[];
   statementInbox: { isAutomatic: boolean; done: readonly string[] };
   sharesSummary: boolean;
+  showsInsights: boolean;
+  /** The newest market summary, as it came, so it opens offline. `readKey` is the last one the user opened. */
+  insights: { row: InsightsRow | null; readKey: string | null };
   /** When each of those last changed, for merging. Missing before 0.6.6. */
   choiceTimes: ChoiceTimes;
   /** The last prices seen, so the app opens offline with something to show. */
