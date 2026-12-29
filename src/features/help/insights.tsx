@@ -1,5 +1,6 @@
 import { Illustrated } from './HelpPicture';
 import styles from './help.module.css';
+import { CHANGE_TIMES } from '../insights/insightsPrompt';
 import type { HelpSection } from './types';
 
 export const insights: HelpSection = {
@@ -15,7 +16,7 @@ export const insights: HelpSection = {
     ['How it works', (
       <ol className={styles.points}>
         <li>While you use it, the app keeps a plain list of what you hold and watch in your Google Drive.</li>
-        <li>On each trading morning, your own Claude reads that list, looks up prices and news, and writes a new one to a sheet in your Drive.</li>
+        <li>At the times you choose, your own Claude reads that list, looks up prices and news, and writes a new one to a sheet in your Drive.</li>
         <li>When you open the app, it gets the newest. The Insights button turns green when there’s one you haven’t read, and grey once you have.</li>
       </ol>
     )],
@@ -26,9 +27,9 @@ export const insights: HelpSection = {
         <li>Tap Turn on Summary for Claude, so it knows what you hold and watch.</li>
         <li>Tap Make the sheet. The app makes a sheet called Insights in your Drive.</li>
         <li>In Claude, open Settings, then Connectors, and connect Google Drive and Google Sheets.</li>
-        <li>Back in the app, tap Copy the words for Claude. Paste them into a new chat in Claude and send them.</li>
+        <li>Back in the app, keep the suggested times or choose your own, then tap Copy the words for Claude. Paste them into a new chat in Claude and send them.</li>
         <li>Claude asks you to approve one scheduled task. Tap Schedule. It shouldn’t open any web pages in that chat. If it does, stop it.</li>
-        <li>Claude gives you a link to the task. Open it and tap Run now for the first one. If it asks to use your Drive or your sheet, choose to always allow it, so the morning runs don’t stop and wait.</li>
+        <li>Claude gives you a link to the task. Open it and tap Run now for the first one. If it asks to use your Drive or your sheet, choose to always allow it, so the scheduled runs don’t stop and wait.</li>
         <li>Paste the same link in the app, under Save the link to your task.</li>
         <li>In a few minutes, open Insights from Home to read it.</li>
       </ol>
@@ -50,7 +51,13 @@ export const insights: HelpSection = {
         <p>It changes what Claude writes about, not when it runs or how the page is laid out.</p>
       </Illustrated>
     )],
-    ['When it’s written', 'About 4:15, 5:15, 6:15 and 7:15 am Brisbane time, from Tuesday to Saturday. The last one comes after the US market closes. The schedule writes nothing on a US public holiday, so the last one stays, with its date. Each run uses some of your Claude allowance, whether you read it or not.'],
+    ['When it’s written', (
+      <>
+        <p>You choose. The setup suggests two times for where you live: one while the US market is still open, and one after it closes. In Brisbane that’s 4:15 and 7:15 am, from Tuesday to Saturday. The US changes its clocks in March and November, so the second time is late enough all year.</p>
+        <p>To change the times later, send Claude this in a new chat, with your own times: “{CHANGE_TIMES}”</p>
+        <p>The schedule writes nothing on a US public holiday, so the last one stays, with its date. Each run uses some of your Claude allowance, whether you read it or not, so fewer times cost less.</p>
+      </>
+    )],
     ['How far to trust it', 'Claude writes it from news pages, so it can be wrong. The app refuses one whose figures don’t add up, but it can’t check the prices or the reasons. It uses what you held when you last opened this app, and says when that was. It isn’t financial advice.'],
     ['Who can read it', 'The sheet and your guide aren’t locked. Google, and anything you let into your Drive, can see which stocks you hold, what they’ve gained or lost, and what you watch. To stop, delete the task in Claude, turn off Show Insights on Home, and delete the sheet in your Drive.'],
   ],

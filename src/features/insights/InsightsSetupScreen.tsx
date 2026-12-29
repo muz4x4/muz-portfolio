@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
-import { claudeAddress, CLAUDE_TASKS } from '../../domain';
+import { useEffect, useMemo, useState } from 'react';
+import { claudeAddress, CLAUDE_TASKS, daysOf, placeOf, suggestTimes, timesInWords } from '../../domain';
 import { Actions, Button, Card, Field, LinkButton, Message, Note, ScreenHeader, SectionTitle, Stack } from '../../ui';
 import { CopyButton } from '../CopyButton';
 import { DriveProblem, NotConnected, useNeedsSignIn } from '../drive/SignInButton';
 import { useApp, useStore, useWorkspace } from '../hooks';
 import { go, goBack } from '../router';
-import { INSIGHTS_PROMPT } from './insightsPrompt';
+import { CHANGE_TIMES, insightsPrompt } from './insightsPrompt';
 import styles from '../drive/drive.module.css';
 
 /** Turns Insights on, and gives the steps outside the app: the user's own Claude writes them on a schedule. */
@@ -17,7 +17,7 @@ export function InsightsSetupScreen() {
       <ScreenHeader title="Set up Insights" onBack={goBack} />
       {mode === 'demo' ? <Note>Leave the demo first. Demo data is never sent anywhere.</Note> : (
         <>
-          <Note>A short read on how the US market went overnight, what moved your stocks and why, with links to the stories. Your own Claude writes it four times each trading morning and leaves it in your Google Drive. The app shows the newest.</Note>
+          <Note>A short read on how the US market went overnight, what moved your stocks and why, with links to the stories. Your own Claude writes it on US trading days, at the times you choose, and leaves it in your Google Drive. The app shows the newest.</Note>
           {stage === 'on' ? <Steps /> : <NotConnected />}
         </>
       )}
@@ -46,6 +46,7 @@ function Steps() {
       <Actions><Button look="raised" onClick={() => go({ screen: 'insights-guide' })}>Guide my Insights</Button></Actions>
       <SectionTitle title="Good to know" />
       <Note>Each run uses some of your Claude allowance, whether you read it or not. Claude knows what you hold only as of the last time you opened this app, and the page says when that was.</Note>
+      <Note>To change the times later, send Claude this, with your own times: “{CHANGE_TIMES}”</Note>
       <Note>On a day the US market is closed, the schedule writes nothing and the last one stays, with its date. New Insights now works at any time.</Note>
       <Note>To stop it, delete the task in Claude and turn off the switch above. You can delete the sheet in your Drive.</Note>
     </>
@@ -57,6 +58,13 @@ function InClaude() {
   const { latest } = useStore(useApp().insights.state);
   const [isWanted, setIsWanted] = useState(false);
   const [isPromptOpen, setIsPromptOpen] = useState(false);
+  const [zone] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
+  const [now] = useState(() => Date.now());
+  const suggested = useMemo(() => suggestTimes(zone, now), [zone, now]);
+  const [first = '', setFirst] = useState(suggested[0]);
+  const [second = '', setSecond] = useState(suggested[1]);
+  const chosen = [...new Set([first, second])].filter((time) => time !== '').sort();
+  const times = chosen.length > 0 ? chosen : suggested;
   if (latest && !isWanted) {
     return (
       <>
@@ -65,19 +73,27 @@ function InClaude() {
       </>
     );
   }
+  const schedule = { times, zone };
+  const words = insightsPrompt(schedule, now);
   return (
     <>
+      <Note>Choose when Claude writes it, in {placeOf(zone)} time. We suggest {timesInWords(suggested)}: one while the US market is open, and one after it closes, whatever the clocks do during the year.</Note>
+      <div className={styles.times}>
+        <Field label="First time" type="time" value={first} onChange={(event) => setFirst(event.target.value)} />
+        <Field label="Second, if you want it" type="time" value={second} onChange={(event) => setSecond(event.target.value)} />
+      </div>
+      <Note>It will run {daysOf(schedule, now)} at {timesInWords(times)}. More runs use more of your Claude allowance.</Note>
       <ol className={styles.steps}>
         <li>You need a paid Claude account. In Settings, Connectors, connect <strong>Google Drive</strong> and <strong>Google Sheets</strong>.</li>
         <li>Copy the words below and send them to Claude in a new chat. It asks you to approve one scheduled task. Tap <strong>Schedule</strong>.</li>
         <li>Open the link Claude gives you to the task, and tap <strong>Run now</strong> for the first one.</li>
       </ol>
       <Actions>
-        <CopyButton label="Copy the words for Claude" text={INSIGHTS_PROMPT} fallback="Tap See the words, then press and hold to copy them." />
+        <CopyButton label="Copy the words for Claude" text={words} fallback="Tap See the words, then press and hold to copy them." />
         <LinkButton look="raised" href="https://claude.ai/new">Open Claude</LinkButton>
         <Button look="link" aria-expanded={isPromptOpen} onClick={() => setIsPromptOpen(!isPromptOpen)}>{isPromptOpen ? 'Hide the words' : 'See the words'}</Button>
       </Actions>
-      {isPromptOpen && <p className={styles.words}>{INSIGHTS_PROMPT}</p>}
+      {isPromptOpen && <p className={styles.words}>{words}</p>}
       <Note>If Claude starts opening web pages in that chat, stop it. It only needs to make the task.</Note>
     </>
   );
@@ -102,8 +118,10 @@ function TaskLink() {
     <>
       <Note>New Insights now, on the Insights page, opens your task in Claude so you can tap Run now. Claude gives you the link when it sets up the task. Paste it here. Without it, the button opens your list of tasks.</Note>
       <form onSubmit={(event) => { event.preventDefault(); save(); }}>
-        <Field label="Link to your task" inputMode="url" autoCapitalize="none" placeholder={`${CLAUDE_TASKS}/…`} value={text} problem={problem}
-          hint={isSaved ? 'Saved ✓' : undefined} onChange={(event) => { setText(event.target.value); setProblem(undefined); }} />
+        <div className={styles.box}>
+          <Field label="Link to your task" inputMode="url" autoCapitalize="none" placeholder={`${CLAUDE_TASKS}/…`} value={text} problem={problem}
+            hint={isSaved ? 'Saved ✓' : undefined} onChange={(event) => { setText(event.target.value); setProblem(undefined); }} />
+        </div>
         <Actions><Button type="submit" look="raised" disabled={text.trim() === insightsTask}>Save the link</Button></Actions>
       </form>
     </>

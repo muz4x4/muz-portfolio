@@ -40,7 +40,8 @@ Agreed with the owner on 27 December 2026. Sections below describe the whole app
 16. **0.18.0:** assets and total assets (owner, 30 December 2026; `docs/screens.md`).
 17. **0.19.0:** Insights, a market summary the user's own Claude writes (owner, 30 December 2026; section 5 and `docs/screens.md`).
 18. **0.20.0:** New Insights now, and the watchlist in Insights (owner, 30 December 2026; `docs/screens.md`).
-19. **Later:** help with raising cash, and pairs trading.
+19. **0.22.0:** Insights at times each user chooses, using less of their Claude allowance (owner, 30 December 2026; `docs/screens.md`).
+20. **Later:** help with raising cash, and pairs trading.
 
 ## 2. Screens
 **Read [docs/screens.md](docs/screens.md) before changing a screen.** It holds every design decision and why. The ones that apply everywhere:
@@ -280,7 +281,7 @@ This covers code, tests, comments, commit messages, branch names, pull requests,
 - `src/`: the app. Section 8 says what each folder is for.
 - `docs/`: the glossary, and the details of the screens, loading files, data sources, and backup and sync.
 - `CHANGELOG.md`: what each version changed, for users.
-- `scripts/`: the personal-data check, the readers an assistant runs (`read-statement.ts`, `check-insights.ts`), the licence list made by the build, and the help's pictures.
+- `scripts/`: the personal-data check, the readers an assistant runs (`read-statement.ts`, `get-insights-figures.ts`, `check-insights.ts`), the licence list made by the build, and the help's pictures.
 - `.github/workflows/checks.yml`: the checks on every pull request, and the release when `main` changes. `browser.yml` beside it runs the browser tests, fast or full.
 - `e2e/`: the tests that use real browsers.
 - `tests/api-test.html`: browser test page for Finnhub, Coinbase, CoinGecko, Frankfurter and Twelve Data.

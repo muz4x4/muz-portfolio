@@ -16,6 +16,7 @@ export * from './dealCode';
 export * from './heldLately';
 export * from './indicators';
 export * from './insights';
+export * from './insightsSchedule';
 export * from './instrument';
 export * from './knownInstruments';
 export * from './marketHours';
