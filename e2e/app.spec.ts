@@ -117,6 +117,9 @@ test('setup left part way can be finished from Home', async ({ app }) => {
 test('the gear is in the same place on every screen', async ({ app }) => {
   await app.getByRole('button', { name: /Try the demo/ }).click();
   const gear = app.getByRole('button', { name: 'Settings', exact: true });
+  await expect(gear).toBeInViewport();
+  // On a phone held sideways, Home is in two columns and the gear ends the first, so the other screens are compared with each other.
+  if (await app.evaluate(() => innerWidth >= 600 && innerHeight < 500)) await show(app, 'cash');
   const home = await gear.boundingBox();
   for (const screen of ['cash', 'money', 'watchlist', 'help', 'stock/stock:DEMO1', 'trades/stock:DEMO1']) {
     await show(app, screen);
