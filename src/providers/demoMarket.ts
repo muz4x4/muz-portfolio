@@ -9,7 +9,7 @@ import type { HistoryProvider, QuoteProviderFactory, RateHistoryProvider, RatePr
  * so the demo exercises the same code as real use, and it never touches the network.
  * Unlike a real market it always moves, so there is something to see at any hour.
  */
-const DEMO_PRICES = [246, 402, 44, 171, 25, 218, 37, 58, 331, 8, 29, 84, 122, 66, 159, 73, 510];
+const DEMO_PRICES = [246, 402, 44, 171, 25, 218, 37, 58, 331, 8, 29, 84, 122, 66, 159, 73, 510, 95];
 export const DEMO_COMPANIES = DEMO_PRICES.map((price, index) => ({
   symbol: `DEMO${index + 1}`,
   name: `Demo Company ${index + 1}`,

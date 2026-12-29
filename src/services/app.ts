@@ -35,6 +35,9 @@ export interface AppServices {
   setSetupStep(step: number | 'done'): void;
   areAmountsHidden: Store<boolean>;
   toggleAmounts(): void;
+  /** Whether Home shows the profit split under the total. */
+  isProfitSplitOpen: Store<boolean>;
+  toggleProfitSplit(): void;
   /** The one time range that Home and the charts share. */
   range: Store<Range>;
   setRange(range: Range): void;
@@ -80,6 +83,7 @@ export async function startApp(version: string): Promise<AppServices> {
   const keys = createStore(whichKeys(providerKeys));
   const setupStep = createStore((await settings.get('setupStep')) ?? 0);
   const areAmountsHidden = createStore((await settings.get('hideAmounts')) ?? false);
+  const isProfitSplitOpen = createStore((await settings.get('showProfitSplit')) ?? false);
   const range = createStore(readRange(await settings.get('range')));
   const tickerPeriods = createStore((await settings.get('tickerPeriods')) ?? {});
   const saveTickerPeriods = remember(tickerPeriods, (periods) => settings.set('tickerPeriods', periods), onUnsaved);
@@ -110,6 +114,7 @@ export async function startApp(version: string): Promise<AppServices> {
     if (isShowingReal) await show(real);
   }
 
+  const showProfitSplit = remember(isProfitSplitOpen, (isOpen) => settings.set('showProfitSplit', isOpen), onUnsaved);
   const hideAmounts = remember(areAmountsHidden, (isHidden) => settings.set('hideAmounts', isHidden), onUnsaved);
 
   return {
@@ -138,6 +143,10 @@ export async function startApp(version: string): Promise<AppServices> {
     setupStep,
     setSetupStep: remember(setupStep, (step) => settings.set('setupStep', step), onUnsaved),
     areAmountsHidden,
+    isProfitSplitOpen,
+    toggleProfitSplit() {
+      showProfitSplit(!isProfitSplitOpen.get());
+    },
     toggleAmounts() {
       hideAmounts(!areAmountsHidden.get());
     },

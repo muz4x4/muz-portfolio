@@ -6,7 +6,7 @@ import { useApp, usePortfolio, useQuote, useStore, useWorkspace } from '../hooks
 import { go, goBack } from '../router';
 import { showPrice } from '../showPrice';
 import { tradePrice } from '../tradePrice';
-import { PositionFacts } from './StockScreen';
+import { PositionFacts, SoldFacts } from './StockScreen';
 import styles from './stock.module.css';
 
 const SIDE_NAMES = { buy: 'Buy', sell: 'Sell', opening: 'Held' };
@@ -30,7 +30,7 @@ export function TradesScreen({ instrument }: { instrument: Instrument }) {
         title={`${instrument.symbol} buys and sells`} onBack={goBack}
         subtitle={`${instrument.name}${!quote ? '' : `, now ${showPrice(instrument, quote.price)}`}`}
       />
-      {position.units > 0 && <PositionFacts instrument={instrument} />}
+      {position.units > 0 ? <PositionFacts instrument={instrument} /> : <SoldFacts id={instrument.id} />}
       <SectionTitle title="Transactions" note="Newest first" />
       {trades.map((trade, index) => (
         <TradeRow

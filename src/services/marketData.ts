@@ -31,6 +31,8 @@ export interface MarketData {
   open(portfolio: Portfolio): Promise<void>;
   /** Call whenever the user's data changes. */
   setPortfolio(portfolio: Portfolio): void;
+  /** Follows the instrument on the screen while it is open, even one that was sold and isn't watched. */
+  setOpen(instrumentId: string | null): void;
   /** Starts live prices. */
   start(): void;
   /** Stops all price traffic, for when the app is hidden. */
@@ -52,6 +54,8 @@ export function createMarketData(providers: ProviderSet, cache: HistoryCache, se
 
   let instruments: Instrument[] = [];
   let typedPrices: Record<string, TypedPrice> = {};
+  let held: Portfolio | null = null;
+  let openId: string | null = null;
   let timers: ReturnType<typeof setInterval>[] = [];
 
   quotes.subscribeAll(() => {
@@ -109,7 +113,8 @@ export function createMarketData(providers: ProviderSet, cache: HistoryCache, se
     const before = new Set(currenciesInUse());
     instruments = Object.values(portfolio.instruments);
     typedPrices = portfolio.typedPrices;
-    live.setInstruments(stillFollowed(portfolio));
+    held = portfolio;
+    live.setInstruments(stillFollowed(portfolio, openId));
     history.request(instruments.map(pricedFrom));
     if (timers.length > 0 && currenciesInUse().some((currency) => !before.has(currency))) void rates.refresh(currenciesInUse());
     quoteCurrencies();
@@ -168,6 +173,11 @@ export function createMarketData(providers: ProviderSet, cache: HistoryCache, se
       adopt(portfolio);
     },
     setPortfolio: adopt,
+    setOpen(id) {
+      if (id === openId) return;
+      openId = id;
+      if (held) live.setInstruments(stillFollowed(held, openId));
+    },
     start() {
       if (timers.length > 0) return;
       live.start();
@@ -194,14 +204,14 @@ export function createMarketData(providers: ProviderSet, cache: HistoryCache, se
   };
 }
 
-/** What the feeds are asked for. Leaves out stocks that are fully sold and not watched, so no provider hears about them. */
-function stillFollowed(portfolio: Portfolio): Instrument[] {
+/** What the feeds are asked for. Leaves out stocks that are fully sold and not watched, unless the user has one open. */
+function stillFollowed(portfolio: Portfolio, openId: string | null): Instrument[] {
   const units = new Map<string, number>();
   for (const { instrumentId, side, units: count } of portfolio.trades) {
     units.set(instrumentId, (units.get(instrumentId) ?? 0) + (side === 'sell' ? -count : count));
   }
   const followed = Object.values(portfolio.instruments).filter(
-    ({ id }) => portfolio.watchlist.includes(id) || (units.get(id) ?? 0) > 1e-9,
+    ({ id }) => id === openId || portfolio.watchlist.includes(id) || (units.get(id) ?? 0) > 1e-9,
   );
   // A stock followed in two currencies is one price to ask for.
   return [...new Map(followed.map(pricedFrom).map((instrument) => [instrument.id, instrument])).values()];

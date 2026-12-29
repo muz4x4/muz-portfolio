@@ -22,7 +22,7 @@ async function show(app: Page, screen: string): Promise<void> {
 
 async function enterCash(app: Page, amount: string): Promise<void> {
   await show(app, 'cash');
-  await app.getByLabel('New cash balance, A$').fill(amount);
+  await app.getByLabel('New cash balance, $').fill(amount);
   await app.getByRole('button', { name: 'Save', exact: true }).click();
 }
 
@@ -37,17 +37,43 @@ test('the demo opens, draws a chart and fits the screen', async ({ app }) => {
   await expect(app.locator('canvas').first()).toBeVisible();
 });
 
-test('the last button on a screen scrolls clear of the tabs', async ({ app }) => {
+test('the last button on a screen scrolls clear of the edge', async ({ app }) => {
   await app.getByRole('button', { name: /Try the demo/ }).click();
   await show(app, 'stock/stock:DEMO1');
   const last = app.getByRole('main').last().getByRole('button', { name: 'Add a trade' });
   await expect(last).toBeVisible();
   await app.locator('main:visible').last().evaluate((screen) => { screen.scrollTo(0, screen.scrollHeight); });
   const button = await last.boundingBox();
-  const tabs = await app.getByRole('navigation').boundingBox();
-  if (!button || !tabs) throw new Error('The button or the tabs are missing.');
-  const isBeside = tabs.x > button.x;
-  if (!isBeside) expect(tabs.y - (button.y + button.height)).toBeGreaterThanOrEqual(24);
+  if (!button) throw new Error('The button is missing.');
+  expect(await app.evaluate(() => innerHeight) - (button.y + button.height)).toBeGreaterThanOrEqual(14);
+});
+
+test('Back leads Home from every screen, and never out of the app', async ({ app }) => {
+  await app.getByRole('button', { name: /Do it later/ }).click();
+  await app.getByRole('button', { name: 'Cash', exact: true }).click();
+  await app.getByRole('button', { name: /^Money in and out/ }).click();
+  await app.evaluate(() => { document.querySelector('main:last-of-type')?.scrollTo(0, 9999); });
+  const back = app.getByRole('button', { name: 'Back', exact: true });
+  await back.click();
+  await expect(app).toHaveURL(/#\/cash$/);
+  await back.click();
+  const holdings = app.getByRole('heading', { name: 'My holdings' });
+  await expect(holdings).toBeVisible();
+  // As after signing in to Google: there is a page behind this one, but it isn't the app's.
+  await app.goto('./version.json');
+  await app.goto('./#/cash');
+  await back.click();
+  await expect(holdings).toBeVisible();
+});
+
+test('a change can be undone from Home', async ({ app }) => {
+  await app.getByRole('button', { name: /Do it later/ }).click();
+  await enterCash(app, '1,234.56');
+  await show(app, 'home');
+  await app.getByRole('button', { name: 'Undo' }).click();
+  await expect(app.getByText('$1,234.56')).toHaveCount(0);
+  await app.getByRole('button', { name: 'Redo' }).click();
+  await expect(app.getByText('$1,234.56').first()).toBeVisible();
 });
 
 test('a 1D graph fills its width, whichever hours have prices', async ({ app }) => {
@@ -64,14 +90,15 @@ test('a 1D graph fills its width, whichever hours have prices', async ({ app }) 
   }
 });
 
-test('a stock’s buttons sit above the tabs on an iPad, and stay put from one stock to the next', async ({ app }) => {
+test('a stock’s buttons are in view on an iPad, and stay put from one stock to the next', async ({ app }) => {
   await app.setViewportSize({ width: 1366, height: 1024 });
   await app.getByRole('button', { name: /Try the demo/ }).click();
   await show(app, 'stock/stock:DEMO1');
+  // The largest holding shows beside Home until this one replaces it, and its button can go while it is being measured.
+  await expect(app.getByRole('heading', { name: 'DEMO1', exact: true })).toBeVisible();
   const button = app.getByRole('button', { name: 'My buys and sells' });
   const before = await button.boundingBox();
-  const tabs = await app.getByRole('navigation').boundingBox();
-  expect((before?.y ?? 0) + (before?.height ?? 0)).toBeLessThanOrEqual(tabs?.y ?? 0);
+  expect((before?.y ?? 0) + (before?.height ?? 0)).toBeLessThanOrEqual(1024);
   await app.getByRole('button', { name: 'Next stock' }).click();
   // At once, while its prices are still loading, and after.
   expect((await button.boundingBox())?.y).toBe(before?.y);
@@ -82,11 +109,11 @@ test('a stock’s buttons sit above the tabs on an iPad, and stay put from one s
 test('what is typed is still there after reopening', async ({ app }) => {
   await app.getByRole('button', { name: /Do it later/ }).click();
   await enterCash(app, '1,234.56');
-  await expect(app.getByText('A$1,234.56').first()).toBeVisible();
+  await expect(app.getByText('$1,234.56').first()).toBeVisible();
   // Reloading while the service worker is still being fetched is reported as an error by WebKit.
   await app.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await app.reload();
-  await expect(app.getByText('A$1,234.56').first()).toBeVisible();
+  await expect(app.getByText('$1,234.56').first()).toBeVisible();
 });
 
 test('a backup file brings everything back, and a wrong passphrase changes nothing', async ({ app }) => {
@@ -106,7 +133,7 @@ test('a backup file brings everything back, and a wrong passphrase changes nothi
   await expect(app.getByText('Backed up', { exact: true })).toBeVisible();
 
   await enterCash(app, '99');
-  await expect(app.getByText('A$99.00').first()).toBeVisible();
+  await expect(app.getByText('$99.00').first()).toBeVisible();
   await show(app, 'restore');
   await app.locator('input[type="file"]').setInputFiles(file);
   await app.locator('[name="password"]').fill('not the right words');
@@ -116,7 +143,7 @@ test('a backup file brings everything back, and a wrong passphrase changes nothi
   await app.getByRole('button', { name: 'Unlock and check' }).click();
   await app.getByRole('button', { name: /Replace|Restore/ }).last().click();
   await show(app, 'cash');
-  await expect(app.getByText('A$1,234.56').first()).toBeVisible();
+  await expect(app.getByText('$1,234.56').first()).toBeVisible();
 });
 
 test('it opens without a connection', async ({ app, context, browserName }) => {

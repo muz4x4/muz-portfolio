@@ -39,7 +39,7 @@ export function GraphScreen({ graph }: { graph: Graph }) {
       <ScreenHeader title={TITLES[graph]} onBack={goBack} />
       <div className={styles.picker}><Segments label="Graph" options={GRAPHS} value={graph} onChange={(id) => goInstead({ screen: 'graph', id })} /></div>
       <div className={styles.top}>
-        <div className={styles.amount}>{graph === 'profit' ? formatMove(current, { symbol: 'A$', isHidden }) : formatMoney(current, { decimals, isHidden })}</div>
+        <div className={styles.amount}>{graph === 'profit' ? formatMove(current, { isHidden }) : formatMoney(current, { decimals, isHidden })}</div>
         <div className={styles.change}>
           {change !== null && <Move direction={moveColour(change)}>{formatMove(change, { decimals, isHidden })}{percent !== null && ` (${formatPercent(percent)})`}{graph === 'value' && (change < 0 ? ' lost on stocks' : ' made on stocks')} {range === 'ALL' ? 'since the start' : RANGE_NAMES[range]}</Move>}
         </div>

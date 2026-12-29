@@ -1,26 +1,16 @@
 .shell {
   height: 100%; display: flex; flex-direction: column; background: var(--ground);
   padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  --edge: env(safe-area-inset-bottom);
+  --end: calc(16px + var(--edge));
 }
 .screen { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
-/* Space to scroll the last button clear of the tabs, which are nearly the same colour. */
-.aboveTabs::after { content: ''; display: block; height: 28px; }
+/* Space to scroll the last button clear of the bar at the bottom of a phone. */
+.ending::after { content: ''; display: block; height: var(--end); }
 .split { flex: 1; min-height: 0; display: grid; grid-template-columns: 380px 1fr; }
 .split > .screen:first-child { border-right: 1px solid var(--line); }
-
-.nav { flex: none; position: relative; z-index: 3; display: flex; background: var(--nav); box-shadow: 0 -1px 0 var(--line), 0 -10px 14px 2px var(--ground); padding: 6px 8px max(8px, calc(env(safe-area-inset-bottom) - 8px)); font-size: 13px; font-weight: 600; }
-.nav button { flex: 1; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--muted); }
-.nav button[aria-current] { color: var(--accent); }
 
 .demoBar { flex: none; display: flex; align-items: center; gap: 10px; background: #ff9f45; color: var(--ink-dark); padding: 8px 8px 8px 16px; font-size: 14px; line-height: 1.2; }
 .demoBar span { flex: 1; }
 .demoBar strong { display: block; font-size: 17px; }
 .demoBar button { height: 44px; padding: 0 16px; border-radius: 22px; background: var(--ink-dark); color: #fff; font-weight: 700; }
-
-/* A phone on its side has little height to spare, so the tabs move to the edge. */
-@media (max-height: 499px) and (min-width: 600px) {
-  .shell { display: grid; grid-template: 'demo demo' auto 'screen nav' 1fr / 1fr auto; }
-  .demoBar { grid-area: demo; }
-  .screen { grid-area: screen; }
-  .nav { grid-area: nav; flex-direction: column; width: 72px; padding: 6px 4px; box-shadow: -1px 0 0 var(--line); }
-}

@@ -19,7 +19,7 @@ function isZeroOnceRounded(value: number, decimals: number): boolean {
   return Math.abs(value) < 0.5 / 10 ** decimals;
 }
 
-export function formatMoney(value: number, { symbol = 'A$', decimals = 0, isHidden = false }: MoneyOptions = {}): string {
+export function formatMoney(value: number, { symbol = '$', decimals = 0, isHidden = false }: MoneyOptions = {}): string {
   if (isHidden) return `${symbol}${MASK}`;
   const sign = value < 0 && !isZeroOnceRounded(value, decimals) ? MINUS : '';
   return `${sign}${symbol}${digits(value, decimals)}`;

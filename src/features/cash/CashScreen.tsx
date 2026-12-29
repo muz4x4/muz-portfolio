@@ -3,7 +3,7 @@ import { Card, formatCash, Row, ScreenHeader } from '../../ui';
 import { describeSince } from '../describeSince';
 import { useApp, useMoneySummary, useNow, usePortfolio, useStore, useToday } from '../hooks';
 import { describeBalance } from '../money/movementText';
-import { go } from '../router';
+import { go, goBack } from '../router';
 import { CashCheckCard } from './CashCheckCard';
 import { CashOverride, TypedCash } from './CashForm';
 import { PastBalances } from './PastBalances';
@@ -23,7 +23,7 @@ export function CashScreen() {
 
   return (
     <>
-      <ScreenHeader title="Cash" />
+      <ScreenHeader title="Cash" onBack={goBack} />
       <Card isBrand>
         <div style={{ color: 'var(--on-brand)', fontWeight: 600 }}>{suggested !== null ? 'Worked out from your records' : TITLES[cash?.source ?? 'typed']}</div>
         <div style={{ font: '700 44px/1.1 var(--heading)' }}>{cash || suggested !== null ? formatCash(cash?.balance ?? suggested ?? 0, { isHidden }) : 'Not set'}</div>

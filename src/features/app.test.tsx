@@ -70,17 +70,48 @@ describe('every screen opens', () => {
   });
 });
 
+it('opens a stock no longer held from Home, with how it turned out', async () => {
+  const user = userEvent.setup();
+  await open({ screen: 'home' });
+  await user.click(screen.getByText('No longer held (1)'));
+  await user.click(screen.getByRole('button', { name: /^DEMO18/ }));
+  cleanup();
+  await open({ screen: 'stock', id: 'stock:DEMO18' });
+  for (const text of ['Paid', 'Sold for', 'Last sold', 'Final profit']) expect(screen.getByText(text)).toBeTruthy();
+  for (const name of ['My buys and sells', 'Analyse', 'Ticker display']) expect(screen.getByRole('button', { name })).toBeTruthy();
+});
+
+it('folds the profit split away, and remembers when it is opened', async () => {
+  const user = userEvent.setup();
+  await open({ screen: 'home' });
+  expect(screen.queryByText('Still held')).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Profit so far' }));
+  cleanup();
+  await open({ screen: 'home' });
+  expect(screen.getByText('Still held')).toBeTruthy();
+});
+
+it('has a way back on every screen but Home', async () => {
+  for (const name of ['trade', 'cash', 'money', 'add-movement', 'load-files', 'watchlist', 'backup', 'restore', 'settings', 'keys', 'help', 'drive', 'statement-inbox', 'ig-check'] as const) {
+    await open({ screen: name });
+    expect(screen.getByRole('button', { name: 'Back' }), name).toBeTruthy();
+    cleanup();
+  }
+  await open({ screen: 'stock', id: 'stock:GONE' });
+  expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy();
+});
+
 describe('Home', () => {
   it('hides every amount with one tap, and shows them again', async () => {
     const user = userEvent.setup();
     /** The watchlist's prices are public, so they always show. */
     const own = () => document.body.textContent.split('Watching')[0];
     await open({ screen: 'home' });
-    expect(own()).toMatch(/A\$\d/);
+    expect(own()).toMatch(/(?<!US)\$\d/);
     await user.click(screen.getByRole('button', { name: /hide/i }));
-    expect(own()).not.toMatch(/A\$\d/);
+    expect(own()).not.toMatch(/(?<!US)\$\d/);
     await user.click(screen.getByRole('button', { name: /show/i }));
-    expect(own()).toMatch(/A\$\d/);
+    expect(own()).toMatch(/(?<!US)\$\d/);
   });
 
   it('follows the range that was tapped', async () => {
@@ -96,13 +127,13 @@ it('puts the user’s own cash figure over the one from the files, and goes back
   const own = screen.getByRole<HTMLInputElement>('checkbox', { name: /Use my own figure/ });
   expect(own.checked).toBe(false);
   await user.click(own);
-  await user.type(screen.getByLabelText('Cash now, A$'), '1234.5');
+  await user.type(screen.getByLabelText('Cash now, $'), '1234.5');
   await user.click(screen.getByRole('button', { name: 'Save' }));
-  expect((await screen.findAllByText('A$1,234.50')).length).toBeGreaterThan(0);
+  expect((await screen.findAllByText('$1,234.50')).length).toBeGreaterThan(0);
   expect(screen.getByText('Out by')).toBeTruthy();
   await user.click(own);
   await screen.findByText('Worked out from your files');
-  expect(screen.queryAllByText('A$1,234.50')).toHaveLength(0);
+  expect(screen.queryAllByText('$1,234.50')).toHaveLength(0);
 });
 
 it('offers a way out when a screen breaks', async () => {
@@ -125,20 +156,20 @@ it('warns when a setting couldn’t be saved', async () => {
   expect(screen.queryByRole('alertdialog')).toBeNull();
 });
 
-it('follows a stock in A$ as well, for watching only', async () => {
+it('follows a stock in $ as well, for watching only', async () => {
   const user = userEvent.setup();
   await open({ screen: 'watchlist' });
   await user.type(screen.getByLabelText(/Name or ticker/), 'DEMO2');
-  await user.click(await screen.findByRole('button', { name: /US stock in A\$/ }));
+  await user.click(await screen.findByRole('button', { name: /US stock in \$/ }));
   cleanup();
   await open({ screen: 'stock', id: 'stock:DEMO2/AUD' });
-  expect(screen.getByText(/, in A\$/)).toBeTruthy();
+  expect(screen.getByText(/, in \$/)).toBeTruthy();
   expect(screen.queryByRole('button', { name: /add a trade/i })).toBeNull();
   await user.click(screen.getByRole('button', { name: 'Remove from watchlist' }));
   cleanup();
   await open({ screen: 'trade' });
   await user.type(screen.getByLabelText(/^Stock/), 'DEMO2');
-  expect(screen.queryByRole('button', { name: /in A\$/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /in \$/ })).toBeNull();
 });
 
 it('keeps a period for each ticker, apart from the shared range', async () => {

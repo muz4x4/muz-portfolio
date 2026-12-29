@@ -51,6 +51,26 @@ it('keeps the last exchange rate, so totals do not jump when the app opens offli
   expect(offline.view.rateOf('USD')).toBe(rateBefore);
 });
 
+it('asks for a sold stock’s price only while it is open', async () => {
+  const trade = { instrumentId: stock.id, units: 1, priceEach: 2, totalHome: 2, reference: null, source: 'typed' as const };
+  const sold = { ...EMPTY_PORTFOLIO, instruments: { [stock.id]: stock }, trades: [
+    { ...trade, id: 'a', side: 'buy' as const, date: '2026-01-05', enteredAt: 1 }, { ...trade, id: 'b', side: 'sell' as const, date: '2026-01-06', enteredAt: 2 },
+  ] };
+  const market = createMarketData(demoProviders(), createMemoryHistoryCache(), createMemorySettings());
+  await market.open(sold);
+  market.start();
+  await vi.advanceTimersByTimeAsync(3_000);
+  expect(market.view.quoteOf(stock.id)).toBeUndefined();
+  market.setOpen(stock.id);
+  await vi.advanceTimersByTimeAsync(3_000);
+  const { time } = market.view.quoteOf(stock.id) ?? { time: 0 };
+  expect(time).toBeGreaterThan(0);
+  market.setOpen(null);
+  await vi.advanceTimersByTimeAsync(10_000);
+  expect(market.view.quoteOf(stock.id)?.time).toBe(time);
+  await market.stop();
+});
+
 describe('a stock followed in A$', () => {
   const inHome = createStockInHome(stock);
 

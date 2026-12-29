@@ -59,7 +59,7 @@ export function MovementForm({ entry: initialEntry, submitText, onSubmit, childr
         {showsDirection && (
           <Segments label="Which way it went" options={DIRECTIONS} value={entry.direction} onChange={(direction) => setEntry({ ...entry, direction })} />
         )}
-        <Field label="Amount, A$" inputMode="decimal" value={entry.amount} onChange={edit('amount')} problem={problems.amount} hint={HINTS[entry.kind]} />
+        <Field label="Amount, $" inputMode="decimal" value={entry.amount} onChange={edit('amount')} problem={problems.amount} hint={HINTS[entry.kind]} />
         <Field label="Date" type="date" value={entry.date} onChange={edit('date')} problem={problems.date} max={today} />
         <Field label="Note, if you like" value={entry.note} onChange={edit('note')} />
       </Stack>

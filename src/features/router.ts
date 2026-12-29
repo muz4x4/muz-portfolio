@@ -32,18 +32,26 @@ export function routeAddress(route: Route): string {
 }
 
 export function go(route: Route): void {
-  location.hash = routeAddress(route);
+  history.pushState({ steps: stepsBack() + 1 }, '', routeAddress(route));
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
 }
 
 /** Moves without adding a step to go back to, for example after saving a form. */
 export function goInstead(route: Route): void {
-  history.replaceState(null, '', routeAddress(route));
+  history.replaceState({ steps: stepsBack() }, '', routeAddress(route));
   window.dispatchEvent(new HashChangeEvent('hashchange'));
 }
 
+/** How many of the app's own screens lie behind this one. None after Google's sign-in page, which must not be gone back to. */
+function stepsBack(): number {
+  const state = history.state as { steps?: number } | null;
+  return state?.steps ?? 0;
+}
+
+/** Every screen but Home has a button for this, because nothing else leads Home. */
 export function goBack(): void {
-  if (history.length > 1) history.back();
-  else go(HOME);
+  if (stepsBack() > 0) history.back();
+  else goInstead(HOME);
 }
 
 export function useRoute(): Route {

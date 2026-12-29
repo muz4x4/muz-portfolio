@@ -9,7 +9,7 @@ export function TypedCash() {
   return (
     <>
       <div style={{ height: 8 }} />
-      <BalanceForm label="New cash balance, A$" hasNote />
+      <BalanceForm label="New cash balance, $" hasNote />
       <Note>This is the figure you type. A trade, or money in or out, changes it only if “Update cash too” is ticked.</Note>
     </>
   );
@@ -35,7 +35,7 @@ export function CashOverride({ isOn }: { isOn: boolean }) {
           <small>{isOn ? 'Untick to go back to the figure from your files.' : isOpen ? 'Your files’ figure stays until you save one.' : 'Off, so cash comes from your files.'}</small>
         </span>
       </label>
-      {isTicked && <BalanceForm label="Cash now, A$" />}
+      {isTicked && <BalanceForm label="Cash now, $" />}
     </>
   );
 }

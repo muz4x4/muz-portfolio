@@ -14,6 +14,8 @@ export interface DeviceSettings {
   /** The setup guide's step to return to, or `done`. */
   setupStep: number | 'done';
   hideAmounts: boolean;
+  /** Whether Home shows the profit split under the total. */
+  showProfitSplit: boolean;
   /** The time range last chosen, for Home and the charts. */
   range: Range;
   /** The period last chosen for each ticker on the ticker display, by instrument id. */

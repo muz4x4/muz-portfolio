@@ -40,7 +40,7 @@ function Totals({ check, isHidden }: { check: BrokerCheck; isHidden: boolean }) 
         <div className={styles.igSum}><dt>Your real profit, still held</dt><dd>{move(realProfit)}</dd></div>
       </dl>
       <p className={styles.igWhy}>
-        IG turns your cost into A$ at today’s exchange rate. Your real profit uses the A$ you paid at the time.
+        IG turns your cost into Australian dollars at today’s exchange rate. Your real profit uses the dollars you paid at the time.
         {leftOut.length > 0 && ` Left out of these totals, because the price now or the price paid isn’t known in its own currency: ${leftOut.join(', ')}.`}
       </p>
     </Card>

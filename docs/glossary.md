@@ -20,6 +20,7 @@ One word for one idea. Use these words in code, tests and comments. The types ar
 | **override** | A cash figure the user typed in place of the one worked out from their broker's files. |
 | **cash check** | The balance the user typed, set against the cash record, with how recent the broker's file is. |
 | **statement** | IG's daily PDF: the trades, payments, cash and holdings of one day. |
+| **sold stock** | A stock once held and since sold completely. Listed on Home as No longer held. |
 | **deal code** | The short trade reference on a statement, which is the last 9 characters of the full one. |
 | **accepted account** | A broker account whose statements the user has said belong here. Kept as a fingerprint, never a name. |
 | **freshness** | How recent that file is: fresh, ageing or old. On screen it is the colour of a number. |

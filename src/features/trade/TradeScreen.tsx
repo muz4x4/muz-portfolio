@@ -32,7 +32,7 @@ export function TradeScreen({ instrument }: { instrument: Instrument | null }) {
 
   return (
     <>
-      <ScreenHeader title="Add a trade" subtitle="Nothing is added until you approve it." onBack={instrument ? goBack : undefined} />
+      <ScreenHeader title="Add a trade" subtitle="Nothing is added until you approve it." onBack={goBack} />
       {!instrument && !draft && <Row icon="file" title="Load files" detail="Your whole history from IG or Yahoo" onClick={() => go({ screen: 'load-files' })} />}
       <TradeForm
         instrument={draft?.instrument ?? instrument} canChangeInstrument entry={draft?.entry ?? emptyEntry()}
@@ -102,7 +102,7 @@ function CheckTrade({ draft, onBack }: { draft: Draft; onBack(): void }) {
           <h2 style={{ fontSize: 18, marginBottom: 6 }}>After you approve</h2>
           <dl className={styles.changes}>
             <div><dt>Units held</dt><dd>{showUnits(before.units)} → {showUnits(after.units)}</dd></div>
-            <div><dt>Average cost</dt><dd>{before.averageHome === null ? '–' : formatPrice(before.averageHome, 'A$')} → {after.averageHome === null ? '–' : formatPrice(after.averageHome, 'A$')}</dd></div>
+            <div><dt>Average cost</dt><dd>{before.averageHome === null ? '–' : formatPrice(before.averageHome)} → {after.averageHome === null ? '–' : formatPrice(after.averageHome)}</dd></div>
           </dl>
           {canUpdateCash && (
             <label className={styles.cashChoice}>
@@ -154,7 +154,7 @@ export function EditTradeScreen({ instrument, trade }: { instrument: Instrument;
       {problem && <div style={{ padding: '0 12px' }}><Message tone="problem">{problem}</Message></div>}
       <Actions>
         {isDeleting
-          ? <Row title="Delete this trade?" detail="Undo brings it back until you close the app." end={<Button look="danger" style={{ width: 'auto' }} onClick={() => void finish(store.deleteTrade(trade.id))}>Delete</Button>} />
+          ? <Row title="Delete this trade?" detail="Undo on Home brings it back until you close the app." end={<Button look="danger" style={{ width: 'auto' }} onClick={() => void finish(store.deleteTrade(trade.id))}>Delete</Button>} />
           : <Button look="danger" onClick={() => setIsDeleting(true)}>Delete this trade</Button>}
       </Actions>
       <Note>Changing or deleting recalculates your units, average price and gains. {cashNow(usePortfolio())?.source === 'records' ? 'Cash follows by itself.' : 'Cash stays as it is.'}</Note>

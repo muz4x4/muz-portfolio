@@ -6,7 +6,8 @@ import { RangePicker } from '../RangePicker';
 import { go } from '../router';
 import { HoldingRow } from './HoldingRow';
 import styles from './home.module.css';
-import { OverdueBar, StatusBar } from './StatusBar';
+import { NoLongerHeld } from './NoLongerHeld';
+import { OverdueBar, StatusBar, UndoBar } from './StatusBar';
 import { WatchRow } from './WatchRow';
 
 /** The main screen: what it's all worth, then each holding, largest first. */
@@ -22,6 +23,7 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
     <div className={styles.home}>
       <div>
         <StatusBar />
+        <UndoBar />
         <OverdueBar />
         <Hero summary={summary} range={range} isHidden={isHidden} />
         {/* The buttons under a chart beside Home change both, so there is only ever one set. */}
@@ -48,6 +50,7 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
           />
         ))}
         <HomeCashRow />
+        <NoLongerHeld openId={openId} />
         <section className={styles.watching}>
           <header>
             <h2>Watching</h2>
@@ -66,6 +69,9 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
 
 function Hero({ summary, range, isHidden }: { summary: PortfolioSummary; range: Range; isHidden: boolean }) {
   const { gain, total, missingPrices, holdings } = summary;
+  const app = useApp();
+  const isSplitOpen = useStore(app.isProfitSplitOpen);
+  const hasSales = usePortfolio().trades.some(({ side }) => side === 'sell');
   const { market } = useWorkspace();
   const connection = useStore(market.connection);
   const isOffline = useIsOffline();
@@ -77,17 +83,23 @@ function Hero({ summary, range, isHidden }: { summary: PortfolioSummary; range: 
     <section className={styles.hero}>
       <header>
         <h1>Portfolio</h1>
+        <button type="button" className={styles.cash} aria-label="Cash" onClick={() => go({ screen: 'cash' })}><Icon name="dollar" size={26} weight={2.4} /></button>
         <button type="button" onClick={() => go({ screen: 'graph', id: 'value' })}><Icon name="graph" size={20} />Graph</button>
       </header>
       <div className={styles.total}>{formatMoney(total, { isHidden })}</div>
-      {isGainKnown && (
-        <div className={styles.gain} data-direction={moveColour(gain.amount)}>
-          <span>{formatMove(gain.amount, { symbol: 'A$', isHidden })}</span>
-          <span>{formatPercent(gainPercent(gain))}</span>
-          <small>{period}</small>
-        </div>
-      )}
-      <ProfitSoFar isHidden={isHidden} />
+      <div className={styles.change}>
+        {isGainKnown && (
+          <div className={styles.gain} data-direction={moveColour(gain.amount)}>
+            <span>{formatMove(gain.amount, { isHidden })}</span>
+            <span>{formatPercent(gainPercent(gain))}</span>
+            <small>{period}</small>
+          </div>
+        )}
+        {hasSales && (
+          <button type="button" aria-expanded={isSplitOpen} aria-label="Profit so far" onClick={app.toggleProfitSplit}><Icon name="next" size={22} weight={2.6} /></button>
+        )}
+      </div>
+      {hasSales && isSplitOpen && <ProfitSoFar isHidden={isHidden} />}
       {missingPrices > 0 && <p className={styles.heroNote}>{missingPrices} without a price, left out of the total.</p>}
       {missingPrices === 0 && isGainKnown && gain.missing > 0 && <p className={styles.heroNote}>{gain.missing} without history yet, left out of the change.</p>}
       {(isOffline || connection === 'down') && (
@@ -103,8 +115,7 @@ function Hero({ summary, range, isHidden }: { summary: PortfolioSummary; range: 
 function ProfitSoFar({ isHidden }: { isHidden: boolean }) {
   const portfolio = usePortfolio();
   const { market } = useWorkspace();
-  const { sold, held, total, hasSales } = splitProfit(portfolio, currentPoint(portfolio, market.view, useNow(60_000)));
-  if (!hasSales) return null;
+  const { sold, held, total } = splitProfit(portfolio, currentPoint(portfolio, market.view, useNow(60_000)));
   return (
     <button type="button" className={styles.soFar} onClick={() => go({ screen: 'graph', id: 'profit' })}>
       {([['Sold', sold], ['Still held', held], ['Total profit', total]] as const).map(([name, amount]) => (

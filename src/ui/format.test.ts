@@ -2,10 +2,10 @@ import { expect, it, vi } from 'vitest';
 import { formatCash, formatCount, formatDate, formatDateTime, formatMoney, formatMove, formatPercent, formatPrice, formatShortMove, formatUnits, MASK } from './format';
 
 it('rounds money for display only', () => {
-  expect(formatMoney(1234.5)).toBe('A$1,235');
-  expect(formatCash(1234.5)).toBe('A$1,234.50');
-  expect(formatMoney(-0.4)).toBe('A$0');
-  expect(formatMoney(1234.5, { isHidden: true })).toBe(`A$${MASK}`);
+  expect(formatMoney(1234.5)).toBe('$1,235');
+  expect(formatCash(1234.5)).toBe('$1,234.50');
+  expect(formatMoney(-0.4)).toBe('$0');
+  expect(formatMoney(1234.5, { isHidden: true })).toBe(`$${MASK}`);
 });
 it('gives small prices more decimals', () => {
   expect(formatPrice(171.2)).toBe('$171.20');

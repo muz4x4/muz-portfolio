@@ -1,5 +1,12 @@
 # Changes
 
+## 0.8.5
+- **No longer held** on Home lists the stocks you’ve sold completely, each with its final profit or loss. Tap one for its graph, ticker display, analysis, and buys and sells, as for a holding.
+- The bar at the bottom is gone, which leaves more room for every screen. Everything opens from Home, and Back stays in view at the top of every other screen.
+- Cash opens from the $ button on the Portfolio card. Add a trade is on each stock’s page and in Settings, beside Load files. Undo and Redo appear at the top of Home after a change.
+- A plain $ now always means Australian dollars. Only other currencies are marked, such as US$.
+- Sold, Still held and Total profit fold away under an arrow on the Portfolio card, so more of your stocks fit. The app remembers whether you left them open.
+
 ## 0.8.4
 - On an iPad, a stock’s buttons, “My buys and sells” included, now fit above the tabs, with Add a trade beside it. The graph takes the space that’s left.
 - Stepping from one stock to the next no longer makes the graph and buttons jump.

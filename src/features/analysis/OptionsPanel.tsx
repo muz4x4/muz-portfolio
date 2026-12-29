@@ -85,8 +85,8 @@ function Explanation() {
           <dd>The 20-day average, with a line two standard deviations above and below. The bands are wide when the price has been jumpy and narrow when it has been calm.</dd>
           <dt>RSI</dt>
           <dd>A score from 0 to 100 that compares the size of recent rises with recent falls, over 14 days. Many people call it high above 70 and low below 30. It can stay there for a long time.</dd>
-          <dt>Prices in A$</dt>
-          <dd>Every day is turned into A$ at that day’s exchange rate, so a move in the dollar shows here too. These lines use daily closes, so they end at the last one.</dd>
+          <dt>Prices in Australian dollars</dt>
+          <dd>Every day is turned into Australian dollars at that day’s exchange rate, so a move in the dollar shows here too. These lines use daily closes, so they end at the last one.</dd>
         </dl>
       )}
     </>

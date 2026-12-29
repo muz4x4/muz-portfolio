@@ -47,6 +47,19 @@ function VersionButton() {
   );
 }
 
+/** Takes back the last change made on any screen. Shown only once there is one. */
+export function UndoBar() {
+  const { portfolio } = useWorkspace();
+  const { past, undone } = useStore(portfolio.steps);
+  if (past.length + undone.length === 0) return null;
+  return (
+    <div className={styles.undo}>
+      <button type="button" disabled={past.length === 0} onClick={() => void portfolio.undo()}><Icon name="undo" size={20} />Undo</button>
+      <button type="button" disabled={undone.length === 0} onClick={() => void portfolio.redo()}><Icon name="redo" size={20} />Redo</button>
+    </div>
+  );
+}
+
 /** Replaces the small backup light once a change has gone three days without a backup. */
 export function OverdueBar() {
   const { mode, portfolio } = useWorkspace();
