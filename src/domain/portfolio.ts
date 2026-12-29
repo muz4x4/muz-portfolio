@@ -48,6 +48,13 @@ export function deleteTrade(portfolio: Portfolio, tradeId: string): EditResult {
   return { ok: true, portfolio: { ...left, removedTrades: { ...left.removedTrades, [tradeId]: { trade: { ...rest, ...original }, instrument } } } };
 }
 
+/** All of them or none. Sales go first, because without them the buys are never too few part-way. */
+export function deleteTrades(portfolio: Portfolio, tradeIds: readonly string[]): EditResult {
+  const chosen = portfolio.trades.filter(({ id }) => tradeIds.includes(id));
+  const inOrder = [...chosen.filter(({ side }) => side === 'sell'), ...chosen.filter(({ side }) => side !== 'sell')];
+  return inOrder.reduce<EditResult>((result, { id }) => (result.ok ? deleteTrade(result.portfolio, id) : result), { ok: true, portfolio });
+}
+
 function withOriginal({ original: _old, ...trade }: Trade, existing: Trade | undefined): Trade {
   if (existing?.source !== 'file') return trade;
   const original = existing.original ?? brokerValues(existing);

@@ -60,7 +60,7 @@ const RESTORE_STEP = STEPS.findIndex((step) => step.Body === StartStep);
 
 /** One step per screen. Every step can be skipped, and closing the app loses nothing. */
 export function SetupGuide({ step }: { step: number }) {
-  const { setSetupStep, backups } = useApp();
+  const { setSetupStep, leaveSetup, finishSetup, backups } = useApp();
   const index = Math.min(step, STEPS.length - 1);
   // It opens on the overview the first time. After that, the user comes back to the step they were on.
   const [isOverview, setIsOverview] = useState(step === 0);
@@ -85,20 +85,26 @@ export function SetupGuide({ step }: { step: number }) {
   }
 
   function finish(): void {
-    setSetupStep('done');
+    finishSetup();
+    go({ screen: 'home' });
+  }
+
+  /** Home then has a button that comes back here. */
+  function leave(): void {
+    leaveSetup(index);
     go({ screen: 'home' });
   }
 
   return (
     <div ref={top} className={styles.guide}>
-      {isOverview && <Overview now={index} onShow={show} onFinish={finish} />}
+      {isOverview && <Overview now={index} onShow={show} onLeave={leave} />}
       <div hidden={isOverview}>
         <div className={styles.progress} role="progressbar" aria-label="Setup" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={index + 1}>
           {STEPS.map((each, position) => <i key={each.title} data-state={position < index ? 'past' : position === index ? 'now' : 'ahead'} />)}
         </div>
         {STEPS.map((each, position) => (position === index || seen.has(position)) && (
           <div key={each.title} hidden={position !== index}>
-            <StepScreen step={each} position={position} onMove={move} onFinish={finish} onOverview={() => setIsOverview(true)} />
+            <StepScreen step={each} position={position} onMove={move} onFinish={finish} onLeave={leave} onOverview={() => setIsOverview(true)} />
           </div>
         ))}
       </div>
@@ -107,7 +113,7 @@ export function SetupGuide({ step }: { step: number }) {
 }
 
 /** Every step at a glance, so nobody starts without knowing what is coming. */
-function Overview({ now, onShow, onFinish }: { now: number; onShow(position: number): void; onFinish(): void }) {
+function Overview({ now, onShow, onLeave }: { now: number; onShow(position: number): void; onLeave(): void }) {
   const isStarted = now > 0;
   return (
     <>
@@ -120,8 +126,9 @@ function Overview({ now, onShow, onFinish }: { now: number; onShow(position: num
       </ol>
       <Actions>
         {isStarted && <Button onClick={() => onShow(now)}>Back to step {now + 1}</Button>}
-        <Button look="link" onClick={onFinish}>Do it later, from Settings</Button>
+        <Button look="link" onClick={onLeave}>Do it later</Button>
       </Actions>
+      {!isStarted && <Note><OwnRiskLine /></Note>}
     </>
   );
 }
@@ -160,7 +167,7 @@ function OverviewRow({ step, position, isNow, onShow }: { step: Step; position: 
 }
 
 /** One component instance per step, so the hooks in `useIsDone` never change order. */
-function StepScreen({ step, position, onMove, onFinish, onOverview }: { step: Step; position: number; onMove(by: 1 | -1): void; onFinish(): void; onOverview(): void }) {
+function StepScreen({ step, position, onMove, onFinish, onLeave, onOverview }: { step: Step; position: number; onMove(by: 1 | -1): void; onFinish(): void; onLeave(): void; onOverview(): void }) {
   const { title, intro, Body, useIsDone, saysWhenDone, nextUntilDone } = step;
   const isDone = useIsDone();
   const [isInTask, setIsInTask] = useState(false);
@@ -176,9 +183,8 @@ function StepScreen({ step, position, onMove, onFinish, onOverview }: { step: St
       <Body next={next} isInTask={isInTask} setIsInTask={setIsInTask} />
       {!isInTask && <Actions>
         <Button look="link" onClick={onOverview}>See all the steps</Button>
-        {!isLast && <Button look="link" onClick={onFinish}>Do the rest later, from Settings</Button>}
+        {!isLast && <Button look="link" onClick={onLeave}>Do the rest later</Button>}
       </Actions>}
-      {position === 0 && <Note><OwnRiskLine /></Note>}
       {!isInTask && <MainAction>
         {back && <Button look="raised" onClick={back}>Back</Button>}
         <Button look={isNextMain ? 'primary' : 'raised'} onClick={next}>{isNextMain ? (isLast ? 'Finish' : 'Next') : nextUntilDone}</Button>

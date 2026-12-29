@@ -1,0 +1,52 @@
+name: Browser tests
+
+on:
+  workflow_call:
+    inputs:
+      size:
+        description: fast or full
+        type: string
+        required: true
+      before:
+        description: The commit before the change, to test updating from it. Only the full set uses it.
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  part:
+    strategy:
+      fail-fast: false
+      matrix:
+        # The full set is shared between machines, so it takes little longer than the fast one.
+        part: ${{ fromJSON(inputs.size == 'full' && '["1/4", "2/4", "3/4", "4/4"]' || '["1/1"]') }}
+    env:
+      FULL_TESTS: ${{ inputs.size == 'full' && 'yes' || '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Holds the browsers already, because downloading them on each run sometimes stalled for minutes.
+    # Its version must match @playwright/test in package.json, or every test fails at once.
+    container: mcr.microsoft.com/playwright:v1.63.0-noble
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - if: env.FULL_TESTS == 'yes'
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.before }}
+          path: before
+      - if: env.FULL_TESTS == 'yes'
+        run: npm ci && npm run build
+        working-directory: before
+      - run: npm run e2e -- --shard=${{ matrix.part }}
+        env:
+          BUILT_BEFORE: ${{ env.FULL_TESTS == 'yes' && 'before/dist' || '' }}
+      # What the screen showed when a test failed. The tests hold made-up data only.
+      - if: failure()
+        run: cat test-results/*/error-context.md

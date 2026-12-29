@@ -4,17 +4,19 @@ import { Actions, Button, Field, Message, Note, Stack } from '../../ui';
 import { CopyButton } from '../CopyButton';
 import { useApp, useStore } from '../hooks';
 
-const KEYS: Record<KeyName, { provider: string; signUp: string; gives: string; learns: string }> = {
+const KEYS: Record<KeyName, { provider: string; signUp: string; gives: string; without: string; learns: string }> = {
   finnhub: {
     provider: 'Finnhub',
     signUp: 'https://finnhub.io/register',
     gives: 'Live US stock prices. Without it, only crypto is live.',
+    without: 'US stocks will stop getting live prices.',
     learns: 'Finnhub sees the email you sign up with, your internet address and the tickers you follow. Never how many you hold or what you paid.',
   },
   twelveData: {
     provider: 'Twelve Data',
     signUp: 'https://twelvedata.com/register',
     gives: 'Fills your charts and keeps the exchange rate live. Without it there are no charts, and the rate updates once a day.',
+    without: 'Charts will stop updating, and the exchange rate will update only once a day.',
     learns: 'Twelve Data sees the email you sign up with, your internet address and the tickers you follow. Never how many you hold or what you paid.',
   },
 };
@@ -33,8 +35,9 @@ export function KeyForm({ name }: { name: KeyName }) {
   const [key, setKey] = useState('');
   const [problem, setProblem] = useState<string>();
   const [stage, setStage] = useState<'resting' | 'testing' | 'passed' | 'replacing'>('resting');
-  const { provider, signUp, gives, learns } = KEYS[name];
+  const { provider, signUp, gives, without, learns } = KEYS[name];
   const isTesting = stage === 'testing';
+  const [isRemoving, setIsRemoving] = useState(false);
 
   async function test(event: FormEvent): Promise<void> {
     event.preventDefault();
@@ -61,7 +64,13 @@ export function KeyForm({ name }: { name: KeyName }) {
         </Stack>
         <Actions>
           <Button look="link" onClick={() => setStage('replacing')}>Use a different key</Button>
-          <Button look="danger" onClick={() => void app.removeKey(name)}>Remove this key</Button>
+          {isRemoving ? (
+            <>
+              <Message tone="warning">{without} This can’t be undone, and the key isn’t in your backups. To use it again, copy it from {provider}’s website.</Message>
+              <Button look="danger" onClick={() => { setIsRemoving(false); void app.removeKey(name); }}>Remove it</Button>
+              <Button look="link" onClick={() => setIsRemoving(false)}>Keep it</Button>
+            </>
+          ) : <Button look="danger" onClick={() => setIsRemoving(true)}>Remove this key</Button>}
         </Actions>
       </>
     );

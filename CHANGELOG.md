@@ -5,6 +5,12 @@
 - My holdings, Cash and No longer held on Home each have a card behind them, like Watching, so their headings stand out.
 - The Cash button on Home now says Cash.
 
+## 0.14.2
+- **Finish setup.** If you leave the setup guide part way, Home has a button to go back to where you were, until it’s done.
+- On a phone, the settings gear is now at the top of every screen, in the same place.
+- You can select several trades you typed and delete them together. Trades from your broker’s files still open one at a time, so they stay safe from slips.
+- Removing a price key now says what stops working, and asks first.
+
 ## 0.14.1
 - **A Help button on Home,** beside the gear.
 - **Help is now complete, with pictures.** It starts with what the app is good for, then covers setting up, finding your way, loading files, stocks, cash, profit, graphs, backups, privacy, and what to do when something’s wrong. It works offline.
