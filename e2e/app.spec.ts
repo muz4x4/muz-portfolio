@@ -340,3 +340,14 @@ test('turning the phone keeps the whole graph, latest prices included', async ({
     await expect.poll(places).toBe(before);
   }
 });
+
+test('a button shows that it is pressed', async ({ app }) => {
+  const button = app.getByRole('button', { name: /Do it later/ });
+  const look = () => button.evaluate((element) => Number(getComputedStyle(element).opacity));
+  expect(await look()).toBe(1);
+  await button.hover();
+  await app.mouse.down();
+  expect(await look()).toBe(0.5);
+  await app.mouse.up();
+  await expect(button).toBeHidden();
+});

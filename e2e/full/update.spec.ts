@@ -15,15 +15,17 @@ const versionIn = (folder: string) => (JSON.parse(readFileSync(join(folder, 'ver
 async function openSite(before: string) {
   let folder = before;
   let isReleased = false;
+  let onlyNumber: string | null = null;
   const server = createServer((request, response) => {
     const path = normalize(new URL(request.url ?? '/', 'http://localhost').pathname.replace(BASE, '/'));
+    if (onlyNumber && path.endsWith('version.json')) return void response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ version: onlyNumber }));
     const file = join(folder, path === '/' ? 'index.html' : path);
     if (!existsSync(file)) return void response.writeHead(404).end();
     response.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-cache' });
     response.end(isReleased && path.endsWith('sw.js') ? `${readFileSync(file, 'utf8')}\n// Released` : readFileSync(file));
   });
   await new Promise<void>((resolve) => server.listen(0, 'localhost', resolve));
-  return { address: `http://localhost:${(server.address() as AddressInfo).port}${BASE}`, release: () => { folder = AFTER; isReleased = true; }, close: () => server.close() };
+  return { address: `http://localhost:${(server.address() as AddressInfo).port}${BASE}`, release: () => { folder = AFTER; isReleased = true; }, publishNumberOnly: (version: string) => { onlyNumber = version; }, close: () => server.close() };
 }
 
 test('the released version updates to this one by itself, and its data is still there', async ({ page }) => {
@@ -76,6 +78,43 @@ test('an update that never takes over is tried again by opening the app afresh',
     await expect(page.getByRole('button', { name: 'Switching…' })).toBeDisabled();
     await expect(page.getByRole('button', { name: 'Check for a new version' })).toBeVisible({ timeout: 15_000 });
     expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting ?? null)).toBeNull();
+  } finally {
+    site.close();
+  }
+});
+
+test('a new version that the browser never brings is loaded from the start, and saved data stays', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.context().route((url) => url.hostname !== 'localhost', (route) => route.abort());
+  const site = await openSite(AFTER);
+  const isHeld = () => page.evaluate(() => navigator.serviceWorker.controller !== null);
+  const update = async () => {
+    await expect(page.getByText(/Version 99\.0\.0 is ready/)).toBeVisible({ timeout: 15_000 });
+    const opened = page.waitForEvent('load');
+    await page.getByRole('button', { name: 'Switch now' }).click();
+    await opened;
+  };
+  try {
+    await page.goto(site.address);
+    await page.getByRole('button', { name: /Do it later/ }).click();
+    await page.evaluate(() => { location.hash = '#/cash'; });
+    await page.getByLabel('New cash balance, $').fill('1,234.56');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('$1,234.56').first()).toBeVisible();
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await page.evaluate(() => { location.hash = '#/settings'; });
+    await page.reload();
+    expect(await isHeld()).toBe(true);
+
+    site.publishNumberOnly('99.0.0');
+    await page.getByRole('button', { name: 'Check for a new version' }).click();
+    await update();
+    // Opening it again changed nothing, so this time it lets go of the version it holds.
+    expect(await isHeld()).toBe(true);
+    await update();
+    expect(await isHeld()).toBe(false);
+    await page.evaluate(() => { location.hash = '#/cash'; });
+    await expect(page.getByText('$1,234.56').first()).toBeVisible();
   } finally {
     site.close();
   }

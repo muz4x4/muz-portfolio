@@ -50,6 +50,7 @@ Agreed with the owner on 27 December 2026. Sections below describe the whole app
 5. Every change can be undone from the bar that follows it, or in Settings, Changes.
 6. The demo uses invented companies and no network, never touches real data, and stays under $50,000. A test checks the total.
 7. Lists are put in order by dragging, never with arrows.
+8. Every tap shows at once that it was noticed (owner, 30 December 2026). `theme.css` dims anything pressed. Work that takes longer says what it is doing and how it ended.
 
 ## 3. Calculation rules
 

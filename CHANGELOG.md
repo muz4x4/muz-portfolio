@@ -1,5 +1,10 @@
 # Changes
 
+## 0.17.3
+- **An iPhone or iPad that misses an update** now finds out by itself. The app also checks the published version number. If a newer one is out but hasn’t arrived, it says so, and gets it by opening itself again.
+- Checking for a new version now shows that it’s looking, even when the answer comes at once, and says what it found. While a new version is on its way, the app says so.
+- **Every button dims when you press it,** so you can see that the tap counted.
+
 ## 0.17.2
 - **A split that your broker records as a sale and a new buy,** as IG does, no longer has to look like a real sale. Home asks if it was a split. If you say so, the pair counts once, and your average price and profit on sales come out right.
 

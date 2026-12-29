@@ -3,7 +3,7 @@ import 'fake-indexeddb/auto';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
-import { startApp, type DriveState, type UpdateState } from '../../services';
+import { startApp, type CheckResult, type DriveState, type UpdateState } from '../../services';
 import { createStore } from '../../services/store';
 import { App } from '../App';
 
@@ -17,7 +17,7 @@ it('tells the user on Home that this device needs an update, and leads to it', a
   real.setSetupStep('done');
   const drive = createStore<DriveState>({ stage: 'on', status: 'old-version', problem: null, lastSyncedAt: 1, email: null });
   const state = createStore<UpdateState>({ stage: 'current' });
-  const check = vi.fn(async () => undefined);
+  const check = vi.fn<() => Promise<CheckResult>>(async () => 'newest');
   const user = userEvent.setup();
   location.hash = '#/home';
   await act(async () => { render(<App services={{ ...real, drive: { ...real.drive, state: drive }, updates: { ...real.updates, state, check } }} />); });
@@ -26,7 +26,17 @@ it('tells the user on Home that this device needs an update, and leads to it', a
   expect(screen.getByRole('button', { name: /Update needed/ })).toBeTruthy();
   await user.click(screen.getByRole('button', { name: 'Check for update' }));
   expect(check).toHaveBeenCalledTimes(1);
-  expect(await screen.findByText(/No update found yet/)).toBeTruthy();
+  // The answer came at once, and it still shows that it looked.
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Checking…' }).disabled).toBe(true);
+  expect(await screen.findByText(/isn’t out for this device yet/)).toBeTruthy();
+  check.mockResolvedValue('failed');
+  await user.click(screen.getByRole('button', { name: 'Check for update' }));
+  expect(await screen.findByText(/Check that you’re online/)).toBeTruthy();
+
+  act(() => state.set({ stage: 'downloading', isSlow: false }));
+  expect(screen.getByText(/This can take a minute/)).toBeTruthy();
+  act(() => state.set({ stage: 'downloading', isSlow: true }));
+  expect(screen.getByRole('button', { name: 'Open the app again now' })).toBeTruthy();
 
   act(() => state.set({ stage: 'ready', version: '9.9.9' }));
   await user.click(screen.getByRole('button', { name: 'Update now' }));

@@ -63,6 +63,10 @@ a { color: var(--accent); }
 
 button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
 button:disabled { opacity: 0.45; cursor: default; }
+
+/* Anything that can be tapped dims at once and then fades back, so even a quick tap is seen. */
+button, summary, a[href], label:has(input) { transition: opacity 0.35s; }
+:is(button:enabled, summary, a[href], label:has(input:enabled)):active { opacity: 0.5; transition-duration: 0s; }
 :focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
