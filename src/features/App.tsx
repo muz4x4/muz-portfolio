@@ -1,38 +1,19 @@
 import { Activity, useEffect, useRef, type ReactNode } from 'react';
 import type { AppServices } from '../services';
-import { Button, Dialog, HeaderEnd, IconButton, ScreenHeader } from '../ui';
+import { HeaderEnd, IconButton } from '../ui';
 import { AnalysisScreen } from './analysis/AnalysisScreen';
 import styles from './App.module.css';
 import { BackupReminder } from './backups/BackupReminder';
-import { BackupScreen } from './backups/BackupScreen';
 import { ResumeBackup } from './backups/ResumeBackup';
-import { RestoreScreen } from './backups/RestoreScreen';
-import { CashScreen } from './cash/CashScreen';
-import { IgCheckScreen } from './cash/IgCheckScreen';
-import { DriveScreen } from './drive/DriveScreen';
-import { AssistantSummaryScreen } from './drive/AssistantSummaryScreen';
-import { StatementInboxScreen } from './drive/StatementInboxScreen';
-import { HelpScreen } from './help/HelpScreen';
 import { HomeScreen } from './home/HomeScreen';
-import { LoadFilesScreen } from './load/LoadFilesScreen';
 import { AppContext, useApp, useMediaQuery, usePortfolio, useStore, useSummary, useWorkspace } from './hooks';
-import { AddMovementScreen, EditMovementScreen } from './money/MovementScreens';
-import { MoneyScreen } from './money/MoneyScreen';
 import { Notices } from './Notices';
-import { GraphScreen } from './portfolio/GraphScreen';
-import { go, goBack, routeAddress, useRoute, type Route } from './router';
+import { go, routeAddress, useRoute, type Route } from './router';
 import { RecoveryScreen } from './RecoveryScreen';
-import { KeysScreen } from './settings/KeysScreen';
-import { SettingsScreen } from './settings/SettingsScreen';
+import { SaveProblem, UnsavedSetting } from './SaveProblems';
+import { Content } from './ScreenContent';
 import { SetupGuide } from './setup/SetupGuide';
-import { StockScreen } from './stock/StockScreen';
-import { TradesScreen } from './stock/TradesScreen';
-import { TypedPriceScreen } from './stock/TypedPriceScreen';
 import { TickerScreen } from './ticker/TickerScreen';
-import { EditTradeScreen } from './trade/EditTradeScreen';
-import { TradeScreen } from './trade/TradeScreen';
-import { UserChangesScreen } from './trade/UserChangesScreen';
-import { WatchlistScreen } from './watchlist/WatchlistScreen';
 
 /** Room for Home and a second screen side by side, as on an iPad. */
 const WIDE = '(min-width: 744px) and (min-height: 500px)';
@@ -120,72 +101,6 @@ function Screen({ route, children }: { route: Route; children: ReactNode }) {
   return <main ref={box} className={`${styles.screen} ${styles.ending}`}>{children}</main>;
 }
 
-function Content({ route, isBeside }: { route: Route; isBeside: boolean }) {
-  const { instruments, trades, movements, changes } = usePortfolio();
-  if (route.screen === 'edit-trade') {
-    const trade = trades.find((candidate) => candidate.id === route.id);
-    const instrument = trade && instruments[trade.instrumentId];
-    return trade && instrument ? <EditTradeScreen key={`${trade.id} ${changes.trades[trade.id]}`} trade={trade} instrument={instrument} /> : <Gone />;
-  }
-  if (route.screen === 'edit-movement') {
-    const movement = movements.find((candidate) => candidate.id === route.id);
-    return movement ? <EditMovementScreen key={`${movement.id} ${changes.movements[movement.id]}`} movement={movement} /> : <Gone />;
-  }
-  if (route.screen === 'graph') return <GraphScreen graph={route.id} />;
-  if ('id' in route) {
-    const instrument = instruments[route.id];
-    if (!instrument) return <Gone />;
-    switch (route.screen) {
-      case 'stock':
-        return <StockScreen key={route.id} instrument={instrument} isBeside={isBeside} />;
-      case 'trades':
-        return <TradesScreen instrument={instrument} />;
-      case 'typed-price':
-        return <TypedPriceScreen instrument={instrument} />;
-    }
-  }
-  switch (route.screen) {
-    case 'trade':
-      return <TradeScreen />;
-    case 'cash':
-      return <CashScreen />;
-    case 'money':
-      return <MoneyScreen />;
-    case 'ig-check':
-      return <IgCheckScreen />;
-    case 'add-movement':
-      return <AddMovementScreen />;
-    case 'load-files':
-      return <LoadFilesScreen />;
-    case 'changes':
-      return <UserChangesScreen />;
-    case 'watchlist':
-      return <WatchlistScreen />;
-    case 'backup':
-      return <BackupScreen />;
-    case 'restore':
-      return <RestoreScreen />;
-    case 'settings':
-      return <SettingsScreen />;
-    case 'keys':
-      return <KeysScreen />;
-    case 'drive':
-      return <DriveScreen />;
-    case 'assistant-summary':
-      return <AssistantSummaryScreen />;
-    case 'statement-inbox':
-      return <StatementInboxScreen />;
-    case 'help':
-      return <HelpScreen />;
-    default:
-      return null;
-  }
-}
-
-function Gone() {
-  return <><ScreenHeader title="Not here now" onBack={goBack} /><p style={{ padding: '0 16px', color: 'var(--muted)' }}>That isn’t in your portfolio any more.</p></>;
-}
-
 function DemoBar() {
   const { leaveDemo, resetDemo, setupStep } = useApp();
   const isSetUp = useStore(setupStep) === 'done';
@@ -196,32 +111,5 @@ function DemoBar() {
       <button type="button" onClick={() => void resetDemo().then(goHome)}>Reset</button>
       <button type="button" onClick={() => void leaveDemo().then(goHome)}>{isSetUp ? 'Back to my data' : 'Back to setup'}</button>
     </div>
-  );
-}
-
-/** A change that wasn't saved must never pass unnoticed, whichever screen made it. */
-function SaveProblem() {
-  const { portfolio } = useWorkspace();
-  const problem = useStore(portfolio.saveProblem);
-  if (!problem) return null;
-  return (
-    <Dialog label="That wasn’t saved">
-      <h2 style={{ fontSize: 24 }}>That wasn’t saved</h2>
-      <p style={{ margin: '14px 0 16px', fontSize: 16, lineHeight: 1.45 }}>{problem}</p>
-      <Button onClick={portfolio.dismissSaveProblem}>OK</Button>
-    </Dialog>
-  );
-}
-
-/** The choice works until the app closes, so this only warns. */
-function UnsavedSetting() {
-  const { isSettingUnsaved, dismissUnsavedSetting } = useApp();
-  if (!useStore(isSettingUnsaved)) return null;
-  return (
-    <Dialog label="That setting wasn’t saved">
-      <h2 style={{ fontSize: 24 }}>That setting wasn’t saved</h2>
-      <p style={{ margin: '14px 0 16px', fontSize: 16, lineHeight: 1.45 }}>It will work until you close the app, then go back to what it was. The device may be low on space. Your trades and cash haven’t been changed.</p>
-      <Button onClick={dismissUnsavedSetting}>OK</Button>
-    </Dialog>
   );
 }
