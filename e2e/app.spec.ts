@@ -6,6 +6,8 @@ const test = base.extend<{ app: Page }>({
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await context.route((url) => url.hostname !== 'localhost', (route) => route.abort());
+    // Without a share sheet the app downloads a backup, which a test can catch.
+    await page.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'canShare', { value: undefined }); });
     await page.goto('./');
     await use(page);
     expect(errors).toEqual([]);
@@ -39,14 +41,13 @@ test('what is typed is still there after reopening', async ({ app }) => {
   await app.getByRole('button', { name: /Do it later/ }).click();
   await enterCash(app, '1,234.56');
   await expect(app.getByText('A$1,234.56').first()).toBeVisible();
+  // Reloading while the service worker is still being fetched is reported as an error by WebKit.
+  await app.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await app.reload();
   await expect(app.getByText('A$1,234.56').first()).toBeVisible();
 });
 
 test('a backup file brings everything back, and a wrong passphrase changes nothing', async ({ app }) => {
-  // Without a share sheet the app downloads the file, which a test can catch.
-  await app.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'canShare', { value: undefined }); });
-  await app.reload();
   await app.getByRole('button', { name: /Do it later/ }).click();
   await enterCash(app, '1,234.56');
 
