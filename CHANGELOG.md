@@ -1,5 +1,9 @@
 # Changes
 
+## 0.6.8
+- If you leave or close the app during a backup to Google Drive, it says the backup was interrupted and starts it again by itself. Your last good backup and the backup light stay as they were until the new one is complete.
+- If you leave before saying whether a backup file was saved, the app shows Finish backup when you come back.
+
 ## 0.6.7
 - Once you have sold something, Home shows your profit since the start: on what you sold, on what you still hold, and both together. The total matches the graph. Tap it to open the profit graph.
 - New on Cash: IG check. It lists each stock’s average price, book cost, value and profit the way IG works them out, and shows why IG’s profit differs from your real one.

@@ -12,6 +12,7 @@ import { openGoogleSignIn } from './googleSignIn';
 import { isResting } from './resting';
 import { createSharedHistory } from './sharedHistory';
 import { createStore, type Store, type WritableStore } from './store';
+import { createUnfinishedBackups, type UnfinishedBackups } from './unfinishedBackup';
 import { createUpdates, type Updates } from './updates';
 import { openDemoWorkspace, openRealWorkspace, withNewKeys, type Workspace } from './workspace';
 
@@ -43,6 +44,7 @@ export interface AppServices {
   analysisOptions: Store<AnalysisOptions>;
   setAnalysisOptions(options: AnalysisOptions): void;
   backups: Backups;
+  unfinishedBackups: UnfinishedBackups;
   /** Always the user's own data, even while the demo is showing. */
   drive: DriveSync;
   updates: Updates;
@@ -75,6 +77,7 @@ export async function startApp(version: string): Promise<AppServices> {
 
   const backups = await createBackups(settings, version, choices, history);
   const drive = await createDriveSync({ settings, portfolio: real.portfolio, backups, choices, history, signIn, signInProblem, justSignedIn, appVersion: version });
+  const unfinishedBackups = await createUnfinishedBackups(settings);
   const ownPortfolio = real.portfolio;
   const isAppResting = () => isResting(workspace, ownPortfolio, setupStep);
   if (signIn.isOffered) scheduleDriveSync(drive, signIn, ownPortfolio, isAppResting);
@@ -131,6 +134,7 @@ export async function startApp(version: string): Promise<AppServices> {
     analysisOptions: { get: () => choices.get().analysis, subscribe: choices.subscribe },
     setAnalysisOptions: (analysis) => choices.change({ analysis }),
     backups,
+    unfinishedBackups,
     drive,
     updates: createUpdates(version, () => isAppResting() && !drive.isWorking() && drive.state.get().stage !== 'joining'),
   };

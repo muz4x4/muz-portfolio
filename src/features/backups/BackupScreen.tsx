@@ -51,13 +51,14 @@ function BackupLight() {
  * before the tap, because an iPhone opens the share sheet only straight after one.
  */
 export function BackupSteps() {
-  const { backups, drive } = useApp();
+  const { backups, drive, unfinishedBackups } = useApp();
+  const unfinished = useStore(unfinishedBackups.state);
   const isInDrive = useStore(drive.state).stage === 'on';
   const { portfolio } = useWorkspace();
   const { portfolio: data, backup } = useStore(portfolio);
   const hasPassphrase = useStore(backups.hasPassphrase);
   const [prepared, setPrepared] = useState<PreparedBackup | null>(null);
-  const [stage, setStage] = useState<'ready' | 'asking' | 'saved' | 'not-saved'>('ready');
+  const [stage, setStage] = useState<'ready' | 'saved' | 'not-saved'>('ready');
   const [isChanging, setIsChanging] = useState(false);
 
   useEffect(() => {
@@ -80,27 +81,33 @@ export function BackupSteps() {
 
   async function share(): Promise<void> {
     if (!prepared) return;
-    const outcome = await backups.share(prepared);
-    setStage(outcome === 'cancelled' ? 'ready' : 'asking');
+    setStage('ready');
+    unfinishedBackups.beginFile(prepared.madeAt);
+    if ((await backups.share(prepared)) === 'cancelled') await unfinishedBackups.end();
   }
 
   async function confirm(): Promise<void> {
-    if (!prepared) return;
-    if (await portfolio.confirmBackup(prepared.madeAt)) return;
+    if (!unfinished || (await portfolio.confirmBackup(unfinished.madeAt))) return;
+    await unfinishedBackups.end();
     setStage('saved');
+  }
+
+  async function deny(): Promise<void> {
+    await unfinishedBackups.end();
+    setStage('not-saved');
   }
 
   return (
     <>
       <Row icon="file" title="To a file" detail="iCloud Drive or this device. On the share sheet, tap Save to Files." end={<span />} />
       <Actions><Button look={isSaved || isInDrive ? 'raised' : 'primary'} disabled={!prepared} onClick={() => void share()}>Back up to a file</Button></Actions>
-      {stage === 'asking' && (
+      {unfinished?.to === 'file' && (
         <Card>
-          <strong style={{ fontSize: 16 }}>Did it save?</strong>
+          <strong style={{ fontSize: 16 }}>Did the file from {formatDateTime(unfinished.madeAt)} save?</strong>
           <p style={{ color: 'var(--muted)', margin: '4px 0 10px' }}>The app can’t see your files, so tell it. The light turns green on yes.</p>
           <div style={{ display: 'flex', gap: 8 }}>
             <Button look="light" onClick={() => void confirm()}>Yes, it saved</Button>
-            <Button look="raised" onClick={() => setStage('not-saved')}>No</Button>
+            <Button look="raised" onClick={() => void deny()}>No</Button>
           </div>
         </Card>
       )}

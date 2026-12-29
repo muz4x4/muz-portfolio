@@ -11,6 +11,8 @@ export interface DriveJob {
   work(onStep: OnStep): Promise<void>;
   /** False when the answers given have to change first, such as a wrong passphrase. */
   canRetry?(): boolean;
+  /** For work that is safe to do twice. If it fails because the user left the app, it begins again under this title when they return. */
+  titleAfterLeaving?: string;
   /** Runs once the user has seen that it worked and tapped Done. */
   onDone?: (() => void) | undefined;
 }
@@ -28,9 +30,19 @@ export function useDriveJob(): { start(job: DriveJob): void; isWorking: boolean;
   function start(next: DriveJob): void {
     setJob(next);
     setStage(STARTING);
+    const hasLeft = watchForLeaving();
     next.work((step, fraction) => setStage({ is: 'working', step, fraction })).then(
-      () => setStage({ is: 'done' }),
-      (error: unknown) => setStage({ is: 'failed', problem: error instanceof Error ? error.message : 'That didn’t work. Try again.' }),
+      () => {
+        hasLeft();
+        setStage({ is: 'done' });
+      },
+      async (error: unknown) => {
+        if (hasLeft() && next.titleAfterLeaving) {
+          await untilSeen();
+          return start({ ...next, title: next.titleAfterLeaving });
+        }
+        setStage({ is: 'failed', problem: error instanceof Error ? error.message : 'That didn’t work. Try again.' });
+      },
     );
   }
 
@@ -50,6 +62,24 @@ export function useDriveJob(): { start(job: DriveJob): void; isWorking: boolean;
 }
 
 const STARTING: Stage = { is: 'working', step: 'Starting…', fraction: 0.05 };
+/** A device needs a moment to find its connection again. */
+const RECONNECT_FOR = 1_500;
+
+/** Stops watching when asked, and says whether the app went out of sight. */
+function watchForLeaving(): () => boolean {
+  let hasLeft = document.hidden;
+  const look = () => (hasLeft ||= document.hidden);
+  document.addEventListener('visibilitychange', look);
+  return () => {
+    document.removeEventListener('visibilitychange', look);
+    return hasLeft;
+  };
+}
+
+async function untilSeen(): Promise<void> {
+  while (document.hidden) await new Promise((resolve) => document.addEventListener('visibilitychange', resolve, { once: true }));
+  await new Promise((resolve) => setTimeout(resolve, RECONNECT_FOR));
+}
 
 const headingOf = (job: DriveJob, stage: Stage) => (stage.is === 'done' ? job.doneTitle : stage.is === 'failed' ? 'It didn’t finish' : job.title);
 

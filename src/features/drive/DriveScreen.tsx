@@ -7,6 +7,7 @@ import { useApp, useNow, usePortfolio, useStore, useWorkspace } from '../hooks';
 import { go, goBack } from '../router';
 import { Questions } from './Questions';
 import { describeAge, describeSync } from './syncText';
+import { useBackUpToDrive } from './useBackUpToDrive';
 import { useDriveJob, type DriveJob } from './useDriveJob';
 
 export function DriveScreen() {
@@ -174,21 +175,13 @@ function Connected() {
 
 /** One tap makes a backup at once. The app also makes its own after changes. */
 export function BackUpToDrive() {
-  const { drive } = useApp();
-  const { start, isWorking, jobPanel } = useDriveJob();
-
-  const backUp = () => start({
-    title: 'Backing up to Google Drive',
-    doneTitle: 'Backed up',
-    doneText: 'Your backup is in Google Drive.',
-    work: (onStep) => drive.backUpNow(onStep),
-  });
+  const { start, isWorking, jobPanel } = useBackUpToDrive();
 
   return (
     <>
       <Row icon="backup" title="Backs up by itself" detail="Soon after you change something. The newest 7 are kept, in the Muz Portfolio folder in your Drive." />
       {jobPanel && <div style={{ paddingTop: 12 }}>{jobPanel}</div>}
-      {!isWorking && <Actions><Button onClick={backUp}>Back up now</Button></Actions>}
+      {!isWorking && <Actions><Button onClick={start}>Back up now</Button></Actions>}
     </>
   );
 }

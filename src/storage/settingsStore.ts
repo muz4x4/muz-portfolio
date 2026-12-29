@@ -9,6 +9,8 @@ export interface DeviceSettings {
   backupLock: { key: CryptoKey; salt: Uint8Array<ArrayBuffer>; iterations: number; madeAt?: Timestamp };
   googleSession: GoogleSession;
   drive: DriveRecord;
+  /** A backup that began and hasn't ended. Missing when there is none. */
+  unfinishedBackup: UnfinishedBackup;
   /** The setup guide's step to return to, or `done`. */
   setupStep: number | 'done';
   hideAmounts: boolean;
@@ -25,6 +27,12 @@ export interface DeviceSettings {
   /** The last prices seen, so the app opens offline with something to show. */
   lastQuotes: [instrumentId: string, quote: Quote][];
   lastRates: [currency: string, latest: { rate: number; time: Timestamp }][];
+}
+
+export interface UnfinishedBackup {
+  to: 'drive' | 'file';
+  /** Changes after this moment aren't in it. */
+  madeAt: Timestamp;
 }
 
 /** Google's sign-in pass. It lasts about an hour and reaches only files this app made. */

@@ -282,7 +282,8 @@ US exchanges trade about 23 hours on weekdays (overnight session since 6 Decembe
 3. A forgotten passphrase cannot be recovered. Say so when it is set.
 4. Backups also hold the chart options and price alerts, each with the time it changed. Changing an alert makes a backup due. Changing a chart option doesn't, and goes with the next one.
 5. A file backup also holds the daily prices, compressed and sealed apart from the rest (`history` in the same file), so an older version still opens it and damaged prices never stop a restore. Prices seen during the day are left out.
-6. File names hold the local date and time, for example `portfolio-2026-01-31-0915.backup`.
+6. Leaving or closing the app never leaves half a backup. `unfinishedBackup` remembers one that began. A Drive backup starts again by itself, saying so. For a file, one Finish backup button leads back to "Did it save?". The light changes only when a backup is complete.
+7. File names hold the local date and time, for example `portfolio-2026-01-31-0915.backup`.
 
 ### Backup to a file, including iCloud Drive
 1. The button opens the iPhone or iPad share sheet. The user taps Save to Files and picks a folder. One in iCloud Drive can also be opened on their other devices. No account with us or Google is needed.
