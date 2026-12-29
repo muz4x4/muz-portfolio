@@ -19,6 +19,7 @@ const inputs: ChartInputs = {
     { time: at('2026-01-05T17:55:00Z'), price: 109 },
   ],
   samples: [],
+  recent: [],
   averageCost: 75,
   firstTradeDate: '2025-12-31',
   now: at('2026-01-05T18:00:01Z'),
@@ -96,5 +97,27 @@ describe('crypto', () => {
     const chart = buildChart({ ...inputs, instrument: coin, now, intraday: [{ time: now - 25 * 3_600_000, price: 1 }, { time: now - 3_600_000, price: 105 }] }, '1D');
     expect(prices(chart.points)).toEqual([105, 110]);
     expect(chart.day).toBeNull();
+  });
+});
+
+describe('the last few hours', () => {
+  const now = at('2026-01-05T18:00:00Z');
+  const ago = (minutes: number, price: number) => ({ time: now - minutes * 60_000, price });
+  const hours = { ...inputs, now, intraday: [ago(300, 90), ago(200, 95), ago(50, 104)], recent: [ago(5, 108)] };
+
+  it('measures from the first price in view, and ends at the live one', () => {
+    const hour = buildChart(hours, '1H');
+    expect(prices(hour.points)).toEqual([104, 108, 110]);
+    expect(hour).toMatchObject({ change: 6, changeBase: 104, reference: null, day: null });
+    expect(prices(buildChart(hours, '4H').points)).toEqual([95, 104, 108, 110]);
+  });
+
+  it('counts trades outside the main session', () => {
+    const late = { ...hours, now: at('2026-01-05T22:00:00Z'), quote: { ...quote, extended: { price: 112, time: at('2026-01-05T21:59:00Z'), session: 'after-hours' as const } }, recent: [{ time: at('2026-01-05T21:30:00Z'), price: 111 }] };
+    expect(prices(buildChart(late, '1H').points)).toEqual([111, 112]);
+  });
+
+  it('claims no change when nothing traded', () => {
+    expect(buildChart({ ...hours, now: at('2026-01-06T06:00:00Z') }, '1H')).toMatchObject({ points: [], change: null });
   });
 });

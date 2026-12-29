@@ -1,3 +1,4 @@
+import type { IntradaySpan } from '../domain';
 import type { Database, SavedIntraday, SavedSamples, SavedSeries } from './database';
 
 /** Downloaded prices, kept so charts open at once and free download limits go further. */
@@ -7,8 +8,8 @@ export interface HistoryCache {
   allSeries(): Promise<Record<string, SavedSeries>>;
   getSamples(id: string): Promise<SavedSamples | undefined>;
   putSamples(id: string, saved: SavedSamples): Promise<void>;
-  getIntraday(id: string, days: number): Promise<SavedIntraday | undefined>;
-  putIntraday(id: string, days: number, saved: SavedIntraday): Promise<void>;
+  getIntraday(id: string, span: IntradaySpan): Promise<SavedIntraday | undefined>;
+  putIntraday(id: string, span: IntradaySpan, saved: SavedIntraday): Promise<void>;
 }
 
 export function createHistoryCache(database: Database): HistoryCache {
@@ -27,9 +28,9 @@ export function createHistoryCache(database: Database): HistoryCache {
     putSamples: async (id, saved) => {
       await database.put('samples', saved, id);
     },
-    getIntraday: (id, days) => database.get('intraday', `${id} ${days}`),
-    putIntraday: async (id, days, saved) => {
-      await database.put('intraday', saved, `${id} ${days}`);
+    getIntraday: (id, span) => database.get('intraday', `${id} ${span}`),
+    putIntraday: async (id, span, saved) => {
+      await database.put('intraday', saved, `${id} ${span}`);
     },
   };
 }
@@ -44,7 +45,7 @@ export function createMemoryHistoryCache(): HistoryCache {
     allSeries: async () => Object.fromEntries(series),
     getSamples: async (id) => samples.get(id),
     putSamples: async (id, saved) => void samples.set(id, saved),
-    getIntraday: async (id, days) => intraday.get(`${id} ${days}`),
-    putIntraday: async (id, days, saved) => void intraday.set(`${id} ${days}`, saved),
+    getIntraday: async (id, span) => intraday.get(`${id} ${span}`),
+    putIntraday: async (id, span, saved) => void intraday.set(`${id} ${span}`, saved),
   };
 }

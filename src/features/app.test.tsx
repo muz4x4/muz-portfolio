@@ -134,3 +134,18 @@ it('follows a stock in A$ as well, for watching only', async () => {
   await user.type(screen.getByLabelText(/^Stock/), 'DEMO2');
   expect(screen.queryByRole('button', { name: /in A\$/ })).toBeNull();
 });
+
+it('keeps a period for each ticker, apart from the shared range', async () => {
+  const user = userEvent.setup();
+  const range = services.range.get();
+  await open({ screen: 'ticker', id: 'crypto:BTC/USD' });
+  await user.click(screen.getByRole('button', { name: '1H' }));
+  expect(await screen.findByText(/past hour/)).toBeTruthy();
+  expect(services.range.get()).toBe(range);
+  cleanup();
+  await open({ screen: 'ticker', id: 'stock:DEMO1' });
+  expect(screen.getByRole('button', { name: '1D' }).getAttribute('aria-pressed')).toBe('true');
+  cleanup();
+  await open({ screen: 'ticker', id: 'crypto:BTC/USD' });
+  expect(screen.getByRole('button', { name: '1H' }).getAttribute('aria-pressed')).toBe('true');
+});

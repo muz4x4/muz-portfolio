@@ -1,4 +1,4 @@
-import { addDays, localDate, mergeSeries, seriesDisagree, type DailySeries, type Instrument, type PricePoint, type Timestamp } from '../domain';
+import { addDays, localDate, mergeSeries, seriesDisagree, type DailySeries, type Instrument, type IntradaySpan, type PricePoint, type Timestamp } from '../domain';
 import { ProviderError, type HistoryProvider, type ProviderFailure } from '../providers';
 import type { HistoryCache } from '../storage';
 import { createKeyedStore, createStore, type KeyedStore, type Store } from './store';
@@ -12,7 +12,7 @@ export interface PriceHistory {
   /** Shows stored closes at once, then downloads whatever is missing. Safe to call often. */
   request(instruments: readonly Instrument[]): void;
   /** Prices a few minutes apart, in the instrument's currency for stocks and as downloaded for coins. */
-  intraday(instrument: Instrument, days: 1 | 5, freshFor?: number): Promise<{ currency: DailySeries['currency']; points: PricePoint[] }>;
+  intraday(instrument: Instrument, span: IntradaySpan, freshFor?: number): Promise<{ currency: DailySeries['currency']; points: PricePoint[] }>;
   problem: Store<ProviderFailure | null>;
 }
 
@@ -57,21 +57,21 @@ export function createPriceHistory(
         void load(instrument, today);
       }
     },
-    intraday(instrument, days, freshFor = INTRADAY_FRESH_FOR) {
+    intraday(instrument, span, freshFor = INTRADAY_FRESH_FOR) {
       if (!provider || instrument.priceSource === 'typed') return Promise.resolve({ currency: instrument.currency, points: [] });
-      const id = `${instrument.id} ${days}`;
+      const id = `${instrument.id} ${span}`;
       const known = intradayCache.get(id);
       if (known && now() - known.at < freshFor) return known.result;
-      const download = provider.intraday(instrument, days);
+      const download = provider.intraday(instrument, span);
       const result = download.catch(async (error: unknown) => {
         intradayCache.delete(id);
-        const stored = await cache.getIntraday(instrument.id, days);
+        const stored = await cache.getIntraday(instrument.id, span);
         if (stored) return stored;
         throw error;
       });
       intradayCache.set(id, { at: now(), result });
       // Failing to store it only means there is less to show offline.
-      download.then((fresh) => cache.putIntraday(instrument.id, days, fresh)).catch(() => undefined);
+      download.then((fresh) => cache.putIntraday(instrument.id, span, fresh)).catch(() => undefined);
       return result;
     },
   };

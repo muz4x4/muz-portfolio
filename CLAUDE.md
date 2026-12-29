@@ -48,6 +48,8 @@ This is the main screen, because stocks change the most. Muz agreed the designs 
 ### Ticker display
 Opened from any stock, coin or rate (Muz, 29 December 2026). One huge live price and its chart, full screen, with a Minimise button. It never shows what the user holds.
 
+Its own buttons choose 1H, 4H, 1D or 1W, apart from the range that the rest of the app shares (`tickerPeriod`; Muz, 29 December 2026). They fade after a few seconds and a tap brings them back. The choice is kept for each ticker, on the device. 1H and 4H use prices a minute apart from Twelve Data, then what the app sees live. UNVERIFIED with real Twelve Data prices.
+
 1. It asks the device to keep its screen on (`stayAwake`), and says so if the device refuses. DOCUMENTED: Home Screen apps can do this from iOS and iPadOS 18.4. UNVERIFIED on a real iPhone or iPad.
 2. While it is open the app doesn't switch version or go to Google to renew the sign-in, and the backup pop-up waits. Price alerts still show.
 3. The picture moves a few pixels each minute, so a screen left on for hours isn't marked.

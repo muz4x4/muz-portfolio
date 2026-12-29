@@ -138,6 +138,9 @@ export interface DailySeries {
   closes: DailyClose[];
 }
 
+/** Prices during the day: the last few hours a minute apart, or one or five days further apart. */
+export type IntradaySpan = 'hours' | 1 | 5;
+
 export interface PricePoint {
   time: Timestamp;
   price: number;

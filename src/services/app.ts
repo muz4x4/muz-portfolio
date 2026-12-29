@@ -1,4 +1,4 @@
-import { homeStockId, readRange, type AnalysisOptions, type ChartOptions, type Range } from '../domain';
+import { homeStockId, readRange, type AnalysisOptions, type ChartOptions, type Range, type TickerPeriod } from '../domain';
 import type { ProviderKeys } from '../providers';
 import { testFinnhubKey, testTwelveDataKey } from '../providers';
 import {
@@ -38,6 +38,9 @@ export interface AppServices {
   /** The one time range that Home and the charts share. */
   range: Store<Range>;
   setRange(range: Range): void;
+  /** The ticker display's period for each ticker, by instrument id. */
+  tickerPeriods: Store<Readonly<Record<string, TickerPeriod>>>;
+  setTickerPeriod(instrumentId: string, period: TickerPeriod): void;
   /** What every chart shows, chosen by the user. */
   chartOptions: Store<ChartOptions>;
   setChartOptions(options: ChartOptions): void;
@@ -78,6 +81,8 @@ export async function startApp(version: string): Promise<AppServices> {
   const setupStep = createStore((await settings.get('setupStep')) ?? 0);
   const areAmountsHidden = createStore((await settings.get('hideAmounts')) ?? false);
   const range = createStore(readRange(await settings.get('range')));
+  const tickerPeriods = createStore((await settings.get('tickerPeriods')) ?? {});
+  const saveTickerPeriods = remember(tickerPeriods, (periods) => settings.set('tickerPeriods', periods), onUnsaved);
 
   // Asks the browser not to clear this app's data when space runs low.
   void navigator.storage?.persist?.().catch(() => false);
@@ -138,6 +143,8 @@ export async function startApp(version: string): Promise<AppServices> {
     },
     range,
     setRange: remember(range, (chosen) => settings.set('range', chosen), onUnsaved),
+    tickerPeriods,
+    setTickerPeriod: (id, period) => saveTickerPeriods({ ...tickerPeriods.get(), [id]: period }),
     chartOptions: { get: () => choices.get().chart, subscribe: choices.subscribe },
     setChartOptions: (chart) => choices.change({ chart }),
     analysisOptions: { get: () => choices.get().analysis, subscribe: choices.subscribe },

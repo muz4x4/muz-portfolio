@@ -1,4 +1,4 @@
-import type { AnalysisOptions, ChartOptions, ChoiceTimes, IsoDate, PriceAlert, Quote, Range, Timestamp } from '../domain';
+import type { AnalysisOptions, ChartOptions, ChoiceTimes, IsoDate, PriceAlert, Quote, Range, TickerPeriod, Timestamp } from '../domain';
 import type { Database } from './database';
 
 /** Settings kept on this device. Only the choices are ever put in a backup or synced. */
@@ -16,6 +16,8 @@ export interface DeviceSettings {
   hideAmounts: boolean;
   /** The time range last chosen, for Home and the charts. */
   range: Range;
+  /** The period last chosen for each ticker on the ticker display, by instrument id. */
+  tickerPeriods: Readonly<Record<string, TickerPeriod>>;
   /** The choices (domain/choices.ts): what the charts show. Any that a later version adds are missing here until chosen. */
   chartOptions: Partial<ChartOptions>;
   /** The same for the full-screen analysis chart. */
