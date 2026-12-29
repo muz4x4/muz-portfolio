@@ -1,4 +1,4 @@
-import { checkCash, latestCash } from '../../domain';
+import { cashNow, checkCash } from '../../domain';
 import { formatCash, Row } from '../../ui';
 import { describeSince } from '../describeSince';
 import { useApp, useNow, usePortfolio, useStore, useToday } from '../hooks';
@@ -13,7 +13,7 @@ export function HomeCashRow() {
   const isHidden = useStore(useApp().areAmountsHidden);
   const now = useNow(60_000);
   const today = useToday();
-  const cash = latestCash(portfolio);
+  const cash = cashNow(portfolio);
   const check = checkCash(portfolio, today);
   const text = check && describeCashCheck(check, today, isHidden);
   const open = () => go({ screen: 'cash' });
@@ -23,10 +23,19 @@ export function HomeCashRow() {
     const detail = text?.canUse ? `Not set. Tap to use ${text.source === 'your files' ? 'your files’' : 'your records’'} figure` : 'Not set yet';
     return <Row title="Cash" detail={detail} end={<strong style={{ fontSize: 17 }}>Set</strong>} onClick={open} />;
   }
+  if (cash.source === 'records') {
+    // The figure itself carries the colour of the file's age.
+    return (
+      <Row
+        title="Cash" detail={`From your files, ${text?.fileAge}`} onClick={open}
+        end={<strong style={{ fontSize: 17 }}><ByAge freshness={check?.freshness ?? null}>{formatCash(cash.balance, { isHidden })}</ByAge></strong>}
+      />
+    );
+  }
   const isStale = check?.freshness === 'ageing' || check?.freshness === 'old';
   return (
     <Row
-      title="Cash" detail={`${describeSince('Set', cash.enteredAt, now)}${isStale && text?.fileAge ? `, file ${text.fileAge}` : ''}`}
+      title="Cash" detail={`${describeSince(cash.source === 'override' ? 'Your figure, set' : 'Set', cash.enteredAt ?? now, now)}${isStale && text?.fileAge ? `, file ${text.fileAge}` : ''}`}
       end={
         <span className={styles.homeEnd}>
           <strong>{formatCash(cash.balance, { isHidden })}</strong>

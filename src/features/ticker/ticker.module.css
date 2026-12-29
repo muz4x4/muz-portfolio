@@ -3,17 +3,22 @@
   padding: calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
 }
 .picture { position: relative; height: 100%; display: flex; flex-direction: column; transition: transform 2s; }
-.header { flex: none; display: flex; align-items: center; gap: 12px; }
-.header h1 { flex: 1; min-width: 0; font-size: 26px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.header small { font-size: 18px; color: var(--muted); }
-.demo { flex: none; padding: 5px 10px; border-radius: 12px; background: #ff9f45; color: var(--ink-dark); font-size: 13px; font-weight: 700; }
-.minimise { flex: none; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--card); font-weight: 700; }
+.header { flex: none; display: flex; align-items: flex-start; gap: 12px; }
+/* The code is the largest thing here. It shrinks to fit beside the button, whose width is taken off first. */
+.header h1 {
+  flex: 1; min-width: 0; white-space: nowrap; line-height: 0.95;
+  font-size: clamp(32px, min(calc((100vw - 190px) / (var(--letters) * 0.66)), 18vh), 170px);
+}
+.corner { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.demo { padding: 5px 10px; border-radius: 12px; background: #ff9f45; color: var(--ink-dark); font-size: 13px; font-weight: 700; }
+.minimise { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--card); font-weight: 700; }
 
 /* A figure is a little over half as wide as it is tall. */
 .price {
   flex: none; margin-top: 10px; white-space: nowrap; font-family: var(--heading); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
-  font-size: min(calc((100vw - 48px) / (var(--letters) * 0.55)), 30vh, 240px);
+  font-size: min(calc((100vw - 48px) / (var(--letters) * 0.9)), 11vh, 100px);
 }
+.price small { margin-right: 0.15em; font-size: 0.4em; color: var(--muted); }
 .change { flex: none; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; margin-top: 8px; font-size: clamp(17px, 2.4vw, 26px); font-weight: 700; }
 .age { color: var(--muted); font-weight: 600; }
 .chart { flex: 1; min-height: 0; display: flex; flex-direction: column; margin-top: 8px; --chart-height: 100%; }
@@ -25,7 +30,10 @@
 
 /* A phone on its side has little height, so the chart keeps what there is and its captions go. */
 @media (max-height: 499px) {
-  .price { margin-top: 0; font-size: min(calc((100vw - 48px) / (var(--letters) * 0.55)), 23vh); }
+  /* The buttons sit in the middle of this line. */
+  .header h1 { font-size: clamp(32px, min(calc((50vw - 150px) / (var(--letters) * 0.66)), 18vh), 90px); }
+  .corner { flex-direction: row-reverse; align-items: center; }
+  .price { margin-top: 0; font-size: min(calc((100vw - 48px) / (var(--letters) * 0.9)), 14vh); }
   .change { margin-top: 2px; }
   .chart > div:not(:first-child) { display: none; }
   .periods { position: absolute; top: -8px; left: 50%; width: 240px; margin-left: -120px; }

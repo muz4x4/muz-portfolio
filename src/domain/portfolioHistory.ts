@@ -1,7 +1,6 @@
-import { cashByDay, hasCashRecords } from './cashRecord';
+import { cashByDay, cashNow, hasCashRecords, isCashWorkedOut } from './cashRecord';
 import { closeOn } from './dailySeries';
 import { addDays, localDate } from './dates';
-import { latestCash } from './portfolio';
 import { tradesByInstrument, type MarketView } from './portfolioSummary';
 import { buildPosition } from './position';
 import type { IsoDate, Movement, Portfolio, PricePoint, Timestamp } from './types';
@@ -81,8 +80,8 @@ export function currentPoint(portfolio: Portfolio, market: Pick<MarketView, 'quo
     return homePrice(portfolio, market, id, market.quoteOf(id)?.price ?? market.historyOf(id)?.closes.at(-1)?.close ?? null);
   };
   const { stocks = 0, profit = 0, cash: recorded = 0 } = record?.worthOn(localDate(now), priceOf, new Set()) ?? {};
-  // Until a balance is entered, the records are the best there is.
-  const cash = latestCash(portfolio)?.balance ?? recorded;
+  // Without a file or a typed balance, the records are the best there is.
+  const cash = cashNow(portfolio)?.balance ?? recorded;
   return { time: now, stocks, cash, value: stocks + cash, profit };
 }
 
@@ -202,16 +201,18 @@ function stepOn<T>(steps: readonly Step<T>[], date: IsoDate): T | null {
 }
 
 /**
- * Cash after each day that changed it. Where money in is recorded, the records say, up to the date the
- * file covers. A balance typed since then knows better. With no such records, only typed balances count.
+ * Cash after each day that changed it. Where a broker's file is loaded, only the records count, and an
+ * override shows only as the cash now. With money in typed by hand, the records count up to the last
+ * movement, then any balance typed since. With no such records, only typed balances count.
  */
 function cashSteps(portfolio: Portfolio): { steps: Step<number>[]; from: IsoDate | null } {
+  if (isCashWorkedOut(portfolio)) return { steps: cashByDay(portfolio), from: null };
   const typed = [...portfolio.cashEntries]
     .sort((a, b) => a.enteredAt - b.enteredAt)
     .map((entry) => ({ date: localDate(entry.enteredAt), value: entry.balance }));
   if (!hasCashRecords(portfolio)) return { steps: typed, from: typed[0]?.date ?? null };
 
-  const covered = portfolio.cashFileOn ?? portfolio.movements.reduce((latest, { date }) => (date > latest ? date : latest), '');
+  const covered = portfolio.movements.reduce((latest, { date }) => (date > latest ? date : latest), '');
   const since = typed.filter((entry) => entry.date > covered);
   const firstTyped = since[0]?.date ?? '9999';
   return { steps: [...cashByDay(portfolio).filter(({ date }) => date < firstTyped), ...since], from: null };

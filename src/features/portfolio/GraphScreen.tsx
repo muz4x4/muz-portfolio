@@ -1,5 +1,5 @@
 import { lazy, Suspense, useMemo, useRef, useState } from 'react';
-import { gainPercent, gainSince, groupFlows, latestCash, localDate, moneyMoved, RANGE_NAMES, type FlowPeriod, type HistoryPoint, type Range } from '../../domain';
+import { cashNow, gainPercent, gainSince, groupFlows, localDate, moneyMoved, RANGE_NAMES, type FlowPeriod, type HistoryPoint, type Range } from '../../domain';
 import { formatDate, formatMoney, formatMove, formatPercent, formatShortMove, MASK, Move, moveColour, Note, ScreenHeader, Segments } from '../../ui';
 import type { ChartFlow, ChartHandle } from '../../ui/PriceChart';
 import { ChartTools } from '../charts/ChartTools';
@@ -140,11 +140,13 @@ function EmptyReason({ range }: { range: Range }) {
 function Caveats({ graph, history, range }: { graph: Graph; history: HistoryProps['history']; range: Range }) {
   const portfolio = usePortfolio();
   const { atCost, cashFrom } = history;
+  const cash = cashNow(portfolio);
   const names = atCost.map((id) => portfolio.instruments[id]?.symbol ?? id);
   return (
     <>
       {graph === 'profit' && <Note>Made or lost on stocks, sales included. Money in or out never changes it. Dividends and fees are left out.</Note>}
-      {graph === 'cash' && !latestCash(portfolio) && <Note>Worked out from your records, because no balance has been entered.</Note>}
+      {graph === 'cash' && (!cash || cash.source === 'records') && <Note>Worked out from your {cash ? 'files, and anything you’ve added since' : 'records, because no balance has been entered'}.</Note>}
+      {graph === 'cash' && cash?.source === 'override' && <Note>The past comes from your files. Only the last point is your own figure.</Note>}
       {graph !== 'cash' && names.length > 0 && <Note>Counted at what you paid on days with no price: {names.join(', ')}.</Note>}
       {graph !== 'profit' && cashFrom && <Note>Cash counts from {formatDate(cashFrom)}, when you first entered it. Load your broker’s Transactions file to fill in the days before.</Note>}
       {(range === '1D' || range === '5D') && graph !== 'cash' && <Note>Main session only, at today’s exchange rate.</Note>}

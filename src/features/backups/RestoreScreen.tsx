@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
-import { backupStatus, buildPosition, lastChange, latestCash } from '../../domain';
+import { backupStatus, buildPosition, cashNow, lastChange } from '../../domain';
 import type { OpenedBackup } from '../../services';
 import { Actions, Button, formatDateTime, formatCash, Message, Note, Row, ScreenHeader, Stack } from '../../ui';
 import { DriveBackups } from '../drive/DriveBackups';
@@ -87,7 +87,7 @@ function ConfirmRestore({ opened, onCancel, onRestored }: { opened: OpenedBackup
   const [problem, setProblem] = useState<string>();
   const { portfolio } = opened;
   const held = Object.keys(portfolio.instruments).filter((id) => buildPosition(portfolio.trades.filter((trade) => trade.instrumentId === id)).units > 0).length;
-  const cash = latestCash(portfolio);
+  const cash = cashNow(portfolio);
   const hasUnsaved = backupStatus(backup, now) !== 'backed-up';
   const changedHere = lastChange(current);
   const changedInBackup = lastChange(portfolio);

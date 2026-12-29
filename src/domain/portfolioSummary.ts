@@ -1,4 +1,4 @@
-import { latestCash } from './portfolio';
+import { cashNow } from './cashRecord';
 import type { Range } from './range';
 import type { CurrencyCode, DailySeries, Instrument, IsoDate, Portfolio, Quote, Trade } from './types';
 import { sumGains, valueHolding, type Gain, type HoldingValue, type TotalGain } from './valuation';
@@ -46,7 +46,7 @@ export function summarise(portfolio: Portfolio, market: MarketView, range: Range
   }
 
   holdings.sort((a, b) => (b.value ?? -1) - (a.value ?? -1) || a.instrument.symbol.localeCompare(b.instrument.symbol));
-  const cash = latestCash(portfolio)?.balance ?? null;
+  const cash = cashNow(portfolio)?.balance ?? null;
   return { holdings, stocksValue, cash, total: stocksValue + (cash ?? 0), gain: sumGains(gains), missingPrices };
 }
 

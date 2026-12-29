@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { checkCash, latestCash, setCash } from '../../domain';
+import { cashNow, checkCash, typeCash } from '../../domain';
 import { Button, Field, formatCash, Message, SectionTitle, Stack } from '../../ui';
 import { describeCashCheck } from '../cash/cashCheckText';
 import { useWorkedOutCash } from '../cash/useWorkedOutCash';
@@ -15,18 +15,18 @@ export function CashBox() {
   const applyBalance = useWorkedOutCash();
   const [text, setText] = useState('');
   const [problem, setProblem] = useState<string>();
-  const current = latestCash(portfolio);
+  const current = cashNow(portfolio);
   const check = checkCash(portfolio, today);
   const worked = check && describeCashCheck(check, today, isHidden);
   const { balance, action } = readCash(text);
 
-  if (worked?.isMatch && worked.source === 'your files') {
+  if (worked && current?.source === 'records') {
     return (
       <>
         <SectionTitle title="Cash" />
         <Stack>
           <strong style={{ font: '700 40px/1.1 var(--heading)' }}>{worked.workedOut}</strong>
-          <p>Worked out from your files, so there’s nothing to type. You can change it later on the Cash page.</p>
+          <p>Worked out from your files, so there’s nothing to type. Check it against your broker’s own cash figure. If it’s wrong, you can type your own on the Cash page.</p>
         </Stack>
       </>
     );
@@ -36,7 +36,7 @@ export function CashBox() {
   async function save(event: FormEvent): Promise<void> {
     event.preventDefault();
     if (balance === null) return setProblem('Enter an amount, such as 25,000.');
-    if (await store.edit((data) => setCash(data, { id: crypto.randomUUID(), balance, enteredAt: Date.now(), note: null }))) return;
+    if (await store.edit((data) => typeCash(data, { id: crypto.randomUUID(), balance, enteredAt: Date.now(), note: null }))) return;
     setText('');
   }
 

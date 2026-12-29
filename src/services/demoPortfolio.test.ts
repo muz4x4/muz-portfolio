@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cashRecord, latestCash, summarise, summariseMoney } from '../domain';
+import { cashNow, cashRecord, summarise, summariseMoney } from '../domain';
 import { demoProviders } from '../providers';
 import { createDemoPortfolio } from './demoPortfolio';
 
@@ -14,7 +14,8 @@ describe.each(['2026-01-31', '2026-04-15', '2026-07-01', '2027-11-08'])('the dem
 
   it('never spends cash it doesn’t have, and ends with the cash it shows', async () => {
     const portfolio = await open();
-    expect(cashRecord(portfolio)).toEqual({ balance: latestCash(portfolio)?.balance, shortOn: null });
+    expect(cashNow(portfolio)).toEqual({ balance: 5_000, source: 'records', enteredAt: null });
+    expect(cashRecord(portfolio).shortOn).toBeNull();
     expect(portfolio.movements.every(({ kind, amount }) => (kind === 'money-out' ? amount < 0 : amount > 0))).toBe(true);
   });
 
@@ -22,7 +23,6 @@ describe.each(['2026-01-31', '2026-04-15', '2026-07-01', '2027-11-08'])('the dem
     const portfolio = await open();
     const noPrices = { quoteOf: () => undefined, rateOf: () => null, rateOn: () => null, historyOf: () => null };
     const summary = summariseMoney(portfolio, summarise(portfolio, noPrices, 'ALL', date).holdings);
-    expect(summary.isBalanced).toBe(true);
-    expect(summary.gap).toBeCloseTo(0, 6);
+    expect((summary.cash ?? NaN) + summary.stocks).toBeCloseTo(summary.expected, 6);
   });
 });

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  buildPosition, latestCash, saveTrade, type Instrument, type Trade, type TradeEntry, type TradeValues,
+  buildPosition, cashNow, saveTrade, type Instrument, type Trade, type TradeEntry, type TradeValues,
 } from '../../domain';
 import {
   Actions, Button, Card, formatDate, formatCash, formatMoney, formatPrice, formatUnits, MASK, Message, Note, Row, ScreenHeader,
@@ -55,7 +55,9 @@ function CheckTrade({ draft, onBack }: { draft: Draft; onBack(): void }) {
   const before = positionOf(portfolio, instrument.id);
   const after = result.ok ? positionOf(result.portfolio, instrument.id) : null;
 
-  const cash = latestCash(portfolio)?.balance ?? null;
+  const current = cashNow(portfolio);
+  /** Only a typed balance needs updating. One worked out from the files follows by itself. */
+  const cash = current && current.source !== 'records' ? current.balance : null;
   const cashAfter = cash === null ? null : cash + (trade.side === 'sell' ? trade.totalHome : -trade.totalHome);
   const canUpdateCash = trade.side !== 'opening' && cashAfter !== null && cashAfter >= 0;
   const show = (amount: number | null) => (amount === null ? '–' : formatCash(amount, { isHidden, symbol: '$' }));
@@ -155,7 +157,7 @@ export function EditTradeScreen({ instrument, trade }: { instrument: Instrument;
           ? <Row title="Delete this trade?" detail="Undo brings it back until you close the app." end={<Button look="danger" style={{ width: 'auto' }} onClick={() => void finish(store.deleteTrade(trade.id))}>Delete</Button>} />
           : <Button look="danger" onClick={() => setIsDeleting(true)}>Delete this trade</Button>}
       </Actions>
-      <Note>Changing or deleting recalculates your units, average price and gains. Cash stays as it is.</Note>
+      <Note>Changing or deleting recalculates your units, average price and gains. {cashNow(usePortfolio())?.source === 'records' ? 'Cash follows by itself.' : 'Cash stays as it is.'}</Note>
     </>
   );
 }

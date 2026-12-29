@@ -1,6 +1,6 @@
 import {
   answerClash, deleteTrade, dropSetAside, EMPTY_SYNC_RECORD, isSamePortfolio, mergeCopies, NEVER_CHANGED, recordBackup, recordBackupElsewhere, recordChange, recordEdit,
-  restoreEverywhere, saveTrade, setCash, snoozeReminder,
+  restoreEverywhere, saveTrade, snoozeReminder, typeCash,
   type CashEntry, type Clash, type EditResult, type Instrument, type Portfolio, type Timestamp, type Trade, type UserData,
 } from '../domain';
 import { ChangedElsewhereError, type PortfolioRepository, type PortfolioState } from '../storage';
@@ -141,7 +141,7 @@ export function createPortfolioStore(
     saveTrade: (instrument, trade, cash) =>
       tryEdit((portfolio) => {
         const result = saveTrade(portfolio, instrument, trade);
-        return result.ok && cash ? { ok: true, portfolio: setCash(result.portfolio, cash) } : result;
+        return result.ok && cash ? { ok: true, portfolio: typeCash(result.portfolio, cash) } : result;
       }),
     deleteTrade: (tradeId) => tryEdit((portfolio) => deleteTrade(portfolio, tradeId)),
     // What was just restored is, by definition, backed up.

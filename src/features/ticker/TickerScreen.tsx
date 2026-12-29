@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { isStockInHome, TICKER_PERIODS, tickerPeriod, type ChartSpan, type Instrument, type PricePoint, type Timestamp } from '../../domain';
+import { isGold, TICKER_PERIODS, tickerPeriod, type ChartSpan, type Instrument, type PricePoint, type Timestamp } from '../../domain';
 import { stayAwake } from '../../services';
 import { formatMove, formatPercent, formatTime, Icon, Move, moveColour, Segments } from '../../ui';
 import { currencySymbol } from '../currencySymbol';
@@ -19,7 +19,7 @@ const LATE_START = 5 * 60_000;
 /** Where the picture sits each minute, in pixels, so a screen left on for hours isn't marked by it. */
 const SHIFTS = [[0, 0], [5, 3], [8, 0], [5, -3], [0, -5], [-5, -3], [-8, 0], [-5, 3]] as const;
 
-/** One price, as large as the screen allows, with its chart. It stays on, and shows nothing the user holds. */
+/** One ticker in large letters, with its price and chart. It stays on, and shows nothing the user holds. */
 export function TickerScreen({ instrument }: { instrument: Instrument }) {
   const app = useApp();
   const { value: range, name: periodName } = tickerPeriod(useStore(app.tickerPeriods)[instrument.id]);
@@ -33,19 +33,22 @@ export function TickerScreen({ instrument }: { instrument: Instrument }) {
   const minute = Math.floor(now / 60_000);
   const { name, symbol, kind, currency } = instrument;
   const { change, changeBase } = state.chart;
+  const code = isGold(instrument) ? name : symbol;
   const price = quote ? showPrice(instrument, quote.price) : 'No price yet';
+  const [, unit = '', figure = price] = /^([^\d]*\$)(.*)$/.exec(price) ?? [];
   const [x, y] = SHIFTS[minute % SHIFTS.length] ?? [0, 0];
 
   return (
     <main className={styles.screen} aria-label={`${name}, full screen`} onPointerDown={showButtons}>
       <div className={styles.picture} style={{ transform: `translate(${x}px, ${y}px)` }}>
         <header className={styles.header}>
-          <h1>{kind === 'stock' ? symbol : name}{(kind === 'crypto' || isStockInHome(instrument)) && <small> in {currencySymbol(currency)}</small>}</h1>
-          {isDemo && <span className={styles.demo}>Demo</span>}
-          <button type="button" className={styles.minimise} onClick={goBack}><Icon name="shrink" size={18} weight={2.5} /> Minimise</button>
+          <h1 style={{ '--letters': code.length } as CSSProperties}>{code}</h1>
+          <div className={styles.corner}>
+            <button type="button" className={styles.minimise} onClick={goBack}><Icon name="shrink" size={18} weight={2.5} /> Minimise</button>
+            {isDemo && <span className={styles.demo}>Demo</span>}
+          </div>
         </header>
-        {/* The price grows to the width it needs, so a dear coin still fits a phone. */}
-        <div className={styles.price} style={{ '--letters': price.length } as CSSProperties}>{price}</div>
+        <div className={styles.price} style={{ '--letters': figure.length } as CSSProperties}>{unit && <small>{unit}</small>}{figure}</div>
         <div className={styles.change}>
           <Move direction={moveColour(change)}>
             {change !== null && changeBase !== null && (

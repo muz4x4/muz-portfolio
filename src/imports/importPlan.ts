@@ -1,5 +1,5 @@
 import {
-  cashRecord, checkTrades, dropUnused, latestCash, setCash, type Instrument, type IsoDate, type Movement, type Portfolio, type Timestamp, type Trade,
+  cashRecord, checkTrades, dropUnused, isCashWorkedOut, latestCash, setCash, type Instrument, type IsoDate, type Movement, type Portfolio, type Timestamp, type Trade,
 } from '../domain';
 import type { ImportContents } from './importContents';
 import type { FileMovement, FileTrade } from './importedRecords';
@@ -30,7 +30,7 @@ export interface ImportPlan {
   questions: ImportQuestion[];
   /** Reasons it can't be saved. */
   problems: { instrument: Instrument; text: string }[];
-  /** What the files say cash should be. Null when they say nothing about it. */
+  /** What the files say about cash. Null when they say nothing. */
   cash: ImportedCash | null;
 }
 
@@ -42,6 +42,8 @@ export interface ImportedCash {
   statementOn: IsoDate | null;
   /** How far that statement is from the records of someone who has loaded their history. Zero when they agree. */
   statementOutBy: number;
+  /** Cash follows the records by itself, so there is nothing to set. */
+  isWorkedOut: boolean;
   /** Safe to set unless the user says otherwise. */
   isSuggested: boolean;
 }
@@ -100,7 +102,7 @@ export function planImport(portfolio: Portfolio, contents: ImportContents, choic
   const statementCash = statements && checkStatement(result, statements);
   if (statementCash) result = { ...result, cashFileOn: statementCash.cashFileOn };
   const cash = cashFrom(contents, result, statementCash);
-  if (cash && choices.withCash && cash.balance >= 0 && cash.balance !== latestCash(result)?.balance) {
+  if (cash && !cash.isWorkedOut && choices.withCash && cash.balance >= 0 && cash.balance !== latestCash(result)?.balance) {
     result = setCash(result, { id: `${IMPORTED_CASH}${now}`, balance: cash.balance, enteredAt: now, note: cash.statementOn ? 'From your broker’s statement' : 'From your broker’s files' });
   }
 
@@ -124,13 +126,14 @@ export function planImport(portfolio: Portfolio, contents: ImportContents, choic
 function cashFrom(contents: ImportContents, portfolio: Portfolio, statementCash: StatementCash | null): ImportedCash | null {
   const record = contents.cashDays && cashRecord(portfolio);
   const shortOn = record?.shortOn ?? null;
+  const isWorkedOut = isCashWorkedOut(portfolio);
   if (contents.statements && statementCash) {
     const { closing, printedOn } = contents.statements;
     return {
-      balance: closing, shortOn, statementOn: printedOn, statementOutBy: portfolio.cashFileOn === null ? 0 : statementCash.outBy, isSuggested: !statementCash.isTypedSince,
+      balance: closing, shortOn, statementOn: printedOn, statementOutBy: portfolio.cashFileOn === null ? 0 : statementCash.outBy, isWorkedOut, isSuggested: !statementCash.isTypedSince,
     };
   }
-  return record && { balance: toCents(record.balance), shortOn, statementOn: null, statementOutBy: 0, isSuggested: shortOn === null };
+  return record && { balance: toCents(record.balance), shortOn, statementOn: null, statementOutBy: 0, isWorkedOut, isSuggested: shortOn === null };
 }
 
 interface Changes<T> extends Merged<T> {

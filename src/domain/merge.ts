@@ -1,4 +1,5 @@
 import { logChanges } from './changeLog';
+import { copyCashEntry } from './cashRecord';
 import { byId, byTime, inIdOrder, isOpen, putTogether, takeApart } from './mergeParts';
 import { isSameMovement, joinSameMovements, joinSameTrades } from './mergeTwins';
 import { latestCash, setCash } from './portfolio';
@@ -79,7 +80,7 @@ export function answerClash(data: UserData, clash: Clash, answer: 'kept' | 'othe
     const id = answer === 'kept' ? clash.keptId : clash.otherId;
     const chosen = data.portfolio.cashEntries.find((entry) => entry.id === id);
     if (!chosen) return data;
-    return recordEdit(data, setCash(data.portfolio, { ...chosen, id: newEntryId, enteredAt: at }), at);
+    return recordEdit(data, setCash(data.portfolio, copyCashEntry(chosen, newEntryId, at)), at);
   }
   const choose = <T>(versions: Versions<T>, other: T | null) => {
     const kept = versions.get(clash.recordId);

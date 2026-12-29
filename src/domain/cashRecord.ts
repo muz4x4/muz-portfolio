@@ -1,5 +1,5 @@
-import { latestCash } from './portfolio';
-import type { IsoDate, Portfolio } from './types';
+import { latestCash, setCash } from './portfolio';
+import type { CashEntry, IsoDate, Movement, Portfolio, Timestamp, Trade } from './types';
 
 export interface CashRecord {
   /** What cash should be now, in the home currency, if every movement and trade is recorded. */
@@ -25,21 +25,95 @@ export function cashRecord(records: Records): CashRecord {
   };
 }
 
+export interface CashDay {
+  date: IsoDate;
+  /** Cash at the end of the day. */
+  value: number;
+  change: number;
+  /** What changed it. */
+  movements: Movement[];
+  trades: Trade[];
+}
+
 /** The balance after each day that changed it, oldest first. */
-export function cashByDay({ movements, trades }: Records): { date: IsoDate; value: number }[] {
-  const byDate = new Map<IsoDate, number>();
-  const add = (date: IsoDate, amount: number) => byDate.set(date, (byDate.get(date) ?? 0) + amount);
-  for (const { date, amount } of movements) add(date, amount);
-  for (const { date, side, totalHome } of trades) {
-    if (side !== 'opening') add(date, side === 'sell' ? totalHome : -totalHome);
+export function cashByDay({ movements, trades }: Records): CashDay[] {
+  const days = new Map<IsoDate, CashDay>();
+  const dayOf = (date: IsoDate): CashDay => {
+    const day = days.get(date) ?? { date, value: 0, change: 0, movements: [], trades: [] };
+    days.set(date, day);
+    return day;
+  };
+  for (const movement of movements) {
+    const day = dayOf(movement.date);
+    day.movements.push(movement);
+    day.change += movement.amount;
+  }
+  for (const trade of trades) {
+    if (trade.side === 'opening') continue;
+    const day = dayOf(trade.date);
+    day.trades.push(trade);
+    day.change += trade.side === 'sell' ? trade.totalHome : -trade.totalHome;
   }
   let value = 0;
-  return [...byDate].sort(([a], [b]) => a.localeCompare(b)).map(([date, amount]) => ({ date, value: (value += amount) }));
+  return [...days.values()].sort((a, b) => a.date.localeCompare(b.date)).map((day) => ({ ...day, value: (value += day.change) }));
 }
 
 /** Cash can be worked out only once the money that came in is recorded. */
 export function hasCashRecords({ movements }: Pick<Portfolio, 'movements'>): boolean {
   return movements.some(({ kind }) => kind === 'money-in');
+}
+
+/**
+ * Starts the id of a balance typed over the records. Kept in the id, so the saved data has the same
+ * shape as before, and a balance typed by an older version is never taken for an override.
+ */
+const OVERRIDE = 'override:';
+
+export interface CashNow {
+  balance: number;
+  /** `records`: worked out from the broker's files. `override`: typed over them. `typed`: there are no files. */
+  source: 'records' | 'override' | 'typed';
+  /** When it was typed. Null when it is worked out. */
+  enteredAt: Timestamp | null;
+}
+
+/** Whether a broker's cash file is loaded, so cash needn't be typed. */
+export function isCashWorkedOut(portfolio: Portfolio): boolean {
+  return portfolio.cashFileOn !== null && hasCashRecords(portfolio);
+}
+
+/** The cash that every total uses. Null until there is a file or a typed balance. */
+export function cashNow(portfolio: Portfolio): CashNow | null {
+  if (!isCashWorkedOut(portfolio)) {
+    const typed = latestCash(portfolio);
+    return typed && { balance: typed.balance, source: 'typed', enteredAt: typed.enteredAt };
+  }
+  const override = latestCash({ cashEntries: portfolio.cashEntries.filter(isOverride) });
+  if (override) return { balance: override.balance, source: 'override', enteredAt: override.enteredAt };
+  // Shown even below zero, because the user must see that something is missing.
+  return { balance: toCents(cashRecord(portfolio).balance), source: 'records', enteredAt: null };
+}
+
+/** Saves a balance the user typed. Over a broker's files it is an override, and only the latest of those is kept. */
+export function typeCash(portfolio: Portfolio, entry: CashEntry): Portfolio {
+  if (!isCashWorkedOut(portfolio)) return setCash(portfolio, entry);
+  const saved = setCash(portfolio, { ...entry, id: OVERRIDE + entry.id });
+  return { ...saved, cashEntries: saved.cashEntries.filter((each, index, all) => !isOverride(each) || index === all.length - 1) };
+}
+
+/** Goes back to the broker's files. */
+export function dropOverride(portfolio: Portfolio): Portfolio {
+  const cashEntries = portfolio.cashEntries.filter((entry) => !isOverride(entry));
+  return cashEntries.length === portfolio.cashEntries.length ? portfolio : { ...portfolio, cashEntries };
+}
+
+/** A copy of a balance under a new id, still an override if it was one. */
+export function copyCashEntry(entry: CashEntry, id: string, enteredAt: Timestamp): CashEntry {
+  return { ...entry, id: isOverride(entry) ? OVERRIDE + id : id, enteredAt };
+}
+
+function isOverride({ id }: Pick<CashEntry, 'id'>): boolean {
+  return id.startsWith(OVERRIDE);
 }
 
 /** How much a cash figure from the broker's file can still be trusted. */
@@ -48,7 +122,7 @@ export type Freshness = 'fresh' | 'ageing' | 'old';
 export interface CashCheck {
   /** To the cent. */
   workedOut: number;
-  /** The balance the user entered, less what was worked out. Null when none was entered. */
+  /** The balance the user typed, less what was worked out. Null when none is in use. */
   outBy: number | null;
   /** Up to when the broker's file covers cash. Null when the records were only typed. */
   fileOn: IsoDate | null;
@@ -57,16 +131,16 @@ export interface CashCheck {
 
 const DAY = 86_400_000;
 
-/** Sets the cash balance against the records. Null when the records can't say. */
+/** Sets a typed balance against the records. Null when the records can't say. */
 export function checkCash(portfolio: Portfolio, today: IsoDate): CashCheck | null {
   if (!hasCashRecords(portfolio)) return null;
   const workedOut = toCents(cashRecord(portfolio).balance);
-  const entered = latestCash(portfolio)?.balance ?? null;
+  const now = cashNow(portfolio);
   const fileOn = portfolio.cashFileOn;
   const age = fileOn === null ? null : (Date.parse(today) - Date.parse(fileOn)) / DAY;
   return {
     workedOut,
-    outBy: entered === null ? null : toCents(entered - workedOut),
+    outBy: now === null || now.source === 'records' ? null : toCents(now.balance - workedOut),
     fileOn,
     freshness: age === null ? null : age < 7 ? 'fresh' : age <= 30 ? 'ageing' : 'old',
   };

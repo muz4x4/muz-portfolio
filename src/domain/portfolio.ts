@@ -54,7 +54,7 @@ export function setCash(portfolio: Portfolio, entry: CashEntry): Portfolio {
   return { ...portfolio, cashEntries: [...portfolio.cashEntries, { ...entry, enteredAt }] };
 }
 
-export function latestCash(portfolio: Portfolio): CashEntry | null {
+export function latestCash(portfolio: Pick<Portfolio, 'cashEntries'>): CashEntry | null {
   return portfolio.cashEntries.reduce<CashEntry | null>(
     (latest, entry) => (latest === null || entry.enteredAt >= latest.enteredAt ? entry : latest),
     null,

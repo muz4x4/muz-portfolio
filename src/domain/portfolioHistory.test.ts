@@ -1,3 +1,4 @@
+import { typeCash } from './cashRecord';
 import { describe, expect, it } from 'vitest';
 import { createInstrument } from './instrument';
 import { EMPTY_PORTFOLIO } from './portfolio';
@@ -97,9 +98,17 @@ describe('cash in the history', () => {
     expect(cashOf({ trades: [trade('a', {})], cashEntries: [entry(30, '2026-01-06'), entry(40, '2026-01-08')] }))
       .toEqual({ cash: [0, 30, 30, 40], cashFrom: '2026-01-06' });
   });
-  it('trusts the file up to its date, then a balance typed since', () => {
-    const records = { movements: [movement('m', 100, '2026-01-05'), movement('n', -10, '2026-01-07')], cashFileOn: '2026-01-07' };
-    expect(cashOf({ ...records, cashEntries: [entry(0, '2026-01-06'), entry(85, '2026-01-08')] })).toEqual({ cash: [100, 100, 90, 85], cashFrom: null });
+  const records = { movements: [movement('m', 100, '2026-01-05'), movement('n', -10, '2026-01-07')], cashEntries: [entry(0, '2026-01-06'), entry(85, '2026-01-08')] };
+  it('shows only the records where a file is loaded, never what was typed', () => {
+    expect(cashOf({ ...records, cashFileOn: '2026-01-07' })).toEqual({ cash: [100, 100, 90, 90], cashFrom: null });
+  });
+  it('trusts records typed by hand up to the last one, then a balance typed since', () => {
+    expect(cashOf(records)).toEqual({ cash: [100, 100, 90, 85], cashFrom: null });
+  });
+  it('puts an override only on the point for now', () => {
+    const data = typeCash(portfolioWith({ ...records, cashFileOn: '2026-01-07' }), entry(60, '2026-01-06'));
+    expect(currentPoint(data, market({}), at('2026-01-09')).cash).toBe(60);
+    expect(pick(dailyHistory(data, market({}), '2026-01-05', '2026-01-09').points, 'cash')).toEqual([100, 100, 90, 90]);
   });
 });
 
