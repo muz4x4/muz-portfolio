@@ -11,6 +11,7 @@ import { CashScreen } from './cash/CashScreen';
 import { IgCheckScreen } from './cash/IgCheckScreen';
 import { DriveScreen } from './drive/DriveScreen';
 import { StatementInboxScreen } from './drive/StatementInboxScreen';
+import { HelpScreen } from './help/HelpScreen';
 import { HomeScreen } from './home/HomeScreen';
 import { LoadFilesScreen } from './load/LoadFilesScreen';
 import { AppContext, useApp, useMediaQuery, usePortfolio, useStore, useSummary, useWorkspace } from './hooks';
@@ -20,7 +21,6 @@ import { Notices } from './Notices';
 import { GraphScreen } from './portfolio/GraphScreen';
 import { go, goBack, routeAddress, useRoute, type Route } from './router';
 import { RecoveryScreen } from './RecoveryScreen';
-import { HelpScreen } from './settings/HelpScreen';
 import { KeysScreen } from './settings/KeysScreen';
 import { SettingsScreen } from './settings/SettingsScreen';
 import { SetupGuide } from './setup/SetupGuide';
@@ -84,7 +84,7 @@ function Shell() {
 }
 
 /** In the same place as on Home. On a wide screen Home, and its own gear, is always beside the open screen. */
-const GEAR = <IconButton isLarge icon="settings" label="Settings and help" onClick={() => go({ screen: 'settings' })} />;
+const GEAR = <IconButton isLarge icon="settings" label="Settings" onClick={() => go({ screen: 'settings' })} />;
 
 function Screens() {
   const opened = useRoute();

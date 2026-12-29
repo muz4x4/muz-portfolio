@@ -2,9 +2,14 @@
 
 ## 0.14.2
 - **Finish setup.** If you leave the setup guide part way, Home has a button to go back to where you were, until it’s done.
-- The settings gear is now at the top of every screen, in the same place.
+- On a phone, the settings gear is now at the top of every screen, in the same place.
 - You can select several trades you typed and delete them together. Trades from your broker’s files still open one at a time, so they stay safe from slips.
 - Removing a price key now says what stops working, and asks first.
+
+## 0.14.1
+- **A Help button on Home,** beside the gear.
+- **Help is now complete, with pictures.** It starts with what the app is good for, then covers setting up, finding your way, loading files, stocks, cash, profit, graphs, backups, privacy, and what to do when something’s wrong. It works offline.
+- Terms now opens inside the app, with a Close button.
 
 ## 0.14.0
 - **A way back if your saved data is ever damaged.** The app used to stop and say so. It now also offers to get your data back from Google Drive or a backup. Nothing is replaced until a good copy has been saved, and the damaged one is kept on the device too.

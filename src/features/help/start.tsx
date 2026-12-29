@@ -1,0 +1,111 @@
+import { HelpPicture, Illustrated } from './HelpPicture';
+import styles from './help.module.css';
+import type { HelpSection } from './types';
+
+/** The first two sections are also the app's entry on the Muz Apps page, so change both together. */
+export const benefits: HelpSection = {
+  title: 'Why you’ll like it',
+  lead: (
+    <>
+      <HelpPicture name="ipad" label="On an iPad: the total and every holding, beside a stock’s graph" />
+      <ul className={styles.points}>
+        <li><strong>Private.</strong> No ads, no tracking and no account with us. What you hold stays on your device.</li>
+        <li><strong>The real figure.</strong> See what you’ve made or lost in Australian dollars, with the stocks you’ve sold and the exchange rate included.</li>
+        <li><strong>Everything on one screen.</strong> Your total, then each stock, largest first, over any time from a day to all of it.</li>
+        <li><strong>Little typing.</strong> Load your files, statements and screenshots from IG. What’s already there is skipped.</li>
+        <li><strong>Works offline,</strong> with the last known prices.</li>
+      </ul>
+      <p className={styles.tested}>Tested with IG Australia share trading accounts. With another broker, load a Yahoo Finance file or add trades by hand.</p>
+    </>
+  ),
+  topics: [],
+};
+
+export const features: HelpSection = {
+  title: 'Features',
+  lead: (
+    <>
+      <div className={styles.row}>
+        <HelpPicture name="home" label="Home: the total, and each holding" />
+        <HelpPicture name="analyse" label="Analyse: a full-screen chart with bands and RSI" />
+        <HelpPicture name="ticker" label="Ticker display: one price, full screen" />
+      </div>
+      <ul className={styles.points}>
+        <li>Live US stock, Bitcoin, gold and exchange rate prices</li>
+        <li>A watchlist, apart from what you hold</li>
+        <li>Graphs of your portfolio’s value, profit and cash, and of each stock</li>
+        <li>A full-screen chart with averages, Bollinger Bands, RSI, comparisons and price alerts</li>
+        <li>A ticker display that keeps your screen on</li>
+        <li>Cash to the cent, and all the money you’ve put in and taken out</li>
+        <li>Stocks you’ve sold, with their final profit</li>
+        <li>A check of your holdings against IG’s own figures</li>
+        <li>Undo for every change</li>
+        <li>Locked backups to a file. Google Drive backup and sync between devices is coming for everyone, and works now for people on its test list</li>
+        <li>A demo with made-up data</li>
+      </ul>
+    </>
+  ),
+  topics: [],
+};
+
+export const gettingStarted: HelpSection = {
+  title: 'Getting started',
+  topics: [
+    ['Look around first', 'Tap Demo at the top of Home, or Try the demo when you first open the app. It has made-up companies and moving prices, and never touches your own data. An orange bar shows while it’s on, with a button to go back.'],
+    ['Set it up', (
+      <Illustrated name="welcome" label="The welcome screen, with Try the demo, Set up and Restore">
+        <ol className={styles.points}>
+          <li>Add the app to your Home Screen before you enter anything. On an iPhone or iPad, tap Share, then Add to Home Screen. Then open it from its new icon.</li>
+          <li>Tap Set up, and follow the steps. It takes 15 to 30 minutes.</li>
+          <li>Skip any step you like. To come back, tap Finish setup on Home. The guide is always in Settings too.</li>
+        </ol>
+      </Illustrated>
+    )],
+    ['Free price keys', 'Live prices and graphs need two free keys, which are like passwords for a price service. Finnhub gives live US stock prices. Twelve Data gives past prices and the exchange rate. Tap the gear, then Price keys. It links to each sign-up page and tests the key you paste. If Google won’t let you sign up from the app’s own icon, open the link in Safari or Chrome.'],
+    ['The first graphs', 'The free Twelve Data plan allows only a few requests a minute, so the first graphs of a dozen stocks can take a few minutes to fill in. After that they’re kept on your device.'],
+  ],
+};
+
+export const findingYourWay: HelpSection = {
+  title: 'Finding your way',
+  topics: [
+    ['The top line', (
+      <>
+        <HelpPicture name="top-line" label="The top line of Home, with its buttons numbered" />
+        <ol className={styles.points}>
+          <li><strong>Version.</strong> It turns blue when a new one is ready.</li>
+          <li><strong>Backup light.</strong> Green, yellow or red. Tap it to back up.</li>
+          <li><strong>Demo.</strong> Made-up data to try things on. On a very small screen it’s only in Settings.</li>
+          <li><strong>The eye.</strong> Hides your dollar amounts, for when someone is looking.</li>
+          <li><strong>Help.</strong> This page.</li>
+          <li><strong>The gear.</strong> Settings. On a phone it’s at the top of every other screen too.</li>
+        </ol>
+        <p>Once Google Drive is connected, how your sync is going shows beside the light.</p>
+      </>
+    )],
+    ['Home', (
+      <Illustrated name="home-parts" label="Home, with its parts numbered">
+        <ol className={styles.points}>
+          <li>What everything is worth, cash included, and how your stocks have moved.</li>
+          <li>Your cash, and money in and out.</li>
+          <li>Graphs of your whole portfolio.</li>
+          <li>Your profit since the start, folded away.</li>
+          <li>The time everything on this screen covers. The app remembers your choice.</li>
+          <li>Tap the heading to fold the list away, and again to open it.</li>
+          <li>One holding: its value and price, how old the price is, and its change. Tap it for more.</li>
+        </ol>
+      </Illustrated>
+    )],
+    ['Further down Home', (
+      <Illustrated name="home-lists" label="Cash, a stock no longer held, and the watchlist">
+        <p>Under your holdings are your cash, the stocks you’ve sold, and the prices you’re only watching. Those never count in your total. Tap a heading to fold a list away.</p>
+      </Illustrated>
+    )],
+    ['Settings', (
+      <Illustrated name="settings" label="The Settings screen">
+        <p>Tap the gear for everything you don’t need every day: backups, loading files, price keys, adding a trade by hand, and putting back something you changed.</p>
+      </Illustrated>
+    )],
+    ['On a wide screen', 'On an iPad, Home stays on the left and what you open shows beside it.'],
+  ],
+};

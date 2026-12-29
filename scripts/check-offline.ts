@@ -5,7 +5,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 
 const worker = readFileSync('dist/sw.js', 'utf8');
-const needed = ['index.html', ...readdirSync('dist/assets').filter((name) => /\.(js|mjs|css|woff2)$/.test(name)).map((name) => `assets/${name}`)];
+const needed = ['index.html', ...readdirSync('dist/assets').filter((name) => /\.(js|mjs|css|woff2|png|webp)$/.test(name)).map((name) => `assets/${name}`)];
 const missing = needed.filter((name) => !worker.includes(`"${name}"`));
 
 if (missing.length > 0) {

@@ -32,7 +32,7 @@ export function SettingsScreen() {
       <Row icon="trade" title="Add a trade" detail="By hand, or start a new stock" onClick={() => go({ screen: 'trade' })} />
       <Row icon="undo" title="Changes" detail={changed === 0 ? 'What you’ve changed, and the way back' : `${changed} ${changed === 1 ? 'trade' : 'trades'} from your broker, corrected or deleted`} onClick={() => go({ screen: 'changes' })} />
       <Row icon="list" title="Watchlist" detail={`${watchlist.length} ${watchlist.length === 1 ? 'item' : 'items'}`} onClick={() => go({ screen: 'watchlist' })} />
-      <Row icon="help" title="Help" detail="One page" onClick={() => go({ screen: 'help' })} />
+      <Row icon="help" title="Help" detail="How everything works, with pictures" onClick={() => go({ screen: 'help' })} />
       {mode === 'real' && <Row icon="play" title="Demo" detail="Look around with made-up data" onClick={() => void app.enterDemo().then(() => go({ screen: 'home' }))} />}
       <div style={{ height: 14 }} />
       <VersionCard isBackupNeeded={mode === 'real' && status !== 'backed-up'} />
