@@ -2,8 +2,6 @@
 
 ## 0.7.4
 - The ticker display has its own buttons for 1H, 4H, 1D and 1W. They fade after a few seconds, and a tap brings them back. It remembers your choice for each ticker.
-
-## 0.7.3
 - My holdings shows each company’s name under its ticker, and the price under the market value.
 
 ## 0.7.2
