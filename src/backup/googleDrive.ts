@@ -4,14 +4,15 @@ const FILES = 'https://www.googleapis.com/drive/v3/files';
 const UPLOADS = 'https://www.googleapis.com/upload/drive/v3/files';
 const ABOUT = 'https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)';
 const FOLDER_TYPE = 'application/vnd.google-apps.folder';
+const SHEET_TYPE = 'application/vnd.google-apps.spreadsheet';
 const FILE_FIELDS = 'id,name,md5Checksum,size,createdTime,appProperties';
 const APP = 'muz-portfolio';
 const TIMEOUT = 30_000;
 /** On top of that, for a slow connection: characters a millisecond. */
 const SLOWEST = 20;
 
-/** `device` is one device's copy for syncing, `history` the daily prices they share, and `folder` holds the rest. */
-export type DriveFileRole = 'backup' | 'device' | 'history' | 'folder';
+/** `device` is one device's copy for syncing, `history` the daily prices they share, `inbox` the sheet that statements arrive in, and `folder` holds the rest. */
+export type DriveFileRole = 'backup' | 'device' | 'history' | 'inbox' | 'folder';
 
 export interface DriveFile {
   id: string;
@@ -42,8 +43,12 @@ export interface GoogleDrive {
   list(): Promise<DriveFile[]>;
   /** A known size allows a large file longer to arrive. */
   read(fileId: string, size?: number): Promise<string>;
-  create(file: { name: string; role: Exclude<DriveFileRole, 'folder'>; deviceId?: string; isAutomatic?: boolean; text: string }, folderId: string): Promise<DriveFile>;
+  create(file: { name: string; role: Exclude<DriveFileRole, 'folder' | 'inbox'>; deviceId?: string; isAutomatic?: boolean; text: string }, folderId: string): Promise<DriveFile>;
   createFolder(name: string): Promise<DriveFile>;
+  /** Makes a Google Sheet that holds the rows of a CSV file. */
+  createSheet(file: { name: string; role: 'inbox'; csv: string }, folderId: string): Promise<DriveFile>;
+  /** The rows of a sheet's first tab, as CSV. */
+  readSheet(fileId: string): Promise<string>;
   replace(fileId: string, text: string): Promise<DriveFile>;
   /** Moves it to the Drive bin, where Google keeps it for 30 days. */
   bin(fileId: string): Promise<void>;
@@ -66,7 +71,7 @@ export function createGoogleDrive(getToken: () => string | null): GoogleDrive {
         credentials: 'omit',
         referrerPolicy: 'no-referrer',
         cache: 'no-store',
-        signal: AbortSignal.timeout(TIMEOUT + size / SLOWEST),
+        signal: AbortSignal.timeout(TIMEOUT + Math.ceil(size / SLOWEST)),
       });
     } catch {
       throw new DriveError('unreachable');
@@ -76,6 +81,19 @@ export function createGoogleDrive(getToken: () => string | null): GoogleDrive {
   }
 
   const readFile = async (response: Response) => toFile(await response.json());
+
+  /** Sends a file's details and its contents in one request. */
+  async function upload(details: object, contents: string, contentType: string): Promise<DriveFile> {
+    const edge = `part-${crypto.randomUUID()}`;
+    const body = [
+      `--${edge}`, 'Content-Type: application/json; charset=UTF-8', '', JSON.stringify(details),
+      `--${edge}`, `Content-Type: ${contentType}`, '', contents,
+      `--${edge}--`,
+    ].join('\r\n');
+    return readFile(await send(`${UPLOADS}?uploadType=multipart&fields=${FILE_FIELDS}`, {
+      method: 'POST', body, headers: { 'Content-Type': `multipart/related; boundary=${edge}` },
+    }, body.length));
+  }
 
   return {
     async list() {
@@ -89,23 +107,16 @@ export function createGoogleDrive(getToken: () => string | null): GoogleDrive {
       return (files ?? []).map(toFile);
     },
     read: async (fileId, size) => (await send(`${FILES}/${encodeURIComponent(fileId)}?alt=media`, {}, size)).text(),
-    async create({ name, role, deviceId, isAutomatic, text }, folderId) {
-      const details = {
-        name,
-        parents: [folderId],
-        mimeType: 'application/octet-stream',
-        appProperties: { app: APP, role, ...(deviceId ? { device: deviceId } : {}), ...(isAutomatic ? { automatic: 'yes' } : {}) },
-      };
-      const edge = `part-${crypto.randomUUID()}`;
-      const body = [
-        `--${edge}`, 'Content-Type: application/json; charset=UTF-8', '', JSON.stringify(details),
-        `--${edge}`, 'Content-Type: application/octet-stream', '', text,
-        `--${edge}--`,
-      ].join('\r\n');
-      return readFile(await send(`${UPLOADS}?uploadType=multipart&fields=${FILE_FIELDS}`, {
-        method: 'POST', body, headers: { 'Content-Type': `multipart/related; boundary=${edge}` },
-      }, body.length));
-    },
+    create: ({ name, role, deviceId, isAutomatic, text }, folderId) => upload({
+      name,
+      parents: [folderId],
+      mimeType: 'application/octet-stream',
+      appProperties: { app: APP, role, ...(deviceId ? { device: deviceId } : {}), ...(isAutomatic ? { automatic: 'yes' } : {}) },
+    }, text, 'application/octet-stream'),
+    createSheet: ({ name, role, csv }, folderId) => upload(
+      { name, parents: [folderId], mimeType: SHEET_TYPE, appProperties: { app: APP, role } }, csv, 'text/csv; charset=UTF-8',
+    ),
+    readSheet: async (fileId) => (await send(`${FILES}/${encodeURIComponent(fileId)}/export?mimeType=text%2Fcsv`)).text(),
     createFolder: async (name) => readFile(await send(`${FILES}?fields=${FILE_FIELDS}`, {
       method: 'POST',
       body: JSON.stringify({ name, mimeType: FOLDER_TYPE, appProperties: { app: APP, role: 'folder' } }),

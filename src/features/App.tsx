@@ -11,6 +11,7 @@ import { RestoreScreen } from './backups/RestoreScreen';
 import { CashScreen } from './cash/CashScreen';
 import { IgCheckScreen } from './cash/IgCheckScreen';
 import { DriveScreen } from './drive/DriveScreen';
+import { StatementInboxScreen } from './drive/StatementInboxScreen';
 import { HomeScreen } from './home/HomeScreen';
 import { LoadFilesScreen } from './load/LoadFilesScreen';
 import { AppContext, useApp, useMediaQuery, usePortfolio, useStore, useSummary, useWorkspace } from './hooks';
@@ -151,6 +152,8 @@ function Content({ route, isBeside }: { route: Route; isBeside: boolean }) {
       return <KeysScreen />;
     case 'drive':
       return <DriveScreen />;
+    case 'statement-inbox':
+      return <StatementInboxScreen />;
     case 'help':
       return <HelpScreen />;
     default:

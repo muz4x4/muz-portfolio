@@ -1,5 +1,8 @@
 # Changes
 
+## 0.8.1
+- A test for loading broker statements by themselves later: Settings, Google Drive, Statement inbox makes a Google Sheet in your Drive and counts its rows. It’s off until you make the sheet, and it loads nothing yet. Unlike your backups, the sheet isn’t locked.
+
 ## 0.8.0
 - Cash now works itself out from your broker’s files, plus any trades and payments you add. Past balances show only that history, with what changed cash each day.
 - To use a different figure, tap Cash and tick “Use my own figure”. The app shows how far it is from your files. It’s off to start with, so a balance you typed before is no longer used once files are loaded.
