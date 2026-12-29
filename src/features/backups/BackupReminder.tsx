@@ -3,13 +3,13 @@ import { Button, Dialog, Icon } from '../../ui';
 import { useNow, useRouteScreen, useStore, useWorkspace } from '../hooks';
 import { go } from '../router';
 
-/** Once a day while a backup is overdue. It must be answered, so it can't be missed. */
+/** Once a day while a backup is overdue. It must be answered, so it can't be missed. The ticker display is for watching, so it waits. */
 export function BackupReminder() {
   const { mode, portfolio } = useWorkspace();
   const { backup } = useStore(portfolio);
   const now = useNow(60_000);
   const screen = useRouteScreen();
-  if (mode === 'demo' || !shouldRemind(backup, now) || screen === 'backup') return null;
+  if (mode === 'demo' || !shouldRemind(backup, now) || screen === 'backup' || screen === 'ticker') return null;
   const days = Math.floor((now - (backup.firstUnsavedChangeAt ?? now)) / 86_400_000);
 
   return (

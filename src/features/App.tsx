@@ -25,6 +25,7 @@ import { SetupGuide } from './setup/SetupGuide';
 import { StockScreen } from './stock/StockScreen';
 import { TradesScreen } from './stock/TradesScreen';
 import { TypedPriceScreen } from './stock/TypedPriceScreen';
+import { TickerScreen } from './ticker/TickerScreen';
 import { EditTradeScreen, TradeScreen } from './trade/TradeScreen';
 import { WatchlistScreen } from './watchlist/WatchlistScreen';
 
@@ -43,13 +44,14 @@ function Shell() {
   const setupStep = useStore(app.setupStep);
   const isDemo = workspace.mode === 'demo';
   const isSettingUp = !isDemo && setupStep !== 'done';
-  const analysed = !isSettingUp && route.screen === 'analyse' ? instruments[route.id] : undefined;
+  const covering = !isSettingUp && (route.screen === 'analyse' || route.screen === 'ticker') ? instruments[route.id] : undefined;
 
   return (
     <div className={styles.shell} data-mode={workspace.mode}>
-      {analysed && <AnalysisScreen key={`${workspace.mode} ${analysed.id}`} instrument={analysed} />}
-      {/* The analysis chart covers the window, so what is underneath rests until it closes. */}
-      <Activity mode={analysed ? 'hidden' : 'visible'}>
+      {covering && route.screen === 'analyse' && <AnalysisScreen key={`${workspace.mode} ${covering.id}`} instrument={covering} />}
+      {covering && route.screen === 'ticker' && <TickerScreen key={`${workspace.mode} ${covering.id}`} instrument={covering} />}
+      {/* These cover the window, so what is underneath rests until they close. */}
+      <Activity mode={covering ? 'hidden' : 'visible'}>
         {isDemo && <DemoBar />}
         {isSettingUp
           ? <main className={styles.screen}><SetupGuide step={setupStep} /></main>
@@ -67,8 +69,8 @@ function Shell() {
 
 function Screens() {
   const opened = useRoute();
-  // The analysis chart covers everything, so its stock stays open underneath, ready for Close.
-  const route: Route = opened.screen === 'analyse' ? { ...opened, screen: 'stock' } : opened;
+  // These cover everything, so their stock stays open underneath, ready for when they close.
+  const route: Route = opened.screen === 'analyse' || opened.screen === 'ticker' ? { ...opened, screen: 'stock' } : opened;
   const { instruments } = usePortfolio();
   const isWide = useMediaQuery(WIDE);
   const largest = useSummary('1D').holdings[0]?.instrument.id;
@@ -187,7 +189,7 @@ function SaveProblem() {
 }
 
 const TABS: { screen: 'home' | 'trade' | 'cash'; text: string; icon: IconName; covers: Route['screen'][] }[] = [
-  { screen: 'home', text: 'Home', icon: 'home', covers: ['home', 'graph', 'stock', 'analyse', 'trades', 'typed-price'] },
+  { screen: 'home', text: 'Home', icon: 'home', covers: ['home', 'graph', 'stock', 'analyse', 'ticker', 'trades', 'typed-price'] },
   { screen: 'trade', text: 'Trade', icon: 'trade', covers: ['trade', 'trade-in', 'edit-trade', 'load-files'] },
   { screen: 'cash', text: 'Cash', icon: 'cash', covers: ['cash', 'money', 'ig-check', 'add-movement', 'edit-movement'] },
 ];

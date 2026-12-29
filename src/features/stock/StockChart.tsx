@@ -15,10 +15,19 @@ const LATE = '#aab5ff';
 const MINUTE = 60_000;
 const OFFERED = ['volumes', 'extremes', 'reference', 'timeLines'] as const;
 
-export function StockChart({ instrument, range, state }: { instrument: Instrument; range: Range; state: ChartState }) {
+interface StockChartProps {
+  instrument: Instrument;
+  range: Range;
+  state: ChartState;
+  /** On the ticker display: the chart alone, without buttons, volumes or what the user paid. */
+  isTicker?: boolean;
+}
+
+export function StockChart({ instrument, range, state, isTicker = false }: StockChartProps) {
   const { chart, isLoading } = state;
   const { points, extendedPoints, day, reference, volumes } = chart;
-  const options = useStore(useApp().chartOptions);
+  const chosen = useStore(useApp().chartOptions);
+  const options = isTicker ? { ...chosen, volumes: false, reference: chosen.reference && reference?.kind !== 'average-cost' } : chosen;
   const handle = useRef<ChartHandle>(null);
   const [resets, setResets] = useState(0);
   const colour = (chart.change ?? 0) < 0 ? DOWN : UP;
@@ -60,7 +69,7 @@ export function StockChart({ instrument, range, state }: { instrument: Instrumen
         </div>
       )}
       {options.volumes && volumes.length === 0 && <div className={styles.own}>No volumes for this one.</div>}
-      <div className={styles.tools}><ChartTools chart={handle} offered={OFFERED} onReset={() => setResets(resets + 1)} /></div>
+      {!isTicker && <div className={styles.tools}><ChartTools chart={handle} offered={OFFERED} onReset={() => setResets(resets + 1)} /></div>}
     </>
   );
 }

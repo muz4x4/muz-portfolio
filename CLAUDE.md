@@ -45,6 +45,13 @@ This is the main screen, because stocks change the most. Muz agreed the designs 
 7. Tabs: Home, Trade, Cash. Assets joins them later.
 8. A wide screen shows Home and the open screen side by side. Only one set of range buttons ever shows: when a stock's chart is beside Home, the buttons under the chart change both. A phone on its side has its tabs down the edge.
 
+### Ticker display
+Opened from any stock, coin or rate (Muz, 29 December 2026). One huge live price and its chart, full screen, with a Minimise button. It never shows what the user holds.
+
+1. It asks the device to keep its screen on (`stayAwake`), and says so if the device refuses. DOCUMENTED: Home Screen apps can do this from iOS and iPadOS 18.4. UNVERIFIED on a real iPhone or iPad.
+2. While it is open the app doesn't switch version or go to Google to renew the sign-in, and the backup pop-up waits. Price alerts still show.
+3. The picture moves a few pixels each minute, so a screen left on for hours isn't marked.
+
 ### Trades of one stock
 Opened from the stock. Newest first, each with its own profit in $ and %, below a summary of the holding. A new trade is always shown for checking before it is added.
 
@@ -114,7 +121,7 @@ Rules:
 - Start with an overview of every step: what it is for and how long it takes. It can be opened again from any step.
 - The main button of a long screen stays in view (`MainAction`), and a long list folds away, so nobody has to guess that there is more below (Muz, 29 December 2026).
 - A step never moves on by itself after a success. It says so and waits for Next.
-- Show the chosen passphrase in plain view, then have it typed or pasted once more in `PassphraseField`: a password box with a hidden username of "Muz Portfolio", so the device's password manager files it under the app's name and Face ID can fill it in (Muz, 29 December 2026, as in Spend Analyser). UNVERIFIED on a real iPhone or iPad.
+- Show the chosen passphrase in plain view, then have it typed or pasted once more in `PassphraseField`: a password box with a hidden username of "Muz Portfolio", so the device's password manager files it under the app's name and Face ID can fill it in (Muz, 29 December 2026, as in Spend Analyser). Saving it with Face ID worked on Muz's own device; filling it in on a second one is UNVERIFIED.
 - Every step can be skipped and finished later from Settings. The passphrase step is passed over after a restore, which already sets it. Closing the app loses nothing.
 - Say what works without each step. Without a Finnhub key, for example, only crypto is live.
 - Explain what each company will learn before sending the user to it.
@@ -298,7 +305,7 @@ US exchanges trade about 23 hours on weekdays (overnight session since 6 Decembe
    - A job the user starts (back up, connect, restore) goes through `useDriveJob`, with a progress bar and a warning not to leave the app. Back up now shows it in the button's own place, so it can't be missed; the others use a window. Automatic backups and syncs show only on the sync status (Muz, 29 December 2026).
    - The app backs up by itself about 20 seconds after a run of changes. A later automatic backup on the same day replaces the earlier one, so 7 reach back 7 days of changes. One made with the button is never replaced this way.
 2. Use Google's `drive.file` permission, which covers only files the app created. Give the app its own OAuth client ID, limited to the Pages address.
-3. Sign in by redirect, without loading Google's script (see Privacy). UNVERIFIED: whether this works in an iPhone Home Screen app.
+3. Sign in by redirect, without loading Google's script (see Privacy). VERIFIED on a real iPhone and iPad (Muz, 29 December 2026).
 4. Google sign-in in a browser app is short-lived, so expect to be asked again.
 
 ### Google sign-in for other users
@@ -362,7 +369,7 @@ How it works:
 8. Daily prices have one shared file in Drive (`Price history`), compressed and encrypted. Any device adds its newer days, about once a day, after everything else. It never shows as a sync problem. Each device still asks Twelve Data for each stock once a day unless another has already shared that day's prices.
 9. The sign-in lasts about an hour. The app renews it by going to Google and straight back, only when nothing is half done.
 10. After each sign-in the app checks that it is still the same Google account, and sends nothing if it isn't. If its own file or the folder has been deleted or binned, it makes a new one before it says Synced.
-11. UNVERIFIED on a real iPhone or iPad and with real Google sign-in: the redirect from the Home Screen app, the quiet renewal, and that `drive.file` lists files made on another device.
+11. VERIFIED on a real iPhone and iPad with real Google Drive, version 0.6.8 (Muz, 29 December 2026): a restore from Drive on one and setup on the other, matching totals, cash changed on each reaching the other, and an interrupted backup starting again. So `drive.file` does list files made on another device. UNVERIFIED: the quiet renewal of the sign-in.
 
 ### Version and update
 1. Show the version number. Keep it in one place.
@@ -396,7 +403,7 @@ React is Muz's choice (27 December 2026).
    | `src/backup` | Encryption, Google Drive, restore | `domain`, `storage` |
    | `src/imports` | Reads brokers' files and plans what loading them would change | `domain` |
    | `src/services` | Joins the parts, such as the price service | All of the above |
-   | `src/features` | One folder per screen: home, stock, analysis, portfolio, watchlist, money, load, drive, settings | `services`, `domain`, `ui` |
+   | `src/features` | One folder per screen: home, stock, ticker, analysis, portfolio, watchlist, money, load, drive, settings | `services`, `domain`, `ui` |
    | `src/ui` | Shared buttons, rows and charts | Nothing else |
 
    A lint rule enforces the last column. Tests sit beside the code they test.

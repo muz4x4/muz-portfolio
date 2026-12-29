@@ -1,5 +1,8 @@
 # Changes
 
+## 0.7.0
+- New ticker display: open any stock, coin or exchange rate and tap Ticker display. The live price and its graph fill the screen, and the screen stays on until you tap Minimise. It never shows what you hold.
+
 ## 0.6.9
 - Bitcoin and other coins can be followed in US$, in A$, or both, as separate items. Coins you already follow stay as they are.
 - Cash is always shown to the cent.
