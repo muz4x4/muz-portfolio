@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createInstrument, EMPTY_PORTFOLIO, latestCash, type Movement, type Portfolio, type Trade } from '../domain';
 import { readIgStatement } from './igStatement';
-import { addHomeTotals, combineFiles, planImport, type ImportChoices, type ImportPlan } from './importPlan';
+import { addHomeTotals, combineFiles } from './importContents';
+import { planImport, type ImportChoices, type ImportPlan } from './importPlan';
 import { readImportFile } from './readImportFile';
 import { boughtLine, dividendLine, igCash, igCashFile, igTradesFile, orderId, paymentLine, statementPages, yahooFile, yahooLot, type MadeUpStatement } from './testing';
 

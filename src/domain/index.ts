@@ -17,6 +17,7 @@ export * from './marketHours';
 export * from './moneySummary';
 export * from './movementEntry';
 export * from './merge';
+export { clashKey } from './mergeParts';
 export * from './portfolio';
 export * from './portfolioHistory';
 export * from './portfolioSummary';

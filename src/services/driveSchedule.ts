@@ -1,4 +1,4 @@
-import type { DriveSync } from './driveSync';
+import type { DriveSync } from './driveState';
 import type { GoogleSignIn } from './googleSignIn';
 import type { PortfolioStore } from './portfolioStore';
 

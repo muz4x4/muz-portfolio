@@ -7,7 +7,8 @@ import {
 import { createBackups, type Backups } from './backups';
 import { createChoices } from './choices';
 import { scheduleDriveSync } from './driveSchedule';
-import { createDriveSync, type DriveSync } from './driveSync';
+import type { DriveSync } from './driveState';
+import { createDriveSync } from './driveSync';
 import { openGoogleSignIn } from './googleSignIn';
 import { isResting } from './resting';
 import { createSharedHistory } from './sharedHistory';

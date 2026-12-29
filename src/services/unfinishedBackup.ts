@@ -1,6 +1,6 @@
 import type { Timestamp } from '../domain';
 import type { SettingsStore, UnfinishedBackup } from '../storage';
-import type { OnStep } from './driveSync';
+import type { OnStep } from './driveState';
 import { createStore, type Store } from './store';
 
 /**

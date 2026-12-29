@@ -361,7 +361,7 @@ Different from Cadence, and why:
 **Sync status on Home,** beside the version, with the same words as Cadence: Synced (with how long ago), Saving, Syncing, Sign in, Offline, Sync problem. "Passphrase" and "1 to check" are extra. Tapping it syncs, or opens the fix. It does not appear until Drive is connected. The backup light stays, because a sync copies mistakes too and is not a backup.
 
 How it works:
-1. `src/domain/merge.ts` holds the rules, and `src/services/driveSync.ts` runs them. Every device that merges the same copies, in any order, must end up the same. A test makes random edits on three devices to prove it, so extend that test with every new kind of record.
+1. `src/domain/merge.ts` holds the rules, and `src/services/driveSync.ts` runs them. Their helpers sit beside them, as `mergeParts.ts`, `mergeTwins.ts` and the other `drive*.ts` files. Every device that merges the same copies, in any order, must end up the same. A test makes random edits on three devices to prove it, so extend that test with every new kind of record.
 2. `PortfolioStore` writes the times of trades, movements and the watchlist into `changes`. What those can't show, such as an undone cash balance, goes in the `sync` record saved beside the portfolio. A new field in the portfolio needs a rule in `merge.ts`, or it is lost in a merge.
 3. The broker's own record outranks a typed copy of the same trade, and a statement's short copy.
 4. Undo can't cross a merge, or it would take back the other device's work.
