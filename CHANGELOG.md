@@ -1,5 +1,10 @@
 # Changes
 
+## 0.14.0
+- **A Help button on Home,** beside the gear.
+- **Help is now complete, with pictures.** It starts with what the app is good for, then covers setting up, finding your way, loading files, stocks, cash, profit, graphs, backups, privacy, and what to do when something’s wrong. It works offline.
+- Terms now opens inside the app, with a Close button.
+
 ## 0.13.0
 - The US in US$ is now small, and the $ is as large as the figure beside it.
 - The dashed line on a graph is named on the graph itself, right beside the line, such as Avg price US$33.55. The words under the graph are gone.

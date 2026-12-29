@@ -12,7 +12,7 @@ import { findPersonalData, isPrivateAddress, parseWordList } from './personalDat
 const WORD_FILE = '.personal-words';
 /** Written by npm, and full of checksums and other people's addresses, so only private words are looked for. */
 const LOCK_FILE = 'package-lock.json';
-const NOT_TEXT = /\.(?:png|ico|woff2?)$/;
+const NOT_TEXT = /\.(?:png|webp|ico|woff2?)$/;
 
 const { PERSONAL_WORDS = '', IS_OUTSIDE_COPY, PULL_REQUEST_TEXT = '', BRANCH_NAME, COMMITS = 'origin/main..HEAD' } = process.env;
 
