@@ -22,6 +22,7 @@ export function GraphScreen({ graph }: { graph: Graph }) {
   const app = useApp();
   const range = useStore(app.range);
   const isHidden = useStore(app.areAmountsHidden);
+  const decimals = decimalsOf(graph);
   const history = usePortfolioHistory(range);
   const dayGain = useSummary('1D').gain;
   const current = history.now[graph];
@@ -38,9 +39,9 @@ export function GraphScreen({ graph }: { graph: Graph }) {
       <ScreenHeader title={TITLES[graph]} onBack={goBack} />
       <div className={styles.picker}><Segments label="Graph" options={GRAPHS} value={graph} onChange={(id) => goInstead({ screen: 'graph', id })} /></div>
       <div className={styles.top}>
-        <div className={styles.amount}>{graph === 'profit' ? formatMove(current, { symbol: 'A$', isHidden }) : formatMoney(current, { isHidden })}</div>
+        <div className={styles.amount}>{graph === 'profit' ? formatMove(current, { symbol: 'A$', isHidden }) : formatMoney(current, { decimals, isHidden })}</div>
         <div className={styles.change}>
-          {change !== null && <Move direction={moveColour(change)}>{formatMove(change, { isHidden })}{percent !== null && ` (${formatPercent(percent)})`}{graph === 'value' && (change < 0 ? ' lost on stocks' : ' made on stocks')} {range === 'ALL' ? 'since the start' : RANGE_NAMES[range]}</Move>}
+          {change !== null && <Move direction={moveColour(change)}>{formatMove(change, { decimals, isHidden })}{percent !== null && ` (${formatPercent(percent)})`}{graph === 'value' && (change < 0 ? ' lost on stocks' : ' made on stocks')} {range === 'ALL' ? 'since the start' : RANGE_NAMES[range]}</Move>}
         </div>
         {graph === 'value' && <FlowsLeftOut from={history.points[0]} isFromStart={range === 'ALL'} isHidden={isHidden} />}
       </div>
@@ -50,6 +51,9 @@ export function GraphScreen({ graph }: { graph: Graph }) {
     </>
   );
 }
+
+/** Cash shows to the cent, as everywhere. */
+const decimalsOf = (graph: Graph) => (graph === 'cash' ? 2 : 0);
 
 interface HistoryProps {
   graph: Graph;
@@ -88,7 +92,7 @@ function History({ graph, range, history, base, isDown, isHidden }: HistoryProps
             ref={handle} view={`${graph} ${range} ${resets}`} label={`${TITLES[graph]} over time`} lines={lines}
             reference={options.reference ? reference : null} hasExtremes={options.extremes} hasTimeLines={options.timeLines}
             flowsFor={options.flows ? flowsFor : undefined} step={range === '1D' ? 5 * MINUTE : range === '5D' ? 15 * MINUTE : 'days'}
-            frame={null} shade={null} formatPrice={(amount) => formatMoney(amount, { symbol: '$', isHidden })}
+            frame={null} shade={null} formatPrice={(amount) => formatMoney(amount, { symbol: '$', decimals: decimalsOf(graph), isHidden })}
           />
         </Suspense>
       </div>

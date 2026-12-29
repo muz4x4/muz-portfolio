@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { checkCash, latestCash, setCash } from '../../domain';
-import { Button, Field, formatMoney, Message, SectionTitle, Stack } from '../../ui';
+import { Button, Field, formatCash, Message, SectionTitle, Stack } from '../../ui';
 import { describeCashCheck } from '../cash/cashCheckText';
 import { useWorkedOutCash } from '../cash/useWorkedOutCash';
 import { useApp, usePortfolio, useStore, useToday, useWorkspace } from '../hooks';
@@ -44,7 +44,7 @@ export function CashBox() {
     <form onSubmit={(event) => void save(event)}>
       <SectionTitle title="Cash" />
       <Stack>
-        {current && <Message tone="good"><strong>Cash saved: {formatMoney(current.balance, { isHidden })}</strong>. To change it, type a new figure.</Message>}
+        {current && <Message tone="good"><strong>Cash saved: {formatCash(current.balance, { isHidden })}</strong>. To change it, type a new figure.</Message>}
         {check && worked?.canUse && (
           <>
             <p>Worked out from {worked.source}, cash should be {worked.workedOut}{worked.gap && `, so what you saved is out by ${worked.gap}`}.</p>

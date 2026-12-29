@@ -2,6 +2,7 @@
 
 ## 0.6.9
 - Bitcoin and other coins can be followed in US$, in A$, or both, as separate items. Coins you already follow stay as they are.
+- Cash is always shown to the cent.
 - You can follow USD/AUD, what one US dollar costs in A$, as well as AUD/USD.
 - Help has a new section on your profit figures: what each one means, how it’s worked out, and why IG shows a different profit, with an example.
 

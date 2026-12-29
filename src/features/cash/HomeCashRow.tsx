@@ -1,5 +1,5 @@
 import { checkCash, latestCash } from '../../domain';
-import { formatMoney, Row } from '../../ui';
+import { formatCash, Row } from '../../ui';
 import { describeSince } from '../describeSince';
 import { useApp, useNow, usePortfolio, useStore, useToday } from '../hooks';
 import { go } from '../router';
@@ -29,7 +29,7 @@ export function HomeCashRow() {
       title="Cash" detail={`${describeSince('Set', cash.enteredAt, now)}${isStale && text?.fileAge ? `, file ${text.fileAge}` : ''}`}
       end={
         <span className={styles.homeEnd}>
-          <strong>{formatMoney(cash.balance, { isHidden })}</strong>
+          <strong>{formatCash(cash.balance, { isHidden })}</strong>
           {check && text?.needsAttention && <small><ByAge freshness={check.freshness}>{text.gap ? `Out by ${text.gap}` : 'Matches your files'}</ByAge></small>}
         </span>
       }

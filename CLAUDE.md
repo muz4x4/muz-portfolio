@@ -59,7 +59,7 @@ Fifteen invented companies with moving prices, for trying the app or showing som
 Tapping a total or a row opens its chart and breakdown.
 
 ### Cash
-One figure that the user types in, usually rounded. Where files are loaded, it is checked against them to the cent, and the difference is always shown exactly. The colour of that number is the broker file's age: green under 7 days, yellow 7 to 30, red over 30 (Muz, 29 December 2026). A trade changes it only if the user leaves "Update cash too" ticked when approving the trade. Past balances are kept and listed, but the balance is never worked out behind the user's back. Loading a broker's files offers to set it.
+One figure that the user types in, always shown to the cent (`formatCash`; Muz, 29 December 2026). Where files are loaded, it is checked against them to the cent, and the difference is always shown exactly. The colour of that number is the broker file's age: green under 7 days, yellow 7 to 30, red over 30 (Muz, 29 December 2026). A trade changes it only if the user leaves "Update cash too" ticked when approving the trade. Past balances are kept and listed, but the balance is never worked out behind the user's back. Loading a broker's files offers to set it.
 
 ### IG check
 Opened from Cash. It shows each holding the way IG does, to prove the data is right: average price, book cost, value and profit in the stock's own currency, with A$ totals at today's rate. The real A$ profit stays the main figure everywhere else, and this screen explains the difference (Muz, 29 December 2026). VERIFIED 29 December 2026 on one account: average prices and book costs match IG's to a few cents.
