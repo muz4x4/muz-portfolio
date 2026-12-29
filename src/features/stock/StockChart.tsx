@@ -29,7 +29,7 @@ export function StockChart({ instrument, range, state, isTicker = false }: Stock
   const { chart, isLoading } = state;
   const { points, extendedPoints, day, reference, volumes } = chart;
   const chosen = useStore(useApp().chartOptions);
-  const options = isTicker ? { ...chosen, volumes: false, reference: chosen.reference && reference?.kind !== 'average-cost' } : chosen;
+  const options = isTicker ? { ...chosen, volumes: false, reference: chosen.reference && (reference?.kind === 'previous-close' || reference?.kind === 'day-ago') } : chosen;
   const handle = useRef<ChartHandle>(null);
   const [resets, setResets] = useState(0);
   const colour = (chart.change ?? 0) < 0 ? DOWN : UP;
@@ -80,7 +80,7 @@ export function StockChart({ instrument, range, state, isTicker = false }: Stock
         </Suspense>
       </div>
       {hasSessions && <div className={styles.sessions}>{sessions?.map(({ name, share }) => <span key={name} style={{ flexGrow: share }}>{name}</span>)}</div>}
-      {hasReference && <div className={styles.reference}>{reference && `${REFERENCE_NAMES[reference.kind]}, ${show(reference.value)}`}</div>}
+      {hasReference && <div className={styles.reference}>{reference ? `${REFERENCE_NAMES[reference.kind]}, ${show(reference.value)}` : 'No dashed line, because the earlier price isn’t known'}</div>}
       {options.volumes && volumes.length === 0 && <div className={styles.own}>No volumes for this one.</div>}
       {tools}
     </>
@@ -96,6 +96,7 @@ const REFERENCE_NAMES = {
   'previous-close': 'Dashed line, if in view: previous close',
   'day-ago': 'Dashed line, if in view: 24 hours ago',
   'average-cost': 'Dashed line, if in view: your average price',
+  'range-start': 'Dashed line: where this graph starts',
 };
 
 export function EmptyReason({ instrument, isLoading, range }: { instrument: Instrument; isLoading: boolean; range?: ChartSpan }) {

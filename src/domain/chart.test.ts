@@ -75,6 +75,10 @@ describe('longer charts', () => {
     expect(chart.reference).toEqual({ kind: 'average-cost', value: 75 });
     expect(chart.change).toBe(30);
   });
+  it('measures one that isn’t held against where the range began', () => {
+    expect(buildChart({ ...inputs, averageCost: null }, '1M').reference).toEqual({ kind: 'range-start', value: 80 });
+    expect(buildChart({ ...inputs, averageCost: null, daily: null }, '1M').reference).toBeNull();
+  });
   it('starts ALL at the first purchase', () => {
     expect(prices(buildChart(inputs, 'ALL').points)).toEqual([90, 100, 110]);
   });

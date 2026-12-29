@@ -6,6 +6,7 @@ import { PassphraseForm } from '../backups/PassphraseForm';
 import { useApp, useNow, usePortfolio, useStore, useWorkspace } from '../hooks';
 import { go, goBack } from '../router';
 import { Questions } from './Questions';
+import { SignInButton } from './SignInButton';
 import { describeAge, describeSync } from './syncText';
 import { useBackUpToDrive } from './useBackUpToDrive';
 import { useDriveJob, type DriveJob } from './useDriveJob';
@@ -52,23 +53,6 @@ function Connect() {
       <Note>The app can only see files it made, never the rest of your Drive. Google sees that the files exist, their size and when they change.</Note>
       {problem && <Stack><Message tone="problem">{problem}</Message></Stack>}
       <Actions><SignInButton text="Connect Google Drive" /></Actions>
-    </>
-  );
-}
-
-function SignInButton({ text }: { text: string }) {
-  const { drive } = useApp();
-  const [stage, setStage] = useState<'ready' | 'leaving' | 'unreachable'>('ready');
-
-  async function signIn(): Promise<void> {
-    setStage('leaving');
-    if (!(await drive.signIn())) setStage('unreachable');
-  }
-
-  return (
-    <>
-      <Button disabled={stage === 'leaving'} onClick={() => void signIn()}>{stage === 'leaving' ? 'Opening Google…' : text}</Button>
-      {stage === 'unreachable' && <Message tone="problem">Google can’t be reached. Check your connection, then try again.</Message>}
     </>
   );
 }
@@ -157,7 +141,7 @@ function Connected() {
       {state.status === 'sign-in' && <>{!state.problem && <Note>Google asks for this from time to time. Your changes are safe on this device, and sync once you sign in.</Note>}<Actions><SignInButton text="Sign in to Google" /></Actions></>}
       {state.status === 'passphrase' && <Unlock />}
       <Questions />
-      <BackUpToDrive />
+      {state.status !== 'sign-in' && <BackUpToDrive />}
       <Row icon="file" title="Restore a backup" detail="Pick from the list in your Drive" onClick={() => go({ screen: 'restore' })} />
       <Row icon="file" title="Statement inbox" detail="IG statements an assistant adds for you" onClick={() => go({ screen: 'statement-inbox' })} />
       <Actions>
@@ -177,12 +161,14 @@ function Connected() {
 /** One tap makes a backup at once. The app also makes its own after changes. */
 export function BackUpToDrive() {
   const { start, isWorking, jobPanel } = useBackUpToDrive();
+  const needsSignIn = useStore(useApp().drive.state).status === 'sign-in';
 
   return (
     <>
       <Row icon="backup" title="Backs up by itself" detail="Soon after you change something. The newest 7 are kept, in the Muz Portfolio folder in your Drive." />
       {jobPanel && <div style={{ paddingTop: 12 }}>{jobPanel}</div>}
-      {!isWorking && <Actions><Button onClick={start}>Back up now</Button></Actions>}
+      {!isWorking && !needsSignIn && <Actions><Button onClick={start}>Back up now</Button></Actions>}
+      {!jobPanel && needsSignIn && <><Note>Google wants you to sign in again before the app can back up there.</Note><Actions><SignInButton text="Sign in to Google" /></Actions></>}
     </>
   );
 }

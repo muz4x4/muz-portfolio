@@ -28,7 +28,7 @@ export interface PriceChart {
   points: PricePoint[];
   /** Trades outside the main session. Drawn in another colour, on the one-day chart only. */
   extendedPoints: PricePoint[];
-  reference: { kind: 'previous-close' | 'day-ago' | 'average-cost'; value: number } | null;
+  reference: { kind: 'previous-close' | 'day-ago' | 'average-cost' | 'range-start'; value: number } | null;
   /** Price change over the range, and what it is a percentage of. Null when the start is unknown. */
   change: number | null;
   changeBase: number | null;
@@ -134,11 +134,11 @@ function volumesOf(points: readonly PricePoint[], from: Timestamp, to = Infinity
   return points.flatMap(({ time, volume }) => (volume && time >= from && time <= to ? [{ time, volume }] : []));
 }
 
-/** Ends the line at the live price and measures the change from its first point. */
+/** Ends the line at the live price and measures the change from its first point, which is also the reference for one not held. */
 function withChange(inputs: ChartInputs, history: PricePoint[]): PriceChart {
   const { quote, averageCost } = inputs;
-  const reference = averageCost === null ? null : { kind: 'average-cost' as const, value: averageCost };
   const first = history[0];
+  const reference = averageCost !== null ? { kind: 'average-cost' as const, value: averageCost } : first ? { kind: 'range-start' as const, value: first.price } : null;
   if (!first || !quote) return { ...EMPTY, points: history, reference };
   const points = [...history.filter((point) => point.time < quote.time), { time: quote.time, price: quote.price }];
   return { ...EMPTY, points, reference, change: quote.price - first.price, changeBase: first.price };

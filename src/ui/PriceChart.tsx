@@ -82,6 +82,8 @@ export default function PriceChart(props: PriceChartProps) {
     const api = createChart(holder.current, {
       ...CHART_LOOK,
       rightPriceScale: { visible: false, scaleMargins: { top: 0.13, bottom: 0.13 } },
+      // Otherwise a chart that gets narrower, as when a phone is turned, cuts off its latest prices.
+      timeScale: { ...CHART_LOOK.timeScale, lockVisibleTimeRangeOnResize: true },
     });
     chart.current = api;
     let frameRequest = 0;

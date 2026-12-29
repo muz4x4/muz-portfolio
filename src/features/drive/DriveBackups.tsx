@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import type { DriveBackup } from '../../services';
 import { formatDateTime, Message, Note, Row, SectionTitle, Stack } from '../../ui';
 import { useApp, useStore } from '../hooks';
+import { SignInButton } from './SignInButton';
 
 /** The backups in the user's Drive, newest first. Shows nothing until Drive is connected. */
 export function DriveBackups({ onChoose }: { onChoose(name: string, text: string): Promise<void> }) {
   const { drive } = useApp();
-  const isOn = useStore(drive.state).stage === 'on';
+  const { stage, status } = useStore(drive.state);
+  const isOn = stage === 'on';
   const [list, setList] = useState<DriveBackup[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
@@ -42,7 +44,7 @@ export function DriveBackups({ onChoose }: { onChoose(name: string, text: string
       {list?.map((backup) => (
         <Row key={backup.id} icon="backup" title={formatDateTime(backup.madeAt)} detail={opening === backup.id ? 'Opening…' : undefined} onClick={() => void open(backup)} />
       ))}
-      {problem && <Stack><Message tone="problem">{problem}</Message></Stack>}
+      {problem && <Stack><Message tone="problem">{problem}</Message>{status === 'sign-in' && <SignInButton text="Sign in to Google" />}</Stack>}
       <SectionTitle title="Or from a file" />
     </>
   );
