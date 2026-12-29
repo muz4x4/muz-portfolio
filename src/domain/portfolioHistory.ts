@@ -1,20 +1,10 @@
-import { cashByDay, cashNow, hasCashRecords, isCashWorkedOut } from './cashRecord';
+import { cashNow } from './cashRecord';
 import { closeOn } from './dailySeries';
 import { addDays, localDate } from './dates';
+import { readRecord, type HistoryPoint } from './pastRecord';
 import { tradesByInstrument, type MarketView } from './portfolioSummary';
 import { buildPosition } from './position';
-import type { IsoDate, Movement, Portfolio, PricePoint, Timestamp } from './types';
-
-/** What the portfolio was worth at one moment, in the home currency. */
-export interface HistoryPoint {
-  time: Timestamp;
-  stocks: number;
-  cash: number;
-  /** Stocks and cash together. */
-  value: number;
-  /** Made or lost on stocks since the start, sold ones included. Money in or out never changes it. */
-  profit: number;
-}
+import type { IsoDate, Portfolio, PricePoint, Timestamp } from './types';
 
 export interface PortfolioHistory {
   points: HistoryPoint[];
@@ -31,17 +21,6 @@ export interface PortfolioHistory {
 export function gainSince(first: HistoryPoint | undefined, now: HistoryPoint, isFromStart: boolean): number | null {
   if (!first) return null;
   return isFromStart ? now.profit : now.profit - first.profit;
-}
-
-/** Money put in and taken out, both as positive amounts. `after` leaves out that day and any before it. */
-export function moneyMoved(movements: readonly Movement[], after: IsoDate | null): { moneyIn: number; moneyOut: number } {
-  let [moneyIn, moneyOut] = [0, 0];
-  for (const { kind, amount, date } of movements) {
-    if (after !== null && date <= after) continue;
-    if (kind === 'money-in') moneyIn += amount;
-    if (kind === 'money-out') moneyOut -= amount;
-  }
-  return { moneyIn, moneyOut };
 }
 
 const NOTHING: PortfolioHistory = { points: [], atCost: [], cashFrom: null };
@@ -132,90 +111,6 @@ export function intradayHistory(
     return { time, ...record.worthOn(localDate(time), (id) => latest.get(id) ?? null, atCost) };
   });
   return { points, atCost: [...atCost], cashFrom: null };
-}
-
-export interface Flow {
-  /** The latest day in the group. */
-  date: IsoDate;
-  /** Above zero for money in, below for money out. */
-  amount: number;
-  count: number;
-}
-
-export type FlowPeriod = 'day' | 'month' | 'year';
-
-/** Money in and money out, added up by period but never set against each other. Oldest first. */
-export function groupFlows(movements: readonly Movement[], period: FlowPeriod): Flow[] {
-  const length = { day: 10, month: 7, year: 4 }[period];
-  const groups = new Map<string, Flow>();
-  for (const { kind, date, amount } of movements) {
-    if (kind !== 'money-in' && kind !== 'money-out') continue;
-    const id = `${date.slice(0, length)} ${kind}`;
-    const group = groups.get(id);
-    groups.set(id, { date: group && group.date > date ? group.date : date, amount: (group?.amount ?? 0) + amount, count: (group?.count ?? 0) + 1 });
-  }
-  return [...groups.values()].sort((a, b) => a.date.localeCompare(b.date) || b.amount - a.amount);
-}
-
-type Worth = Omit<HistoryPoint, 'time'>;
-type PriceOf = (instrumentId: string) => number | null;
-
-/** The records replayed, so any past day can be looked up. Null when there are none. */
-function readRecord(portfolio: Portfolio) {
-  const cash = cashSteps(portfolio);
-  const stocks = [...tradesByInstrument(portfolio)].map(([id, trades]) => {
-    const dates = [...new Set(trades.map((trade) => trade.date))].sort();
-    return { id, steps: dates.map((date) => ({ date, value: buildPosition(trades.filter((trade) => trade.date <= date)) })) };
-  });
-  const firstDate = [...stocks.map(({ steps }) => steps), cash.steps].flatMap((steps) => steps[0]?.date ?? []).sort()[0];
-  if (firstDate === undefined) return null;
-
-  function worthOn(date: IsoDate, priceOf: PriceOf, atCost: Set<string>): Worth {
-    let held = 0;
-    let profit = 0;
-    for (const { id, steps } of stocks) {
-      const position = stepOn(steps, date);
-      if (!position) continue;
-      profit += position.salesProfit;
-      if (position.units === 0) continue;
-      const price = priceOf(id);
-      if (price === null) atCost.add(id);
-      const value = price === null ? position.costHome : position.units * price;
-      held += value;
-      profit += value - position.costHome;
-    }
-    const balance = stepOn(cash.steps, date) ?? 0;
-    return { stocks: held, cash: balance, value: held + balance, profit };
-  }
-  return { firstDate, worthOn, cashFrom: cash.from };
-}
-
-interface Step<T> {
-  date: IsoDate;
-  value: T;
-}
-
-/** The value set on a date, or on the last one before it. */
-function stepOn<T>(steps: readonly Step<T>[], date: IsoDate): T | null {
-  return steps.findLast((step) => step.date <= date)?.value ?? null;
-}
-
-/**
- * Cash after each day that changed it. Where a broker's file is loaded, only the records count, and an
- * override shows only as the cash now. With money in typed by hand, the records count up to the last
- * movement, then any balance typed since. With no such records, only typed balances count.
- */
-function cashSteps(portfolio: Portfolio): { steps: Step<number>[]; from: IsoDate | null } {
-  if (isCashWorkedOut(portfolio)) return { steps: cashByDay(portfolio), from: null };
-  const typed = [...portfolio.cashEntries]
-    .sort((a, b) => a.enteredAt - b.enteredAt)
-    .map((entry) => ({ date: localDate(entry.enteredAt), value: entry.balance }));
-  if (!hasCashRecords(portfolio)) return { steps: typed, from: typed[0]?.date ?? null };
-
-  const covered = portfolio.movements.reduce((latest, { date }) => (date > latest ? date : latest), '');
-  const since = typed.filter((entry) => entry.date > covered);
-  const firstTyped = since[0]?.date ?? '9999';
-  return { steps: [...cashByDay(portfolio).filter(({ date }) => date < firstTyped), ...since], from: null };
 }
 
 function homePrice(portfolio: Portfolio, market: Pick<MarketView, 'rateOf'>, id: string, price: number | null): number | null {

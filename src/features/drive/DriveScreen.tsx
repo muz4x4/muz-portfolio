@@ -52,6 +52,7 @@ function Connect() {
     <>
       <Note>Backs up by itself when something changes, and keeps your devices in step. Google can’t read any of it, because it’s locked with your passphrase first.</Note>
       <Note>The app can only see files it made, never the rest of your Drive. Google sees that the files exist, their size and when they change.</Note>
+      <Stack><Message tone="plain"><strong>Ask Muz to add you first.</strong> Google refuses anyone who hasn’t been added. Give the address of your Google account: usually Gmail, or another email you already sign in to Google with. A plain Outlook or iCloud address won’t work.</Message></Stack>
       {problem && <Stack><Message tone="problem">{problem}</Message></Stack>}
       <Actions><SignInButton text="Connect Google Drive" /></Actions>
     </>

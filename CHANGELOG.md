@@ -1,5 +1,9 @@
 # Changes
 
+## 0.15.5
+- The Google Drive screen now says to ask Muz to add your Google account first, and which addresses count as one.
+- Tidier code behind syncing and saved data. Nothing works differently.
+
 ## 0.15.4
 - Tidier code behind the screens and graphs. Nothing looks or works differently.
 

@@ -1,5 +1,6 @@
 import type { Clash, SyncRecord, Timestamp } from '../domain';
-import { amount, list, oneOf, readMovement, readVersion, record, text } from './portfolioFormat';
+import { readMovement, readVersion } from './portfolioFormat';
+import { amount, list, oneOf, record, text } from './savedFields';
 
 /** Reads the part of the saved data that only merging uses. Fails like `readPortfolio`, because it can hold trades. */
 export function readSyncRecord(value: unknown): SyncRecord {
