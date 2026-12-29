@@ -1,6 +1,8 @@
 import { closeOn } from './dailySeries';
 import { buildPosition, inTradeOrder } from './position';
-import type { DailySeries, IsoDate, Trade } from './types';
+import { findRebuys, isInRatio, recordDay, withoutRecords, type SplitRecord } from './splitRecord';
+import { splitRatio } from './splits';
+import type { DailySeries, IsoDate, StockSplit, Trade } from './types';
 
 /** A split that the prices point to and the user hasn't entered. Only ever a question. */
 export interface SplitSuggestion {
@@ -38,4 +40,36 @@ export function suggestSplit(trades: readonly Trade[], history: DailySeries): Sp
   const distance = ({ newUnits, oldUnits }: { newUnits: number; oldUnits: number }) => Math.abs(last.off - Math.log(newUnits / oldUnits));
   const nearest = KINDS.reduce((best, kind) => (distance(kind) < distance(best) ? kind : best));
   return distance(nearest) <= CLOSE_ENOUGH ? { ...nearest, after: last.date } : null;
+}
+
+/** A sale and a new buy that look like the broker's record of a split. Also only ever a question. */
+export interface RecordSuggestion {
+  newUnits: number;
+  oldUnits: number;
+  record: SplitRecord;
+}
+
+/** Here the units settle it, so sizes that prices alone can't tell from a wild day are looked for too. */
+const RECORDED_KINDS = [...KINDS, { newUnits: 100, oldUnits: 1 }, { newUnits: 3, oldUnits: 2 }];
+
+/** The latest pair that no split added so far explains. The trades are one stock's, just as they were made. */
+export function suggestFromRecord(trades: readonly Trade[], ownSplits: readonly StockSplit[]): RecordSuggestion | null {
+  const suggestions = findRebuys(withoutRecords(trades, ownSplits), ownSplits).flatMap((record) => {
+    const [kind] = RECORDED_KINDS.filter((each) => isInRatio(record, splitRatio(each)))
+      .map((each) => ({ ...each, off: moneyUnexplained(record, splitRatio(each)) }))
+      .filter(({ off }) => off <= MONEY_OFF)
+      .sort((a, b) => a.off - b.off);
+    return kind ? [{ newUnits: kind.newUnits, oldUnits: kind.oldUnits, record }] : [];
+  });
+  return suggestions.reduce<RecordSuggestion | null>((best, each) => (best === null || recordDay(each.record) > recordDay(best.record) ? each : best), null);
+}
+
+const MONEY_OFF = 0.05;
+
+/** How much of the money the split leaves unexplained, once the part of a unit it left over is paid for. */
+function moneyUnexplained({ sells, buys }: SplitRecord, ratio: number): number {
+  const total = (list: readonly Trade[], key: 'units' | 'totalHome') => list.reduce((sum, trade) => sum + trade[key], 0);
+  const [sold, bought, units] = [total(sells, 'totalHome'), total(buys, 'totalHome'), total(buys, 'units')];
+  const paidOut = (total(sells, 'units') * ratio - units) * (bought / units);
+  return Math.abs(sold - bought - paidOut) / (sold || 1);
 }

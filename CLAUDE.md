@@ -36,7 +36,7 @@ Agreed with the owner on 27 December 2026. Sections below describe the whole app
 12. **0.14.1:** the full help, with pictures, and a Help button on Home (owner, 29 December 2026).
 13. **0.15.0:** a summary an assistant can read (owner, 29 December 2026; section 5).
 14. **0.16.0:** 1D and 5D graphs that open at once from saved prices (owner, 29 December 2026).
-15. **0.17.0:** share splits and reverse splits (owner, 29 December 2026; section 3).
+15. **0.17.0:** share splits and reverse splits, and in 0.17.2 a broker's sale and new buy for one (owner, 29 December 2026; section 3).
 16. **Next:** assets and net worth.
 17. **Later:** help with raising cash, and pairs trading.
 
@@ -67,6 +67,7 @@ Agreed with the owner on 27 December 2026. Sections below describe the whole app
 7. Log every change in units, cash and asset values with its date. The value charts are rebuilt from that log and daily prices, so days when the app was not opened are still filled in.
 8. A share split, or a reverse one, is a record of its own (`splits.ts`) and never edits a trade, so a broker's file still matches when it is loaded again. `portfolio.trades` are as made; `tradesOf` and `positionOf` give them in today's units. Units and prices change, and what was paid doesn't. A trade on the day of the split counts as after it.
    - The app may ask about a split when old trades don't fit the daily prices (`suggestSplit`), but only the user adds one.
+   - A broker may record a split as a sale of everything and a new buy. `splitRecord.ts` matches that pair to the split and counts it once, so its sale is not a real one. It is worked out each time and never saved. `suggestFromRecord` asks about a pair with no split. Cash still counts both rows, as the broker does.
 9. **Limit:** portfolio history starts from the first import. Earlier values are not known from current positions alone. Never draw a guess as if it were history.
 
 ## 4. Getting positions in

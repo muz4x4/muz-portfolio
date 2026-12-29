@@ -88,6 +88,18 @@ describe('loading again', () => {
     expect(plan([igTradesFile(BUY, { ...SELL, units: held + 1 })], result.portfolio).problems).toHaveLength(1);
   });
 
+  it('counts a split once when the file that loads later holds it as a sale and a new buy', () => {
+    const result = saveSplit(load([igTradesFile(BUY)]), { id: splitId(one.id, '2026-01-07'), instrumentId: one.id, date: '2026-01-07', newUnits: 10, oldUnits: 1, enteredAt: 1 });
+    if (!result.ok) throw new Error(result.problem);
+    const out: MadeUpTrade = { ...SELL, units: 100, total: 1500 };
+    const back: MadeUpTrade = { units: 1000, cents: 100, total: 1500, day: '07-01-2026', order: 3 };
+    const loaded = plan([igTradesFile(back, out, BUY)], result.portfolio);
+    expect(loaded.addedTrades).toHaveLength(2);
+    expect(loaded.problems).toEqual([]);
+    expect(positionOf(loaded.portfolio, one.id)).toMatchObject({ units: 1000, costHome: 1500, salesProfit: 0 });
+    expect(plan([igTradesFile(back, out, BUY)], loaded.portfolio).addedTrades).toEqual([]);
+  });
+
   it('notes how recent the cash file is, even when it adds nothing', () => {
     const cashFile = (to: string) => combineFiles([readImportFile(files[1] ?? '', { name: `History-01-01-2026-${to}.csv`, savedOn: null, today: '2026-01-31' })], saved);
     const again = (to: string, from = saved) => planImport(from, cashFile(to), { stocks: {}, answers: {}, withMovements: true, withCash: true }, NOW);

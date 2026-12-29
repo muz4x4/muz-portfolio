@@ -151,6 +151,34 @@ it('adds a reverse split after showing what it does, lists it, and takes it out 
   expect(units()).toBe(before);
 });
 
+it('asks about a sale and new buy that look like a split, and counts them once when it is one', async () => {
+  const user = userEvent.setup();
+  const store = services.workspace.get().portfolio;
+  const id = 'stock:DEMO1';
+  const held = positionOf(store.get().portfolio, id);
+  const date = addDays(exchangeDate(Date.now()), -3);
+  const row = { instrumentId: id, priceEach: null, totalHome: held.costHome + 100, date, reference: null, source: 'file' as const, enteredAt: 1 };
+  await store.edit((data) => ({ ...data, trades: [...data.trades, { ...row, id: 'out', side: 'sell', units: held.units }, { ...row, id: 'in', side: 'buy', units: held.units * 10 }] }));
+  await open({ screen: 'home' });
+  await user.click(screen.getByRole('button', { name: /DEMO1: 10-for-1 split\? Check it/ }));
+  cleanup();
+  await open({ screen: 'add-split', id });
+  expect(screen.getByText(/how a broker records a 10-for-1 split/)).toBeTruthy();
+  expect(screen.getByLabelText<HTMLInputElement>(/First day at the new price/).value).toBe(date);
+  await user.click(screen.getByRole('button', { name: 'Save split' }));
+  const now = positionOf(store.get().portfolio, id);
+  expect(now.units).toBeCloseTo(held.units * 10, 6);
+  expect([now.costHome, now.salesProfit]).toEqual([held.costHome, held.salesProfit]);
+  cleanup();
+  await open({ screen: 'trades', id });
+  expect(screen.getByText(/with your broker’s sale and new buy/)).toBeTruthy();
+  cleanup();
+  await open({ screen: 'split', id: splitId(id, date) });
+  expect(screen.getByText('How your broker recorded it')).toBeTruthy();
+  await store.undo();
+  await store.undo();
+});
+
 it('asks on Home about a split that the old prices point to, until told it never happened', async () => {
   const user = userEvent.setup();
   const { portfolio: store, market } = services.workspace.get();

@@ -1,4 +1,5 @@
-import { currentPoint, gainPercent, RANGE_NAMES, splitProfit, type PortfolioSummary, type Range } from '../../domain';
+import { useMemo } from 'react';
+import { currentPoint, gainPercent, hasSales, RANGE_NAMES, splitProfit, type PortfolioSummary, type Range } from '../../domain';
 import { Button, Icon, formatDate, formatMoney, formatMove, formatPercent, moveColour, SectionTitle } from '../../ui';
 import { HomeCashRow } from '../cash/HomeCashRow';
 import { OldVersion } from '../drive/OldVersion';
@@ -109,7 +110,8 @@ function Hero({ summary, range, isHidden }: { summary: PortfolioSummary; range: 
   const { gain, total, missingPrices, holdings } = summary;
   const app = useApp();
   const isSplitOpen = useStore(app.isProfitSplitOpen);
-  const hasSales = usePortfolio().trades.some(({ side }) => side === 'sell');
+  const portfolio = usePortfolio();
+  const isAnySold = useMemo(() => hasSales(portfolio), [portfolio]);
   const { market } = useWorkspace();
   const connection = useStore(market.connection);
   const isOffline = useIsOffline();
@@ -133,11 +135,11 @@ function Hero({ summary, range, isHidden }: { summary: PortfolioSummary; range: 
             <small>{period}</small>
           </div>
         )}
-        {hasSales && (
+        {isAnySold && (
           <button type="button" aria-expanded={isSplitOpen} aria-label="Profit so far" onClick={app.toggleProfitSplit}><Icon name="next" size={22} weight={2.6} /></button>
         )}
       </div>
-      {hasSales && isSplitOpen && <ProfitSoFar isHidden={isHidden} />}
+      {isAnySold && isSplitOpen && <ProfitSoFar isHidden={isHidden} />}
       {missingPrices > 0 && <p className={styles.heroNote}>{missingPrices} without a price, left out of the total.</p>}
       {missingPrices === 0 && isGainKnown && gain.missing > 0 && <p className={styles.heroNote}>{gain.missing} without history yet, left out of the change.</p>}
       {(isOffline || connection === 'down') && (

@@ -1,5 +1,6 @@
 import { latestCash } from './portfolio';
 import { checkTrades } from './position';
+import { inUnitsNow } from './splitRecord';
 import type { Clash, SetAsideTrade, UserData } from './syncRecord';
 import type { CashEntry, Instrument, IsoDate, Movement, Portfolio, StockSplit, Timestamp, Trade, TradeVersion, TypedPrice } from './types';
 import type { Noted, Single, Versions } from './versions';
@@ -149,9 +150,11 @@ function setAsideOversold(versions: Versions<TradeVersion>, splits: readonly Sto
     trades = inIdOrder(trades);
     for (let problem = checkTrades(trades, splits); problem; problem = checkTrades(trades, splits)) {
       const { date } = problem;
-      const latest = trades
-        .filter((trade) => trade.side === 'sell' && trade.date <= date)
-        .reduce((a, b) => (changedAt(b) >= changedAt(a) ? b : a));
+      // A sale that is only the broker's record of a split is not the one at fault.
+      const real = new Set(inUnitsNow(trades, splits).map(({ id }) => id));
+      const sales = trades.filter((trade) => trade.side === 'sell' && trade.date <= date);
+      const atFault = sales.filter(({ id }) => real.has(id));
+      const latest = (atFault.length > 0 ? atFault : sales).reduce((a, b) => (changedAt(b) >= changedAt(a) ? b : a));
       aside.add(latest.id);
       trades = trades.filter((trade) => trade !== latest);
     }
