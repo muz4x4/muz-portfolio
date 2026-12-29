@@ -1,6 +1,7 @@
 import { EMPTY_SYNC_RECORD, type BackupRecord, type Portfolio, type SyncRecord } from '../domain';
 import type { Database, SavedPortfolio } from './database';
-import { NewerVersionError, PORTFOLIO_FORMAT, readPortfolio, UnreadableDataError } from './portfolioFormat';
+import { PORTFOLIO_FORMAT, readPortfolio } from './portfolioFormat';
+import { NewerVersionError, UnreadableDataError } from './savedFields';
 import { readSyncRecord } from './syncFormat';
 
 export interface PortfolioState {

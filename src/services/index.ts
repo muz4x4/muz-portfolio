@@ -1,4 +1,5 @@
 export * from './app';
+export * from './appServices';
 export type { Backups, OpenedBackup, PreparedBackup } from './backups';
 export type { DriveBackup, DriveState, DriveStatus, DriveSync, FoundInDrive, OnStep } from './driveState';
 export type { SharedSummary, SummaryState } from './sharedSummary';

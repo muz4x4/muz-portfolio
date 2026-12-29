@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { PORTFOLIO_FORMAT, readPortfolio, UnreadableDataError } from './portfolioFormat';
+import { PORTFOLIO_FORMAT, readPortfolio } from './portfolioFormat';
+import { UnreadableDataError } from './savedFields';
 
 /** Saved by version 0.1.0. Never edit it: later versions must always open it. */
 const FORMAT_1 = {

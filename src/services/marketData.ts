@@ -1,5 +1,5 @@
 import {
-  convertSeries, crossRate, HOME_CURRENCY, localDate, isStockInHome, pairPrice, pricedFrom, typedQuote, type CurrencyCode, type DailySeries, type Instrument, type IntradaySpan,
+  convertSeries, crossRate, localDate, isStockInHome, pairPrice, pricedFrom, typedQuote, type CurrencyCode, type DailySeries, type Instrument, type IntradaySpan,
   type MarketView, type Portfolio, type PricePoint, type Quote, type TypedPrice,
 } from '../domain';
 import type { ProviderFailure, ProviderSet, SymbolSearch } from '../providers';
@@ -8,6 +8,7 @@ import { createExchangeRates, type ExchangeRates } from './exchangeRates';
 import { createLiveQuotes, type Connection } from './liveQuotes';
 import { createPriceHistory } from './priceHistory';
 import { createPriceSamples } from './priceSamples';
+import { convertQuote, pairHistory, stillFollowed } from './pricedInstruments';
 import { createKeyedStore, type KeyedStore, type Store } from './store';
 
 /** How often screens are told about new prices. Fast enough to feel live, slow enough to save the battery. */
@@ -202,30 +203,4 @@ export function createMarketData(providers: ProviderSet, cache: HistoryCache, se
       return rate === null ? [] : points.map((point) => ({ time: point.time, price: point.price * rate }));
     },
   };
-}
-
-/** What the feeds are asked for. Leaves out stocks that are fully sold and not watched, unless the user has one open. */
-function stillFollowed(portfolio: Portfolio, openId: string | null): Instrument[] {
-  const units = new Map<string, number>();
-  for (const { instrumentId, side, units: count } of portfolio.trades) {
-    units.set(instrumentId, (units.get(instrumentId) ?? 0) + (side === 'sell' ? -count : count));
-  }
-  const followed = Object.values(portfolio.instruments).filter(
-    ({ id }) => id === openId || portfolio.watchlist.includes(id) || (units.get(id) ?? 0) > 1e-9,
-  );
-  // A stock followed in two currencies is one price to ask for.
-  return [...new Map(followed.map(pricedFrom).map((instrument) => [instrument.id, instrument])).values()];
-}
-
-function convertQuote(quote: Quote, rate: number): Quote {
-  return {
-    ...quote,
-    price: quote.price * rate,
-    previousClose: quote.previousClose === null ? null : quote.previousClose * rate,
-    extended: quote.extended && { ...quote.extended, price: quote.extended.price * rate },
-  };
-}
-
-function pairHistory(instrument: Instrument, series: DailySeries | undefined): DailySeries | null {
-  return series ? { currency: HOME_CURRENCY, closes: series.closes.map(({ date, close }) => ({ date, close: pairPrice(instrument, close) })) } : null;
 }

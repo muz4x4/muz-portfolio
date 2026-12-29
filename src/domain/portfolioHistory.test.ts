@@ -2,7 +2,9 @@ import { typeCash } from './cashRecord';
 import { describe, expect, it } from 'vitest';
 import { createInstrument } from './instrument';
 import { EMPTY_PORTFOLIO } from './portfolio';
-import { currentPoint, dailyHistory, gainSince, groupFlows, intradayHistory, moneyMoved, splitProfit, type HistoryPoint } from './portfolioHistory';
+import { groupFlows, moneyMoved } from './moneyFlows';
+import type { HistoryPoint } from './pastRecord';
+import { currentPoint, dailyHistory, gainSince, intradayHistory, splitProfit } from './portfolioHistory';
 import type { MarketView } from './portfolioSummary';
 import type { Movement, Portfolio, Quote, Trade } from './types';
 

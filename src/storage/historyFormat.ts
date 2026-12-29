@@ -1,6 +1,6 @@
 import { CURRENCIES, type DailyClose } from '../domain';
 import type { SavedSeries } from './database';
-import { amount, isoDate, list, oneOf, record, UnreadableDataError } from './portfolioFormat';
+import { amount, isoDate, list, oneOf, record, UnreadableDataError } from './savedFields';
 
 /** Daily prices and exchange rates, by the id they are kept under. */
 export type SavedHistory = Record<string, SavedSeries>;

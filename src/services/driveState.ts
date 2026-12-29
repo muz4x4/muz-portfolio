@@ -31,6 +31,7 @@ export interface DriveBackup {
 
 /** Says which step has started, and how much of the job was done before it, from 0 to 1. */
 export type OnStep = (step: string, fraction: number) => void;
+export const ignoreStep: OnStep = () => undefined;
 
 /**
  * Backs up to the user's Google Drive and keeps their devices in step. Each device writes only
