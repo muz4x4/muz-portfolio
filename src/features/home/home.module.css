@@ -121,4 +121,5 @@
   .home { display: grid; grid-template-columns: 330px 1fr; height: 100%; }
   .home > div { min-height: 0; overflow-y: auto; }
 }
+.waiting { margin: 6px 12px; }
 .oldVersion:not(:empty) { margin: 2px -4px 10px; }

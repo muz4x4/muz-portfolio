@@ -165,7 +165,7 @@ function Sheet() {
           </label>
         </Card>
       )}
-      {!hasSheet && !needsSignIn && <Actions><Button disabled={isBusy} onClick={make}>{isBusy ? 'Looking in your Drive…' : 'Make the sheet'}</Button></Actions>}
+      {!hasSheet && !needsSignIn && <Actions><Button disabled={isBusy} aria-busy={isBusy} onClick={make}>{isBusy ? 'Looking in your Drive…' : 'Make the sheet'}</Button></Actions>}
       {hasSheet && latest && <Actions><Button look="raised" onClick={() => go({ screen: 'insights' })}>Open the newest</Button></Actions>}
     </>
   );

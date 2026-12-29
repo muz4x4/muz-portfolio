@@ -9,6 +9,7 @@ import type { Store } from './store';
 import type { UnfinishedBackups } from './unfinishedBackup';
 import type { Updates } from './updates';
 import type { Workspace } from './workspace';
+import type { Hold } from './resting';
 
 export type KeyName = 'finnhub' | 'twelveData';
 
@@ -44,6 +45,8 @@ export interface AppServices extends DeviceSettings {
   /** The summary an assistant may read. Always the user's own data too. */
   summary: SharedSummary;
   updates: Updates;
+  /** What keeps the app from switching to a new version by itself right now. */
+  whatHolds(): Hold | null;
   /** A choice, such as the range, is in use but couldn't be saved. */
   isSettingUnsaved: Store<boolean>;
   dismissUnsavedSetting(): void;
