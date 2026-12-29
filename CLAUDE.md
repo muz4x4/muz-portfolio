@@ -34,8 +34,9 @@ Agreed with Muz on 27 December 2026. Sections below describe the whole app, so c
 10. **0.12.0:** steps for loading statements from email, in setup and Settings (Muz, 29 December 2026).
 11. **0.13.0:** a small US beside a full-size $, graph labels on the graph, and lists on Home that fold away (Muz, 29 December 2026).
 12. **0.14.1:** the full help, with pictures, and a Help button on Home (Muz, 29 December 2026).
-13. **Next:** an export for an assistant to read, and assets and net worth.
-14. **Later:** help with raising cash, and pairs trading.
+13. **0.15.0:** a summary an assistant can read (Muz, 29 December 2026; section 5).
+14. **Next:** assets and net worth.
+15. **Later:** help with raising cash, and pairs trading.
 
 ## 2. Screens
 
@@ -43,13 +44,13 @@ Agreed with Muz on 27 December 2026. Sections below describe the whole app, so c
 This is the main screen, because stocks change the most. Muz agreed the designs on 27 December 2026.
 
 1. **Total** at the top: the whole portfolio, with its change in $ and %. Green for up, red for down. The range buttons change it and every row together. The last choice is remembered on the device; 1D is the first-time default.
-2. **Holdings,** largest value first. Each row: ticker with the company name under it, value with the price and its age under it, and change in % and $ (Muz, 29 December 2026). Holdings and the watchlist start open, fold away under their headings, and stay as the user left them on that device (`foldedLists`; Muz, 29 December 2026).
+2. **Holdings,** largest value first. Each row: ticker with the company name under it, value with the price and its age under it, and change in % and $ (Muz, 29 December 2026). Holdings and the watchlist start open, fold away under their headings, and stay as the user left them on that device (`foldedLists`; Muz, 29 December 2026). Holdings, Cash, No longer held and the watchlist each have a card behind them, so their headings stand out (Muz, 29 December 2026).
 3. **Cash,** then the **watchlist** in the user's own order. Watched items never count towards a total.
 4. **No longer held,** folded away under Cash: each stock sold completely, with its final profit in A$ (`listSold`). It opens the same screen as a holding, with what it cost and sold for in place of what is held. Its live price is asked for only while it is open (Muz, 29 December 2026).
 5. **Top line:** the version, which changes colour when a new one is ready; a small backup light; the demo button; an eye that hides dollar amounts; Help; and a large settings gear. On a narrow phone the version is cut short before anything is pushed off (Muz, 29 December 2026).
 6. When a backup is overdue, the small light becomes a large red bar, and a pop-up must be answered once a day.
 7. **Profit so far,** once anything has been sold: on sales, on what is still held, and the total, whatever the range (Muz, 29 December 2026). It is folded away under an arrow on the portfolio card, and the device remembers if it was left open. The total is the profit graph's latest figure, and the split uses average cost.
-8. No bar of tabs (Muz, 29 December 2026). Everything opens from Home, and every other screen has a Back button, and the gear in the same place as on Home (`HeaderEnd`; a phone held sideways is the exception, because Home has two columns there), in a header that stays in view. Cash is the $ button on the portfolio card, and the Cash row. Adding a trade is in Settings only, because most trades come from the broker's files.
+8. No bar of tabs (Muz, 29 December 2026). Everything opens from Home, and every other screen has a Back button, and the gear in the same place as on Home (`HeaderEnd`; a phone held sideways is the exception, because Home has two columns there), in a header that stays in view. Cash is the Cash button, with a small dollar sign, on the portfolio card, and the Cash row (Muz, 29 December 2026). Adding a trade is in Settings only, because most trades come from the broker's files.
 9. A wide screen shows Home and the open screen side by side. Only one set of range buttons ever shows: when a stock's chart is beside Home, the buttons under the chart change both.
 
 ### Ticker display
@@ -76,7 +77,7 @@ In Settings (Muz, 29 December 2026). After a change, `ChangeNotice` shows a bar 
 Under a stock's trades, "Select several to delete" shows once two or more were typed. Trades from a broker's file can't be selected, for the reason above.
 
 ### Demo
-Fifteen invented companies with moving prices, for trying the app or showing someone. It uses no network and never touches real data. An orange bar and purple cards make it obvious, and buttons in the bar reset it or go back.
+Fifteen invented companies with moving prices, for trying the app or showing someone. It uses no network and never touches real data. An orange bar and purple cards make it obvious, and buttons in the bar reset it or go back. Its whole portfolio stays under $50,000, in Help and on the Muz Apps page too, because large sums could put people off (Muz, 29 December 2026). A test checks it.
 
 ### How values roll up
 1. Stock positions add up to the **portfolio**.
@@ -254,7 +255,8 @@ No company should need to know more about a user than a phone number and email a
 1. Prefer data sources that need no account. Next best is an account needing only an email. Do not add a source that wants more without Muz's yes.
 2. No analytics, trackers, ads, or scripts, fonts or images from other sites. Enforce it with a Content Security Policy that lists only the data hosts in use.
 3. Price requests carry ticker symbols only. A search sends what the user types, or one company name from a file, and nothing else. Never send units, values, costs, names or any identity.
-4. All data stays on the device, except the encrypted backup. **One agreed exception** (Muz, 29 December 2026): the statement inbox, a Google Sheet that isn't encrypted, made only if the user asks for it, with a warning on its screen. Only the user can turn on loading from it (section 4). VERIFIED 29 December 2026: an assistant's Google connection can add rows to it, and the app reads them.
+4. All data stays on the device, except the encrypted backup. **Two agreed exceptions** (Muz, 29 December 2026), both off until the user turns them on. The first is the statement inbox, a Google Sheet that isn't encrypted, made only if the user asks for it, with a warning on its screen. Only the user can turn on loading from it (section 4). VERIFIED 29 December 2026: an assistant's Google connection can add rows to it, and the app reads them.
+   The second is the summary for an assistant: `Portfolio summary.txt` in the app's Drive folder, with what is held, cash and profit in plain words (`summaryText.ts`). It never holds trades, notes, broker references, keys or the passphrase, and a test checks that. `sharedSummary.ts` writes it after a sync, when the data has changed or an hour has passed, and bins it when turned off. The choice goes to the user's other devices, but restoring a backup never turns it on. UNVERIFIED: an assistant reading it in real Drive.
 5. API keys are typed into Settings on each device. They are never in the repo, the logs, an import file or a backup.
 
 What this cannot hide:
@@ -359,9 +361,9 @@ US exchanges trade about 23 hours on weekdays (overnight session since 6 Decembe
 Everyone who uses the app at Muz's address signs in through one Google project that Muz owns. Each user's backups go to their own Drive, and Muz cannot see them.
 
 - DOCUMENTED: `drive.file` is a non-sensitive permission, so it avoids Google's review for sensitive access and its 100-user limit on unapproved apps.
-- DOCUMENTED: while the project is in **Testing**, only 100 named people can sign in, they see a warning, and access lapses after 7 days. That is enough for Muz alone. Opening it to everyone means switching to **In production**.
+- DOCUMENTED: while the project is in **Testing**, only 100 named people can sign in, they see a warning, and access lapses after 7 days. **The project stays in Testing** (Muz, 29 December 2026), because there is no support email. So people ask Muz to add their Google account first, and the Help says so. Opening it to everyone means switching to **In production**.
 - DOCUMENTED: until Google verifies the app's branding, the sign-in screen shows only the web address, not the app's name or logo. Verification needs a home page and a privacy policy on a domain the owner has verified. They are `public/about.html` and `public/privacy.html`. Correct the policy in the same release as any change to what leaves the device.
-- DOCUMENTED: **the sign-in screen shows a support email address to every user.** It must be the owner's Google account or a Google Group they manage. Muz chooses which before others are let in.
+- DOCUMENTED: **the sign-in screen shows a support email address to every user.** It must be the owner's Google account or a Google Group they manage.
 - UNVERIFIED: whether Google accepts a `github.io` address for branding, and whether unverified branding shows users a warning with this permission.
 - Whatever happens with Google, backup to a file must work without it.
 
@@ -531,7 +533,7 @@ The first version covers steps 2 to 8, without Google Drive, assets and net wort
 8. **First-run setup guide,** joining the forms built above. Muz tries it from an empty app.
 9. **Run beside Yahoo** for a few weeks and explain any difference.
 10. **Full tests.**
-11. **Open to other users:** privacy policy page, support email, Google project to In production.
+11. **Open to other users.** Muz adds each person who wants Google Drive to the Google project, because it stays in Testing (section 7).
 
 Later:
 - Help with pairs trading: selling some of one stock to buy another, with a "sell X, buy Y" what-if. Information only, never advice.
@@ -542,7 +544,6 @@ Ask Muz one at a time, when each matters.
 
 1. If the free feeds miss a stock, or its pre-market and after-hours prices: accept the gap, type a price, or pay?
 2. Is backup and restore enough to keep the iPhone and iPad in step?
-3. Which support email should other users see on the Google sign-in screen? Needed before step 11.
 
 ## 11. Working rules
 

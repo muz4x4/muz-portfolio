@@ -40,7 +40,7 @@ export const features: HelpSection = {
         <li>Stocks you’ve sold, with their final profit</li>
         <li>A check of your holdings against IG’s own figures</li>
         <li>Undo for every change</li>
-        <li>Locked backups to a file. Google Drive backup and sync between devices is coming for everyone, and works now for people on its test list</li>
+        <li>Locked backups to a file. Google Drive backup and sync between devices too, once Muz has added your Google account</li>
         <li>A demo with made-up data</li>
       </ul>
     </>

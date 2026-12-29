@@ -3,11 +3,11 @@ import { openStatement, planInbox, type InboxItem } from '../../services';
 import { Actions, Button, formatDate, Message, Note, Row, ScreenHeader, SectionTitle, Stack } from '../../ui';
 import { useApp, usePortfolio, useStore, useWorkspace } from '../hooks';
 import { LoadFilesSteps } from '../load/LoadFilesSteps';
-import { go, goBack } from '../router';
+import { goBack } from '../router';
 import { AutomaticSwitch } from './AutomaticSwitch';
 import { EmailSteps } from './EmailSteps';
 import { InboxStatement } from './InboxStatement';
-import { DriveProblem, useNeedsSignIn } from './SignInButton';
+import { DriveProblem, NotConnected, useNeedsSignIn } from './SignInButton';
 import { countOf, describeState } from './statementText';
 
 /** The statements an assistant has put in the user's sheet, and what became of each. */
@@ -30,15 +30,6 @@ export function StatementInboxScreen() {
         : !opened ? <Inbox onOpen={setOpened} />
           : isLoading ? <LoadOne item={opened} onClose={close} />
             : <InboxStatement item={opened} onLoad={() => setIsLoading(true)} onClose={close} />)}
-    </>
-  );
-}
-
-function NotConnected() {
-  return (
-    <>
-      <Note>This needs Google Drive.</Note>
-      <Actions><Button onClick={() => go({ screen: 'drive' })}>Connect Google Drive</Button></Actions>
     </>
   );
 }

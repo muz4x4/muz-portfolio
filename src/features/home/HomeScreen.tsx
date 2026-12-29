@@ -35,33 +35,35 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
         {!isChartBeside && <div className={styles.ranges}><RangePicker /></div>}
       </div>
       <div>
-        {isEmpty ? <SectionTitle title="My holdings" /> : (
-          <header className={styles.columns}>
-            <FoldHeading isOpen={areHoldingsOpen} onToggle={() => app.toggleList('holdings')}>{areHoldingsOpen ? 'My holdings' : `My holdings (${summary.holdings.length})`}</FoldHeading>
-            {areHoldingsOpen ? <><span>Value</span><span>Largest first</span></> : <b>{formatMoney(summary.stocksValue, { isHidden })}</b>}
-          </header>
-        )}
-        {isEmpty && (
-          <div className={styles.empty}>
-            <p style={{ marginBottom: 12 }}>Nothing here yet. Load your broker’s files, add a stock by hand, or try the demo.</p>
-            <Button look="plain" onClick={() => go({ screen: 'load-files' })}>Load files</Button>
-            <Button look="link" onClick={() => go({ screen: 'trade' })}>Add a stock</Button>
-          </div>
-        )}
-        {areHoldingsOpen && summary.holdings.map(({ instrument, value, gain }) => (
-          <HoldingRow
-            key={instrument.id} id={instrument.id} symbol={instrument.symbol} name={instrument.name} kind={instrument.kind}
-            currency={instrument.currency}
-            value={value === null ? null : formatMoney(value, { isHidden })}
-            percent={formatPercent(gain && gainPercent(gain))}
-            gain={gain ? formatMove(gain.amount, { isHidden }) : 'No history yet'}
-            direction={moveColour(gain?.amount ?? null)}
-            isOpen={instrument.id === openId}
-          />
-        ))}
-        <HomeCashRow />
+        <section className={styles.panel}>
+          {isEmpty ? <SectionTitle title="My holdings" /> : (
+            <header className={styles.columns}>
+              <FoldHeading isOpen={areHoldingsOpen} onToggle={() => app.toggleList('holdings')}>{areHoldingsOpen ? 'My holdings' : `My holdings (${summary.holdings.length})`}</FoldHeading>
+              {areHoldingsOpen ? <><span>Value</span><span>Largest first</span></> : <b>{formatMoney(summary.stocksValue, { isHidden })}</b>}
+            </header>
+          )}
+          {isEmpty && (
+            <div className={styles.empty}>
+              <p style={{ marginBottom: 12 }}>Nothing here yet. Load your broker’s files, add a stock by hand, or try the demo.</p>
+              <Button look="plain" onClick={() => go({ screen: 'load-files' })}>Load files</Button>
+              <Button look="link" onClick={() => go({ screen: 'trade' })}>Add a stock</Button>
+            </div>
+          )}
+          {areHoldingsOpen && summary.holdings.map(({ instrument, value, gain }) => (
+            <HoldingRow
+              key={instrument.id} id={instrument.id} symbol={instrument.symbol} name={instrument.name} kind={instrument.kind}
+              currency={instrument.currency}
+              value={value === null ? null : formatMoney(value, { isHidden })}
+              percent={formatPercent(gain && gainPercent(gain))}
+              gain={gain ? formatMove(gain.amount, { isHidden }) : 'No history yet'}
+              direction={moveColour(gain?.amount ?? null)}
+              isOpen={instrument.id === openId}
+            />
+          ))}
+        </section>
+        <div className={styles.panel}><HomeCashRow /></div>
         <NoLongerHeld openId={openId} />
-        <section className={styles.watching}>
+        <section className={`${styles.panel} ${styles.watching}`}>
           <header>
             <FoldHeading isOpen={isWatchingOpen} onToggle={() => app.toggleList('watching')}>{isWatchingOpen ? 'Watching' : `Watching (${portfolio.watchlist.length})`}</FoldHeading>
             <button type="button" onClick={() => go({ screen: 'watchlist' })}>Edit</button>
@@ -107,7 +109,7 @@ function Hero({ summary, range, isHidden }: { summary: PortfolioSummary; range: 
     <section className={styles.hero}>
       <header>
         <h1>Portfolio</h1>
-        <button type="button" className={styles.cash} aria-label="Cash" onClick={() => go({ screen: 'cash' })}><Icon name="dollar" size={26} weight={2.4} /></button>
+        <button type="button" onClick={() => go({ screen: 'cash' })}><Icon name="dollar" size={18} weight={2.4} />Cash</button>
         <button type="button" onClick={() => go({ screen: 'graph', id: 'value' })}><Icon name="graph" size={20} />Graph</button>
       </header>
       <div className={styles.total}>{formatMoney(total, { isHidden })}</div>

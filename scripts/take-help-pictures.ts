@@ -12,6 +12,8 @@ const FOLDER = 'src/features/help/pictures';
 const PHONE = { width: 390, height: 800 };
 const TABLET = { width: 1180, height: 820 };
 const PASSPHRASE = 'made up words only';
+/** How often the demo's prices move, as in `demoMarket.ts`. */
+const DEMO_TICK = 1_500;
 const HIDE_DEMO = '[class*="_demoBar_"], [class*="_demoTag_"], [class*="_demo_"] { display: none !important }';
 
 type Shoot = (name: string, options?: { rings?: Locator[]; from?: Locator; to?: Locator; badges?: 'above' | 'below' }) => Promise<void>;
@@ -64,6 +66,13 @@ async function run(browser: Browser, address: string, scene: Scene, viewport: { 
   const { origin } = new URL(address);
   await context.route((url) => url.origin !== origin && url.protocol.startsWith('http'), (route) => route.abort());
   const page = await context.newPage();
+  // The demo's prices stand still, so the figures in one picture add up with those in the next.
+  if (isDemo) {
+    await page.addInitScript((tick) => {
+      const start = window.setInterval.bind(window);
+      window.setInterval = ((run: () => void, wait?: number) => (wait === tick ? 0 : start(run, wait))) as typeof window.setInterval;
+    }, DEMO_TICK);
+  }
   await page.goto(address);
   if (isDemo) {
     await button(page, /Try the demo/).click();

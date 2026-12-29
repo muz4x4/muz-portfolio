@@ -1,7 +1,16 @@
 # Changes
 
-## 0.14.3
-- A page about the app and a privacy policy, which Google needs before other people can connect Google Drive.
+## 0.15.2
+- Help now says how to use Google Drive: Muz has to add your Google account first, and which addresses count as one.
+- A page about the app, and a privacy policy.
+
+## 0.15.1
+- The demo and the pictures in Help now show a smaller portfolio, of about $43,000.
+
+## 0.15.0
+- **Summary for Claude.** If you turn it on, the app keeps a plain summary of your portfolio in your Google Drive, so Claude, or another assistant you connect to your Drive, can answer questions about it. It’s off to start with, and the file isn’t locked. Find it in Settings, Google Drive.
+- My holdings, Cash and No longer held on Home each have a card behind them, like Watching, so their headings stand out.
+- The Cash button on Home now says Cash.
 
 ## 0.14.2
 - **Finish setup.** If you leave the setup guide part way, Home has a button to go back to where you were, until it’s done.

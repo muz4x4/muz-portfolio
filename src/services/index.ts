@@ -1,6 +1,7 @@
 export * from './app';
 export type { Backups, OpenedBackup, PreparedBackup } from './backups';
 export type { DriveBackup, DriveState, DriveStatus, DriveSync, FoundInDrive, OnStep } from './driveState';
+export type { SharedSummary, SummaryState } from './sharedSummary';
 export type { InboxContents } from './statementInbox';
 export type { InboxNotice, StatementLoader } from './statementLoader';
 export type { ExchangeRate } from './exchangeRates';
