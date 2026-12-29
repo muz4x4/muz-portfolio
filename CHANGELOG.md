@@ -4,6 +4,10 @@
 - **Show or hide on the ticker display.** Its new button has the same switches as the other graphs, and your choices are shared between them. Volume now shows there too, and the dashed line on every period.
 - When the dashed line is too far from the prices to fit on a graph, its name and price now show at the edge with an arrow. Before, it was left out without a word.
 
+## 0.15.2
+- Help now says how to use Google Drive: Muz has to add your Google account first, and which addresses count as one.
+- A page about the app, and a privacy policy.
+
 ## 0.15.1
 - The demo and the pictures in Help now show a smaller portfolio, of about $43,000.
 

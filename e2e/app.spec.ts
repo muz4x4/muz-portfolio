@@ -145,6 +145,15 @@ test('several typed trades can be deleted at once, and brought back', async ({ a
   await expect(trades).toHaveCount(count);
 });
 
+test('the pages Google asks for open, and lead to each other and the app', async ({ page }) => {
+  await page.goto('./about.html');
+  await page.getByRole('link', { name: 'Read the privacy policy' }).click();
+  await expect(page.getByRole('heading', { name: 'Privacy policy' })).toBeVisible();
+  await page.getByRole('link', { name: 'About Muz Portfolio' }).click();
+  await page.getByRole('link', { name: 'Open the app' }).click();
+  await expect(page.getByRole('button', { name: /Try the demo/ })).toBeVisible();
+});
+
 test('a 1D graph fills its width, whichever hours have prices', async ({ app }) => {
   await app.getByRole('button', { name: /Try the demo/ }).click();
   // The demo, like free price history, has almost nothing outside the main session.
