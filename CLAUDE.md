@@ -77,7 +77,7 @@ In Settings (Muz, 29 December 2026). After a change, `ChangeNotice` shows a bar 
 Under a stock's trades, "Select several to delete" shows once two or more were typed. Trades from a broker's file can't be selected, for the reason above.
 
 ### Demo
-Fifteen invented companies with moving prices, for trying the app or showing someone. It uses no network and never touches real data. An orange bar and purple cards make it obvious, and buttons in the bar reset it or go back.
+Fifteen invented companies with moving prices, for trying the app or showing someone. It uses no network and never touches real data. An orange bar and purple cards make it obvious, and buttons in the bar reset it or go back. Its whole portfolio stays under $50,000, in Help and on the Muz Apps page too, because large sums could put people off (Muz, 29 December 2026). A test checks it.
 
 ### How values roll up
 1. Stock positions add up to the **portfolio**.
