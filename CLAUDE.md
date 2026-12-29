@@ -383,7 +383,7 @@ How it works:
 
 ### Version and update
 1. Show the version number. Keep it in one place.
-2. New versions download by themselves. The app then switches by itself, with no tap: when it is opened, comes back from the background, or hasn't been touched for 10 seconds, but never while anything is saving, syncing, backing up, typed, or could still be undone (Muz, 29 December 2026; `isResting`). The version on Home changes colour when one is ready, for switching at once. That way suggests a backup first unless the light is green.
+2. New versions download by themselves. The app then switches by itself, with no tap: when it is opened, comes back from the background, or hasn't been touched for 10 seconds, but never while anything is saving, syncing, backing up, typed, or could still be undone (Muz, 29 December 2026; `isResting`). The version on Home changes colour when one is ready, for switching at once. That way suggests a backup first unless the light is green. A stalled download is dropped and tried again (`public/worker-fetch.js`), because one that hangs would hold up every later version.
 3. An update never loses data. Test it with data saved by the previous version.
 
 ## 8. Architecture and code

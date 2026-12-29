@@ -4,10 +4,16 @@ import { createStore, type Store } from './store';
 const CHECK_EVERY = 30 * 60_000;
 /** Longer than this and the app opens on the version it has. */
 const SWITCH_WITHIN = 3_000;
+/** How often a download is looked at. A device that slept can miss the event that says it finished. */
+const LOOK_EVERY = 5_000;
+const SLOW_AFTER = 60_000;
+/** Waits this long after each failed download. After the last, it waits for the next check. */
+const RETRY_AFTER = [10_000, 60_000, 5 * 60_000];
+const VERSION_WITHIN = 10_000;
 
 export type UpdateState =
   | { stage: 'current' }
-  | { stage: 'downloading' }
+  | { stage: 'downloading'; isSlow: boolean }
   | { stage: 'ready'; version: string | null };
 
 export interface Updates {
@@ -43,6 +49,8 @@ export function createUpdates(version: string, mayReopen: () => boolean): Update
   const state = createStore<UpdateState>({ stage: 'current' });
   let registration: ServiceWorkerRegistration | undefined;
   let isSwitching = false;
+  let watching: ReturnType<typeof setInterval> | undefined;
+  let failures = 0;
 
   const quietMoment = createQuietMoment({
     isWanted: () => state.get().stage === 'ready' && !isSwitching,
@@ -56,31 +64,54 @@ export function createUpdates(version: string, mayReopen: () => boolean): Update
     else location.reload();
   }
 
-  async function announce(): Promise<void> {
-    state.set({ stage: 'ready', version: await publishedVersion() });
+  /** Ready at once. The number is only for show, so nothing waits for it. */
+  function announce(): void {
+    clearInterval(watching);
+    failures = 0;
+    state.set({ stage: 'ready', version: null });
+    void publishedVersion().then((published) => {
+      if (published && state.get().stage === 'ready') state.set({ stage: 'ready', version: published });
+    });
   }
 
   function follow(worker: ServiceWorker | null): void {
     // With no controller this is the first visit, so there is nothing to update from.
     if (!worker || !navigator.serviceWorker.controller) return;
-    state.set({ stage: 'downloading' });
-    worker.addEventListener('statechange', () => {
-      if (worker.state === 'installed') void announce();
-      if (worker.state === 'redundant') state.set({ stage: 'current' });
-    });
+    clearInterval(watching);
+    const startedAt = Date.now();
+    state.set({ stage: 'downloading', isSlow: false });
+
+    const look = () => {
+      if (state.get().stage !== 'downloading') return;
+      if (registration?.waiting) return announce();
+      if (worker.state === 'redundant') return retryLater();
+      if (Date.now() - startedAt >= SLOW_AFTER) state.set({ stage: 'downloading', isSlow: true });
+    };
+    worker.addEventListener('statechange', look);
+    watching = setInterval(look, LOOK_EVERY);
+  }
+
+  function retryLater(): void {
+    clearInterval(watching);
+    // A newer version still has its own turn.
+    if (registration?.installing) return follow(registration.installing);
+    state.set({ stage: 'current' });
+    const wait = RETRY_AFTER[failures];
+    failures += 1;
+    if (wait !== undefined) setTimeout(() => void check(), wait);
   }
 
   async function register(): Promise<void> {
     if (!('serviceWorker' in navigator) || !import.meta.env.PROD) return;
     registration = await navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { updateViaCache: 'none' });
-    if (registration.waiting && navigator.serviceWorker.controller) void announce();
+    if (registration.waiting && navigator.serviceWorker.controller) announce();
     follow(registration.installing);
     registration.addEventListener('updatefound', () => follow(registration?.installing ?? null));
     const hadController = navigator.serviceWorker.controller !== null;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (isSwitching) return location.reload();
       // Another window switched, which leaves this one an old page on the new version's files.
-      if (hadController) void announce();
+      if (hadController) announce();
     });
     setInterval(() => void check(), CHECK_EVERY);
     document.addEventListener('visibilitychange', () => {
@@ -110,7 +141,7 @@ export function createUpdates(version: string, mayReopen: () => boolean): Update
 
 async function publishedVersion(): Promise<string | null> {
   try {
-    const response = await fetch(`${import.meta.env.BASE_URL}version.json`, { cache: 'no-store' });
+    const response = await fetch(`${import.meta.env.BASE_URL}version.json`, { cache: 'no-store', signal: AbortSignal.timeout(VERSION_WITHIN) });
     const { version } = (await response.json()) as { version?: unknown };
     return typeof version === 'string' ? version : null;
   } catch {
