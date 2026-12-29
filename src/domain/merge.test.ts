@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { cashNow, dropOverride, typeCash } from './cashRecord';
 import { createInstrument } from './instrument';
 import { answerClash, countQuestions, dropSetAside, isSamePortfolio, mergeCopies, recordEdit, restoreEverywhere } from './merge';
 import {
@@ -275,6 +276,24 @@ describe('a broker’s record of a trade', () => {
 
 describe('things taken back with Undo', () => {
   const start = cash(NOTHING, 10, 100);
+  it('carries an override and its removal to the other device', () => {
+    const records = edit(start, 11, (p) => ({ ...saveMovement(p, { id: 'm', kind: 'money-in', amount: 50, date: '2026-01-01', note: null, reference: null, source: 'file', enteredAt: 1 }), cashFileOn: '2026-01-02' }));
+    const override = (data: UserData, at: number, balance: number) => edit(data, at, (p) => typeCash(p, { id: `o${at}`, balance, enteredAt: at, note: null }));
+    const on = meet(records, override(records, 20, 45));
+    expect(cashNow(on.portfolio)).toMatchObject({ balance: 45, source: 'override' });
+    const changed = override(on, 30, 40);
+    expect(cashNow(meet(on, changed).portfolio)?.balance).toBe(40);
+    const off = meet(changed, edit(changed, 40, dropOverride));
+    expect(cashNow(off.portfolio)).toMatchObject({ balance: 50, source: 'records' });
+
+    const asked = meet(override(records, 20, 45), override(records, 21, 44));
+    const [clash] = asked.sync.clashes;
+    if (!clash) throw new Error('Two overrides should be a question.');
+    const answered = answerClash(asked, clash, 'other', 30, 'answer');
+    expect(cashNow(answered.portfolio)).toMatchObject({ balance: 45, source: 'override' });
+    expect(countQuestions(answered.sync)).toBe(0);
+    expect(cashNow(edit(answered, 40, dropOverride).portfolio)?.source).toBe('records');
+  });
   it('does not bring back an undone cash balance', () => {
     const after = cash(start, 20, 90);
     const undone = edit(after, 30, () => start.portfolio);
@@ -332,7 +351,7 @@ describe('any order of edits and meetings', () => {
       const data = devices[index] ?? NOTHING;
       const known = data.portfolio.trades[pick(Math.max(1, data.portfolio.trades.length))];
       const instrument = [demo, other][pick(2)] ?? demo;
-      const action = pick(12);
+      const action = pick(13);
       devices[index] = edit(data, at, (portfolio) => {
         if (action <= 2) {
           const item = trade(`t${step}`, { instrumentId: instrument.id, side: pick(2) ? 'buy' : 'sell', units: 1 + pick(9), date: `2026-01-0${1 + pick(9)}`, enteredAt: step, reference: pick(3) ? null : `R${pick(4)}` });
@@ -350,8 +369,9 @@ describe('any order of edits and meetings', () => {
           return result.ok ? result.portfolio : portfolio;
         }
         if (action === 5) return setCash(portfolio, { id: `c${step}`, balance: pick(5), enteredAt: at, note: null });
+        if (action === 12) return pick(3) ? typeCash(portfolio, { id: `o${step}`, balance: pick(5), enteredAt: at, note: null }) : dropOverride(portfolio);
         if (action === 6) return pick(2) ? addToWatchlist(portfolio, third) : removeFromWatchlist(portfolio, third.id);
-        if (action === 9) return saveMovement(portfolio, { id: pick(2) ? `m${pick(4)}` : `ig:${step}`, kind: 'other', amount: pick(3), date: '2026-01-01', note: null, reference: pick(2) ? `r${pick(3)}` : null, source: 'typed', enteredAt: step });
+        if (action === 9) return saveMovement(portfolio, { id: pick(2) ? `m${pick(4)}` : `ig:${step}`, kind: pick(2) ? 'money-in' : 'other', amount: pick(3), date: '2026-01-01', note: null, reference: pick(2) ? `r${pick(3)}` : null, source: 'typed', enteredAt: step });
         if (action === 10) return pick(2) ? setTypedPrice(portfolio, other.id, { price: pick(5), enteredAt: at }) : { ...portfolio, cashFileOn: `2026-01-0${1 + pick(5)}`, brokerNames: { name: [demo, other][pick(2)]?.id ?? '' } };
         if (action === 11) return undoTo[index]?.portfolio ?? portfolio;
         return portfolio;

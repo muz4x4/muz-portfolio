@@ -16,8 +16,9 @@ One word for one idea. Use these words in code, tests and comments. The types ar
 | **change log** | When each trade, deletion and the watchlist last changed. Used to merge two devices. |
 | **movement** | Cash that came in or left for any reason except a trade. On screen: "Money in", "Money out", "Dividend" or "Other". |
 | **direction** | Whether a movement added to cash or took from it. |
-| **cash record** | What cash should be, worked out from every movement and trade. The cash balance is what the user typed. |
-| **cash check** | The balance the user entered, set against the cash record, with how recent the broker's file is. |
+| **cash record** | What cash should be, worked out from every movement and trade. |
+| **override** | A cash figure the user typed in place of the one worked out from their broker's files. |
+| **cash check** | The balance the user typed, set against the cash record, with how recent the broker's file is. |
 | **statement** | IG's daily PDF: the trades, payments, cash and holdings of one day. |
 | **deal code** | The short trade reference on a statement, which is the end of the full one. |
 | **freshness** | How recent that file is: fresh, ageing or old. On screen it is the colour of a number. |

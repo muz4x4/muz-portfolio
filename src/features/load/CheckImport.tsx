@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { buildPosition, latestCash, totalAmount, type Movement, type MovementKind, type Portfolio } from '../../domain';
+import { buildPosition, cashNow, totalAmount, type Movement, type MovementKind, type Portfolio } from '../../domain';
 import type { ImportPlan, OpenedFiles } from '../../services';
 import { Actions, Button, formatDate, formatMoney, formatMove, formatUnits, MASK, MainAction, Message, Note, Row, SectionTitle } from '../../ui';
 import { useApp, useStore } from '../hooks';
@@ -31,13 +31,14 @@ export function CheckImport({ contents, saved, planFor, onSave, onTickers, onCan
   const others = { answers, withMovements, withWatched };
   const records = planFor({ ...others, withCash: false });
   const { cash, questions, problems } = records;
-  const canSetCash = cash !== null && cash.balance >= 0;
+  const canSetCash = cash !== null && !cash.isWorkedOut && cash.balance >= 0;
   const withCash = canSetCash && (cashChoice ?? cash.isSuggested);
   const choices = { ...others, withCash };
   const plan = planFor(choices);
   const unanswered = questions.filter(({ id }) => answers[id] === undefined).length;
   const isNothingNew = plan.portfolio === saved;
-  const currentCash = latestCash(saved)?.balance;
+  const currentCash = cashNow(saved)?.balance;
+  const cashAfter = cashNow(plan.portfolio);
   const replaced = [...plan.replacedTrades, ...plan.replacedMovements];
 
   async function save(): Promise<void> {
@@ -71,6 +72,13 @@ export function CheckImport({ contents, saved, planFor, onSave, onTickers, onCan
             ? `The closing cash on your statement of ${formatDate(cash.statementOn)}${cash.isSuggested ? '' : ', though you’ve typed a balance since'}`
             : 'Everything in, less everything out. It should match your broker’s cash figure'}{currentCash === undefined ? '' : `. Now ${formatMoney(currentCash, { decimals: 2, isHidden })}`}.
         </Choice>
+      )}
+
+      {cash?.isWorkedOut && cashAfter && (
+        <Row
+          title="Cash" end={<strong>{formatMoney(cashAfter.balance, { decimals: 2, isHidden })}</strong>}
+          detail={cashAfter.source === 'override' ? 'Your own figure stays in use' : `Everything in, less everything out. It should match your broker’s cash figure${currentCash === undefined || currentCash === cashAfter.balance ? '' : `. Now ${formatMoney(currentCash, { decimals: 2, isHidden })}`}`}
+        />
       )}
 
       {plan.portfolio.cashFileOn !== saved.cashFileOn && plan.portfolio.cashFileOn && (

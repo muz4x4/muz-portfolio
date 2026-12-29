@@ -63,6 +63,15 @@ function BalanceCard({ summary }: { summary: MoneySummary }) {
   const { gap, isBalanced } = summary;
   const updateCash = (text: string) => <div className={styles.cardActions}><Button look="light" onClick={() => go({ screen: 'cash' })}>{text}</Button></div>;
 
+  if (summary.isCashWorkedOut) {
+    return (
+      <Card isBrand>
+        <h2 className={styles.answer}>{describeBalance(summary, isHidden)}</h2>
+        <p className={styles.brandText}>Cash is worked out from these same entries, so this page always adds up and can’t show a missing one. To be sure, compare your cash with your broker’s own figure.</p>
+        {updateCash('See your cash')}
+      </Card>
+    );
+  }
   if (gap === null) {
     return (
       <Card isBrand>

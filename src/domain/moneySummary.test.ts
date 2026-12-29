@@ -87,6 +87,11 @@ describe('summariseMoney', () => {
     expect(check({ movements: [move('money-in', 1_000)], cash: 999 }).isBalanced).toBe(false);
   });
 
+  it('claims no check when cash comes from the same records', () => {
+    const portfolio: Portfolio = { ...EMPTY_PORTFOLIO, movements: [move('money-in', 300)], cashFileOn: '2026-01-02' };
+    expect(summariseMoney(portfolio, [])).toMatchObject({ cash: 300, isCashWorkedOut: true, gap: null, isBalanced: false });
+  });
+
   it('agrees with the cash record on what cash should be', () => {
     const movements = [move('money-in', 1_000), move('money-out', -100)];
     const trades = [trade(b.id, 'opening', 5, 500), trade(a.id, 'buy', 10, 300)];

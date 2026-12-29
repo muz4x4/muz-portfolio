@@ -44,10 +44,11 @@ const SECTIONS: Section[] = [
   {
     title: 'Cash and money',
     topics: [
-      ['Cash', 'Tap Cash and type the new balance. A trade changes it only if you tick Update cash too.'],
-      ['Is my cash right?', 'Once you’ve loaded files, Cash shows how far your balance is from them, to the cent. Green means the files are under a week old, yellow up to 30 days, and red older.'],
+      ['Cash', 'Once you’ve loaded your broker’s Transactions file, cash works itself out from your files, plus any trades and payments you add. Without a file, tap Cash and type the balance. Then a trade changes it only if you tick Update cash too.'],
+      ['Is my cash right?', 'Compare it with your broker’s own cash figure. If they differ, something is missing, so load newer files. Its colour shows how old the files are: green is under a week, yellow up to 30 days, and red older.'],
+      ['Use my own figure', 'A box on Cash, off to start with. Tick it to type a figure that’s used in place of the one from your files. The app shows how far apart the two are, to the cent. Untick it to go back. Past balances always come from your files.'],
       ['Money in and out', 'Open it from Cash. It lists what you’ve put in, such as deposits, and what you’ve taken out, such as pension payments, with a total for each. Beside them is the profit or loss on your investments.'],
-      ['An unexplained amount', 'What went in, less what came out, plus profit should equal what you have now. Any difference shows as unexplained. It usually means a payment, trade or dividend is missing, or your cash balance is out of date.'],
+      ['An unexplained amount', 'What went in, less what came out, plus profit should equal what you have now. Any difference shows as unexplained. It usually means a payment, trade or dividend is missing, or the cash you typed is out of date. When cash is worked out from your files there’s nothing separate to check, so compare it with your broker’s figure.'],
     ],
   },
   {

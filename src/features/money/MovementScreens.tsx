@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  deleteMovement, emptyMovementEntry, isCashSetAfter, latestCash, movementEntryOf, saveMovement, setCash, type CashEntry, type Movement,
+  cashNow, deleteMovement, emptyMovementEntry, isCashSetAfter, movementEntryOf, saveMovement, typeCash, type CashNow, type Movement,
   type MovementValues,
 } from '../../domain';
 import { Actions, Button, Card, formatDateTime, formatMoney, Message, Note, Row, ScreenHeader } from '../../ui';
@@ -18,7 +18,9 @@ export function AddMovementScreen() {
   /** Null until the user chooses, so that the suggestion can follow the date. */
   const [cashChoice, setCashChoice] = useState<boolean | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const cash = latestCash(portfolio);
+  const current = cashNow(portfolio);
+  /** Only a typed balance needs updating. One worked out from the files follows by itself. */
+  const cash = current?.source === 'records' ? null : current;
   // Nothing can come out before something goes in, so money in comes first.
   const firstKind = portfolio.movements.some(({ kind }) => kind === 'money-in') ? 'money-out' : 'money-in';
 
@@ -31,7 +33,7 @@ export function AddMovementScreen() {
       const saved = saveMovement(data, movement);
       const balance = balanceAfter(cash, values);
       if (balance === null || balance < 0 || !withCash(values)) return saved;
-      return setCash(saved, { id: crypto.randomUUID(), balance, enteredAt: movement.enteredAt, note: `After: ${KIND_NAMES[values.kind].toLowerCase()}` });
+      return typeCash(saved, { id: crypto.randomUUID(), balance, enteredAt: movement.enteredAt, note: `After: ${KIND_NAMES[values.kind].toLowerCase()}` });
     });
     setIsSaving(false);
     if (!problem) goBack();
@@ -48,7 +50,7 @@ export function AddMovementScreen() {
 }
 
 function CashChoice({ cash, values, isTicked, onChange }:
-  { cash: CashEntry; values: MovementValues | null; isTicked: boolean; onChange(isTicked: boolean): void }) {
+  { cash: CashNow; values: MovementValues | null; isTicked: boolean; onChange(isTicked: boolean): void }) {
   const portfolio = usePortfolio();
   const isHidden = useStore(useApp().areAmountsHidden);
   const after = balanceAfter(cash, values);
@@ -65,13 +67,13 @@ function CashChoice({ cash, values, isTicked, onChange }:
         </label>
       </Card>
       {values && isCashSetAfter(portfolio, values.date) && (
-        <Note>You set your cash after this date, on {formatDateTime(cash.enteredAt)}, so it probably counts this already.</Note>
+        <Note>You set your cash after this date, on {formatDateTime(cash.enteredAt ?? 0)}, so it probably counts this already.</Note>
       )}
     </>
   );
 }
 
-function balanceAfter(cash: CashEntry | null, values: MovementValues | null): number | null {
+function balanceAfter(cash: CashNow | null, values: MovementValues | null): number | null {
   // Whole cents, so that adding decimals never leaves a stray fraction in a balance.
   return cash && values ? Math.round((cash.balance + values.amount) * 100) / 100 : null;
 }
@@ -79,6 +81,7 @@ function balanceAfter(cash: CashEntry | null, values: MovementValues | null): nu
 /** Changing or deleting money in or out that was already added. */
 export function EditMovementScreen({ movement }: { movement: Movement }) {
   const { portfolio: store } = useWorkspace();
+  const portfolio = usePortfolio();
   const [isDeleting, setIsDeleting] = useState(false);
 
   async function finish(change: Promise<string | null>): Promise<void> {
@@ -102,7 +105,7 @@ export function EditMovementScreen({ movement }: { movement: Movement }) {
           ? <Row title="Delete this?" detail="Undo brings it back until you close the app." end={<Button look="danger" style={{ width: 'auto' }} onClick={() => void finish(store.edit((data) => deleteMovement(data, movement.id)))}>Delete</Button>} />
           : <Button look="danger" onClick={() => setIsDeleting(true)}>Delete</Button>}
       </Actions>
-      <Note>Cash stays as it is. Update it yourself if you need to.</Note>
+      <Note>{cashNow(portfolio)?.source === 'records' ? 'Cash follows by itself.' : 'Cash stays as it is. Update it yourself if you need to.'}</Note>
     </>
   );
 }

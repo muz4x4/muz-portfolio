@@ -1,5 +1,10 @@
 # Changes
 
+## 0.8.0
+- Cash now works itself out from your broker’s files, plus any trades and payments you add. Past balances show only that history, with what changed cash each day.
+- To use a different figure, tap Cash and tick “Use my own figure”. The app shows how far it is from your files. It’s off to start with, so a balance you typed before is no longer used once files are loaded.
+- The ticker display shows the ticker code much larger, with a smaller price.
+
 ## 0.7.5
 - The last button on a screen no longer runs into the tabs. There’s now space below it, and a clear edge above the tabs.
 

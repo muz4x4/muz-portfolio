@@ -10,6 +10,11 @@
 .check .quiet { color: var(--muted); font-size: 14px; }
 .actions { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 
+.override { display: flex; align-items: center; gap: 12px; min-height: 64px; margin-top: 6px; padding: 8px 16px; }
+.override input { flex: none; width: 26px; height: 26px; accent-color: var(--up); }
+.override b { display: block; font-size: 17px; }
+.override small { font-size: 14px; color: var(--muted); }
+
 .homeEnd { text-align: right; }
 .homeEnd strong { display: block; font-size: 17px; }
 .homeEnd small { font-size: 14px; font-weight: 600; }

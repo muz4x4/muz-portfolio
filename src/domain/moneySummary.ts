@@ -1,4 +1,4 @@
-import { latestCash } from './portfolio';
+import { cashNow } from './cashRecord';
 import { tradesByInstrument, type Holding } from './portfolioSummary';
 import { buildPosition } from './position';
 import type { IsoDate, Movement, MovementKind, Portfolio } from './types';
@@ -27,7 +27,9 @@ export interface MoneySummary {
   expected: number;
   stocks: number;
   cash: number | null;
-  /** What there is now, less what there should be. Null until a cash balance is entered. */
+  /** Whether `cash` comes from these same records. Then it always agrees with them, which proves nothing. */
+  isCashWorkedOut: boolean;
+  /** What there is now, less what there should be. Null without a typed cash balance to check. */
   gap: number | null;
   isBalanced: boolean;
   /** Holdings with no price, which are counted at their cost. */
@@ -64,10 +66,12 @@ export function summariseMoney(
   const heldProfit = stocks - heldCost;
 
   const expected = moneyIn - moneyOut + openingCost + heldProfit + salesProfit + dividends + other;
-  const cash = latestCash(portfolio)?.balance ?? null;
-  const gap = cash === null ? null : cash + stocks - expected;
+  const now = cashNow(portfolio);
+  const cash = now?.balance ?? null;
+  const isCashWorkedOut = now?.source === 'records';
+  const gap = cash === null || isCashWorkedOut ? null : cash + stocks - expected;
   return {
-    moneyIn, moneyOut, openingCost, heldProfit, salesProfit, dividends, other, expected, stocks, cash, gap,
+    moneyIn, moneyOut, openingCost, heldProfit, salesProfit, dividends, other, expected, stocks, cash, isCashWorkedOut, gap,
     isBalanced: gap !== null && Math.abs(gap) < TOLERANCE,
     countedAtCost,
   };

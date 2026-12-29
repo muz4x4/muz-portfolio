@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createInstrument, EMPTY_PORTFOLIO, latestCash, type Movement, type Portfolio, type Trade } from '../domain';
+import { cashNow, createInstrument, EMPTY_PORTFOLIO, latestCash, type Movement, type Portfolio, type Trade } from '../domain';
 import { readIgStatement } from './igStatement';
 import { addHomeTotals, combineFiles } from './importContents';
 import { planImport, type ImportChoices, type ImportPlan } from './importPlan';
@@ -144,8 +144,8 @@ describe('Yahoo', () => {
 describe('cash', () => {
   it('is offered from the newest statement, and brings the records up to the day before it', () => {
     const { portfolio, cash: offered } = plan([statement], history);
-    expect(offered).toEqual({ balance: 6515, shortOn: null, statementOn: '2026-01-09', statementOutBy: 0, isSuggested: true });
-    expect(latestCash(portfolio)?.balance).toBe(6515);
+    expect(offered).toEqual({ balance: 6515, shortOn: null, statementOn: '2026-01-09', statementOutBy: 0, isWorkedOut: true, isSuggested: true });
+    expect(cashNow(portfolio)).toMatchObject({ balance: 6515, source: 'records' });
     expect(portfolio.cashFileOn).toBe('2026-01-08');
   });
 
@@ -162,13 +162,14 @@ describe('cash', () => {
   it('expects no match from someone who never loaded their history', () => {
     const { portfolio, cash: offered } = plan([statement]);
     expect(portfolio.cashFileOn).toBeNull();
-    expect(offered).toMatchObject({ balance: 6515, shortOn: null, statementOutBy: 0, isSuggested: true });
+    expect(offered).toMatchObject({ balance: 6515, shortOn: null, statementOutBy: 0, isWorkedOut: false, isSuggested: true });
+    expect(latestCash(portfolio)?.balance).toBe(6515);
   });
 
   it('is not offered from a statement older than something already here', () => {
     const later: MadeUpStatement = { printed: '16 January 2026', opening: 6515, lines: [paymentLine({ day: '15Jan26', code: '210000003' })] };
     const saved = load([statement, later], history);
-    expect(latestCash(saved)?.balance).toBe(4515);
+    expect(cashNow(saved)?.balance).toBe(4515);
     expect(plan([statement], saved)).toMatchObject({ cash: null, portfolio: saved });
     expect(plan([statement], holding(typed({ date: '2026-01-20', units: 5 }))).cash).toBeNull();
   });

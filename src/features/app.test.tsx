@@ -38,7 +38,7 @@ describe('every screen opens', () => {
   const screens: [Route, RegExp][] = [
     [{ screen: 'home' }, /^Cash$/],
     [{ screen: 'trade' }, /^Trade|Add a trade/],
-    [{ screen: 'cash' }, /In your portfolio now/],
+    [{ screen: 'cash' }, /Worked out from your files/],
     [{ screen: 'money' }, /Money in and out/],
     [{ screen: 'add-movement' }, /Amount/],
     [{ screen: 'load-files' }, /Load files/],
@@ -89,13 +89,18 @@ describe('Home', () => {
   });
 });
 
-it('saves a new cash balance to the cent, and undoes it', async () => {
+it('puts the user’s own cash figure over the one from the files, and goes back', async () => {
   const user = userEvent.setup();
   await open({ screen: 'cash' });
-  await user.type(screen.getByLabelText('New cash balance, A$'), '1234.5');
+  const own = screen.getByRole<HTMLInputElement>('checkbox', { name: /Use my own figure/ });
+  expect(own.checked).toBe(false);
+  await user.click(own);
+  await user.type(screen.getByLabelText('Cash now, A$'), '1234.5');
   await user.click(screen.getByRole('button', { name: 'Save' }));
   expect((await screen.findAllByText('A$1,234.50')).length).toBeGreaterThan(0);
-  await user.click(screen.getByRole('button', { name: 'Undo' }));
+  expect(screen.getByText('Out by')).toBeTruthy();
+  await user.click(own);
+  await screen.findByText('Worked out from your files');
   expect(screen.queryAllByText('A$1,234.50')).toHaveLength(0);
 });
 

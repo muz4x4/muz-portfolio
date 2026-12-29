@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cashRecord, createInstrument, EMPTY_PORTFOLIO, latestCash, type Movement, type Portfolio, type Trade } from '../domain';
+import { cashNow, createInstrument, EMPTY_PORTFOLIO, typeCash, type Movement, type Portfolio, type Trade } from '../domain';
 import { addHomeTotals, combineFiles } from './importContents';
 import { planImport, type ImportChoices } from './importPlan';
 import { readImportFile } from './readImportFile';
@@ -29,17 +29,23 @@ const BUY: MadeUpTrade = {};
 const SELL: MadeUpTrade = { side: 'SELL', units: 40, total: 700, day: '07-01-2026', order: 2 };
 
 describe('a first load', () => {
-  it('adds every trade and movement, remembers the name, and sets cash from the records', () => {
+  it('adds every trade and movement, remembers the name, and works cash out from the records', () => {
     const { portfolio, addedTrades, addedMovements, problems, questions } = plan([igTradesFile(SELL, BUY), igCashFile(PENSION, DEPOSIT)]);
     expect(addedTrades).toHaveLength(2);
     expect(addedMovements).toHaveLength(2);
     expect([problems, questions]).toEqual([[], []]);
     expect(portfolio.brokerNames).toEqual({ 'Demo Company One': one.id });
-    expect(latestCash(portfolio)?.balance).toBe(10000 - 2000 - 1500 + 700);
+    expect(cashNow(portfolio)).toMatchObject({ balance: 10000 - 2000 - 1500 + 700, source: 'records' });
+    expect(portfolio.cashEntries).toEqual([]);
   });
 
-  it('leaves cash alone when asked to, and when there is no cash file', () => {
-    expect(load([igTradesFile(BUY), igCashFile(DEPOSIT)], undefined, { withCash: false }).cashEntries).toEqual([]);
+  it('leaves an override in use', () => {
+    const files = [igTradesFile(BUY), igCashFile(DEPOSIT)];
+    const overridden = typeCash(load(files), { id: 'mine', balance: 8000, enteredAt: 1, note: null });
+    expect(cashNow(load([...files, igTradesFile(SELL)], overridden))).toMatchObject({ balance: 8000, source: 'override' });
+  });
+
+  it('leaves cash alone when there is no cash file', () => {
     expect(load([igTradesFile(BUY)]).cashEntries).toEqual([]);
   });
 
@@ -239,7 +245,7 @@ describe('the two IG files are checked against each other', () => {
   });
 });
 
-it('agrees with the record of cash after any load', () => {
-  const portfolio = load([igTradesFile(SELL, BUY), igCashFile(PENSION, DEPOSIT)], holding(typed()));
-  expect(cashRecord(portfolio).balance).toBeCloseTo(latestCash(portfolio)?.balance ?? NaN);
+it('works cash out from the file, even over a balance typed before', () => {
+  const portfolio = load([igTradesFile(SELL, BUY), igCashFile(PENSION, DEPOSIT)], { ...holding(typed()), cashEntries: [{ id: 'c', balance: 5, enteredAt: 1, note: null }] });
+  expect(cashNow(portfolio)).toMatchObject({ balance: 7200, source: 'records' });
 });

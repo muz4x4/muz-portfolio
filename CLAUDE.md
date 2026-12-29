@@ -46,7 +46,7 @@ This is the main screen, because stocks change the most. Muz agreed the designs 
 8. A wide screen shows Home and the open screen side by side. Only one set of range buttons ever shows: when a stock's chart is beside Home, the buttons under the chart change both. A phone on its side has its tabs down the edge.
 
 ### Ticker display
-Opened from any stock, coin or rate (Muz, 29 December 2026). One huge live price and its chart, full screen, with a Minimise button. It never shows what the user holds.
+Opened from any stock, coin or rate (Muz, 29 December 2026). The ticker code in very large letters, a smaller live price with a much smaller currency sign, and the chart, full screen, with a Minimise button (sizes: Muz, 29 December 2026). It never shows what the user holds.
 
 Its own buttons choose 1H, 4H, 1D or 1W, apart from the range that the rest of the app shares (`tickerPeriod`; Muz, 29 December 2026). They fade after a few seconds and a tap brings them back. The choice is kept for each ticker, on the device. 1H and 4H use prices a minute apart from Twelve Data, then what the app sees live. UNVERIFIED with real Twelve Data prices.
 
@@ -68,7 +68,12 @@ Fifteen invented companies with moving prices, for trying the app or showing som
 Tapping a total or a row opens its chart and breakdown.
 
 ### Cash
-One figure that the user types in, always shown to the cent (`formatCash`; Muz, 29 December 2026). Where files are loaded, it is checked against them to the cent, and the difference is always shown exactly. The colour of that number is the broker file's age: green under 7 days, yellow 7 to 30, red over 30 (Muz, 29 December 2026). A trade changes it only if the user leaves "Update cash too" ticked when approving the trade. Past balances are kept and listed, but the balance is never worked out behind the user's back. Loading a broker's files offers to set it.
+Always shown to the cent (`formatCash`). `cashNow` gives the one figure that every total uses. Rules set by Muz on 29 December 2026:
+
+1. **With a broker's cash file,** cash is worked out from the records: the files, plus any trade or payment added since. Past balances list only that history, never what was typed. A figure below zero is shown, with a warning, because something is missing.
+2. **"Use my own figure"** is off by default. On, the typed figure is used as an override and the gap from the files is shown to the cent. Only the latest one is kept. It never enters the history. It is a cash entry whose id starts `override:`, so the saved format didn't change and older versions still open the data.
+3. **Without a file,** the user types the balance, and those balances are listed. A trade changes it only if "Update cash too" is left ticked.
+4. The colour of the figure (or of the gap, with an override) is the file's age: green under 7 days, yellow 7 to 30, red over 30.
 
 ### IG check
 Opened from Cash. It shows each holding the way IG does, to prove the data is right: average price, book cost, value and profit in the stock's own currency, with A$ totals at today's rate. The real A$ profit stays the main figure everywhere else, and this screen explains the difference (Muz, 29 December 2026). VERIFIED 29 December 2026 on one account: average prices and book costs match IG's to a few cents.
@@ -76,7 +81,7 @@ Opened from Cash. It shows each holding the way IG does, to prove the data is ri
 ### Money in and out
 Opened from Cash. It answers one question: does everything add up?
 
-1. Money in, less money out, plus profit and dividends, set against cash plus stocks. Any gap is shown as "unexplained", never hidden or spread around.
+1. Money in, less money out, plus profit and dividends, set against cash plus stocks. Any gap is shown as "unexplained", never hidden or spread around. When cash is worked out from the same records the sum can't fail, so the page says that and claims no check.
 2. Every deposit and every payment out is listed with its total, grouped by financial year.
 3. Entries come from a broker's files, or are typed.
 
@@ -93,7 +98,7 @@ A list on Home of about 5 items, such as Bitcoin, gold, the USD/AUD rate, or a s
 2. **Portfolio** (Graph on Home): value, profit or cash, zoomed by pinching and moved by dragging. Green upright lines are money in, red ones money out, with amounts, added up by month or year when zoomed out.
    - The value's headline is what the stocks made or lost, not the change in value, because a deposit would look like a gain.
    - Profit is stocks only, sales included, so money in or out never changes it.
-   - Cash comes from the records up to the broker file's date, then from any balance typed since. Without records it starts at the first typed balance, and the screen says so.
+   - With a broker's file, cash comes only from the records, and an override shows only as the last point. Without one it starts at the first typed balance, and the screen says so.
    - A stock with no price that day counts at cost, and is named.
    - 1D and 5D cost one download for each stock, so they load one at a time and keep for 30 minutes.
 3. **Stock:** previous close line, high, low, volume, after-hours, and a "My holdings" box.

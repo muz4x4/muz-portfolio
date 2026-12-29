@@ -1,5 +1,5 @@
 import {
-  addDays, addToWatchlist, cashRecord, closeOn, createCoin, createInstrument, EMPTY_PORTFOLIO, HOME_CURRENCY, localDate, setCash,
+  addDays, addToWatchlist, cashRecord, closeOn, createCoin, createInstrument, EMPTY_PORTFOLIO, HOME_CURRENCY, localDate,
   type IsoDate, type Movement, type MovementKind, type Portfolio, type Timestamp, type Trade,
 } from '../domain';
 import { DEMO_COMPANIES, demoInstrument, type ProviderSet } from '../providers';
@@ -11,7 +11,8 @@ const SALE = { company: 3, daysAgo: 15, units: 25 };
 /** The last payment comes out of the sale. */
 const PAYMENTS = { daysAgo: [132, 102, 72, 42, 12], amount: 4_000 };
 const DIVIDENDS = [{ daysAgo: 200, amount: 120 }, { daysAgo: 75, amount: 130 }];
-const CASH = { daysAgo: 10, balance: 5_000 };
+const FINAL_CASH = 5_000;
+const FILE_DAYS_AGO = 3;
 
 /** Round-number holdings in invented companies, at prices the demo market really had on those days. */
 export async function createDemoPortfolio(market: ProviderSet, now: Timestamp): Promise<Portfolio> {
@@ -47,8 +48,8 @@ export async function createDemoPortfolio(market: ProviderSet, now: Timestamp): 
     if (index === SALE.company) add('sell', SALE.daysAgo, SALE.units);
   }
 
-  portfolio = { ...portfolio, trades, movements: demoMovements(trades, today) };
-  portfolio = setCash(portfolio, { id: 'demo-cash', balance: CASH.balance, enteredAt: now - CASH.daysAgo * 86_400_000, note: null });
+  // As if a broker's files had been loaded, so the demo's cash works itself out.
+  portfolio = { ...portfolio, trades, movements: demoMovements(trades, today), cashFileOn: addDays(today, -FILE_DAYS_AGO) };
   const watched = [
     createCoin('BTC', 'Bitcoin', 'USD'),
     createCoin('BTC', 'Bitcoin', HOME_CURRENCY),
@@ -83,6 +84,6 @@ function demoMovements(trades: Trade[], today: IsoDate): Movement[] {
   PAYMENTS.daysAgo.forEach((daysAgo) => add('money-out', daysAgo, -PAYMENTS.amount, 'Pension payment'));
   DIVIDENDS.forEach(({ daysAgo, amount }) => add('dividend', daysAgo, amount, 'Demo dividend'));
   // The first payment in is whatever makes the rest add up.
-  add('money-in', Math.max(...BUYS) + 5, CASH.balance - cashRecord({ movements, trades }).balance, 'Moved from another fund');
+  add('money-in', Math.max(...BUYS) + 5, FINAL_CASH - cashRecord({ movements, trades }).balance, 'Moved from another fund');
   return movements;
 }
