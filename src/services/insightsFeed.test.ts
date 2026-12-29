@@ -4,7 +4,7 @@ import { createMemorySettings } from '../storage';
 import { createChoices } from './choices';
 import type { SheetRows } from './driveSheet';
 import type { DriveState } from './driveState';
-import { createInsightsFeed } from './insightsFeed';
+import { createInsightsFeed, isAwaited } from './insightsFeed';
 import { createStore } from './store';
 
 const START = Date.parse('2026-01-06T22:00:00Z');
@@ -56,6 +56,44 @@ it('is new until read, opens offline as it was, and is new again when the next o
   sheet.rows.push(rowAt('2026-01-06T21:20:00Z'));
   await reopened.feed.check();
   expect(reopened.feed.state.get().isRead).toBe(false);
+});
+
+it('looks after every sync for one the user asked for, then says it has come', async () => {
+  const sheet = { rows: [rowAt('2026-01-06T20:00:00Z')] };
+  const phone = await app(sheet);
+  await phone.feed.create();
+  await phone.feed.check();
+  phone.feed.expect();
+  phone.later(1);
+  // Written before it was asked for, by the schedule.
+  sheet.rows.push(rowAt('2026-01-06T21:20:00Z'));
+  await phone.synced();
+  expect(phone.feed.state.get()).toMatchObject({ askedAt: expect.any(Number) as number, hasArrived: false });
+
+  // The app was closed while in Claude.
+  const reopened = await app(sheet, phone.settings);
+  expect(reopened.feed.state.get().askedAt).not.toBeNull();
+  sheet.rows.push(rowAt('2026-01-06T22:04:00Z'));
+  await reopened.synced();
+  expect(reopened.feed.state.get()).toMatchObject({ askedAt: null, hasArrived: true, isRead: false });
+  reopened.feed.markRead();
+  expect(reopened.feed.state.get().hasArrived).toBe(false);
+});
+
+it('stops looking often when none comes, and when told to', async () => {
+  const phone = await app({ rows: [] });
+  await phone.feed.create();
+  phone.feed.expect();
+  const isWaiting = () => isAwaited(phone.feed.state.get(), START + 21 * MINUTE);
+  expect(isAwaited(phone.feed.state.get(), START + 19 * MINUTE)).toBe(true);
+  expect(isWaiting()).toBe(false);
+  phone.later(21);
+  await phone.synced();
+  phone.later(1);
+  await phone.synced();
+  expect(phone.look).toHaveBeenCalledTimes(1);
+  phone.feed.stopExpecting();
+  expect(phone.feed.state.get().askedAt).toBeNull();
 });
 
 it('keeps the last good one when the sheet holds nothing that can be used, or can’t be reached', async () => {

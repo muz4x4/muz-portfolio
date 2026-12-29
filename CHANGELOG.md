@@ -1,5 +1,13 @@
 # Changes
 
+## 0.20.0
+- **New Insights now.** On Insights, it opens your task in Claude, where you tap Run now. The Insights button is yellow while the app waits, then green, and a message pops up if you’re still in the app. It works at any time, weekends too.
+- **Insights covers your watchlist.** The biggest moves in what you hold and what you watch are together at the top, and your whole watchlist has a section of its own.
+- **Summary for Claude now lists your watchlist,** if you have it turned on, so Claude can see what you follow.
+- **Setting up Insights is quicker.** Claude only makes one scheduled task, and doesn’t open a web page for each stock.
+- **Fixed: a new setting could be missed on your other device** if it synced before it was updated, such as the Insights button on Home. Each device now reads the others’ copies again after an update.
+- If you set up Insights before this version, copy the words for Claude again and ask it to update your task with them.
+
 ## 0.19.0
 - **Insights: a short market summary, each trading morning.** Your own Claude writes how the US market went, what moved your stocks and why. Tap a line for more and a link to the story. To set it up, tap the gear, Google Drive, then Insights. You need Google Drive and a paid Claude account.
 - **Guide my Insights** lets you say what to cover, what to skip and how long to make it. It’s a button on Insights and in its setup. The next one written uses it.

@@ -5,7 +5,7 @@ import { gainPercent } from './valuation';
 
 /**
  * The portfolio in plain words, for an assistant the user has chosen. It isn't encrypted, so it holds only
- * what they own, their cash and their profit. Never trades, broker references, notes, keys or the passphrase.
+ * what they own, their cash, their profit and what they follow. Never trades, broker references, notes, keys or the passphrase.
  */
 export function writeSummary(portfolio: Portfolio, market: MarketView, today: IsoDate, now: Timestamp): string {
   const { holdings, stocksValue, cash, total, gain, missingPrices } = summarise(portfolio, market, '1D', today);
@@ -28,11 +28,17 @@ export function writeSummary(portfolio: Portfolio, market: MarketView, today: Is
     holdings.length === 0 ? 'Holdings: none' : 'Holdings, largest first:',
     ...holdings.map((holding) => describe(holding, market, stocksValue)),
     '',
+    portfolio.watchlist.length === 0 ? 'Watchlist: none' : 'Watchlist, followed but not necessarily held:',
+    ...portfolio.watchlist.flatMap((id) => {
+      const watched = portfolio.instruments[id];
+      return watched ? [`- ${nameOf(watched)}: ${watched.kind === 'crypto' ? 'a coin' : 'a stock'} priced in ${watched.currency}`] : [];
+    }),
+    '',
   ].join('\n');
 }
 
 function describe({ instrument, position, value, gain }: Holding, market: MarketView, stocksValue: number): string {
-  const { symbol, name, currency, id } = instrument;
+  const { currency, id } = instrument;
   const quote = market.quoteOf(id);
   const profit = value === null ? null : value - position.costHome;
   const facts = [
@@ -44,8 +50,10 @@ function describe({ instrument, position, value, gain }: Holding, market: Market
     ...(profit === null ? [] : [`profit ${change(profit, position.costHome > 0 ? (profit / position.costHome) * 100 : null)}`]),
     ...(gain ? [`today ${change(gain.amount, gainPercent(gain))}`] : []),
   ];
-  return `- ${symbol}${name && name !== symbol ? ` (${name})` : ''}: ${facts.join('; ')}`;
+  return `- ${nameOf(instrument)}: ${facts.join('; ')}`;
 }
+
+const nameOf = ({ symbol, name }: Holding['instrument']) => `${symbol}${name && name !== symbol ? ` (${name})` : ''}`;
 
 const figure = (value: number, least: number, most: number) => value.toLocaleString('en-AU', { minimumFractionDigits: least, maximumFractionDigits: most });
 

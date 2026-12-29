@@ -1,4 +1,4 @@
-import { ANALYSIS_MODES, CURRENCIES, DEFAULT_CHOICES, MOST_COMPARED, type ChoiceRecords } from '../domain';
+import { ANALYSIS_MODES, claudeAddress, CURRENCIES, DEFAULT_CHOICES, MOST_COMPARED, type ChoiceRecords } from '../domain';
 
 /** Reads choices from a backup or another device. One it doesn't know, or that is damaged, is left out, because none is worth refusing the rest for. */
 export function readChoices(value: unknown): ChoiceRecords {
@@ -14,6 +14,8 @@ function isKnown(key: string, value: unknown): boolean {
   if (group === 'chart') return Object.hasOwn(DEFAULT_CHOICES.chart, name) && typeof value === 'boolean';
   if (group === 'alert') return value === null || isAlert(name, value);
   if (key === 'inbox automatic' || key === 'summary shared' || key === 'insights shown') return typeof value === 'boolean';
+  // The app opens it, so it is checked again here.
+  if (key === 'insights task') return value === '' || (typeof value === 'string' && claudeAddress(value) === value);
   if (group === 'account' || group === 'statement') return (value === true || value === null) && name !== '';
   if (group !== 'analysis' || !Object.hasOwn(DEFAULT_CHOICES.analysis, name)) return false;
   if (name === 'mode') return ANALYSIS_MODES.some((mode) => mode === value);

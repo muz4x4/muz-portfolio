@@ -28,8 +28,18 @@ export interface InsightMove {
   change: number;
 }
 
-/** A stock worth a line of its own. */
-export interface InsightMover extends InsightMove {
+/** Something the user only follows, so it has no effect on them in dollars. */
+export interface InsightWatched {
+  symbol: string;
+  percent: number;
+  /** In its own currency, in words. */
+  price: string;
+}
+
+/** Something held or watched that is worth a line of its own. */
+export interface InsightMover extends Omit<InsightMove, 'change'> {
+  /** Null when it is only watched. */
+  change: number | null;
   reason: string;
   more: string;
   /** Since the user bought it. */
@@ -47,8 +57,12 @@ export interface Insights {
   summary: string;
   /** Such as an index and how it moved, in words. */
   markets: { name: string; text: string }[];
+  /** The biggest move first, held and watched together. */
   movers: InsightMover[];
+  /** Every other stock held. */
   others: InsightMove[];
+  /** The whole watchlist, movers included. */
+  watching: InsightWatched[];
   news: InsightStory[];
   comingUp: InsightStory[];
 }
@@ -120,8 +134,10 @@ function readContents(value: unknown): Insights {
     shares: { change: number(shares['change'], 'shares.change'), percent: number(shares['percent'], 'shares.percent') },
     summary: text(all['summary'], 'summary', PARAGRAPH),
     markets: list(all['markets'], 'markets', (item, at) => ({ name: text(item['name'], `${at}.name`), text: text(item['text'], `${at}.text`) })),
-    movers: list(all['movers'], 'movers', readMover),
+    movers: list(all['movers'], 'movers', readMover).sort((a, b) => Math.abs(b.percent) - Math.abs(a.percent)),
     others: list(all['others'], 'others', readMove),
+    // Not in those written for 0.19.0.
+    watching: list(all['watching'] ?? [], 'watching', readWatched),
     news: list(all['news'], 'news', readStory),
     comingUp: list(all['comingUp'], 'comingUp', readStory),
   };
@@ -130,16 +146,21 @@ function readContents(value: unknown): Insights {
 }
 
 /** An assistant can get a sum wrong, and figures that don't add up are worse than none. */
-function checkSums({ shares, movers, others }: Insights): void {
-  const moves = [...movers, ...others];
-  const symbols = new Set(moves.map(({ symbol }) => symbol));
-  if (symbols.size !== moves.length) throw new Error('a stock is listed twice');
+function checkSums({ shares, movers, others, watching }: Insights): void {
+  if (hasTwice([...movers, ...others]) || hasTwice(watching)) throw new Error('a stock is listed twice');
+  const moves = [...movers, ...others].flatMap(({ symbol, percent, change }) => (change === null ? [] : [{ symbol, percent, change }]));
   const sum = moves.reduce((total, { change }) => total + change, 0);
   // Each may have been rounded to a dollar.
   if (Math.abs(sum - shares.change) > 1 + moves.length / 2) throw new Error(`shares.change is ${shares.change}, but the stocks add up to ${sum.toFixed(2)}`);
   for (const { symbol, percent, change } of [...moves, { symbol: 'shares', ...shares }]) {
     if (Math.abs(change) >= 1 && Math.abs(percent) >= 0.1 && change > 0 !== percent > 0) throw new Error(`${symbol}: percent and change point in different directions`);
   }
+}
+
+const hasTwice = (items: readonly { symbol: string }[]) => new Set(items.map(({ symbol }) => symbol)).size !== items.length;
+
+function readWatched(item: Record<string, unknown>, at: string): InsightWatched {
+  return { symbol: text(item['symbol'], `${at}.symbol`, 20), percent: number(item['percent'], `${at}.percent`), price: text(item['price'], `${at}.price`, 40) };
 }
 
 function readMove(item: Record<string, unknown>, at: string): InsightMove {
@@ -149,7 +170,9 @@ function readMove(item: Record<string, unknown>, at: string): InsightMove {
 function readMover(item: Record<string, unknown>, at: string): InsightMover {
   const profit = item['profit'] == null ? null : record(item['profit'], `${at}.profit`);
   return {
-    ...readMove(item, at),
+    symbol: text(item['symbol'], `${at}.symbol`, 20),
+    percent: number(item['percent'], `${at}.percent`),
+    change: item['change'] === null ? null : number(item['change'], `${at}.change`),
     reason: text(item['reason'], `${at}.reason`),
     more: text(item['more'], `${at}.more`, PARAGRAPH),
     profit: profit && { amount: number(profit['amount'], `${at}.profit.amount`), percent: number(profit['percent'], `${at}.profit.percent`) },
@@ -183,6 +206,17 @@ function webAddress(address: string): string | null {
   } catch {
     return null;
   }
+}
+
+/** Where Claude lists the user's scheduled tasks. */
+export const CLAUDE_TASKS = 'https://claude.ai/code/routines';
+
+/** The page of a scheduled task in Claude, tidied, or null if it is any other address. */
+export function claudeAddress(address: string): string | null {
+  const url = webAddress(address.trim());
+  if (url === null) return null;
+  const { host, origin, pathname } = new URL(url);
+  return host === 'claude.ai' && pathname !== '/' && url.length <= 300 ? `${origin}${pathname}` : null;
 }
 
 function record(value: unknown, at: string): Record<string, unknown> {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Actions, Button, Card, LinkButton, Message, Note, ScreenHeader, SectionTitle, Stack } from '../../ui';
+import { claudeAddress, CLAUDE_TASKS } from '../../domain';
+import { Actions, Button, Card, Field, LinkButton, Message, Note, ScreenHeader, SectionTitle, Stack } from '../../ui';
 import { CopyButton } from '../CopyButton';
 import { DriveProblem, NotConnected, useNeedsSignIn } from '../drive/SignInButton';
 import { useApp, useStore, useWorkspace } from '../hooks';
@@ -27,20 +28,49 @@ export function InsightsSetupScreen() {
 function Steps() {
   const { summary } = useApp();
   const { sharesSummary } = useStore(useWorkspace().choices);
-  const [isPromptOpen, setIsPromptOpen] = useState(false);
   return (
     <>
-      <Stack><Message tone="warning"><strong>These files aren’t locked.</strong> Google, and any assistant you let into your Drive, can read which stocks you hold, how many, and what they’ve gained or lost.</Message></Stack>
+      <Stack><Message tone="warning"><strong>These files aren’t locked.</strong> Google, and any assistant you let into your Drive, can read which stocks you hold, how many, what they’ve gained or lost, and what you’re watching.</Message></Stack>
       <SectionTitle title="1. Tell Claude what you hold" />
       {sharesSummary
         ? <Stack><Message tone="good">Summary for Claude is on ✓</Message></Stack>
-        : <><Note>This keeps a plain text file of your holdings, cash and profit in your Drive. Claude reads the holdings from it.</Note><Actions><Button onClick={() => summary.setOn(true)}>Turn on Summary for Claude</Button></Actions></>}
+        : <><Note>This keeps a plain text file of your holdings, cash, profit and watchlist in your Drive. Claude reads what you hold and watch from it.</Note><Actions><Button onClick={() => summary.setOn(true)}>Turn on Summary for Claude</Button></Actions></>}
       <SectionTitle title="2. Make the sheet" />
       <Sheet />
       <SectionTitle title="3. In Claude" />
+      <InClaude />
+      <SectionTitle title="4. Save the link to your task" />
+      <TaskLink />
+      <SectionTitle title="5. Guide it, if you like" />
+      <Note>Say what to cover, what to skip and how long to make it. You can change it any time.</Note>
+      <Actions><Button look="raised" onClick={() => go({ screen: 'insights-guide' })}>Guide my Insights</Button></Actions>
+      <SectionTitle title="Good to know" />
+      <Note>Each run uses some of your Claude allowance, whether you read it or not. Claude knows what you hold only as of the last time you opened this app, and the page says when that was.</Note>
+      <Note>On a day the US market is closed, the schedule writes nothing and the last one stays, with its date. New Insights now works at any time.</Note>
+      <Note>To stop it, delete the task in Claude and turn off the switch above. You can delete the sheet in your Drive.</Note>
+    </>
+  );
+}
+
+/** Done only once. When one has already come, the steps are put away, so nobody makes a second task by mistake. */
+function InClaude() {
+  const { latest } = useStore(useApp().insights.state);
+  const [isWanted, setIsWanted] = useState(false);
+  const [isPromptOpen, setIsPromptOpen] = useState(false);
+  if (latest && !isWanted) {
+    return (
+      <>
+        <Stack><Message tone="good">Claude is already writing your Insights ✓ There’s nothing more to do here.</Message></Stack>
+        <Actions><Button look="link" onClick={() => setIsWanted(true)}>Show the steps again</Button></Actions>
+      </>
+    );
+  }
+  return (
+    <>
       <ol className={styles.steps}>
         <li>You need a paid Claude account. In Settings, Connectors, connect <strong>Google Drive</strong> and <strong>Google Sheets</strong>.</li>
-        <li>Copy the words below and send them to Claude in a new chat. Say yes when it asks to use your Drive and your sheet.</li>
+        <li>Copy the words below and send them to Claude in a new chat. It asks you to approve one scheduled task. Tap <strong>Schedule</strong>.</li>
+        <li>Open the link Claude gives you to the task, and tap <strong>Run now</strong> for the first one.</li>
       </ol>
       <Actions>
         <CopyButton label="Copy the words for Claude" text={INSIGHTS_PROMPT} fallback="Tap See the words, then press and hold to copy them." />
@@ -48,13 +78,34 @@ function Steps() {
         <Button look="link" aria-expanded={isPromptOpen} onClick={() => setIsPromptOpen(!isPromptOpen)}>{isPromptOpen ? 'Hide the words' : 'See the words'}</Button>
       </Actions>
       {isPromptOpen && <p className={styles.words}>{INSIGHTS_PROMPT}</p>}
-      <SectionTitle title="4. Guide it, if you like" />
-      <Note>Say what to cover, what to skip and how long to make it. You can change it any time.</Note>
-      <Actions><Button look="raised" onClick={() => go({ screen: 'insights-guide' })}>Guide my Insights</Button></Actions>
-      <SectionTitle title="Good to know" />
-      <Note>Each run uses some of your Claude allowance, whether you read it or not. Claude knows what you hold only as of the last time you opened this app, and the page says when that was.</Note>
-      <Note>Nothing is written on a day the US market is closed. The last one stays, with its date.</Note>
-      <Note>To stop it, delete the task in Claude and turn off the switch above. You can delete the sheet in your Drive.</Note>
+      <Note>If Claude starts opening web pages in that chat, stop it. It only needs to make the task.</Note>
+    </>
+  );
+}
+
+/** So New Insights now opens the task itself, not the list of them. */
+function TaskLink() {
+  const { choices } = useWorkspace();
+  const { insightsTask } = useStore(choices);
+  const [text, setText] = useState(insightsTask);
+  const [problem, setProblem] = useState<string | undefined>();
+  const isSaved = insightsTask !== '' && text === insightsTask;
+
+  function save(): void {
+    const address = text.trim() === '' ? '' : claudeAddress(text);
+    if (address === null) return setProblem('That isn’t a claude.ai link. Copy the address of your task’s page.');
+    setText(address);
+    choices.change({ insightsTask: address });
+  }
+
+  return (
+    <>
+      <Note>New Insights now, on the Insights page, opens your task in Claude so you can tap Run now. Claude gives you the link when it sets up the task. Paste it here. Without it, the button opens your list of tasks.</Note>
+      <form onSubmit={(event) => { event.preventDefault(); save(); }}>
+        <Field label="Link to your task" inputMode="url" autoCapitalize="none" placeholder={`${CLAUDE_TASKS}/…`} value={text} problem={problem}
+          hint={isSaved ? 'Saved ✓' : undefined} onChange={(event) => { setText(event.target.value); setProblem(undefined); }} />
+        <Actions><Button type="submit" look="raised" disabled={text.trim() === insightsTask}>Save the link</Button></Actions>
+      </form>
     </>
   );
 }

@@ -31,6 +31,12 @@ it('gives the totals, the real profit and each holding', () => {
   ]) expect(text.split('\n')).toContain(line);
 });
 
+it('lists what is watched, with no units or values', () => {
+  const text = write({ ...portfolio, watchlist: [two.id] });
+  expect(text).toContain('Watchlist, followed but not necessarily held:\n- DEMO2 (Demo Company Two): a stock priced in USD\n');
+  expect(write(portfolio)).toContain('Watchlist: none');
+});
+
 it('never holds a broker’s reference or a note', () => expect(write(portfolio)).not.toContain('SECRET'));
 
 it('says what is missing, and never puts zero in its place', () => {
