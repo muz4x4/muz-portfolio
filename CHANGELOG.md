@@ -1,5 +1,9 @@
 # Changes
 
+## 0.23.1
+- **Setup and Help now say why to add the app to your Home Screen:** the full screen, and on an iPhone or iPad, data that’s less likely to be lost.
+- Help now lists Insights among the main benefits, with what it needs.
+
 ## 0.23.0
 - **Price alerts are gone.** They worked only while the app was open on your screen, so they were little help. Any you had set no longer show, and nothing else changes. Older backups still open.
 
