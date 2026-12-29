@@ -36,16 +36,6 @@
 .explanation dt { font-weight: 700; }
 .explanation dd { margin: 0 0 10px; color: var(--muted); }
 
-.alertEditor form { display: flex; gap: 8px; margin: 12px 12px 0; }
-.alertEditor input {
-  flex: 1; min-width: 0; height: 44px; padding: 0 14px; border-radius: 14px; border: 2px solid var(--field-line); background: var(--card);
-  color: var(--ink); font: 600 16px 'Figtree Variable', system-ui, sans-serif; appearance: none;
-}
-.alertEditor input[aria-invalid='true'] { border-color: var(--down); }
-.alertEditor form button { flex: none; display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 16px; border-radius: 22px; background: var(--card-raised); font-weight: 700; }
-.alertRow { display: flex; justify-content: space-between; align-items: center; margin: 4px 16px 0; font-size: 16px; font-weight: 700; }
-.alertRow button { height: 44px; padding: 0 8px; color: #ff9d94; font-weight: 600; }
-
 .bottom { flex: none; padding: 8px 12px 0; display: flex; flex-direction: column; gap: 8px; }
 .tools { display: flex; gap: 8px; }
 .tools button { min-width: 44px; height: 44px; padding: 0 16px; border-radius: 22px; background: var(--card); font-size: 14px; font-weight: 600; }

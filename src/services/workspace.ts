@@ -7,7 +7,6 @@ import {
 import { createChoices, type ChoiceStore } from './choices';
 import { createDemoPortfolio } from './demoPortfolio';
 import { createMarketData, type MarketData } from './marketData';
-import { createPriceAlerts, type PriceAlerts } from './priceAlerts';
 import { createPortfolioStore, type PortfolioStore } from './portfolioStore';
 
 /**
@@ -18,7 +17,6 @@ export interface Workspace {
   mode: 'real' | 'demo';
   portfolio: PortfolioStore;
   market: MarketData;
-  alerts: PriceAlerts;
   choices: ChoiceStore;
   /** Stops prices and lets go of the data. */
   close(): Promise<void>;
@@ -53,11 +51,9 @@ export async function openDemoWorkspace(): Promise<Workspace> {
 async function join(mode: Workspace['mode'], portfolio: PortfolioStore, market: MarketData, choices: ChoiceStore): Promise<Workspace> {
   await market.open(portfolio.get().portfolio);
   const unfollow = portfolio.subscribe(() => market.setPortfolio(portfolio.get().portfolio));
-  const alerts = createPriceAlerts(market, portfolio, choices, () => void portfolio.noteChange());
   const close = () => {
     unfollow();
-    alerts.close();
     return market.stop();
   };
-  return { mode, portfolio, market, alerts, choices, close };
+  return { mode, portfolio, market, choices, close };
 }

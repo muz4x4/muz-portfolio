@@ -4,7 +4,7 @@ import { deriveLock, readEnvelope, seal, unseal, type BackupLock } from './envel
 
 export interface BackupContents {
   portfolio: Portfolio;
-  /** Chart options and price alerts. Null in backups from before 0.6.6. */
+  /** Such as chart options. Null in backups from before 0.6.6. */
   choices: ChoiceRecords | null;
   createdAt: Timestamp;
   appVersion: string;

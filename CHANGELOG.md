@@ -1,5 +1,8 @@
 # Changes
 
+## 0.23.0
+- **Price alerts are gone.** They worked only while the app was open on your screen, so they were little help. Any you had set no longer show, and nothing else changes. Older backups still open.
+
 ## 0.22.1
 - **Fixed: a new version could wait for ever** while some screens were open, such as Set up Insights or Help. It now switches from any screen, unless you’re part way through something there.
 - When a new version is waiting for you, Home says why, with a button to update.

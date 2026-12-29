@@ -45,10 +45,7 @@ export interface AnalysisChartProps {
   marks: readonly { date: string; look: ChartMarkLook }[];
   /** The marked day that is open, which keeps the upright line. */
   selected: string | null;
-  alerts: readonly { id: string; price: number }[];
   formatValue(value: number): string;
-  onMoveAlert(id: string, price: number): void;
-  onRemoveAlert(id: string): void;
   /** The day under the finger or mouse, or null once it leaves. */
   onInspect(date: string | null): void;
   /** A tap. `mark` is the day of the nearest mark, if one is close. */

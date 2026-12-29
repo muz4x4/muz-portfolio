@@ -6,7 +6,8 @@ Part of the project brief, [CLAUDE.md](../CLAUDE.md), which says what VERIFIED, 
 1. The user picks where backups go: **a file on the device** (including iCloud Drive) or **Google Drive**. One button then does the job.
 2. Everything is encrypted on the device first, with the browser's built-in Web Crypto and a passphrase the user chooses. Both places get the same file, and either can be restored.
 3. A forgotten passphrase cannot be recovered. Say so when it is set.
-4. Backups also hold the chart options and price alerts, each with the time it changed. Changing an alert makes a backup due. Changing a chart option doesn't, and goes with the next one.
+4. Backups also hold the choices, such as chart options, each with the time it changed. Changing one doesn't make a backup due. It goes with the next one.
+   - Backups and devices from before 0.23.0 can hold price alerts, which are gone. `readChoices` leaves them out and `listChoices` never sends them, so an older device keeps its own until it updates. Alerts already saved on a device stay there unused (`priceAlerts` in its settings), in case the release is rolled back.
 5. A file backup also holds the daily prices, compressed and sealed apart from the rest (`history` in the same file), so an older version still opens it and damaged prices never stop a restore. Prices seen during the day are left out.
 6. Leaving or closing the app never leaves half a backup. `unfinishedBackup` remembers one that began. A Drive backup starts again by itself, saying so. For a file, one Finish backup button leads back to "Did it save?". The light changes only when a backup is complete.
 7. File names hold the local date and time, for example `portfolio-2026-01-31-0915.backup`.

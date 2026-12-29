@@ -13,7 +13,6 @@ export interface AnalysisSwitches {
   strength: boolean;
   trades: boolean;
   averageCost: boolean;
-  alerts: boolean;
 }
 
 /** The user's choices for the analysis chart, shared by every stock. Backed up and synced. */
@@ -25,7 +24,7 @@ export interface AnalysisOptions extends AnalysisSwitches {
 }
 
 export const DEFAULT_ANALYSIS_SWITCHES: AnalysisSwitches = {
-  candles: false, volumes: false, shortAverage: false, longAverage: false, bands: false, strength: false, trades: true, averageCost: true, alerts: true,
+  candles: false, volumes: false, shortAverage: false, longAverage: false, bands: false, strength: false, trades: true, averageCost: true,
 };
 
 export const DEFAULT_ANALYSIS_OPTIONS: AnalysisOptions = { ...DEFAULT_ANALYSIS_SWITCHES, mode: 'price', compareWith: [], ratioWith: null };

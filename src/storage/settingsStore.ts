@@ -1,4 +1,4 @@
-import type { AnalysisOptions, ChartOptions, ChoiceTimes, InsightsRow, IsoDate, PriceAlert, Quote, Range, TickerPeriod, Timestamp } from '../domain';
+import type { AnalysisOptions, ChartOptions, ChoiceTimes, InsightsRow, IsoDate, Quote, Range, TickerPeriod, Timestamp } from '../domain';
 import type { Database } from './database';
 
 /** Settings kept on this device. Only the choices are ever put in a backup or synced. */
@@ -32,8 +32,6 @@ export interface DeviceSettings {
   chartOptions: Partial<ChartOptions>;
   /** The same for the full-screen analysis chart. */
   analysisOptions: Partial<AnalysisOptions>;
-  /** Prices the user wants to hear about. */
-  priceAlerts: readonly PriceAlert[];
   /** Fingerprints of the broker accounts whose statements the user has agreed to load. */
   statementAccounts: readonly string[];
   statementInbox: { isAutomatic: boolean; done: readonly string[] };

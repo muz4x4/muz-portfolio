@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { MOST_COMPARED, type AnalysisOptions, type AnalysisSwitches, type Instrument } from '../../domain';
 import { useApp, useStore } from '../hooks';
 import { tickerLabel } from '../tickerLabel';
-import { AlertEditor } from './AlertEditor';
 import { Amounts } from '../../ui';
 import styles from './analysis.module.css';
 
@@ -18,13 +17,12 @@ const PRICE: Choice[] = [
   { name: 'longAverage', text: '200-day average' },
   { name: 'bands', text: 'Bollinger Bands' },
   { name: 'strength', text: 'RSI' },
-  { name: 'alerts', text: 'Price alerts' },
 ];
 const PRICE_HELD: Choice[] = [{ name: 'trades', text: 'Buys and sells' }, { name: 'averageCost', text: 'Average price paid' }];
 const HOLDING: Choice[] = [{ name: 'trades', text: 'Buys and sells' }, { name: 'averageCost', text: 'What you paid' }];
 
 /** What the chart shows. Only the choices that fit the mode are offered. */
-export function OptionsPanel({ instrument, candidates, hasTrades }: { instrument: Instrument; candidates: readonly Instrument[]; hasTrades: boolean }) {
+export function OptionsPanel({ candidates, hasTrades }: { candidates: readonly Instrument[]; hasTrades: boolean }) {
   const app = useApp();
   const options = useStore(app.analysisOptions);
   const change = (changes: Partial<AnalysisOptions>) => app.setAnalysisOptions({ ...options, ...changes });
@@ -40,7 +38,6 @@ export function OptionsPanel({ instrument, candidates, hasTrades }: { instrument
           <button key={name} type="button" aria-pressed={options[name]} onClick={() => change({ [name]: !options[name] })}>{text}</button>
         ))}
       </div>
-      {options.mode === 'price' && options.alerts && <AlertEditor instrument={instrument} />}
       {options.mode === 'price' && <Explanation />}
     </>
   );

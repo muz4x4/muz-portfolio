@@ -1,4 +1,3 @@
-import { AlertNotices } from './analysis/AlertNotices';
 import { StatementNotice } from './drive/StatementNotice';
 import { ChangeNotice } from './ChangeNotice';
 import { InsightsNotice } from './insights/InsightsNotice';
@@ -8,7 +7,7 @@ import styles from './Notices.module.css';
 export function Notices() {
   return (
     <>
-      <div className={styles.notices} role="status"><InsightsNotice /><StatementNotice /><AlertNotices /></div>
+      <div className={styles.notices} role="status"><InsightsNotice /><StatementNotice /></div>
       <ChangeNotice />
     </>
   );

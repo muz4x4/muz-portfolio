@@ -1,9 +1,8 @@
 import { lazy, Suspense, useMemo, useState, type ReactNode, type RefObject } from 'react';
-import { tradeDays, type DailyClose, type Instrument, type PriceAlert, type Trade } from '../../domain';
+import { tradeDays, type DailyClose, type Instrument, type Trade } from '../../domain';
 import { Amounts, formatDate } from '../../ui';
 import type { AnalysisChartProps, ChartMarkLook } from '../../ui/AnalysisChart';
 import type { ChartHandle } from '../../ui/chartSetup';
-import { useWorkspace } from '../hooks';
 import styles from './analysis.module.css';
 import type { Drawing } from './drawing';
 import { TradeCard } from './TradeCard';
@@ -11,7 +10,6 @@ import { TradeCard } from './TradeCard';
 const AnalysisChart = lazy(() => import('../../ui/AnalysisChart'));
 
 const NO_TRADES: readonly Trade[] = [];
-const NO_ALERTS: readonly PriceAlert[] = [];
 const LOOKS: Record<Trade['side'], ChartMarkLook> = { buy: 'buy', sell: 'sell', opening: 'held' };
 
 interface ChartAreaProps {
@@ -24,14 +22,12 @@ interface ChartAreaProps {
   days: readonly DailyClose[];
   /** Trades to mark, when they are on. */
   trades?: readonly Trade[];
-  alerts?: readonly PriceAlert[];
   /** Anything to say under the chart. */
   children?: ReactNode;
 }
 
 /** The figures, the chart, and the details of a tapped trade. The same for every mode. */
-export function ChartArea({ chart, instrument, drawing, label, view, days, trades = NO_TRADES, alerts = NO_ALERTS, children }: ChartAreaProps) {
-  const { alerts: priceAlerts } = useWorkspace();
+export function ChartArea({ chart, instrument, drawing, label, view, days, trades = NO_TRADES, children }: ChartAreaProps) {
   const [inspected, setInspected] = useState<string | null>(null);
   const [opened, setOpened] = useState<string | null>(null);
 
@@ -57,8 +53,8 @@ export function ChartArea({ chart, instrument, drawing, label, view, days, trade
           <Suspense fallback={<div className={styles.empty}>Opening the chart…</div>}>
             <AnalysisChart
               ref={chart} label={label} view={view} from={drawing.from} candles={drawing.candles} lines={drawing.lines} volumes={drawing.volumes}
-              strength={drawing.strength} levels={drawing.levels} formatValue={drawing.formatValue} marks={marks} selected={group?.date ?? null} alerts={alerts}
-              onInspect={setInspected} onTap={setOpened} onMoveAlert={priceAlerts.move} onRemoveAlert={priceAlerts.remove}
+              strength={drawing.strength} levels={drawing.levels} formatValue={drawing.formatValue} marks={marks} selected={group?.date ?? null}
+              onInspect={setInspected} onTap={setOpened}
             />
           </Suspense>
         </div>

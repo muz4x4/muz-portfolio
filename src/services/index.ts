@@ -11,7 +11,6 @@ export type { ExchangeRate } from './exchangeRates';
 export type { Connection } from './liveQuotes';
 export { TOTAL_FRESH_FOR, type IntradayPrices, type MarketData } from './marketData';
 export type { ChoiceStore } from './choices';
-export type { AlertNotice, PriceAlerts } from './priceAlerts';
 export type { PortfolioStore, Step, Steps } from './portfolioStore';
 export type { KeyedStore, Store } from './store';
 export { stayAwake } from './stayAwake';

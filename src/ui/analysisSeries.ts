@@ -42,9 +42,9 @@ export function drawSeries(api: IChartApi, { drawn, markers, latest }: Drawn, { 
     const own = original();
     if (!own?.priceRange) return own;
     const shown = api.timeScale().getVisibleRange();
-    const { lines: all, alerts: alertLines, levels: levelLines } = latest.current;
+    const { lines: all, levels: levelLines } = latest.current;
     const optional = all.filter((line) => line.isOptional).flatMap(({ values }) => (shown ? valuesIn(values, Number(shown.from), Number(shown.to)) : []));
-    const others = [...optional, ...alertLines.map(({ price }) => price), ...levelLines.map(({ value }) => value)];
+    const others = [...optional, ...levelLines.map(({ value }) => value)];
     // The library also asks for room for the marks, which on a small chart squashes the line. The margins are enough.
     return { priceRange: widenToNear(own.priceRange, others) };
   };
