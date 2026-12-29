@@ -3,7 +3,7 @@ import {
   buildPosition, latestCash, saveTrade, type Instrument, type Trade, type TradeEntry, type TradeValues,
 } from '../../domain';
 import {
-  Actions, Button, Card, formatDate, formatMoney, formatPrice, formatUnits, MASK, Message, Note, Row, ScreenHeader,
+  Actions, Button, Card, formatDate, formatCash, formatMoney, formatPrice, formatUnits, MASK, Message, Note, Row, ScreenHeader,
 } from '../../ui';
 import { currencySymbol } from '../currencySymbol';
 import { useApp, usePortfolio, useStore, useWorkspace } from '../hooks';
@@ -58,7 +58,7 @@ function CheckTrade({ draft, onBack }: { draft: Draft; onBack(): void }) {
   const cash = latestCash(portfolio)?.balance ?? null;
   const cashAfter = cash === null ? null : cash + (trade.side === 'sell' ? trade.totalHome : -trade.totalHome);
   const canUpdateCash = trade.side !== 'opening' && cashAfter !== null && cashAfter >= 0;
-  const show = (amount: number | null) => (amount === null ? '–' : formatMoney(amount, { isHidden, symbol: '$' }));
+  const show = (amount: number | null) => (amount === null ? '–' : formatCash(amount, { isHidden, symbol: '$' }));
   const showUnits = (units: number) => (isHidden ? MASK : formatUnits(units));
 
   async function approve(): Promise<void> {

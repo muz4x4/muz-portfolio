@@ -1,7 +1,7 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { backupStatus, buildPosition, lastChange, latestCash } from '../../domain';
 import type { OpenedBackup } from '../../services';
-import { Actions, Button, formatDateTime, formatMoney, Message, Note, Row, ScreenHeader, Stack } from '../../ui';
+import { Actions, Button, formatDateTime, formatCash, Message, Note, Row, ScreenHeader, Stack } from '../../ui';
 import { DriveBackups } from '../drive/DriveBackups';
 import { useDriveJob } from '../drive/useDriveJob';
 import { useApp, useNow, useStore, useWorkspace } from '../hooks';
@@ -120,7 +120,7 @@ function ConfirmRestore({ opened, onCancel, onRestored }: { opened: OpenedBackup
       <Row title={formatDateTime(opened.createdAt)} detail="Unlocked and checked" end={<span />} />
       <Row title="Stocks held" end={<strong>{held}</strong>} />
       <Row title="Trades" end={<strong>{portfolio.trades.length}</strong>} />
-      <Row title="Cash" end={<strong>{cash ? formatMoney(cash.balance) : 'Not set'}</strong>} />
+      <Row title="Cash" end={<strong>{cash ? formatCash(cash.balance) : 'Not set'}</strong>} />
       <Row title="Watchlist" end={<strong>{portfolio.watchlist.length}</strong>} />
       <div style={{ padding: 12, display: 'grid', gap: 10 }}>
         {!isEmpty && isOlder && (

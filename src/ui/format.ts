@@ -25,6 +25,11 @@ export function formatMoney(value: number, { symbol = 'A$', decimals = 0, isHidd
   return `${sign}${symbol}${digits(value, decimals)}`;
 }
 
+/** Cash is always shown to the cent, because it can be checked against a broker's own figure. */
+export function formatCash(value: number, options: Omit<MoneyOptions, 'decimals'> = {}): string {
+  return formatMoney(value, { ...options, decimals: 2 });
+}
+
 /** A price of one unit. Cheap things get more decimals, and dear ones none. */
 export function formatPrice(price: number, symbol = '$'): string {
   const decimals = price >= 10_000 ? 0 : price >= 1 ? 2 : 4;

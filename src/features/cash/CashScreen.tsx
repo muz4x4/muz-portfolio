@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { checkCash, latestCash, parseAmount, setCash } from '../../domain';
-import { Actions, Button, Card, Field, formatDateTime, formatMoney, formatMove, Move, moveColour, Note, Row, ScreenHeader, SectionTitle, Stack } from '../../ui';
+import { Actions, Button, Card, Field, formatDateTime, formatCash, formatMove, Move, moveColour, Note, Row, ScreenHeader, SectionTitle, Stack } from '../../ui';
 import { describeSince } from '../describeSince';
 import { useApp, useMoneySummary, useNow, usePortfolio, useStore, useToday, useWorkspace } from '../hooks';
 import { describeBalance } from '../money/movementText';
@@ -37,7 +37,7 @@ export function CashScreen() {
       <ScreenHeader title="Cash" />
       <Card isBrand>
         <div style={{ color: 'var(--on-brand)', fontWeight: 600 }}>{workedOut === null ? 'In your portfolio now' : `Worked out from ${check?.fileOn ? 'your files' : 'your records'}`}</div>
-        <div style={{ font: '700 44px/1.1 var(--heading)' }}>{current || workedOut !== null ? formatMoney(current?.balance ?? workedOut ?? 0, { isHidden }) : 'Not set'}</div>
+        <div style={{ font: '700 44px/1.1 var(--heading)' }}>{current || workedOut !== null ? formatCash(current?.balance ?? workedOut ?? 0, { isHidden }) : 'Not set'}</div>
         {current && <div>{describeSince('Set', current.enteredAt, now)}</div>}
         {workedOut !== null && <div>Not set yet</div>}
       </Card>
@@ -61,8 +61,8 @@ export function CashScreen() {
             key={entry.id} title={formatDateTime(entry.enteredAt)} detail={entry.note}
             end={
               <span style={{ textAlign: 'right' }}>
-                <strong style={{ display: 'block', fontSize: 17 }}>{formatMoney(entry.balance, { isHidden })}</strong>
-                {change !== null && <Move direction={moveColour(change)}>{formatMove(change, { isHidden })}</Move>}
+                <strong style={{ display: 'block', fontSize: 17 }}>{formatCash(entry.balance, { isHidden })}</strong>
+                {change !== null && <Move direction={moveColour(change)}>{formatMove(change, { decimals: 2, isHidden })}</Move>}
               </span>
             }
           />

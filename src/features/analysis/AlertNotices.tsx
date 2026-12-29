@@ -3,6 +3,7 @@ import { formatTime, Icon, IconButton } from '../../ui';
 import { usePortfolio, useRouteScreen, useStore, useWorkspace } from '../hooks';
 import { go, goInstead } from '../router';
 import { showPrice } from '../showPrice';
+import { tickerLabel } from '../tickerLabel';
 import styles from './analysis.module.css';
 
 /** Says that a price crossed an alert, over whichever screen is open. */
@@ -31,7 +32,7 @@ function Notice({ notice: { instrumentId, alertPrice, price, isAbove, at }, onDi
     <div className={styles.notice}>
       <button type="button" className={styles.noticeText} onClick={open}>
         <Icon name="bell" />
-        <span><strong>{instrument.symbol} went {isAbove ? 'above' : 'below'} {showPrice(instrument, alertPrice)}</strong>{showPrice(instrument, price)} at {formatTime(at)}</span>
+        <span><strong>{tickerLabel(instrument)} went {isAbove ? 'above' : 'below'} {showPrice(instrument, alertPrice)}</strong>{showPrice(instrument, price)} at {formatTime(at)}</span>
       </button>
       <IconButton icon="close" label="Dismiss" onClick={onDismiss} />
     </div>

@@ -1,5 +1,5 @@
 import {
-  addDays, addToWatchlist, cashRecord, closeOn, createInstrument, EMPTY_PORTFOLIO, HOME_CURRENCY, localDate, setCash,
+  addDays, addToWatchlist, cashRecord, closeOn, createCoin, createInstrument, EMPTY_PORTFOLIO, HOME_CURRENCY, localDate, setCash,
   type IsoDate, type Movement, type MovementKind, type Portfolio, type Timestamp, type Trade,
 } from '../domain';
 import { DEMO_COMPANIES, demoInstrument, type ProviderSet } from '../providers';
@@ -50,8 +50,9 @@ export async function createDemoPortfolio(market: ProviderSet, now: Timestamp): 
   portfolio = { ...portfolio, trades, movements: demoMovements(trades, today) };
   portfolio = setCash(portfolio, { id: 'demo-cash', balance: CASH.balance, enteredAt: now - CASH.daysAgo * 86_400_000, note: null });
   const watched = [
-    createInstrument('crypto', 'BTC', 'Bitcoin', HOME_CURRENCY),
-    createInstrument('crypto', 'SOL', 'Solana', HOME_CURRENCY),
+    createCoin('BTC', 'Bitcoin', 'USD'),
+    createCoin('BTC', 'Bitcoin', HOME_CURRENCY),
+    createCoin('SOL', 'Solana', 'USD'),
     demoInstrument(HELD),
     demoInstrument(HELD + 1),
     createInstrument('currency', 'AUD/USD', 'AUD/USD', 'USD'),

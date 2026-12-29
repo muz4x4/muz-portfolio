@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { compareFrom, describeRatio, ratioOf, type DailyClose, type Instrument } from '../../domain';
 import { formatPercent, formatRatio } from '../../ui';
+import { tickerLabel } from '../tickerLabel';
 import { BARE, COLOURS, valueOn, type Drawing } from './drawing';
 import type { DailyPrices } from './useDailyPrices';
 
@@ -8,9 +9,9 @@ import type { DailyPrices } from './useDailyPrices';
 export function useCompareDrawing(instruments: readonly Instrument[], prices: readonly DailyPrices[], from: string): Drawing {
   return useMemo(() => {
     const { from: start, lines } = compareFrom(prices.map(({ days }) => days), from);
-    const named = instruments.map(({ id, symbol }, index) => ({
-      id: `compare ${id}`,
-      name: symbol,
+    const named = instruments.map((instrument, index) => ({
+      id: `compare ${instrument.id}`,
+      name: tickerLabel(instrument),
       colour: index === 0 ? COLOURS.white : (COLOURS.compared[index - 1] ?? COLOURS.white),
       look: 'solid' as const,
       values: lines[index] ?? [],
@@ -59,7 +60,7 @@ export function useRatioDrawing(top: Instrument, bottom: Instrument | undefined,
         { name: 'Average', value: formatRatio(average), colour: COLOURS.paid },
         { name: '1 SD', value: `±${formatRatio(deviation)}`, colour: COLOURS.shortAverage },
       ],
-      summary: `One ${top.symbol} is worth ${formatRatio(now)} ${bottom.symbol} now, ${describeRatio({ now, average, deviation })} of ${formatRatio(average)} for this range.`,
+      summary: `One ${tickerLabel(top)} is worth ${formatRatio(now)} ${tickerLabel(bottom)} now, ${describeRatio({ now, average, deviation })} of ${formatRatio(average)} for this range.`,
     };
   }, [ratio, bottom, top, liveRatio, from]);
 }

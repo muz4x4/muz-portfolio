@@ -46,10 +46,27 @@ const SECTIONS: Section[] = [
     topics: [
       ['Cash', 'Tap Cash and type the new balance. A trade changes it only if you tick Update cash too.'],
       ['Is my cash right?', 'Once you’ve loaded files, Cash shows how far your balance is from them, to the cent. Green means the files are under a week old, yellow up to 30 days, and red older.'],
-      ['Sold, still held and total profit', 'Once you’ve sold something, Home shows all three, counted from the start whatever range you choose. Selling takes the average price you paid as its cost.'],
-      ['IG check', 'Open it from Cash to compare each stock with IG’s own screen. IG’s A$ profit differs from yours, because it uses today’s exchange rate for what you paid.'],
       ['Money in and out', 'Open it from Cash. It lists what you’ve put in, such as deposits, and what you’ve taken out, such as pension payments, with a total for each. Beside them is the profit or loss on your investments.'],
       ['An unexplained amount', 'What went in, less what came out, plus profit should equal what you have now. Any difference shows as unexplained. It usually means a payment, trade or dividend is missing, or your cash balance is out of date.'],
+    ],
+  },
+  {
+    title: 'Your profit figures',
+    topics: [
+      ['Total profit', 'What your stocks have really made or lost in A$ since the start: what they’re worth now, less all you paid for them, plus all you got from sales. Money you put in or take out never changes it.'],
+      ['Sold', 'The profit already made on what you sold: the A$ you got, less the average A$ you had paid for those units.'],
+      ['Still held', 'The profit so far on what you still own: its value now, less the average A$ you paid. It moves with the price and the exchange rate, and becomes Sold when you sell.'],
+      ['Where they show', 'On Home, once you’ve sold something. They count from the start whatever range you choose, while the change under your total covers only that range.'],
+      ['What’s counted', 'The A$ totals from your broker’s files or your own entries, so fees inside those totals count. Dividends, interest and cash don’t.'],
+      ['Average cost', 'Each buy blends into one average price, as IG does. A sale leaves the average alone. Matching sales to your oldest units first would move profit between Sold and Still held, but Total profit would be the same.'],
+      ['Why IG shows a different profit', <ol key="ig" className={styles.points}>
+        <li>IG works out the profit in the stock’s own currency, then turns it into A$ at today’s exchange rate. This app uses the A$ you paid at the time, so it includes what the exchange rate did.</li>
+        <li>IG’s Positions screen covers only what you still hold. Profits and losses on stocks you’ve sold aren’t in it.</li>
+        <li>The A$ you paid can include fees, which IG’s average price leaves out.</li>
+        <li>IG’s price can be newer, or from outside US trading hours.</li>
+      </ol>],
+      ['An example', <ProfitExample key="example" />],
+      ['Check it against IG', 'Tap Cash, then IG check. It works out each stock IG’s way, so the average price and book cost should match IG’s to within a few cents. It also shows how much of the difference is the exchange rate and fees.'],
     ],
   },
   {
@@ -61,6 +78,7 @@ const SECTIONS: Section[] = [
       ['Analyse a stock', 'Open a stock and tap Analyse for a full-screen chart with candlesticks, averages, Bollinger Bands and RSI. It also shows your holding’s value with each buy and sale, and compares stocks. Price alerts work only while the app is open.'],
       ['Before and after hours', 'These prices show separately and never count in your totals. Charts of those hours only hold prices the app saw while it was open.'],
       ['A price in amber', 'It’s old, or you typed it yourself. A missing price is left out of the total, never counted as zero.'],
+      ['Coins and exchange rates', 'A coin such as Bitcoin can be followed in US$, in A$, or both, as separate items. USD/AUD is what one US dollar costs in A$, and AUD/USD is the other way round.'],
       ['Your watchlist', 'Settings, Watchlist adds and removes items. To change the order, drag an item by its handle.'],
     ],
   },
@@ -81,6 +99,29 @@ const SECTIONS: Section[] = [
     ],
   },
 ];
+
+/** Invented figures. `profitExample.test.ts` works them out again, so they can't drift from what the app does. */
+function ProfitExample() {
+  return (
+    <>
+      <p>With made-up numbers and no fees:</p>
+      <ol className={styles.points}>
+        <li>You buy 100 units at US$10 when US$1 costs A$1.50. You pay A$1,500, or A$15 each.</li>
+        <li>You sell 40 at US$12, at the same exchange rate, and get A$720. They cost you A$600.</li>
+        <li>Now the price is still US$12, but US$1 is only A$1.40. Your last 60 are worth A$1,008. They cost you A$900.</li>
+      </ol>
+      <table className={styles.example}>
+        <thead><tr><th scope="col">Profit</th><th scope="col">This app</th><th scope="col">IG Positions</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Sold</th><td>+A$120</td><td>Not shown</td></tr>
+          <tr><th scope="row">Still held</th><td>+A$108</td><td>+A$168</td></tr>
+          <tr><th scope="row">Total</th><td>+A$228</td><td>Not shown</td></tr>
+        </tbody>
+      </table>
+      <p>IG’s A$168 is US$2 on each of 60 units, at today’s A$1.40. The A$60 gap is what you lost because the US dollar fell after you bought.</p>
+    </>
+  );
+}
 
 /** Read into this screen, because on a Home Screen the page itself would open with no way back. */
 async function loadLicences(): Promise<string> {

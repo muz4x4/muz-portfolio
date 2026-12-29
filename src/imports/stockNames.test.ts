@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createInstrument, EMPTY_PORTFOLIO, type Portfolio } from '../domain';
+import { createCoin, createInstrument, EMPTY_PORTFOLIO, type Portfolio, type Trade } from '../domain';
 import type { FileTrade } from './importedRecords';
 import { instrumentFromYahoo, listStocks } from './stockNames';
 
@@ -45,6 +45,14 @@ describe('listStocks', () => {
   });
 });
 
-it.each([['BTC-AUD', 'crypto:BTC'], ['BTC-USD', 'crypto:BTC'], ['AUDUSD=X', 'currency:AUD/USD'], ['DEM-B', 'stock:DEM.B'], ['DEMO.TO', 'stock:DEMO.TO'], ['DEMO.L', undefined]])('turns Yahoo’s %s into %s', (symbol, id) => {
+it.each([['BTC-AUD', 'crypto:BTC'], ['BTC-USD', 'crypto:BTC/USD'], ['USDAUD=X', 'currency:USD/AUD'], ['AUDUSD=X', 'currency:AUD/USD'], ['DEM-B', 'stock:DEM.B'], ['DEMO.TO', 'stock:DEMO.TO'], ['DEMO.L', undefined]])('turns Yahoo’s %s into %s', (symbol, id) => {
   expect(instrumentFromYahoo(symbol, EMPTY_PORTFOLIO)?.id).toBe(id);
+});
+
+it('finds a coin already held in A$ again, whichever currency Yahoo gives', () => {
+  const coin = createCoin('BTC', 'Bitcoin', 'AUD');
+  const trade: Trade = { id: 'a', instrumentId: coin.id, side: 'buy', units: 1, priceEach: null, totalHome: 100, date: '2026-01-05', reference: null, source: 'file', enteredAt: 1 };
+  const portfolio = { ...EMPTY_PORTFOLIO, instruments: { [coin.id]: coin }, trades: [trade] };
+  expect(instrumentFromYahoo('BTC-USD', portfolio)?.id).toBe('crypto:BTC');
+  expect(instrumentFromYahoo('ETH-USD', portfolio)?.id).toBe('crypto:ETH/USD');
 });

@@ -29,9 +29,9 @@ export function InstrumentPicker({ label, allowRates, onPick }: InstrumentPicker
     if (!lower) return [];
     const own = Object.values(instruments).filter(({ symbol, name }) => `${symbol} ${name}`.toLowerCase().includes(lower));
     // Room is kept for the user's own, which come last.
-    const stocks = found.slice(0, 6).map(({ symbol, name }) => createInstrument('stock', symbol, name, 'USD'));
+    const stocks = found.slice(0, 5).map(({ symbol, name }) => createInstrument('stock', symbol, name, 'USD'));
     const unique = new Map([...stocks, ...findKnown(wanted), ...own].map((option) => [option.id, option]));
-    return [...unique.values()].filter((option) => allowRates || option.kind !== 'currency').slice(0, 8);
+    return [...unique.values()].filter((option) => allowRates || option.kind !== 'currency').slice(0, 9);
   }, [wanted, instruments, found, allowRates]);
 
   const isTicker = /^[A-Za-z][A-Za-z0-9.-]{0,11}$/.test(wanted);
@@ -62,8 +62,8 @@ export function InstrumentPicker({ label, allowRates, onPick }: InstrumentPicker
   );
 }
 
-function describe({ kind, symbol, priceSource }: Instrument): string {
-  if (kind === 'crypto') return `${symbol}, in A$`;
+function describe({ kind, symbol, currency, priceSource }: Instrument): string {
+  if (kind === 'crypto') return `${symbol}, in ${currencySymbol(currency)}`;
   if (kind === 'currency') return 'Exchange rate';
   return priceSource === 'typed' ? `${symbol}, you type the price` : `${symbol}, US stock`;
 }

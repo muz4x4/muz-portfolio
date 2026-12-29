@@ -1,5 +1,5 @@
 import {
-  convertSeries, crossRate, HOME_CURRENCY, localDate, typedQuote, type CurrencyCode, type DailySeries, type Instrument,
+  convertSeries, crossRate, HOME_CURRENCY, localDate, pairPrice, typedQuote, type CurrencyCode, type DailySeries, type Instrument,
   type MarketView, type Portfolio, type PricePoint, type Quote, type TypedPrice,
 } from '../domain';
 import type { ProviderFailure, ProviderSet, SymbolSearch } from '../providers';
@@ -62,15 +62,16 @@ export function createMarketData(providers: ProviderSet, cache: HistoryCache, se
 
   /** Exchange rates on the watchlist are worked out from the rates already in use. */
   function quoteCurrencies(): void {
-    for (const { id, kind, currency } of instruments) {
+    for (const instrument of instruments) {
+      const { id, kind, currency } = instrument;
       const latest = rates.latest.get(currency);
       if (kind !== 'currency' || !latest) continue;
       const today = localDate(latest.time);
       const before = rates.history.get(currency)?.closes.findLast((entry) => entry.date < today);
       quotes.set(id, {
-        price: 1 / latest.rate,
+        price: pairPrice(instrument, latest.rate),
         time: latest.time,
-        previousClose: before ? 1 / before.close : null,
+        previousClose: before ? pairPrice(instrument, before.close) : null,
         delivery: 'live',
         extended: null,
       });
@@ -98,7 +99,7 @@ export function createMarketData(providers: ProviderSet, cache: HistoryCache, se
 
   function historyOf(id: string): DailySeries | null {
     const instrument = instruments.find((candidate) => candidate.id === id);
-    if (instrument?.kind === 'currency') return invert(rates.history.get(instrument.currency));
+    if (instrument?.kind === 'currency') return pairHistory(instrument, rates.history.get(instrument.currency));
     const series = history.series.get(id);
     if (!instrument || !series) return null;
     const known = converted.get(id);
@@ -181,6 +182,6 @@ function stillFollowed(portfolio: Portfolio): Instrument[] {
   );
 }
 
-function invert(series: DailySeries | undefined): DailySeries | null {
-  return series ? { currency: HOME_CURRENCY, closes: series.closes.map(({ date, close }) => ({ date, close: 1 / close })) } : null;
+function pairHistory(instrument: Instrument, series: DailySeries | undefined): DailySeries | null {
+  return series ? { currency: HOME_CURRENCY, closes: series.closes.map(({ date, close }) => ({ date, close: pairPrice(instrument, close) })) } : null;
 }

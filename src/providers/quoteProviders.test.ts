@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createInstrument } from '../domain';
+import { createCoin, createInstrument } from '../domain';
 import { createCoinbaseQuotes } from './coinbase';
 import { createFinnhubQuotes, createFinnhubSearch } from './finnhub';
 import { createKrakenQuotes } from './kraken';
@@ -27,6 +27,14 @@ afterEach(() => {
 });
 
 describe('Kraken', () => {
+  it('keeps the same coin in two currencies apart', () => {
+    const inUsd = createCoin('BTC', 'Bitcoin', 'USD');
+    createKrakenQuotes(events).setInstruments([bitcoin, inUsd]);
+    FakeSocket.latest().receive({ channel: 'ticker', data: [{ symbol: 'BTC/USD', last: 70_000 }, { symbol: 'BTC/AUD', last: 100_000 }] });
+    expect(events.onSnapshot).toHaveBeenCalledWith(inUsd.id, expect.objectContaining({ price: 70_000 }));
+    expect(events.onSnapshot).toHaveBeenCalledWith(bitcoin.id, expect.objectContaining({ price: 100_000 }));
+  });
+
   it('subscribes on connecting and only sends changes after that', () => {
     const provider = createKrakenQuotes(events);
     provider.setInstruments([bitcoin]);
