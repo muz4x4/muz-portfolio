@@ -1,7 +1,7 @@
 import { lastRegularMoment, type Timestamp } from '../../domain';
 
-/** Time for the last run after the market closes to finish. */
-const GRACE = 2 * 3_600_000;
+/** Each user chooses when theirs is written, so leave a morning for it. New Insights now is offered well before this. */
+const GRACE = 6 * 3_600_000;
 
 /** Whether the US market has closed since it was written, long enough ago that a newer one should be here. */
 export function isBehind(writtenAt: Timestamp, now: Timestamp): boolean {

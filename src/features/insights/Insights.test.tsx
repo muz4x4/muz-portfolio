@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, expect, it, vi } from 'vitest';
 import { openInsightsRow, toInsightsRow } from '../../domain';
@@ -9,12 +9,21 @@ import { createInsightsFeed } from '../../services/insightsFeed';
 import { createStore } from '../../services/store';
 import { createMemorySettings } from '../../storage';
 import { App } from '../App';
-import { INSIGHTS_TASK } from './insightsPrompt';
 import { isBehind } from './insightsText';
 
-/** The layout that the words for Claude ask for, so the two can't drift apart. */
-const example = INSIGHTS_TASK.slice(INSIGHTS_TASK.indexOf('\n{\n'), INSIGHTS_TASK.indexOf('\n}\n') + 2)
-  .replace('"open" or "closed"', '"closed"').replaceAll('https://…', 'https://www.example.com/story');
+/** What the scripts print for the sheet, as made-up figures. */
+const example = JSON.stringify({
+  written: '2026-01-31T21:20:00Z', market: 'closed', holdingsAsOf: '2026-01-31T09:05:00Z',
+  shares: { change: -120, percent: -0.8 }, summary: 'One or two plain sentences on how I went and why.',
+  markets: [{ name: 'S&P 500', text: '−0.3%' }, { name: 'Nasdaq', text: '−0.6%' }, { name: 'Bitcoin', text: 'about US$50,000' }],
+  movers: [
+    { symbol: 'DEMO1', percent: -4.5, change: -90, reason: 'A few words', more: 'Two or three sentences.', profit: { amount: 300, percent: 18.6 }, link: { title: 'Who published it', url: 'https://www.example.com/story' } },
+    { symbol: 'DEMO3', percent: 6.2, change: null, reason: 'A few words', more: 'Two or three sentences.', profit: null, link: null },
+  ],
+  others: [{ symbol: 'DEMO2', percent: -0.4, change: -30 }], watching: [{ symbol: 'DEMO3', percent: 6.2, price: 'US$50.00' }],
+  news: [{ title: 'The story in one line', more: 'Two or three sentences, and which of my stocks it affects.', link: { title: 'Who published it', url: 'https://www.example.com/story' } }],
+  comingUp: [{ when: 'Thu 5 am', title: 'What it is', more: 'Why it matters to me.', link: null }],
+});
 
 let real: AppServices;
 beforeAll(async () => {
@@ -36,7 +45,7 @@ async function open(screenName: string, rows: Record<string, string>[] | null) {
   return { sheet, wishes, choices, insights, user: userEvent.setup() };
 }
 
-it('accepts the layout in the words for Claude', () => {
+it('shows the biggest move first, watched ones included', () => {
   expect(openInsightsRow(toInsightsRow(JSON.parse(example))).movers.map(({ symbol }) => symbol)).toEqual(['DEMO3', 'DEMO1']);
 });
 
@@ -148,10 +157,23 @@ it('shows what was asked for, saves a change, and goes back to the standard vers
   cleanup();
 });
 
+it('lets the user change the suggested times, and puts them in the words for Claude', async () => {
+  const { user } = await open('insights-setup', []);
+  await user.click(await screen.findByRole('button', { name: 'See the words' }));
+  const [first, second] = [screen.getByLabelText<HTMLInputElement>('First time'), screen.getByLabelText<HTMLInputElement>(/^Second/)];
+  expect([first.value, second.value].every((time) => /^\d\d:\d\d$/.test(time))).toBe(true);
+  fireEvent.change(first, { target: { value: '08:30' } });
+  fireEvent.change(second, { target: { value: '' } });
+  expect(screen.getByText(/^It will run from .+ at 8:30 am\./)).toBeTruthy();
+  // Once for the schedule, and once for the task to know its own times.
+  expect(screen.getByText(/^Please set up one scheduled task/).textContent?.match(/at 8:30 am[.,]/g)).toHaveLength(2);
+  cleanup();
+});
+
 it('says when a newer one should have come, but not over a weekend', () => {
   const closed = Date.parse('2026-01-09T21:00:00Z');
   const [after, before] = [closed + 15 * 60_000, closed - 60_000];
   expect(isBehind(after, Date.parse('2026-01-11T12:00:00Z'))).toBe(false);
-  expect(isBehind(before, closed + 3_600_000)).toBe(false);
-  expect(isBehind(before, closed + 3 * 3_600_000)).toBe(true);
+  expect(isBehind(before, closed + 5 * 3_600_000)).toBe(false);
+  expect(isBehind(before, closed + 7 * 3_600_000)).toBe(true);
 });

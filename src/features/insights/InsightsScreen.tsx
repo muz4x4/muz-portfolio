@@ -135,7 +135,7 @@ function Page({ insights }: { insights: Insights }) {
         </section>
       )}
       <Stories title="The market" stories={news} />
-      <Stories title="Coming up (Brisbane time)" stories={comingUp} />
+      <Stories title="Coming up (your time)" stories={comingUp} />
       <footer className={styles.quiet}>
         <p>Holdings as of {formatWeekdayTime(holdingsAt)}.</p>
         <p>Written by Claude, so it can be wrong. Not financial advice.</p>

@@ -1,5 +1,9 @@
 # Changes
 
+## 0.22.0
+- **Choose when your Insights are written.** The setup suggests two times that suit where you live, and you can change them or keep only one. Help says how to change them later.
+- **Insights use less of your Claude allowance.** A script now gets the prices, sums and headlines, so Claude has less to read and write. If you set yours up before this version, set up the task again to get it, and delete the old one in Claude.
+
 ## 0.21.0
 - **ALL now shows your full result,** including what you made or lost on shares you’ve sold. It says “all time” and matches Total profit under the Profit arrow. Before, it counted only the shares you still hold. Each stock’s own figure on ALL includes its earlier sales too.
 - **A fairer percentage.** It’s now measured against the most money you had in shares at one time. Before, money you used again after a sale was counted again each time, which made a loss or a gain look smaller than it was.

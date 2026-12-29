@@ -12,3 +12,5 @@
 .versions { display: grid; gap: 8px; }
 .steps { margin: 0; padding: 0 16px 8px 40px; font-size: 17px; line-height: 1.4; display: grid; gap: 10px; }
 .words { margin: 0 16px 12px; padding: 12px 14px; border-radius: 14px; background: var(--card); font-size: 15px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.times { padding: 4px 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+.box { padding: 4px 12px; }
