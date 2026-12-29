@@ -1,4 +1,5 @@
 import type { CurrencyCode, DailySeries, Instrument, IntradaySpan, IsoDate, PricePoint, Snapshot, Timestamp } from '../domain';
+import type { Turn } from './turn';
 
 /**
  * The shared shape of every price source. Nothing outside this folder may know which
@@ -32,7 +33,7 @@ export interface HistoryProvider {
   /** Daily closes, from a date or as far back as the provider goes. */
   daily(instrument: Instrument, from: IsoDate | null): Promise<DailySeries>;
   /** Prices a minute apart for the last few hours, or five minutes apart for the last week. */
-  intraday(instrument: Instrument, span: IntradaySpan): Promise<{ currency: CurrencyCode; points: PricePoint[] }>;
+  intraday(instrument: Instrument, span: IntradaySpan, turn?: Turn): Promise<{ currency: CurrencyCode; points: PricePoint[] }>;
 }
 
 export interface RateProvider {

@@ -1,5 +1,5 @@
 import { addDays, lastRegularMoment, localDate, mergeSeries, seriesDisagree, type DailySeries, type Instrument, type IntradaySpan, type Timestamp } from '../domain';
-import { ProviderError, type HistoryProvider, type ProviderFailure } from '../providers';
+import { ProviderError, raise, type HistoryProvider, type ProviderFailure, type Turn, type Urgency } from '../providers';
 import type { HistoryCache, SavedIntraday } from '../storage';
 import { createKeyedStore, createStore, type KeyedStore, type Store } from './store';
 
@@ -18,8 +18,8 @@ export interface PriceHistory {
   request(instruments: readonly Instrument[]): void;
   /** Prices within the day already on this device, however old. In the instrument's currency for stocks, and as downloaded for coins. */
   savedIntraday(instrument: Instrument, span: IntradaySpan): Promise<SavedIntraday | undefined>;
-  /** The same, downloaded again if they are out of date. Gives the saved ones if that fails. */
-  intraday(instrument: Instrument, span: IntradaySpan, freshFor?: number): Promise<SavedIntraday>;
+  /** The same, downloaded again if they are out of date. Gives the saved ones if that fails. Ask for one of many with `next`. */
+  intraday(instrument: Instrument, span: IntradaySpan, freshFor?: number, urgency?: Urgency): Promise<SavedIntraday>;
   /** Whether downloading again could add nothing much. A stock's prices stay fresh while its market is closed. */
   isFresh(instrument: Instrument, saved: SavedIntraday, freshFor?: number): boolean;
   /** Downloads whatever is out of date behind the scenes, so that graphs open at once. */
@@ -36,7 +36,7 @@ export function createPriceHistory(
   const problem = createStore<ProviderFailure | null>(null);
   /** Being loaded, already loaded today, or not offered by the provider. */
   const settledToday = new Map<string, string>();
-  const downloading = new Map<string, Promise<SavedIntraday>>();
+  const downloading = new Map<string, { turn: Turn; result: Promise<SavedIntraday> }>();
   /** What storage holds, read once. */
   const inMemory = new Map<string, Promise<SavedIntraday | undefined>>();
   /** Daily prices wait for this, because the graphs people open first are 1D and 5D. */
@@ -56,16 +56,22 @@ export function createPriceHistory(
     return now() - savedAt < freshFor || (kind === 'stock' && savedAt >= lastRegularMoment(now()) + LATE_PRICES);
   }
 
-  /** Whoever asks while a download is under way shares it. */
-  function fetchOnce(from: HistoryProvider, instrument: Instrument, span: IntradaySpan): Promise<SavedIntraday> {
+  /** Whoever asks while a download is under way shares it, and moves it forward if they need it sooner. */
+  function fetchOnce(from: HistoryProvider, instrument: Instrument, span: IntradaySpan, urgency: Urgency): Promise<SavedIntraday> {
     const id = `${instrument.id} ${span}`;
-    const result = downloading.get(id) ?? downloadIntraday(from, instrument, span).finally(() => downloading.delete(id));
-    downloading.set(id, result);
+    const known = downloading.get(id);
+    if (known) {
+      raise(known.turn, urgency);
+      return known.result;
+    }
+    const turn: Turn = { urgency };
+    const result = downloadIntraday(from, instrument, span, turn).finally(() => downloading.delete(id));
+    downloading.set(id, { turn, result });
     return result;
   }
 
-  async function downloadIntraday(from: HistoryProvider, instrument: Instrument, span: IntradaySpan): Promise<SavedIntraday> {
-    const { currency, points } = await from.intraday(instrument, span).catch((error: unknown) => {
+  async function downloadIntraday(from: HistoryProvider, instrument: Instrument, span: IntradaySpan, turn: Turn): Promise<SavedIntraday> {
+    const { currency, points } = await from.intraday(instrument, span, turn).catch((error: unknown) => {
       if (error instanceof ProviderError && error.reason === 'not-covered') return { currency: instrument.currency, points: [] };
       throw error;
     });
@@ -99,7 +105,7 @@ export function createPriceHistory(
 
   async function tryToFetch(from: HistoryProvider, instrument: Instrument): Promise<ProviderFailure | null> {
     try {
-      await fetchOnce(from, instrument, 5);
+      await fetchOnce(from, instrument, 5, 'last');
       return null;
     } catch (error) {
       return error instanceof ProviderError ? error.reason : 'unreachable';
@@ -139,12 +145,12 @@ export function createPriceHistory(
     },
     savedIntraday: saved,
     isFresh,
-    async intraday(instrument, span, freshFor = INTRADAY_FRESH_FOR) {
+    async intraday(instrument, span, freshFor = INTRADAY_FRESH_FOR, urgency = 'now') {
       const known = await saved(instrument, span);
       if (!provider || instrument.priceSource === 'typed') return known ?? { currency: instrument.currency, points: [], savedAt: now() };
       if (known && isFresh(instrument, known, freshFor)) return known;
       try {
-        return await fetchOnce(provider, instrument, span);
+        return await fetchOnce(provider, instrument, span, urgency);
       } catch (error) {
         if (known) return known;
         throw error;

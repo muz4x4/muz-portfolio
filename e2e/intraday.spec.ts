@@ -92,3 +92,34 @@ test('1D and 5D graphs open from saved prices, with nothing to download while th
   await page.getByRole('button', { name: '1D' }).last().click();
   await expect(page.getByText(/^Earlier day, saved /)).toBeVisible();
 });
+
+test('a 1D graph waits for the main session, and says so if it can’t be had', async ({ page, context }) => {
+  /** Thursday evening in New York. The app was opened only after the close. */
+  const EVENING = Date.parse('2026-01-08T23:00:00Z');
+  let refuse: () => void = () => undefined;
+  const isRefused = new Promise<void>((resolve) => { refuse = resolve; });
+  await page.clock.install({ time: EVENING });
+  await context.route((url) => url.hostname !== 'localhost', async (route) => {
+    if (new URL(route.request().url()).searchParams.get('interval') === '5min') await isRefused;
+    await route.abort().catch(() => undefined);
+  });
+  await setUp(page);
+  await page.evaluate((now) => new Promise<void>((resolve, reject) => {
+    const opening = indexedDB.open('muz-portfolio');
+    opening.onsuccess = () => {
+      const saving = opening.result.transaction('settings', 'readwrite');
+      const quote = { price: 14, time: now - 7_200_000, previousClose: 13, delivery: 'live', extended: { price: 15, time: now - 60_000, session: 'after-hours' } };
+      saving.objectStore('settings').put([['stock:DEMO0', quote]], 'lastQuotes');
+      saving.objectStore('settings').put('1D', 'range');
+      saving.oncomplete = () => { opening.result.close(); resolve(); };
+      saving.onabort = () => reject(saving.error ?? new Error('Nothing was saved.'));
+    };
+  }), EVENING);
+  await page.evaluate(() => { location.hash = '#/stock/stock:DEMO0'; });
+  await page.reload();
+  await expect(page.getByText(/Getting prices…/)).toBeVisible();
+  await expect(page.getByRole('img', { name: /Price chart/ })).toHaveCount(0);
+  refuse();
+  await expect(page.getByRole('img', { name: /Price chart/ }).last()).toBeVisible();
+  await expect(page.getByText('Only prices seen while the app was open')).toBeVisible();
+});

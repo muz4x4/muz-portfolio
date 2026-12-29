@@ -6,6 +6,8 @@ import { oldestSaved, useIntraday, type SavedNote } from '../useIntraday';
 export interface ChartState {
   chart: PriceChart;
   isLoading: boolean;
+  /** The day so far is still on its way, so what there is would mislead. After one failed download it is drawn, with a note. */
+  isTooSoon: boolean;
   /** Set while the prices drawn are saved ones that are out of date. */
   saved: SavedNote | null;
 }
@@ -18,7 +20,7 @@ export function useChart(instrument: Instrument, range: ChartSpan, { hidesHoldin
   // No free source has gold within the day, so its 1D holds only what the app saw.
   const hasIntraday = instrument.kind !== 'currency' && !(isGold(instrument) && range === '1D');
   const span = !hasIntraday ? null : range === '1H' || range === '4H' ? 'hours' : range === '1D' || range === '5D' ? 5 : null;
-  const { prices, points, progress } = useIntraday(useMemo(() => [instrument], [instrument]), span);
+  const { prices, points, progress, hasFailed } = useIntraday(useMemo(() => [instrument], [instrument]), span);
   const intraday = points.get(instrument.id);
   const version = useMarketVersion();
   const now = useNow(60_000);
@@ -41,8 +43,11 @@ export function useChart(instrument: Instrument, range: ChartSpan, { hidesHoldin
       },
       range,
     );
-    return { chart, isLoading: progress !== null && !prices.has(instrument.id), saved: oldestSaved(prices, progress) };
+    return {
+      chart, isLoading: progress !== null && !prices.has(instrument.id), isTooSoon: chart.isPatchy && progress !== null && !hasFailed,
+      saved: oldestSaved(prices, progress),
+    };
     // `version` stands for the history read through `market.view`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [market, portfolio, instrument, quote, intraday, prices, progress, range, version, now, hidesHolding]);
+  }, [market, portfolio, instrument, quote, intraday, prices, progress, hasFailed, range, version, now, hidesHolding]);
 }

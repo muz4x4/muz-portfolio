@@ -349,6 +349,31 @@ it('reports a damaged file, changes nothing, and still sends its own data', asyn
   expect(phone.sync.state.get().status).toBe('synced');
 });
 
+it('reads a file left by a device with an old passphrase only once', async () => {
+  const { cloud, phone } = await pair();
+  const [mine] = [...cloud.files.values()].filter(({ role }) => role === 'device');
+  if (!mine) throw new Error('no file');
+  const old = { ...(await createLock('an older passphrase', 1)), madeAt: 1 };
+  cloud.files.set('left-over', { ...mine, id: 'left-over', deviceId: 'gone', text: await seal({}, old), checksum: 'old' });
+  await phone.sync.sync();
+  const seen: string[] = [];
+  phone.sync.state.subscribe(() => seen.push(phone.sync.state.get().status));
+  await phone.sync.sync();
+  expect(new Set(seen)).toEqual(new Set(['synced']));
+});
+
+it('doesn’t say that anything is syncing while graph prices are saved', async () => {
+  const { cloud, phone } = await pair();
+  await phone.syncAll();
+  const writes = cloud.writes();
+  const seen: string[] = [];
+  phone.sync.state.subscribe(() => seen.push(phone.sync.state.get().status));
+  await phone.history.cache.putIntraday('stock:DEMO1', 5, { currency: 'USD', points: [{ time, price: 10 }], savedAt: time });
+  await phone.syncAll();
+  expect(new Set(seen)).toEqual(new Set(['synced']));
+  expect(cloud.writes()).toBe(writes);
+});
+
 it('makes one file for each device, even if it is asked to sync many times at once', async () => {
   const cloud = pretendDrive();
   const phone = await device(cloud.drive);

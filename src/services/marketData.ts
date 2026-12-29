@@ -2,7 +2,7 @@ import {
   convertSeries, crossRate, heldLately, localDate, isStockInHome, pairPrice, pricedFrom, restateCloses, restatePoints, restateQuote, splitsOf, typedQuote,
   type CurrencyCode, type DailySeries, type Instrument, type IntradaySpan, type MarketView, type Portfolio, type PricePoint, type Quote, type StockSplit, type Timestamp,
 } from '../domain';
-import type { ProviderFailure, ProviderSet, SymbolSearch } from '../providers';
+import type { ProviderFailure, ProviderSet, SymbolSearch, Urgency } from '../providers';
 import type { HistoryCache, SavedIntraday, SettingsStore } from '../storage';
 import { createExchangeRates, type ExchangeRates } from './exchangeRates';
 import { createLiveQuotes, type Connection } from './liveQuotes';
@@ -48,8 +48,8 @@ export interface MarketData {
   recentOf(instrumentId: string): readonly PricePoint[];
   /** Prices within the day already on this device, however old. Null if there are none. */
   savedIntraday(instrument: Instrument, span: IntradaySpan, freshFor?: number): Promise<IntradayPrices | null>;
-  /** The same, downloaded again if they are older than `freshFor` and could have changed. */
-  intraday(instrument: Instrument, span: IntradaySpan, freshFor?: number): Promise<IntradayPrices>;
+  /** The same, downloaded again if they are older than `freshFor` and could have changed. One of many should ask as `next`, to leave room for a stock's own chart. */
+  intraday(instrument: Instrument, span: IntradaySpan, freshFor?: number, urgency?: Urgency): Promise<IntradayPrices>;
   /** The same prices in the instrument's own currency and today's units. Ask again when the rate or the splits change, or the line won't meet the live price. */
   inOwnCurrency(instrument: Instrument, prices: IntradayPrices): readonly PricePoint[];
 }
@@ -276,8 +276,8 @@ export function createMarketData(providers: ProviderSet, cache: HistoryCache, se
       const saved = await history.savedIntraday(pricedFrom(instrument), span);
       return saved ? withAge(instrument, saved, freshFor) : null;
     },
-    async intraday(instrument, span, freshFor) {
-      return withAge(instrument, await history.intraday(pricedFrom(instrument), span, freshFor), freshFor);
+    async intraday(instrument, span, freshFor, urgency) {
+      return withAge(instrument, await history.intraday(pricedFrom(instrument), span, freshFor, urgency), freshFor);
     },
     inOwnCurrency(instrument, { currency, points }) {
       const rate = crossRate(currency, instrument.currency, rates.rateOf);

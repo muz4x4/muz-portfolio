@@ -1,3 +1,5 @@
+/* Measures the room Home has, which beside another screen on an iPad is no more than on a phone. */
+.statusRoom { container: status-bar / inline-size; }
 .statusBar { display: flex; align-items: center; gap: 2px; padding: 2px 4px 0 12px; }
 .spacer { flex: 1; }
 .version { flex: none; height: 44px; display: flex; align-items: center; }
@@ -11,7 +13,7 @@
  * So the longest version and sync words still leave room for Help and Settings. The version is cut short
  * before anything is pushed off. On the narrowest phones Demo is only in Settings.
  */
-@media (max-width: 440px) {
+@container status-bar (max-width: 440px) {
   .version { flex: 0 1 auto; min-width: 0; }
   .version span { display: block; line-height: 30px; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; }
   .small { width: 30px; }
@@ -19,7 +21,7 @@
   .statusBar { gap: 0; padding: 2px 2px 0 8px; }
   .tools > button { width: 40px; }
 }
-@media (max-width: 340px) { .demo { display: none; } }
+@container status-bar (max-width: 340px) { .demo { display: none; } }
 
 
 .overdue { margin: 2px 12px 10px; border-radius: 20px; background: var(--danger); padding: 10px 10px 10px 14px; display: flex; align-items: center; gap: 10px; }

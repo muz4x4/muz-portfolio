@@ -50,7 +50,7 @@ The owner may change sources later, Kraken included. No screen or calculation ma
 - DOCUMENTED: the free plan allows 8 credits a minute and 800 a day. It **excludes pre-market and after-hours data** (that starts at US$99 a month) and does not list Canada.
 - Errors arrive as HTTP 200 with `{"status":"error","message":...}`, so check the body.
 - The `/quote` `timestamp` looks like the start of the daily bar, not the age of the price.
-- 12 stocks take about 2 minutes to load the first time. Cache history on the device and fetch only what is new. Prices for 1D and 5D go ahead of daily ones (`fetchAhead`). A batch of symbols costs one credit each, so it saves nothing.
+- 12 stocks take about 2 minutes to load the first time. Cache history on the device and fetch only what is new. Prices for 1D and 5D go ahead of daily ones (`fetchAhead`). Everything in the background leaves 2 of the 8 requests free, so the stock on the screen needn’t wait for the next minute (`Turn`, 0.17.1). A waiting request moves forward when its graph is opened. A batch of symbols costs one credit each, so it saves nothing.
 - UNVERIFIED: `outputsize=5000`, how far back ALL goes, and intraday bars for the 1D and 5D charts.
 
 - Reported by the owner: Google refuses to create a new Twelve Data account from inside the Home Screen app, so setup says to use Chrome or Safari.
