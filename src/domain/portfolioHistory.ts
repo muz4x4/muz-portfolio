@@ -86,6 +86,21 @@ export function currentPoint(portfolio: Portfolio, market: Pick<MarketView, 'quo
   return { time: now, stocks, cash, value: stocks + cash, profit };
 }
 
+/** Everything made or lost on stocks since the start. The two parts add up to the profit on the graph. */
+export interface ProfitSplit {
+  /** On what has been sold, against the average cost at the time. */
+  sold: number;
+  /** On what is still held. */
+  held: number;
+  total: number;
+  hasSales: boolean;
+}
+
+export function splitProfit(portfolio: Portfolio, { profit }: Pick<HistoryPoint, 'profit'>): ProfitSplit {
+  const sold = [...tradesByInstrument(portfolio).values()].reduce((sum, trades) => sum + buildPosition(trades).salesProfit, 0);
+  return { sold, held: profit - sold, total: profit, hasSales: portfolio.trades.some(({ side }) => side === 'sell') };
+}
+
 /**
  * The time since `from` in small steps. `prices` holds each stock's own prices, in its own currency, and
  * may start earlier. Until a stock's first price, that price stands in. All at the current exchange rate.

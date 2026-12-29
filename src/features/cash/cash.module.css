@@ -13,3 +13,17 @@
 .homeEnd { text-align: right; }
 .homeEnd strong { display: block; font-size: 17px; }
 .homeEnd small { font-size: 14px; font-weight: 600; }
+
+.igTotals { margin: 0; font-size: 16px; }
+.igTotals div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 6px 0; }
+.igTotals dd { flex: none; margin: 0; font-weight: 600; }
+.igTotals .igSum { border-top: 1px solid var(--field-line); font-weight: 700; }
+.igTotals .igSum dd { font-size: 18px; font-weight: 700; }
+.igWhy { margin-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.igLine { padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.igLine header { display: flex; align-items: baseline; gap: 8px; font-size: 17px; }
+.igLine header span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--muted); }
+.igLine dl { margin: 6px 0 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.igLine dl div:not(:first-child) { text-align: right; }
+.igLine dt { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.igLine dd { margin: 0; font-size: 14px; font-weight: 600; white-space: nowrap; }

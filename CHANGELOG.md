@@ -1,5 +1,9 @@
 # Changes
 
+## 0.6.7
+- Once you have sold something, Home shows your profit since the start: on what you sold, on what you still hold, and both together. The total matches the graph. Tap it to open the profit graph.
+- New on Cash: IG check. It lists each stock’s average price, book cost, value and profit the way IG works them out, and shows why IG’s profit differs from your real one.
+
 ## 0.6.6
 - Portfolio value now shows what your stocks made or lost over the range. Before, money you put in looked like a gain.
 - Backups and sync now include your chart options and price alerts.

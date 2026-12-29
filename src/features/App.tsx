@@ -8,6 +8,7 @@ import { BackupReminder } from './backups/BackupReminder';
 import { BackupScreen } from './backups/BackupScreen';
 import { RestoreScreen } from './backups/RestoreScreen';
 import { CashScreen } from './cash/CashScreen';
+import { IgCheckScreen } from './cash/IgCheckScreen';
 import { DriveScreen } from './drive/DriveScreen';
 import { HomeScreen } from './home/HomeScreen';
 import { LoadFilesScreen } from './load/LoadFilesScreen';
@@ -127,6 +128,8 @@ function Content({ route, isBeside }: { route: Route; isBeside: boolean }) {
       return <CashScreen />;
     case 'money':
       return <MoneyScreen />;
+    case 'ig-check':
+      return <IgCheckScreen />;
     case 'add-movement':
       return <AddMovementScreen />;
     case 'load-files':
@@ -184,7 +187,7 @@ function SaveProblem() {
 const TABS: { screen: 'home' | 'trade' | 'cash'; text: string; icon: IconName; covers: Route['screen'][] }[] = [
   { screen: 'home', text: 'Home', icon: 'home', covers: ['home', 'graph', 'stock', 'analyse', 'trades', 'typed-price'] },
   { screen: 'trade', text: 'Trade', icon: 'trade', covers: ['trade', 'trade-in', 'edit-trade', 'load-files'] },
-  { screen: 'cash', text: 'Cash', icon: 'cash', covers: ['cash', 'money', 'add-movement', 'edit-movement'] },
+  { screen: 'cash', text: 'Cash', icon: 'cash', covers: ['cash', 'money', 'ig-check', 'add-movement', 'edit-movement'] },
 ];
 
 function Navigation() {

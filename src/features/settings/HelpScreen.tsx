@@ -46,6 +46,8 @@ const SECTIONS: Section[] = [
     topics: [
       ['Cash', 'Tap Cash and type the new balance. A trade changes it only if you tick Update cash too.'],
       ['Is my cash right?', 'Once you’ve loaded files, Cash shows how far your balance is from them, to the cent. Green means the files are under a week old, yellow up to 30 days, and red older.'],
+      ['Sold, still held and total profit', 'Once you’ve sold something, Home shows all three, counted from the start whatever range you choose. Selling takes the average price you paid as its cost.'],
+      ['IG check', 'Open it from Cash to compare each stock with IG’s own screen. IG’s A$ profit differs from yours, because it uses today’s exchange rate for what you paid.'],
       ['Money in and out', 'Open it from Cash. It lists what you’ve put in, such as deposits, and what you’ve taken out, such as pension payments, with a total for each. Beside them is the profit or loss on your investments.'],
       ['An unexplained amount', 'What went in, less what came out, plus profit should equal what you have now. Any difference shows as unexplained. It usually means a payment, trade or dividend is missing, or your cash balance is out of date.'],
     ],

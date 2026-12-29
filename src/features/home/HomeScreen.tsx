@@ -1,7 +1,7 @@
-import { gainPercent, RANGE_NAMES, type PortfolioSummary, type Range } from '../../domain';
+import { currentPoint, gainPercent, RANGE_NAMES, splitProfit, type PortfolioSummary, type Range } from '../../domain';
 import { Button, Icon, formatDate, formatMoney, formatMove, formatPercent, moveColour, SectionTitle } from '../../ui';
 import { HomeCashRow } from '../cash/HomeCashRow';
-import { useApp, useIsOffline, usePortfolio, useStore, useSummary, useWorkspace } from '../hooks';
+import { useApp, useIsOffline, useNow, usePortfolio, useStore, useSummary, useWorkspace } from '../hooks';
 import { RangePicker } from '../RangePicker';
 import { go } from '../router';
 import { HoldingRow } from './HoldingRow';
@@ -87,6 +87,7 @@ function Hero({ summary, range, isHidden }: { summary: PortfolioSummary; range: 
           <small>{period}</small>
         </div>
       )}
+      <ProfitSoFar isHidden={isHidden} />
       {missingPrices > 0 && <p className={styles.heroNote}>{missingPrices} without a price, left out of the total.</p>}
       {missingPrices === 0 && isGainKnown && gain.missing > 0 && <p className={styles.heroNote}>{gain.missing} without history yet, left out of the change.</p>}
       {(isOffline || connection === 'down') && (
@@ -95,5 +96,20 @@ function Hero({ summary, range, isHidden }: { summary: PortfolioSummary; range: 
         </p>
       )}
     </section>
+  );
+}
+
+/** Sold and still held together, whatever the range, so a loss that was sold can't drop out of sight. */
+function ProfitSoFar({ isHidden }: { isHidden: boolean }) {
+  const portfolio = usePortfolio();
+  const { market } = useWorkspace();
+  const { sold, held, total, hasSales } = splitProfit(portfolio, currentPoint(portfolio, market.view, useNow(60_000)));
+  if (!hasSales) return null;
+  return (
+    <button type="button" className={styles.soFar} onClick={() => go({ screen: 'graph', id: 'profit' })}>
+      {([['Sold', sold], ['Still held', held], ['Total profit', total]] as const).map(([name, amount]) => (
+        <span key={name}><small>{name}</small><b data-direction={moveColour(amount)}>{formatMove(amount, { isHidden })}</b></span>
+      ))}
+    </button>
   );
 }
