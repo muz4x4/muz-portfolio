@@ -8,7 +8,7 @@ import { currencySymbol } from '../currencySymbol';
 import { useApp, useNow, usePortfolio, useQuote, useStore, useSummary, useWorkspace } from '../hooks';
 import { RangePicker } from '../RangePicker';
 import { goBack, go, goInstead } from '../router';
-import { showPrice } from '../showPrice';
+import { showPrice, splitPrice } from '../showPrice';
 import { describeCoin } from '../tickerLabel';
 import { StockChart } from './StockChart';
 import styles from './stock.module.css';
@@ -29,6 +29,7 @@ export function StockScreen({ instrument, isBeside }: { instrument: Instrument; 
   const source = portfolio.instruments[pricedFrom(instrument).id];
   const hasTrades = portfolio.trades.some((trade) => trade.instrumentId === id);
   const { change, changeBase } = state.chart;
+  const { unit, figure } = splitPrice(quote ? showPrice(instrument, quote.price) : 'No price yet');
   const since = range === 'ALL' && !hasTrades ? 'since records start' : RANGE_NAMES[range];
 
   return (
@@ -37,9 +38,7 @@ export function StockScreen({ instrument, isBeside }: { instrument: Instrument; 
         <Neighbours id={id} />
       </ScreenHeader>
       <div className={styles.top}>
-        <div className={styles.price}>
-          {quote ? showPrice(instrument, quote.price) : 'No price yet'}
-        </div>
+        <div className={styles.price}>{unit && <small>{unit}</small>}{figure}</div>
         <div className={styles.change}>
           <Move direction={moveColour(change)}>
             {change !== null && changeBase !== null && (
@@ -59,7 +58,6 @@ export function StockScreen({ instrument, isBeside }: { instrument: Instrument; 
       <div className={styles.actions}><Actions>
         {hasTrades && <Button look="plain" onClick={() => go({ screen: 'trades', id })}>My buys and sells</Button>}
         {isInHome && source && <Button look="plain" onClick={() => go({ screen: 'stock', id: source.id })}>Open {source.symbol} in {currencySymbol(source.currency)}</Button>}
-        {kind !== 'currency' && !isInHome && <Button look="plain" onClick={() => go({ screen: 'trade-in', id })}>{hasTrades ? 'Add a trade' : 'I bought some, add a trade'}</Button>}
         {(instrument.priceSource === 'typed' || !quote || quote.delivery === 'typed') && kind !== 'currency' && !isInHome && (
           <Button look="link" onClick={() => go({ screen: 'typed-price', id })}>Type a price myself</Button>
         )}

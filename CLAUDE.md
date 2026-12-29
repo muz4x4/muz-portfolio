@@ -44,7 +44,7 @@ This is the main screen, because stocks change the most. Muz agreed the designs 
 5. **Top line:** the version, which changes colour when a new one is ready; a small backup light; the demo button; an eye that hides dollar amounts; and a large settings gear.
 6. When a backup is overdue, the small light becomes a large red bar, and a pop-up must be answered once a day.
 7. **Profit so far,** once anything has been sold: on sales, on what is still held, and the total, whatever the range (Muz, 29 December 2026). It is folded away under an arrow on the portfolio card, and the device remembers if it was left open. The total is the profit graph's latest figure, and the split uses average cost.
-8. No bar of tabs (Muz, 29 December 2026). Everything opens from Home, and every other screen has a Back button in a header that stays in view. Cash is the $ button on the portfolio card, and the Cash row. Adding a trade is on each stock's page and in Settings.
+8. No bar of tabs (Muz, 29 December 2026). Everything opens from Home, and every other screen has a Back button in a header that stays in view. Cash is the $ button on the portfolio card, and the Cash row. Adding a trade is in Settings only, because most trades come from the broker's files.
 9. A wide screen shows Home and the open screen side by side. Only one set of range buttons ever shows: when a stock's chart is beside Home, the buttons under the chart change both.
 
 ### Ticker display
@@ -107,7 +107,7 @@ A list on Home of about 5 items, such as Bitcoin, gold, the USD/AUD rate, or a s
 4. The space under the line is shaded. Vertical lines mark the times, with strong contrast above and below the line. The high and low are marked with an arrow and their value, placed to fit any screen shape. Pressing and holding shows an upright and a level line, with a large dot where they cross.
 5. Home and every chart share one range, remembered on the device (1D the first time). 1D includes the hours outside the main session. Free history leaves those hours out, so the app fills them with prices it saw while open.
 6. Switches for volume, highs and lows, the dashed line, time lines and cash lines are shared by all charts and remembered on the device. Reset restores them and the zoom.
-   On a tablet the chart takes whatever height is left, so the buttons under it end at the bottom of the screen. Lines that can be empty keep their place, so nothing jumps between stocks (Muz, 29 December 2026).
+   On a phone or tablet held upright, the chart takes whatever height is left, so the buttons under it end at the bottom of the screen. Lines that can be empty keep their place, so nothing jumps between stocks (Muz, 29 December 2026).
 7. Keep the charts above simple. Everything more goes in the full-screen **Analysis** chart, opened from a stock:
    - Four modes, one at a time: Price, My holding, Compare (up to three others, from 0%) and Ratio.
    - It draws daily prices in the stock's own currency, and Compare and Ratio put the others in that currency too. My holding is in A$. Averages, Bollinger Bands and RSI are worked out in the app from the full history of closes.

@@ -18,7 +18,7 @@ interface Draft {
 }
 
 /** Adding a trade: type it, check it, then approve it. Nothing is saved before that. */
-export function TradeScreen({ instrument }: { instrument: Instrument | null }) {
+export function TradeScreen() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [isChecking, setIsChecking] = useState(false);
 
@@ -33,9 +33,9 @@ export function TradeScreen({ instrument }: { instrument: Instrument | null }) {
   return (
     <>
       <ScreenHeader title="Add a trade" subtitle="Nothing is added until you approve it." onBack={goBack} />
-      {!instrument && !draft && <Row icon="file" title="Load files" detail="Your whole history from IG or Yahoo" onClick={() => go({ screen: 'load-files' })} />}
+      {!draft && <Row icon="file" title="Load files" detail="Your whole history from IG or Yahoo" onClick={() => go({ screen: 'load-files' })} />}
       <TradeForm
-        instrument={draft?.instrument ?? instrument} canChangeInstrument entry={draft?.entry ?? emptyEntry()}
+        instrument={draft?.instrument ?? null} canChangeInstrument entry={draft?.entry ?? emptyEntry()}
         submitText="Check this trade" onSubmit={check}
       />
     </>

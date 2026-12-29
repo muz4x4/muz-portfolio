@@ -2,7 +2,7 @@
   height: 100%; display: flex; flex-direction: column; background: var(--ground);
   padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
   --edge: env(safe-area-inset-bottom);
-  --end: calc(16px + var(--edge));
+  --end: calc(16px + var(--edge) + var(--hidden-strip));
 }
 .screen { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 /* Space to scroll the last button clear of the bar at the bottom of a phone. */

@@ -1,5 +1,11 @@
 # Changes
 
+## 0.9.1
+- On an iPhone, the app now fills the whole screen. A strip at the bottom was left empty, which cut off My buys and sells.
+- The graph on a stock’s page takes the space that’s left, so its buttons fit on more screens without scrolling.
+- The currency sign beside a stock’s large price is much smaller.
+- Add a trade is now only in Settings.
+
 ## 0.9.0
 - **Statements can load by themselves.** If an assistant such as Claude adds your IG statements to the Statement inbox, the app can load them when you open it, with a message and Undo. It’s off until you turn it on, in Settings, Google Drive, Statement inbox.
 - It loads a statement only when it knows every stock on it and the account, and the cash agrees to the cent. Anything else waits for you, and nothing on it is loaded until you say.

@@ -36,7 +36,7 @@ const SECTIONS: Section[] = [
   {
     title: 'Stocks and trades',
     topics: [
-      ['Adding by hand', 'Open the stock and tap Add a trade. For a new stock, tap the gear, then Add a trade. Choose Already hold for something you owned before using this app, and Buy or Sell for new trades. Use the total in Australian dollars from your broker.'],
+      ['Adding by hand', 'Tap the gear at the top of Home, then Add a trade. Start typing the stock’s name or ticker, and pick it. Choose Already hold for something you owned before using this app, and Buy or Sell for new trades. Use the total in Australian dollars from your broker.'],
       ['Gains over time', 'A holding added with Already hold counts from the day you choose, because the app can’t know what it did before. To see further back, load your broker’s files or add the real buys with their dates.'],
       ['Stocks you’ve sold', 'A stock you no longer hold moves to No longer held on Home, under your holdings. Tap that line to open the list, and a stock to see its graph, buys and sells, and final profit. Brokerage is included. Dividends aren’t.'],
       ['Undo and redo', 'After a change, Undo and Redo appear at the top of Home. They last until you close the app, and don’t cover a restore.'],

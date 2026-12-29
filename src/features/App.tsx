@@ -125,13 +125,11 @@ function Content({ route, isBeside }: { route: Route; isBeside: boolean }) {
         return <TradesScreen instrument={instrument} />;
       case 'typed-price':
         return <TypedPriceScreen instrument={instrument} />;
-      case 'trade-in':
-        return <TradeScreen key={route.id} instrument={instrument} />;
     }
   }
   switch (route.screen) {
     case 'trade':
-      return <TradeScreen key="new" instrument={null} />;
+      return <TradeScreen />;
     case 'cash':
       return <CashScreen />;
     case 'money':
