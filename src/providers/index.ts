@@ -1,3 +1,4 @@
+export { NEW_ADDRESS, OLD_ADDRESS } from './addresses';
 export { testFinnhubKey } from './finnhub';
 export * from './demoMarket';
 export * from './provider';

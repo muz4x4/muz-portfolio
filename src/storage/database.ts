@@ -2,7 +2,7 @@ import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { BackupRecord, CurrencyCode, DailySeries, IsoDate, PricePoint, Timestamp } from '../domain';
 
 /**
- * All of Muz's apps share one web address, and so one browser storage area.
+ * At the app's first address, muz4x4.github.io, all of Muz's apps share one browser storage area.
  * This name must stay unique to this app, and nothing may clear storage broadly.
  */
 const DATABASE_NAME = 'muz-portfolio';

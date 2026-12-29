@@ -1,5 +1,8 @@
 # Changes
 
+## 0.18.0
+- **Ready for a new address,** portfolio.muz-apps.com, which keeps your data apart from Muz's other apps. Nothing changes yet. Once the new address opens, Home shows how to move your data across. Your current copy keeps working until you do.
+
 ## 0.16.0
 - **1D and 5D graphs open at once.** The app keeps their prices on your device, shows them straight away and updates them behind. It also fetches them as soon as it opens, before you tap a graph. While newer prices load, the graph says how old it is.
 - While the US market is closed, nothing needs downloading again.

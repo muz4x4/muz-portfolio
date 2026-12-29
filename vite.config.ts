@@ -50,7 +50,8 @@ function releaseFiles(): Plugin {
 }
 
 export default defineConfig({
-  base: '/muz-portfolio/',
+  // Relative, so the same build works in a folder of an address and at the top of one of its own.
+  base: './',
   define: { __APP_VERSION__: JSON.stringify(version) },
   plugins: [
     react(),
@@ -81,7 +82,7 @@ export default defineConfig({
         globIgnores: ['worker-fetch.js', `${READER_FOLDER}/**`],
         runtimeCaching: [
           {
-            urlPattern: new RegExp(`/muz-portfolio/${READER_FOLDER}/`),
+            urlPattern: new RegExp(`/${READER_FOLDER}/[^/]+/[^/]+$`),
             handler: 'CacheFirst',
             // Its three files. Older ones are dropped when an update changes them.
             options: { cacheName: 'muz-portfolio-reader', expiration: { maxEntries: 3 } },
@@ -89,7 +90,7 @@ export default defineConfig({
         ],
         importScripts: ['worker-fetch.js'],
         cleanupOutdatedCaches: true,
-        // All of Muz's apps share one address, so keep this app's cache apart.
+        // Muz's other apps share the old address, so keep this app's cache apart. A new name would download everything again.
         cacheId: 'muz-portfolio',
       },
     }),

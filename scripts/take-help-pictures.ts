@@ -199,7 +199,7 @@ mkdirSync(FOLDER, { recursive: true });
 const server = await preview({ preview: { port: 4174, strictPort: true } });
 const browser = await chromium.launch();
 try {
-  const address = 'http://localhost:4174/muz-portfolio/';
+  const address = 'http://localhost:4174/';
   const phone = (scene: Scene, isDemo: boolean) => run(browser, address, scene, PHONE, isDemo);
   await Promise.all([
     run(browser, address, demoTablet, TABLET, true),

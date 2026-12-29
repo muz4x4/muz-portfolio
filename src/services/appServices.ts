@@ -41,6 +41,8 @@ export interface AppServices extends DeviceSettings {
   /** The summary an assistant may read. Always the user's own data too. */
   summary: SharedSummary;
   updates: Updates;
+  /** The app's new address, once it is open and this copy is at the old one. Null otherwise. */
+  movedTo: Store<string | null>;
   /** A choice, such as the range, is in use but couldn't be saved. */
   isSettingUnsaved: Store<boolean>;
   dismissUnsavedSetting(): void;

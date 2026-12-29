@@ -159,7 +159,7 @@ React is the owner's choice (27 December 2026).
 ### Saved data
 1. If data cannot be read, stop and say so. Never replace it with empty or sample data. `RecoveryScreen` then offers the copy in Drive or a backup. The damaged data stays in place until a good copy that isn't empty is saved, and is then kept as `unreadable-` and its revision. The device joins Drive again as a new one, so its own last copy there is merged in too. Data from a newer version isn't damaged, so nothing may replace it. A screen that breaks shows `CrashScreen`, and a setting that can't be saved shows a warning (`isSettingUnsaved`).
 2. Ask the browser for persistent storage. Number the data format, and test each upgrade with data from the previous version.
-3. All Muz's apps share the address `muz4x4.github.io`, so they can read each other's browser storage. Use a unique database name, and never clear storage broadly.
+3. The app is moving from `muz4x4.github.io/muz-portfolio/` to its own address, `portfolio.muz-apps.com` ([docs/moving-address.md](docs/moving-address.md)). At the old one all Muz's apps can read each other's browser storage, so keep the unique database name, and never clear storage broadly.
 
 ### Testing: fast by default
 The owner wants quick versions to try, so match the testing to the risk. Rules about money, data and prices are written test first.
@@ -185,7 +185,7 @@ Where the shared release steps for Muz's apps ask for more testing or help updat
 3. **A major change needs the owner's yes each time** (owner, 29 December 2026). Major means it touches saved data, backup, syncing, updating, security or money, how money is calculated included. So does removing a feature, adding a paid service, account or permission, replacing a main part of the stack, or weakening privacy. If `pick-tests` says `full`, or you are unsure, treat it as major, unless it changes only tests or checks.
 4. **Rolling back** means releasing the earlier code again as a new version. It does not undo changes to saved data, so a new data format must keep the old data until the new version is proven. That is why those changes are always major.
 5. The version number lives in `package.json` only, and the build copies it into the app. Each release adds a line or two to `CHANGELOG.md`. The update button reads a small version file published with the app.
-6. Vite must be set to serve from `/muz-portfolio/`. Renaming the repo would change the address and leave saved data behind.
+6. Vite's `base` stays relative, so one build works at both addresses. Changing the address leaves saved data behind, so never do it, or rename the repo, without a plan like `docs/moving-address.md`.
 
 ### Help
 **One page, with pictures** (owner, 29 December 2026), in `src/features/help`. Written for someone who has never met the owner. The order is the benefits, the features, then detailed sections, each with a button in the menu at the top.

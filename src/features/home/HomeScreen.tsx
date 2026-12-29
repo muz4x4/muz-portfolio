@@ -7,6 +7,7 @@ import { RangePicker } from '../RangePicker';
 import { go } from '../router';
 import { HoldingRow } from './HoldingRow';
 import styles from './home.module.css';
+import { MovedNotice } from './MovedNotice';
 import { NoLongerHeld } from './NoLongerHeld';
 import { OverdueBar, StatusBar } from './StatusBar';
 import { WatchRow } from './WatchRow';
@@ -28,6 +29,7 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
       <div>
         <StatusBar />
         <OverdueBar />
+        <MovedNotice />
         <FinishSetup />
         <div className={styles.oldVersion}><OldVersion /></div>
         <Hero summary={summary} range={range} isHidden={isHidden} />
