@@ -20,6 +20,7 @@ import { MoneyScreen } from './money/MoneyScreen';
 import { Notices } from './Notices';
 import { GraphScreen } from './portfolio/GraphScreen';
 import { go, goBack, routeAddress, useRoute, type Route } from './router';
+import { RecoveryScreen } from './RecoveryScreen';
 import { KeysScreen } from './settings/KeysScreen';
 import { SettingsScreen } from './settings/SettingsScreen';
 import { SetupGuide } from './setup/SetupGuide';
@@ -45,6 +46,7 @@ function Shell() {
   const { instruments } = usePortfolio();
   const route = useRoute();
   const setupStep = useStore(app.setupStep);
+  const damage = useStore(app.damage);
   const isDemo = workspace.mode === 'demo';
   const isSettingUp = !isDemo && setupStep !== 'done';
   const covering = !isSettingUp && (route.screen === 'analyse' || route.screen === 'ticker') ? instruments[route.id] : undefined;
@@ -52,6 +54,14 @@ function Shell() {
   const openId = 'id' in route && route.id in instruments ? route.id : null;
   useEffect(() => workspace.market.setOpen(openId), [workspace, openId]);
 
+  if (damage !== null) {
+    return (
+      <div className={styles.shell} data-mode="real">
+        <main className={styles.screen}><RecoveryScreen problem={damage} /></main>
+        <SaveProblem />
+      </div>
+    );
+  }
   return (
     <div className={styles.shell} data-mode={workspace.mode}>
       {covering && route.screen === 'analyse' && <AnalysisScreen key={`${workspace.mode} ${covering.id}`} instrument={covering} />}

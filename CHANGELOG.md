@@ -1,9 +1,12 @@
 # Changes
 
-## 0.14.0
+## 0.14.1
 - **A Help button on Home,** beside the gear.
 - **Help is now complete, with pictures.** It starts with what the app is good for, then covers setting up, finding your way, loading files, stocks, cash, profit, graphs, backups, privacy, and what to do when something’s wrong. It works offline.
 - Terms now opens inside the app, with a Close button.
+
+## 0.14.0
+- **A way back if your saved data is ever damaged.** The app used to stop and say so. It now also offers to get your data back from Google Drive or a backup. Nothing is replaced until a good copy has been saved, and the damaged one is kept on the device too.
 
 ## 0.13.0
 - The US in US$ is now small, and the $ is as large as the figure beside it.

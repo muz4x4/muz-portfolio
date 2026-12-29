@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { EMPTY_PORTFOLIO, EMPTY_SYNC_RECORD, NEVER_CHANGED } from '../domain';
 import { openDatabase, type Database } from './database';
 import { PORTFOLIO_FORMAT } from './portfolioFormat';
-import { ChangedElsewhereError, createPortfolioRepository } from './portfolioRepository';
+import { createPortfolioRepository } from './portfolioRepository';
 
 let database: Database;
 let count = 0;
@@ -30,7 +30,7 @@ describe('portfolio repository', () => {
     await here.load();
     await elsewhere.load();
     await elsewhere.save({ portfolio: cash, backup: NEVER_CHANGED, sync: EMPTY_SYNC_RECORD });
-    await expect(here.save({ portfolio: EMPTY_PORTFOLIO, backup: NEVER_CHANGED, sync: EMPTY_SYNC_RECORD })).rejects.toThrow(ChangedElsewhereError);
+    await expect(here.save({ portfolio: EMPTY_PORTFOLIO, backup: NEVER_CHANGED, sync: EMPTY_SYNC_RECORD })).rejects.toThrow(/another window/);
     expect((await createPortfolioRepository(database).load())?.portfolio).toEqual(cash);
   });
 
@@ -52,5 +52,34 @@ describe('portfolio repository', () => {
     await database.put('portfolio', damaged, 'current');
     await expect(createPortfolioRepository(database).load()).rejects.toThrow(/can’t be read/);
     expect(await database.get('portfolio', 'current')).toEqual(damaged);
+  });
+  it('puts a good copy in place of damaged data, and keeps the damaged one', async () => {
+    const damaged = { format: 1, revision: 7, portfolio: { trades: 'oops' }, backup: NEVER_CHANGED };
+    await database.put('portfolio', damaged, 'current');
+    await database.put('settings', { deviceId: 'old' }, 'drive');
+    const repository = createPortfolioRepository(database);
+    await expect(repository.load()).rejects.toThrow();
+    await repository.save({ portfolio: cash, backup: NEVER_CHANGED, sync: EMPTY_SYNC_RECORD });
+    expect((await createPortfolioRepository(database).load())?.portfolio).toEqual(cash);
+    expect(await database.get('portfolio', 'unreadable-7')).toEqual(damaged);
+    expect(await database.get('settings', 'drive')).toBeUndefined();
+  });
+
+  it('never puts an empty copy in place of damaged data', async () => {
+    const damaged = { format: 1, revision: 1, portfolio: { trades: 'oops' }, backup: NEVER_CHANGED };
+    await database.put('portfolio', damaged, 'current');
+    const repository = createPortfolioRepository(database);
+    await expect(repository.load()).rejects.toThrow();
+    await expect(repository.save({ portfolio: EMPTY_PORTFOLIO, backup: NEVER_CHANGED, sync: EMPTY_SYNC_RECORD })).rejects.toThrow(/nothing in it/);
+    expect(await database.get('portfolio', 'current')).toEqual(damaged);
+  });
+
+  it('never replaces data from a newer version of the app', async () => {
+    const newer = { format: PORTFOLIO_FORMAT + 1, revision: 3, portfolio: {}, backup: NEVER_CHANGED };
+    await database.put('portfolio', newer, 'current');
+    const repository = createPortfolioRepository(database);
+    await expect(repository.load()).rejects.toThrow(/newer version/);
+    await expect(repository.save({ portfolio: cash, backup: NEVER_CHANGED, sync: EMPTY_SYNC_RECORD })).rejects.toThrow();
+    expect(await database.get('portfolio', 'current')).toEqual(newer);
   });
 });

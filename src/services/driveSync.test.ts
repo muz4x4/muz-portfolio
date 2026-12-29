@@ -67,8 +67,7 @@ function pretendDrive() {
   return { drive, files, moveToBin, signInAs: (value: string) => (account = value), backups: () => [...files.values()].filter(({ role }) => role === 'backup'), writes: () => writes, setDown: (value: boolean) => (isDown = value) };
 }
 
-async function device(cloud: GoogleDrive, passphrase: string | null = PASSPHRASE) {
-  const settings = createMemorySettings({ finnhubKey: 'demo-key' });
+async function device(cloud: GoogleDrive, passphrase: string | null = PASSPHRASE, { settings = createMemorySettings({ finnhubKey: 'demo-key' }), isStartingOver = false } = {}) {
   const start = { portfolio: EMPTY_PORTFOLIO, backup: NEVER_CHANGED, sync: EMPTY_SYNC_RECORD };
   const store = createPortfolioStore(createMemoryRepository(start), start, () => time);
   const choices = await createChoices(settings, () => (time += 1));
@@ -92,7 +91,7 @@ async function device(cloud: GoogleDrive, passphrase: string | null = PASSPHRASE
       mustAsk = isWrong ?? false;
     }, forget: async () => void (token = null),
   };
-  const sync = await createDriveSync({ settings, portfolio: store, backups, choices, history, signIn, signInProblem: null, justSignedIn: true, appVersion: '0.6.0', drive, now: () => time, isOnline: () => true });
+  const sync = await createDriveSync({ settings, portfolio: store, backups, choices, history, signIn, signInProblem: null, justSignedIn: true, isStartingOver, appVersion: '0.6.0', drive, now: () => time, isOnline: () => true });
   const cash = (balance: number) => store.edit((p) => setCash(p, { id: crypto.randomUUID(), balance, enteredAt: (time += 1_000), note: null }));
   const balance = () => latestCash(store.get().portfolio)?.balance;
   /** A sync, and then the price history that follows it. */
@@ -126,6 +125,24 @@ it('gives a second device everything, once it knows the passphrase', async () =>
   await pad.sync.join('combine', ` ${PASSPHRASE} `);
   expect(pad.balance()).toBe(100);
   expect(pad.sync.state.get()).toMatchObject({ stage: 'on', status: 'synced' });
+});
+
+it('gets everything back when the data on a device is damaged, what only that device had sent included', async () => {
+  const { cloud, phone, pad } = await pair();
+  await pad.cash(200);
+  await pad.sync.sync();
+  await phone.sync.sync();
+  // The other device hasn't seen this one yet.
+  await phone.cash(300);
+  await phone.sync.sync();
+
+  const again = await device(cloud.drive, null, { settings: phone.settings, isStartingOver: true });
+  await again.backups.useLock(phone.backups.lock() as never);
+  expect(again.sync.state.get().stage).toBe('joining');
+  await again.sync.join('combine', null);
+  expect(again.balance()).toBe(300);
+  await pad.sync.sync();
+  expect(pad.balance()).toBe(300);
 });
 
 it('carries changes both ways, and then goes quiet', async () => {

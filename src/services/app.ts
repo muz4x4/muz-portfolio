@@ -2,7 +2,7 @@ import { homeStockId, readRange, type AnalysisOptions, type ChartOptions, type R
 import type { ProviderKeys } from '../providers';
 import { testFinnhubKey, testTwelveDataKey } from '../providers';
 import {
-  createHistoryCache, createPortfolioRepository, createSettingsStore, openDatabase, type SettingsStore,
+  createHistoryCache, createPortfolioRepository, createSettingsStore, NewerVersionError, openDatabase, UnreadableDataError, type SettingsStore,
   type HomeList,
 } from '../storage';
 import { createBackups, type Backups } from './backups';
@@ -27,6 +27,10 @@ const MOST_UNDO_HINTS = 3;
 /** Everything the screens can use. */
 export interface AppServices {
   workspace: Store<Workspace>;
+  /** Why the saved data couldn't be read, until a good copy has taken its place. No other screen may open meanwhile. */
+  damage: Store<string | null>;
+  /** The user has their data back. */
+  endRecovery(): void;
   enterDemo(): Promise<void>;
   leaveDemo(): Promise<void>;
   /** Starts the demo again from its first data. */
@@ -75,7 +79,7 @@ export interface AppServices {
 
 const SETTING = { finnhub: 'finnhubKey', twelveData: 'twelveDataKey' } as const;
 
-/** Opens the user's data and starts prices. Throws if the data can't be read, and changes nothing. */
+/** Opens the user's data and starts prices. Throws, and changes nothing, if a newer version saved the data or it can't be reached. */
 export async function startApp(version: string): Promise<AppServices> {
   const database = await openDatabase();
   const settings = createSettingsStore(database);
@@ -90,7 +94,15 @@ export async function startApp(version: string): Promise<AppServices> {
     return id.startsWith('rate:') || Object.hasOwn(instruments, id) || Object.hasOwn(instruments, homeStockId(id));
   });
 
-  let real = await openRealWorkspace(createPortfolioRepository(database), history.cache, settings, choices, providerKeys);
+  const repository = createPortfolioRepository(database);
+  const damage = createStore<string | null>(null);
+  const saved = await repository.load().catch((error: unknown) => {
+    if (!(error instanceof UnreadableDataError) || error instanceof NewerVersionError) throw error;
+    damage.set(error.message);
+    return null;
+  });
+
+  let real = await openRealWorkspace(repository, saved, history.cache, settings, choices, providerKeys);
   let demo: Workspace | null = null;
   const workspace = createStore(real);
   const keys = createStore(whichKeys(providerKeys));
@@ -109,7 +121,7 @@ export async function startApp(version: string): Promise<AppServices> {
   followVisibility(workspace);
 
   const backups = await createBackups(settings, version, choices, history);
-  const drive = await createDriveSync({ settings, portfolio: real.portfolio, backups, choices, history, signIn, signInProblem, justSignedIn, appVersion: version });
+  const drive = await createDriveSync({ settings, portfolio: real.portfolio, backups, choices, history, signIn, signInProblem, justSignedIn, isStartingOver: damage.get() !== null, appVersion: version });
   const statements = createStatementLoader({ inbox: drive.inbox, driveState: drive.state, portfolio: real.portfolio, choices });
   const unfinishedBackups = await createUnfinishedBackups(settings);
   const ownPortfolio = real.portfolio;
@@ -143,6 +155,8 @@ export async function startApp(version: string): Promise<AppServices> {
 
   return {
     workspace,
+    damage,
+    endRecovery: () => damage.set(null),
     async enterDemo() {
       demo ??= await openDemoWorkspace();
       await show(demo);

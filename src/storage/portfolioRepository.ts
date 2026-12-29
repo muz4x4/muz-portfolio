@@ -1,6 +1,6 @@
 import { EMPTY_SYNC_RECORD, type BackupRecord, type Portfolio, type SyncRecord } from '../domain';
 import type { Database, SavedPortfolio } from './database';
-import { PORTFOLIO_FORMAT, readPortfolio } from './portfolioFormat';
+import { NewerVersionError, PORTFOLIO_FORMAT, readPortfolio, UnreadableDataError } from './portfolioFormat';
 import { readSyncRecord } from './syncFormat';
 
 export interface PortfolioState {
@@ -10,20 +10,23 @@ export interface PortfolioState {
 }
 
 export interface PortfolioRepository {
-  /** Null on first use. Throws UnreadableDataError rather than returning damaged data. */
+  /** Null on first use. Throws UnreadableDataError rather than returning damaged data, and leaves it in place. */
   load(): Promise<PortfolioState | null>;
+  /** After damaged data, the first good copy takes its place, and the damaged one is kept aside. */
   save(state: PortfolioState): Promise<void>;
 }
 
-export class ChangedElsewhereError extends Error {
-  override name = 'ChangedElsewhereError';
-  constructor() {
-    super('Your data was changed in another window. Close and reopen the app, then try again.');
-  }
+/** A save that would lose something. The message says why, in words for the user. */
+export class SaveRefusedError extends Error {
+  override name = 'SaveRefusedError';
 }
+
+const CHANGED_ELSEWHERE = 'Your data was changed in another window. Close and reopen the app, then try again.';
+const NOTHING_IN_IT = 'That copy has nothing in it, so it wasn’t used. Try another one.';
 
 export function createPortfolioRepository(database: Database): PortfolioRepository {
   let revision = 0;
+  let isDamaged = false;
 
   function read(saved: SavedPortfolio): PortfolioState {
     const portfolio = readPortfolio(saved.format, saved.portfolio);
@@ -35,22 +38,43 @@ export function createPortfolioRepository(database: Database): PortfolioReposito
   return {
     async load() {
       const saved = await database.get('portfolio', 'current');
-      return saved ? read(saved) : null;
+      if (!saved) return null;
+      try {
+        return read(saved);
+      } catch (error) {
+        // Data from a newer version isn't damaged, so nothing may take its place.
+        if (error instanceof UnreadableDataError && !(error instanceof NewerVersionError)) {
+          isDamaged = true;
+          revision = saved.revision ?? 0;
+        }
+        throw error;
+      }
     },
     async save({ portfolio, backup, sync }) {
-      const transaction = database.transaction('portfolio', 'readwrite');
-      const saved = await transaction.store.get('current');
+      if (isDamaged && isEmpty(portfolio)) throw new SaveRefusedError(NOTHING_IN_IT);
+      const transaction = database.transaction(['portfolio', 'settings'], 'readwrite');
+      const store = transaction.objectStore('portfolio');
+      const saved = await store.get('current');
       if ((saved?.revision ?? 0) !== revision) {
         transaction.abort();
         await transaction.done.catch(() => undefined);
-        throw new ChangedElsewhereError();
+        throw new SaveRefusedError(CHANGED_ELSEWHERE);
       }
-      if (saved && saved.format < PORTFOLIO_FORMAT) await transaction.store.put(saved, `format-${saved.format}`);
-      await transaction.store.put({ format: PORTFOLIO_FORMAT, revision: revision + 1, portfolio, backup, sync }, 'current');
+      if (saved && isDamaged) {
+        await store.put(saved, `unreadable-${revision}`);
+        // It says which of Drive's copies are already in the data, which is no longer true.
+        await transaction.objectStore('settings').delete('drive');
+      } else if (saved && saved.format < PORTFOLIO_FORMAT) await store.put(saved, `format-${saved.format}`);
+      await store.put({ format: PORTFOLIO_FORMAT, revision: revision + 1, portfolio, backup, sync }, 'current');
       await transaction.done;
       revision += 1;
+      isDamaged = false;
     },
   };
+}
+
+function isEmpty({ trades, cashEntries, movements, watchlist }: Portfolio): boolean {
+  return trades.length + cashEntries.length + movements.length + watchlist.length === 0;
 }
 
 /** Keeps data for as long as the app is open and no longer. Used by the demo. */
