@@ -151,6 +151,17 @@ it('puts the user’s own cash figure over the one from the files, and goes back
   expect(screen.queryAllByText('$1,234.50')).toHaveLength(0);
 });
 
+it('opens Help from Home, and the terms over it without leaving the app', async () => {
+  const user = userEvent.setup();
+  await open({ screen: 'home' });
+  await user.click(screen.getByRole('button', { name: 'Help' }));
+  expect(await screen.findByRole('heading', { name: 'Why you’ll like it' })).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Terms' }));
+  expect(screen.getByRole('alertdialog', { name: 'Terms of use' })).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Close' }));
+  expect(screen.queryByRole('alertdialog')).toBeNull();
+});
+
 it('offers a way out when a screen breaks', async () => {
   const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined);
   const Broken = () => { throw new Error('Demo fault'); };

@@ -34,17 +34,21 @@ interface Parts {
   signIn: GoogleSignIn;
   signInProblem: SignInProblem | null;
   justSignedIn: boolean;
+  /** The data here was lost. As a new device it takes in every copy in Drive, its own old one included. */
+  isStartingOver?: boolean;
   appVersion: string;
   drive?: GoogleDrive;
   now?: () => Timestamp;
   isOnline?: () => boolean;
 }
 
+const newDevice = (): DriveRecord => ({ deviceId: crypto.randomUUID(), hasJoined: false, sent: null, merged: {}, lastSyncedAt: null });
+
 export async function createDriveSync({
-  settings, portfolio, backups, choices, history, signIn, signInProblem, justSignedIn, appVersion,
+  settings, portfolio, backups, choices, history, signIn, signInProblem, justSignedIn, isStartingOver = false, appVersion,
   drive = createGoogleDrive(signIn.token), now = Date.now, isOnline = () => navigator.onLine,
 }: Parts): Promise<DriveSync> {
-  let record: DriveRecord = (await settings.get('drive')) ?? { deviceId: crypto.randomUUID(), hasJoined: false, sent: null, merged: {}, lastSyncedAt: null };
+  let record = (isStartingOver ? undefined : await settings.get('drive')) ?? newDevice();
   const isStarted = justSignedIn || record.hasJoined;
   const state = createStore<DriveState>({
     stage: record.hasJoined ? 'on' : justSignedIn ? 'joining' : 'off',
@@ -374,7 +378,7 @@ export async function createDriveSync({
       await signIn.forget();
       await settings.remove('drive');
       // A fresh name next time, so an old copy of this device's data is merged like any other.
-      record = { deviceId: crypto.randomUUID(), hasJoined: false, sent: null, merged: {}, lastSyncedAt: null };
+      record = newDevice();
       ownFileId = null;
       folder.forget();
       inbox.forget();

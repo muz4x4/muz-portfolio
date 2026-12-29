@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import type { FoundInDrive } from '../../services';
 import { Actions, Button, Card, Message, Note, Row, ScreenHeader, Segments, Stack } from '../../ui';
 import { PassphraseField } from '../backups/PassphraseField';
@@ -23,7 +23,7 @@ export function DriveScreen() {
 }
 
 /** Connecting, and everything after it. In the setup guide no other screen can be opened, so nothing links to one. */
-export function DriveSteps({ isInGuide = false, onJoined }: { isInGuide?: boolean; onJoined?: () => void }) {
+export function DriveSteps({ isInGuide = false, whenOn, onJoined }: { isInGuide?: boolean; /** Shown once connected, in place of the buttons for backing up. */ whenOn?: ReactNode; onJoined?: () => void }) {
   const { drive } = useApp();
   const { stage } = useStore(drive.state);
   // The window is here because joining moves on to the next stage before it has finished.
@@ -40,7 +40,7 @@ export function DriveSteps({ isInGuide = false, onJoined }: { isInGuide?: boolea
     <>
       {stage === 'off' && <Connect />}
       {stage === 'joining' && <Join isInGuide={isInGuide} onStart={connect} />}
-      {stage === 'on' && (isInGuide ? <BackUpToDrive /> : <Connected />)}
+      {stage === 'on' && (whenOn ?? (isInGuide ? <BackUpToDrive /> : <Connected />))}
       {jobWindow}
     </>
   );

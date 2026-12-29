@@ -84,6 +84,20 @@ test('a change can be undone from the bar that follows it, or later from the lis
   await expect(cash).toHaveCount(0);
 });
 
+test('opened from its own icon, setup starts after the step that adds one', async ({ page, context }) => {
+  await context.route((url) => url.hostname !== 'localhost', (route) => route.abort());
+  await page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, 'standalone', { value: true });
+    const real = window.matchMedia.bind(window);
+    window.matchMedia = (query) => (query.includes('display-mode: standalone') ? { ...real(query), matches: true } : real(query));
+  });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Restore' }).click();
+  await expect(page.getByText(/^Step 2 of 9/).filter({ visible: true })).toBeVisible();
+  await page.getByRole('button', { name: 'See all the steps' }).filter({ visible: true }).click();
+  await expect(page.getByRole('button', { name: /^Keep it handy.*Done$/ })).toBeVisible();
+});
+
 test('a 1D graph fills its width, whichever hours have prices', async ({ app }) => {
   await app.getByRole('button', { name: /Try the demo/ }).click();
   // The demo, like free price history, has almost nothing outside the main session.
@@ -124,10 +138,8 @@ test('what is typed is still there after reopening', async ({ app }) => {
   await expect(app.getByText('$1,234.56').first()).toBeVisible();
 });
 
-test('a backup file brings everything back, and a wrong passphrase changes nothing', async ({ app }) => {
-  await app.getByRole('button', { name: /Do it later/ }).click();
-  await enterCash(app, '1,234.56');
-
+/** Makes a passphrase and a backup, and gives back the file. */
+async function backUpToFile(app: Page): Promise<string> {
   await show(app, 'backup');
   await app.getByRole('button', { name: /my own|type your own/i }).click();
   await app.getByLabel('Your own passphrase').fill(PASSPHRASE);
@@ -139,6 +151,13 @@ test('a backup file brings everything back, and a wrong passphrase changes nothi
   const file = await (await download).path();
   await app.getByRole('button', { name: 'Yes, it saved' }).click();
   await expect(app.getByText('Backed up', { exact: true })).toBeVisible();
+  return file;
+}
+
+test('a backup file brings everything back, and a wrong passphrase changes nothing', async ({ app }) => {
+  await app.getByRole('button', { name: /Do it later/ }).click();
+  await enterCash(app, '1,234.56');
+  const file = await backUpToFile(app);
 
   await enterCash(app, '99');
   await expect(app.getByText('$99.00').first()).toBeVisible();
@@ -151,6 +170,49 @@ test('a backup file brings everything back, and a wrong passphrase changes nothi
   await app.getByRole('button', { name: 'Unlock and check' }).click();
   await app.getByRole('button', { name: /Replace|Restore/ }).last().click();
   await show(app, 'cash');
+  await expect(app.getByText('$1,234.56').first()).toBeVisible();
+});
+
+test('damaged data is kept aside, and a backup takes its place', async ({ app }) => {
+  await app.getByRole('button', { name: /Do it later/ }).click();
+  await enterCash(app, '1,234.56');
+  const file = await backUpToFile(app);
+  await app.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  /** Damages the data if asked, and says what is saved under each name. */
+  const saved = (isDamaging: boolean) => app.evaluate((damage) => new Promise<Record<string, string>>((resolve) => {
+    const opening = indexedDB.open('muz-portfolio');
+    opening.onsuccess = () => {
+      const transaction = opening.result.transaction('portfolio', 'readwrite');
+      const store = transaction.objectStore('portfolio');
+      const reading = store.get('current');
+      reading.onsuccess = () => {
+        if (damage) store.put({ ...(reading.result as object), portfolio: 'damaged' }, 'current');
+      };
+      const names = store.getAllKeys();
+      const values = store.getAll();
+      transaction.oncomplete = () => {
+        opening.result.close();
+        resolve(Object.fromEntries(names.result.map((name, place) => [String(name), JSON.stringify(values.result[place])])));
+      };
+    };
+  }), isDamaging);
+  await saved(true);
+  await app.reload();
+  await expect(app.getByRole('heading', { name: 'Get your data back' })).toBeVisible();
+  // Looking changes nothing.
+  await app.reload();
+  expect((await saved(false))['current']).toContain('"damaged"');
+
+  await app.locator('input[type="file"]').setInputFiles(file);
+  await app.locator('[name="password"]').fill(PASSPHRASE);
+  await app.getByRole('button', { name: 'Unlock and check' }).click();
+  await app.getByRole('button', { name: 'Restore', exact: true }).click();
+  await show(app, 'cash');
+  await expect(app.getByText('$1,234.56').first()).toBeVisible();
+  const after = await saved(false);
+  expect(after['current']).toContain('1234.56');
+  expect(Object.entries(after).filter(([name]) => name.startsWith('unreadable-')).map(([, value]) => value)).toEqual([expect.stringContaining('"damaged"')]);
+  await app.reload();
   await expect(app.getByText('$1,234.56').first()).toBeVisible();
 });
 
@@ -175,7 +237,8 @@ test('turning the phone keeps the whole graph, latest prices included', async ({
   // The highest and lowest points show only while they are in view, so their places say how much of the graph is.
   const places = () => app.locator('[class*="_mark_"]').evaluateAll((marks) => {
     const width = document.querySelector('[class*="_canvas_"]')?.clientWidth ?? 1;
-    return marks.map((mark) => (Number.parseFloat((mark as HTMLElement).style.left) / width).toFixed(2)).join(' ');
+    // Adding 0 turns -0 into 0, because both are the left edge.
+    return marks.map((mark) => (Math.round((Number.parseFloat((mark as HTMLElement).style.left) / width) * 100) + 0) / 100).join(' ');
   });
   await expect.poll(places).toMatch(/ /);
   const before = await places();

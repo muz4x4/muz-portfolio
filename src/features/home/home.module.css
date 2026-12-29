@@ -6,8 +6,20 @@
 .version[data-stage='downloading'] span { color: var(--buy); }
 .small { flex: none; width: 40px; height: 44px; display: grid; place-items: center; }
 .demo { height: 44px; padding: 0 10px; font-size: 14px; font-weight: 700; color: #ffb469; }
-/* So the longest version and sync words still leave room for Settings. */
-@media (max-width: 420px) { .version span { padding: 0 8px; } .small { width: 30px; } .demo { padding: 0 4px; } }
+.tools { flex: none; display: flex; }
+/*
+ * So the longest version and sync words still leave room for Help and Settings. The version is cut short
+ * before anything is pushed off. On the narrowest phones Demo is only in Settings.
+ */
+@media (max-width: 440px) {
+  .version { flex: 0 1 auto; min-width: 0; }
+  .version span { display: block; line-height: 30px; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; }
+  .small { width: 30px; }
+  .demo { padding: 0 4px; }
+  .statusBar { gap: 0; padding: 2px 2px 0 8px; }
+  .tools > button { width: 40px; }
+}
+@media (max-width: 340px) { .demo { display: none; } }
 
 
 .overdue { margin: 2px 12px 10px; border-radius: 20px; background: var(--danger); padding: 10px 10px 10px 14px; display: flex; align-items: center; gap: 10px; }

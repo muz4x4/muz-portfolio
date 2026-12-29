@@ -1,5 +1,18 @@
 # Changes
 
+## 0.15.0
+- **Summary for Claude.** If you turn it on, the app keeps a plain summary of your portfolio in your Google Drive, so Claude, or another assistant you connect to your Drive, can answer questions about it. It’s off to start with, and the file isn’t locked. Find it in Settings, Google Drive.
+- My holdings, Cash and No longer held on Home each have a card behind them, like Watching, so their headings stand out.
+- The Cash button on Home now says Cash.
+
+## 0.14.1
+- **A Help button on Home,** beside the gear.
+- **Help is now complete, with pictures.** It starts with what the app is good for, then covers setting up, finding your way, loading files, stocks, cash, profit, graphs, backups, privacy, and what to do when something’s wrong. It works offline.
+- Terms now opens inside the app, with a Close button.
+
+## 0.14.0
+- **A way back if your saved data is ever damaged.** The app used to stop and say so. It now also offers to get your data back from Google Drive or a backup. Nothing is replaced until a good copy has been saved, and the damaged one is kept on the device too.
+
 ## 0.13.0
 - The US in US$ is now small, and the $ is as large as the figure beside it.
 - The dashed line on a graph is named on the graph itself, right beside the line, such as Avg price US$33.55. The words under the graph are gone.
