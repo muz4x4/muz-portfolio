@@ -20,8 +20,8 @@ export interface GoogleSignIn {
   begin(): Promise<boolean>;
   /** Goes to Google and straight back for a new pass, if one is needed and `mayLeave` still says so at the last moment. */
   renewQuietly(mayLeave: () => boolean): Promise<void>;
-  /** Forgets a pass that Google no longer accepts. */
-  dropToken(): Promise<void>;
+  /** Forgets a pass that can't be used. For the wrong account, only the user can get the next one, or renewing could bring it straight back. */
+  dropToken(isWrongAccount?: boolean): Promise<void>;
   forget(): Promise<void>;
 }
 
@@ -72,8 +72,8 @@ export async function openGoogleSignIn(settings: SettingsStore): Promise<{ signI
         await keep({ ...session, renewedAt: Date.now() });
         await leave(true);
       },
-      async dropToken() {
-        if (session) await keep({ ...session, token: '' });
+      async dropToken(isWrongAccount = false) {
+        if (session) await keep({ ...session, token: '', mustAsk: session.mustAsk || isWrongAccount });
       },
       async forget() {
         session = undefined;

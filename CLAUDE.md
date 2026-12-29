@@ -352,7 +352,8 @@ How it works:
 6. All devices share one passphrase. After it is changed on one, the others ask for the new one before they sync.
 7. A device that already has data is asked whether to use Drive's copy or combine both.
 8. The sign-in lasts about an hour. The app renews it by going to Google and straight back, only when nothing is half done.
-9. UNVERIFIED on a real iPhone or iPad and with real Google sign-in: the redirect from the Home Screen app, the quiet renewal, and that `drive.file` lists files made on another device.
+9. After each sign-in the app checks that it is still the same Google account, and sends nothing if it isn't. If its own file or the folder has been deleted or binned, it makes a new one before it says Synced.
+10. UNVERIFIED on a real iPhone or iPad and with real Google sign-in: the redirect from the Home Screen app, the quiet renewal, and that `drive.file` lists files made on another device.
 
 ### Version and update
 1. Show the version number. Keep it in one place.

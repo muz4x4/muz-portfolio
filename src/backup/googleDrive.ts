@@ -44,6 +44,8 @@ export interface GoogleDrive {
   replace(fileId: string, text: string): Promise<DriveFile>;
   /** Moves it to the Drive bin, where Google keeps it for 30 days. */
   bin(fileId: string): Promise<void>;
+  /** False if it was deleted or is in the Drive bin, where writing to it still works but nothing lists it. */
+  isThere(fileId: string): Promise<boolean>;
   /** The address of the signed-in account. */
   email(): Promise<string | null>;
 }
@@ -113,6 +115,15 @@ export function createGoogleDrive(getToken: () => string | null): GoogleDrive {
       await send(`${FILES}/${encodeURIComponent(fileId)}?fields=id`, {
         method: 'PATCH', body: JSON.stringify({ trashed: true }), headers: { 'Content-Type': 'application/json' },
       });
+    },
+    async isThere(fileId) {
+      try {
+        const { trashed } = (await (await send(`${FILES}/${encodeURIComponent(fileId)}?fields=trashed`)).json()) as { trashed?: boolean };
+        return trashed !== true;
+      } catch (error) {
+        if (error instanceof DriveError && error.reason === 'gone') return false;
+        throw error;
+      }
     },
     async email() {
       const { user } = (await (await send(ABOUT)).json()) as { user?: { emailAddress?: unknown } };

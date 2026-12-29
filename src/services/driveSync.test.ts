@@ -18,6 +18,9 @@ beforeEach(() => {
 /** Google Drive in memory. Both devices see the same files. */
 function pretendDrive() {
   const files = new Map<string, DriveFile & { text: string }>();
+  /** The Drive bin. Google still lets an app write to what is in it. */
+  const binned: typeof files = new Map();
+  let account = 'first@demo';
   let made = 0;
   let writes = 0;
   let isDown = false;
@@ -28,9 +31,13 @@ function pretendDrive() {
     return saved;
   };
   const get = (id: string) => {
-    const file = files.get(id);
+    const file = files.get(id) ?? binned.get(id);
     if (!file) throw new DriveError('gone');
     return file;
+  };
+  const moveToBin = (id: string) => {
+    binned.set(id, get(id));
+    files.delete(id);
   };
   const drive: GoogleDrive = {
     async list() {
@@ -38,19 +45,22 @@ function pretendDrive() {
       return [...files.values()];
     },
     read: async (id) => get(id).text,
-    create: async ({ text, ...file }) => add(file, text),
+    async create({ text, ...file }, folderId) {
+      const saved = add(file, text);
+      if (binned.has(folderId)) moveToBin(saved.id);
+      return saved;
+    },
     createFolder: async (name) => add({ name, role: 'folder' }),
     async replace(id, text) {
       const saved = { ...get(id), text, checksum: `sum-${(writes += 1)}` };
-      files.set(id, saved);
+      (files.has(id) ? files : binned).set(id, saved);
       return saved;
     },
-    async bin(id) {
-      files.delete(id);
-    },
-    email: async () => 'demo',
+    bin: async (id) => moveToBin(id),
+    isThere: async (id) => files.has(id),
+    email: async () => account,
   };
-  return { drive, files, backups: () => [...files.values()].filter(({ role }) => role === 'backup'), writes: () => writes, setDown: (value: boolean) => (isDown = value) };
+  return { drive, files, moveToBin, signInAs: (value: string) => (account = value), backups: () => [...files.values()].filter(({ role }) => role === 'backup'), writes: () => writes, setDown: (value: boolean) => (isDown = value) };
 }
 
 async function device(drive: GoogleDrive, passphrase: string | null = PASSPHRASE) {
@@ -61,14 +71,19 @@ async function device(drive: GoogleDrive, passphrase: string | null = PASSPHRASE
   // Fewer rounds than the real one, so the tests are quick.
   if (passphrase) await backups.useLock({ ...(await createLock(passphrase, 1)), madeAt: (time += 1) });
   let token: string | null = 'pass';
+  let email: string | null = null;
+  let mustAsk = false;
   const signIn = {
-    isOffered: true, token: () => token, email: () => null, setEmail: async () => undefined, begin: async () => true,
-    renewQuietly: async () => undefined, dropToken: async () => void (token = null), forget: async () => void (token = null),
+    isOffered: true, token: () => token, email: () => email, setEmail: async (value: string) => void (email = value), begin: async () => true,
+    renewQuietly: async () => undefined, dropToken: async (isWrong?: boolean) => {
+      token = null;
+      mustAsk = isWrong ?? false;
+    }, forget: async () => void (token = null),
   };
   const sync = await createDriveSync({ settings, portfolio: store, backups, signIn, signInProblem: null, justSignedIn: true, appVersion: '0.6.0', drive, now: () => time, isOnline: () => true });
   const cash = (balance: number) => store.edit((p) => setCash(p, { id: crypto.randomUUID(), balance, enteredAt: (time += 1_000), note: null }));
   const balance = () => latestCash(store.get().portfolio)?.balance;
-  return { store, backups, sync, settings, cash, balance, setToken: (value: string | null) => (token = value) };
+  return { store, backups, sync, settings, cash, balance, mustAsk: () => mustAsk, setToken: (value: string | null) => (token = value) };
 }
 
 async function pair() {
@@ -302,4 +317,74 @@ it('shares nothing until the user has joined, and nothing after they disconnect'
   await phone.sync.sync();
   expect(cloud.writes()).toBe(writes);
   expect(await phone.settings.get('drive')).toBeUndefined();
+});
+
+it('stops and says so when the user signs in to a different Google account', async () => {
+  const { cloud, phone, pad } = await pair();
+  cloud.signInAs('second@demo');
+  phone.setToken('second');
+  await phone.cash(60);
+  const writes = cloud.writes();
+  for (let time = 0; time < 2; time += 1) {
+    await phone.sync.sync();
+    expect(phone.sync.state.get()).toMatchObject({ status: 'sign-in', email: 'first@demo', problem: expect.stringMatching(/second@demo.*first@demo/) as string });
+  }
+  // Renewing by itself could bring the wrong account straight back.
+  expect(phone.mustAsk()).toBe(true);
+  await expect(phone.sync.backUpNow()).rejects.toThrow('second@demo');
+  expect(cloud.writes()).toBe(writes);
+
+  cloud.signInAs('First@demo');
+  phone.setToken('third');
+  await phone.sync.sync();
+  expect(phone.sync.state.get()).toMatchObject({ status: 'synced', problem: null });
+  await pad.sync.sync();
+  expect(pad.balance()).toBe(60);
+});
+
+it('shows no backups from a different Google account', async () => {
+  const { cloud, phone } = await pair();
+  await phone.sync.backUpNow();
+  cloud.signInAs('second@demo');
+  phone.setToken('second');
+  await expect(phone.sync.listBackups()).rejects.toThrow();
+  expect(phone.sync.state.get().status).toBe('sign-in');
+});
+
+it('can move to a different Google account by disconnecting first', async () => {
+  const { cloud, phone } = await pair();
+  await phone.sync.disconnect();
+  cloud.signInAs('second@demo');
+  phone.setToken('second');
+  await phone.sync.look();
+  await phone.sync.join('combine', null);
+  expect(phone.sync.state.get()).toMatchObject({ status: 'synced', email: 'second@demo' });
+});
+
+it.each(['deleted', 'in the bin'])('makes a new sync file when its own is %s, while the app stays open', async (where) => {
+  const { cloud, phone, pad } = await pair();
+  for (const { id, role } of [...cloud.files.values()]) {
+    if (role !== 'device') continue;
+    if (where === 'deleted') cloud.files.delete(id);
+    else cloud.moveToBin(id);
+  }
+  // Even with nothing new to send, the file has to be there before it can say Synced.
+  await phone.sync.sync();
+  expect(phone.sync.state.get().status).toBe('synced');
+  expect([...cloud.files.values()].filter(({ role }) => role === 'device')).toHaveLength(1);
+  await phone.cash(55);
+  await phone.sync.sync();
+  await pad.sync.sync();
+  expect(pad.balance()).toBe(55);
+  expect([...cloud.files.values()].filter(({ role }) => role === 'device')).toHaveLength(2);
+});
+
+it('makes a new folder when the whole folder is in the bin', async () => {
+  const { cloud, phone, pad } = await pair();
+  for (const id of [...cloud.files.keys()]) cloud.moveToBin(id);
+  await phone.cash(45);
+  await phone.sync.sync();
+  await pad.sync.sync();
+  expect(pad.balance()).toBe(45);
+  expect([...cloud.files.values()].filter(({ role }) => role === 'folder')).toHaveLength(1);
 });

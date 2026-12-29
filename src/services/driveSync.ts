@@ -108,6 +108,9 @@ export async function createDriveSync({
   /** Made since the app opened, so perhaps too new for a list of files made a moment ago. */
   let ownFileId: string | null = null;
   let folderId: string | null = null;
+  /** The pass already known to be for this device's account. */
+  let checkedToken: string | null = null;
+  let wrongAccount: string | null = null;
 
   portfolio.subscribe(() => {
     if (!isMerging) editedHereAt = now();
@@ -140,8 +143,9 @@ export async function createDriveSync({
   async function runOnce(): Promise<void> {
     if (state.get().stage !== 'on') return;
     if (!isOnline()) return say({ status: 'offline', problem: null });
-    if (!signIn.token()) return say({ status: 'sign-in', problem: null });
+    if (!signIn.token()) return say({ status: 'sign-in', problem: wrongAccount });
     try {
+      await needSameAccount();
       const files = await drive.list();
       const outcome = await mergeOthers(files);
       if (outcome === 'needs-passphrase') return say({ status: 'passphrase', problem: null });
@@ -157,11 +161,29 @@ export async function createDriveSync({
     }
   }
 
+  /** Another account's Drive looks empty, so syncing there would seem to work while the devices drift apart. */
+  async function needSameAccount(): Promise<void> {
+    const token = signIn.token();
+    if (state.get().stage !== 'on' || token === null || token === checkedToken) return;
+    const email = await drive.email();
+    const expected = signIn.email();
+    if (email && expected && email.toLowerCase() !== expected.toLowerCase()) {
+      wrongAccount = `You signed in as ${email}, but this device syncs with ${expected}. Nothing was sent. Sign in as ${expected}, or disconnect first if you want to change accounts.`;
+      throw new DriveError('signed-out');
+    }
+    if (email && !expected) {
+      await signIn.setEmail(email);
+      say({ email });
+    }
+    wrongAccount = null;
+    checkedToken = token;
+  }
+
   async function fail(error: unknown): Promise<void> {
     if (!(error instanceof DriveError)) return say({ status: 'problem', problem: textOf(error) });
     if (error.reason === 'signed-out') {
-      await signIn.dropToken();
-      return say({ status: 'sign-in', problem: null });
+      await signIn.dropToken(wrongAccount !== null);
+      return say({ status: 'sign-in', problem: wrongAccount });
     }
     if (error.reason === 'unreachable') return say({ status: 'offline', problem: null });
     say({ status: 'problem', problem: DRIVE_PROBLEMS[error.reason] });
@@ -209,7 +231,10 @@ export async function createDriveSync({
     const print = await fingerprint(JSON.stringify([data, syncRecord, backedUpAt, toBase64(lock.salt)]));
     const [mine, ...extra] = files.filter(({ role, deviceId }) => role === 'device' && deviceId === record.deviceId);
     if (mine && record.sent?.fingerprint === print && record.sent.checksum === mine.checksum) return;
-    if (record.sent?.fingerprint === print && !mine && ownFileId) return;
+
+    // A file made a moment ago can be missing from the list, but so is one the user has deleted.
+    if (!mine && ownFileId && !(await drive.isThere(ownFileId))) ownFileId = null;
+    if (!mine && ownFileId && record.sent?.fingerprint === print) return;
 
     say({ status: 'saving' });
     const contents: SyncContents = { portfolio: data, sync: syncRecord, backedUpAt, createdAt: now(), appVersion };
@@ -263,8 +288,19 @@ export async function createDriveSync({
 
   async function folderIn(files: readonly DriveFile[]): Promise<string> {
     const oldest = files.filter(({ role }) => role === 'folder').sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1))[0];
+    if (!oldest && folderId && !(await drive.isThere(folderId))) folderId = null;
     folderId = oldest?.id ?? folderId ?? (await drive.createFolder(FOLDER)).id;
     return folderId;
+  }
+
+  /** For work that doesn't begin with a sync. Fails with words the user can act on. */
+  async function checkAccount(): Promise<void> {
+    try {
+      await needSameAccount();
+    } catch (error) {
+      await fail(error);
+      throw new Error(state.get().problem ?? STATUS_PROBLEMS[state.get().status] ?? textOf(error), { cause: error });
+    }
   }
 
   function needSynced(): void {
@@ -336,6 +372,7 @@ export async function createDriveSync({
       needSynced();
     },
     async unlock(passphrase) {
+      await checkAccount();
       const [newest] = await openEnvelopes();
       if (newest) await backups.useLock(await lockFor(newest.envelope, passphrase));
       await sync();
@@ -347,6 +384,9 @@ export async function createDriveSync({
       // A fresh name next time, so an old copy of this device's data is merged like any other.
       record = { deviceId: crypto.randomUUID(), hasJoined: false, sent: null, merged: {}, lastSyncedAt: null };
       ownFileId = null;
+      folderId = null;
+      checkedToken = null;
+      wrongAccount = null;
       state.set({ stage: 'off', status: 'synced', problem: null, lastSyncedAt: null, email: null });
     },
     sync,
@@ -362,6 +402,7 @@ export async function createDriveSync({
       }
     },
     async listBackups() {
+      await checkAccount();
       const files = await drive.list();
       return files.filter(({ role }) => role === 'backup').sort((a, b) => b.createdAt - a.createdAt).map(({ id, name, createdAt }) => ({ id, name, madeAt: createdAt }));
     },

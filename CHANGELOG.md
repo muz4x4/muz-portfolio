@@ -1,5 +1,9 @@
 # Changes
 
+## 0.6.5
+- If you sign in to Google with a different account, the app now says so and sends nothing, instead of showing Synced while your devices drift apart.
+- If the app’s sync file or its folder is deleted in Google Drive, the app makes a new one by itself.
+
 ## 0.6.4
 - New versions switch by themselves when you open the app or come back to it, never in the middle of something. You can still tap the version on Home to switch at once.
 - Every price now shows in the stock’s own currency, such as US$, and so do its charts and price alerts. Values, gains and totals stay in A$. Alerts you already set are converted at the current exchange rate.
