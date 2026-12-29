@@ -72,7 +72,7 @@ Opened from Cash. It answers one question: does everything add up?
 3. Entries come from a broker's files, or are typed.
 
 ### Watchlist
-A list on Home of about 5 items, such as Bitcoin and Solana in AUD, the AUD/USD rate, or a stock not held. The user edits it in the app, and puts it in order by dragging a handle. Every list the user can order works this way, never with up and down arrows.
+A list on Home of about 5 items, such as Bitcoin, the USD/AUD rate, or a stock not held. A coin is a separate item in each currency, US$ or A$ (Muz, 29 December 2026; `createCoin`). A$ keeps the plain id, `crypto:BTC`, because coins had it first. The user edits it in the app, and puts it in order by dragging a handle. Every list the user can order works this way, never with up and down arrows.
 
 ### Assets and net worth
 1. The user adds each asset in the app and gives it any name. Assets can be renamed at any time, and a rename keeps the past values. The app ships with none, and no asset type is built in.
@@ -234,7 +234,7 @@ Muz may change sources later, Kraken included. No screen or calculation may know
 
 ### Kraken
 - DOCUMENTED: `wss://ws.kraken.com/v2`, channel `ticker`. Send `{"method":"subscribe","params":{"channel":"ticker","symbol":["BTC/AUD"]}}`. By default it updates on every trade; `event_trigger: "bbo"` updates whenever the best bid or offer moves.
-- VERIFIED 27 December 2026 (by its REST service): BTC, ETH, SOL, XRP, ADA, DOGE and LINK are all offered in AUD.
+- VERIFIED 27 December 2026 (by its REST service): BTC, ETH, SOL, XRP, ADA, DOGE and LINK are all offered in AUD, and on 29 December 2026 in USD too, as they are by Coinbase's spot price.
 - VERIFIED the same day: **AUD pairs trade rarely.** BTC/AUD averaged a trade every 85 seconds and SOL/AUD every 4 minutes. The best bid and offer on BTC/AUD moved every few seconds, 0.08% apart (SOL/AUD: 0.13%, and slower). So the app uses the middle of the bid and offer, with `event_trigger: "bbo"`, and the last trade only when they are far apart.
 - UNVERIFIED: the live feed from the browser.
 
@@ -447,10 +447,11 @@ Where the shared release steps for Muz's apps ask for more testing or help updat
 3. Backing up to a file, iCloud Drive or Google Drive, restoring, deleting old backup files, and that a forgotten passphrase cannot be recovered.
 4. What the green, yellow and red backup light means.
 5. Adding and renaming assets, and updating cash.
-6. Adding positions and trades by hand, and getting files out of IG and Yahoo step by step, with cropped pictures and the full menu path.
-7. Getting free price keys, connecting Google Drive, and reopening the setup guide.
-8. Using a second device, and updating the app.
-9. The TradingView credit and link.
+6. What the profit figures on Home mean, how they are worked out, and why IG's differ, with a made-up example that a test checks (Muz, 29 December 2026).
+7. Adding positions and trades by hand, and getting files out of IG and Yahoo step by step, with cropped pictures and the full menu path.
+8. Getting free price keys, connecting Google Drive, and reopening the setup guide.
+9. Using a second device, and updating the app.
+10. The TradingView credit and link.
 
 Keep it to one page. During development, change it only when one of these facts changes. Describe only what the version really does.
 

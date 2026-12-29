@@ -1,4 +1,4 @@
-import { createInstrument, KNOWN_INSTRUMENTS, type Instrument, type Portfolio } from '../domain';
+import { createInstrument, HOME_CURRENCY, instrumentId, KNOWN_INSTRUMENTS, type Instrument, type Portfolio } from '../domain';
 import type { FileTrade } from './importedRecords';
 import { currencyOf } from './yahooFile';
 
@@ -72,9 +72,14 @@ function tickerForFeeds(symbol: string): string {
 /** Turns any Yahoo symbol the app can price into an instrument. */
 export function instrumentFromYahoo(symbol: string, portfolio: Portfolio): Instrument | null {
   const pair = symbol.replace(/=X$/, '');
+  // Before 0.6.9 a coin was always held in A$. Trades loaded then must be found again, not added twice.
+  const isHeldInHome = (known: Instrument) => portfolio.trades.some(({ instrumentId: id }) => id === instrumentId('crypto', known.symbol));
   const special = KNOWN_INSTRUMENTS.find((known) =>
-    known.kind === 'crypto' ? [`${known.symbol}-USD`, `${known.symbol}-AUD`].includes(symbol) : pair !== symbol && known.symbol.replace('/', '') === pair);
-  if (special) return special;
+    known.kind === 'crypto'
+      ? symbol === `${known.symbol}-${known.currency}` && (known.currency === HOME_CURRENCY || !isHeldInHome(known))
+        || symbol === `${known.symbol}-USD` && known.currency === HOME_CURRENCY && isHeldInHome(known)
+      : pair !== symbol && known.symbol.replace('/', '') === pair);
+  if (special) return portfolio.instruments[special.id] ?? special;
   const currency = currencyOf(symbol);
   if (currency === null) return null;
   // The price feeds cover US listings only.

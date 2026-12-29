@@ -30,7 +30,7 @@ export function StockScreen({ instrument, isBeside }: { instrument: Instrument; 
 
   return (
     <>
-      <ScreenHeader title={kind === 'stock' ? instrument.symbol : instrument.name} subtitle={kind === 'stock' ? instrument.name : 'Watching'} onBack={isBeside ? undefined : goBack}>
+      <ScreenHeader title={kind === 'stock' ? instrument.symbol : instrument.name} subtitle={kind === 'stock' ? instrument.name : kind === 'crypto' ? `In ${currencySymbol(currency)}` : 'Exchange rate'} onBack={isBeside ? undefined : goBack}>
         <Neighbours id={id} />
       </ScreenHeader>
       <div className={styles.top}>

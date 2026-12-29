@@ -1,5 +1,5 @@
 import {
-  addDays, createInstrument, exchangeDate, extendedDay, localDate, type CurrencyCode, type DailyClose, type DailySeries, type Instrument,
+  addDays, createInstrument, exchangeDate, extendedDay, instrumentId, localDate, type CurrencyCode, type DailyClose, type DailySeries, type Instrument,
   type IsoDate, type PricePoint, type Timestamp,
 } from '../domain';
 import type { HistoryProvider, QuoteProviderFactory, RateHistoryProvider, RateProvider, SymbolSearch } from './provider';
@@ -16,6 +16,7 @@ export const DEMO_COMPANIES = DEMO_PRICES.map((price, index) => ({
   price,
 }));
 
+/** In A$. */
 const COIN_PRICES: Record<string, number> = { BTC: 100_000, SOL: 200 };
 const USD_PER_AUD = 0.7;
 const HISTORY_DAYS = 365 * 5 + 30;
@@ -35,11 +36,13 @@ function noise(seed: number): number {
 
 /** Kept small at every letter. A number too large to hold exactly would give every company the same seed. */
 function seedOf(instrument: Instrument): number {
-  return [...instrument.id].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, 7);
+  // A coin moves alike in every currency.
+  const name = instrument.kind === 'crypto' ? instrumentId('crypto', instrument.symbol) : instrument.id;
+  return [...name].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, 7);
 }
 
 function basePrice(instrument: Instrument): number {
-  if (instrument.kind === 'crypto') return COIN_PRICES[instrument.symbol] ?? 10;
+  if (instrument.kind === 'crypto') return (COIN_PRICES[instrument.symbol] ?? 10) * demoRate('AUD', instrument.currency);
   if (instrument.kind === 'currency') return USD_PER_AUD;
   return DEMO_COMPANIES.find((company) => company.symbol === instrument.symbol)?.price ?? 50;
 }

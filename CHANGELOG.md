@@ -1,5 +1,10 @@
 # Changes
 
+## 0.6.9
+- Bitcoin and other coins can be followed in US$, in A$, or both, as separate items. Coins you already follow stay as they are.
+- You can follow USD/AUD, what one US dollar costs in A$, as well as AUD/USD.
+- Help has a new section on your profit figures: what each one means, how it’s worked out, and why IG shows a different profit, with an example.
+
 ## 0.6.8
 - If you leave or close the app during a backup to Google Drive, it says the backup was interrupted and starts it again by itself. Your last good backup and the backup light stay as they were until the new one is complete.
 - If you leave before saying whether a backup file was saved, the app shows Finish backup when you come back.
