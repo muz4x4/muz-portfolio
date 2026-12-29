@@ -4,6 +4,7 @@ import { addDays, localDate } from './dates';
 import { readRecord, type HistoryPoint } from './pastRecord';
 import { tradesByInstrument, type MarketView } from './portfolioSummary';
 import { buildPosition } from './position';
+import { inUnitsNow } from './splitRecord';
 import type { IsoDate, Portfolio, PricePoint, Timestamp } from './types';
 
 export interface PortfolioHistory {
@@ -74,9 +75,14 @@ export interface ProfitSplit {
   hasSales: boolean;
 }
 
+/** Whether anything was really sold. A split that the broker recorded as a sale doesn't count. */
+export function hasSales(portfolio: Pick<Portfolio, 'trades' | 'splits'>): boolean {
+  return inUnitsNow(portfolio.trades, portfolio.splits).some(({ side, units }) => side === 'sell' && units > 0);
+}
+
 export function splitProfit(portfolio: Portfolio, { profit }: Pick<HistoryPoint, 'profit'>): ProfitSplit {
   const sold = [...tradesByInstrument(portfolio).values()].reduce((sum, trades) => sum + buildPosition(trades).salesProfit, 0);
-  return { sold, held: profit - sold, total: profit, hasSales: portfolio.trades.some(({ side }) => side === 'sell') };
+  return { sold, held: profit - sold, total: profit, hasSales: hasSales(portfolio) };
 }
 
 /**

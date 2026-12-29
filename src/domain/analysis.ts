@@ -1,6 +1,7 @@
 import { closeOn } from './dailySeries';
 import { averageAndSpread } from './indicators';
 import { buildPosition, inTradeOrder, type Position } from './position';
+import { isLeftOver } from './splitRecord';
 import type { DailyClose, IsoDate, Trade } from './types';
 
 /**
@@ -67,7 +68,7 @@ export function tradeDays(days: readonly DailyClose[], trades: readonly Trade[])
   const ordered = inTradeOrder(trades);
   const groups = new Map<IsoDate, TradeDetail[]>();
   ordered.forEach((trade, index) => {
-    if (trade.date < (days[0]?.date ?? '9999')) return;
+    if (isLeftOver(trade) || trade.date < (days[0]?.date ?? '9999')) return;
     const date = (days.find((day) => day.date >= trade.date) ?? days.at(-1))?.date;
     if (date === undefined) return;
     const before = buildPosition(ordered.slice(0, index));

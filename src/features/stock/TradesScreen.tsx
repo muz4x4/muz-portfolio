@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { buildPosition, inTradeOrder, splitsOf, tradesOf, type Instrument, type StockSplit, type Trade } from '../../domain';
+import { buildPosition, inTradeOrder, isLeftOver, recordOf, splitsOf, tradesOf, type Instrument, type StockSplit, type Trade } from '../../domain';
 import {
   Actions, Amounts, Button, Card, formatDate, formatMoney, formatMove, formatPercent, formatUnits, Icon, MASK, Message, Move, moveColour, Note, ScreenHeader, SectionTitle,
 } from '../../ui';
@@ -25,6 +25,8 @@ export function TradesScreen({ instrument }: { instrument: Instrument }) {
   const trades = inTradeOrder(tradesOf(portfolio, instrument.id));
   const asMade = new Map(portfolio.trades.map((trade) => [trade.id, trade]));
   const splits = splitsOf(portfolio.splits, instrument.id);
+  const own = portfolio.trades.filter(({ instrumentId }) => instrumentId === instrument.id);
+  const splitRow = (split: StockSplit) => <SplitRow key={split.id} split={split} isRecorded={recordOf(split, own, splits) !== null} />;
   const position = buildPosition(trades);
   const typed = trades.filter(({ source }) => source === 'typed');
   const [chosen, setChosen] = useState<readonly string[] | null>(null);
@@ -41,13 +43,13 @@ export function TradesScreen({ instrument }: { instrument: Instrument }) {
       <SectionTitle title="Transactions" note="Newest first" />
       {trades.flatMap((trade, index) => [
         // A split counts from the start of its day, so it comes before that day's trades.
-        ...splits.filter(({ date }) => date <= trade.date && date > (trades[index - 1]?.date ?? '')).map((split) => <SplitRow key={split.id} split={split} />),
-        <TradeRow
+        ...splits.filter(({ date }) => date <= trade.date && date > (trades[index - 1]?.date ?? '')).map(splitRow),
+        isLeftOver(trade) ? null : <TradeRow
           key={trade.id} trade={trade} asMade={asMade.get(trade.id) ?? trade} instrument={instrument} priceNow={priceNow} isHidden={isHidden}
           isChosen={chosen?.includes(trade.id)} onChoose={chosen === null ? undefined : () => choose(trade.id)}
           unitsLeft={position.unitsLeft.get(trade.id) ?? 0} averageBefore={buildPosition(trades.slice(0, index)).averageHome}
         />,
-      ]).concat(splits.filter(({ date }) => date > (trades.at(-1)?.date ?? '')).map((split) => <SplitRow key={split.id} split={split} />)).reverse()}
+      ]).concat(splits.filter(({ date }) => date > (trades.at(-1)?.date ?? '')).map(splitRow)).reverse()}
       {typed.length > 1 && (chosen === null
         ? <Actions><Button look="link" onClick={() => setChosen([])}>Select several to delete</Button></Actions>
         : <DeleteChosen ids={chosen} hasBrokerTrades={typed.length < trades.length} onDone={() => setChosen(null)} />)}
@@ -97,11 +99,11 @@ function DeleteChosen({ ids, hasBrokerTrades, onDone }: { ids: readonly string[]
   );
 }
 
-function SplitRow({ split }: { split: StockSplit }) {
+function SplitRow({ split, isRecorded }: { split: StockSplit; /** Whether the broker's sale and new buy for it are counted here. */ isRecorded: boolean }) {
   return (
     <button type="button" className={styles.trade} onClick={() => go({ screen: 'split', id: split.id })}>
       <span><span className={styles.side} data-side="split">Split</span><b>{describeSplit(split)}</b></span>
-      <span><span className={styles.muted}>{formatDate(split.date)}</span></span>
+      <span><span className={styles.muted}>{formatDate(split.date)}{isRecorded && ', with your broker’s sale and new buy'}</span></span>
     </button>
   );
 }

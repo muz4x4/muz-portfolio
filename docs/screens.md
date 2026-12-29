@@ -36,6 +36,8 @@ A trade from a broker's file opens to read. "Correct this trade" in the small pr
 
 When old trades don't fit the daily prices, Home asks about it above the holdings and the form is filled in except for the date. "It didn't split" stops the question on that device. If a split that was added is what doesn't fit, Home points to that one instead of offering another. It can't notice one for a position entered as Already hold.
 
+A sale of everything and a new buy that look like a broker's record of a split are asked about too, with the date filled in and what happens to the average price and the profit on sales. Once the split is added, the two rows leave the list of trades and show on the split's own screen, where tapping one opens it.
+
 ## Changes
 In Settings (owner, 29 December 2026). After a change, `ChangeNotice` shows a bar at the bottom with Undo for 8 seconds, on any screen. It can be swiped away, and the first three say where this list is. Home has no Undo or Redo buttons.
 

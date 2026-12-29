@@ -3,6 +3,9 @@
 ## 0.18.0
 - **Ready for a new address,** portfolio.muz-apps.com, which keeps your data apart from Muz's other apps. Nothing changes yet. Once the new address opens, Home shows how to move your data across. Your current copy keeps working until you do.
 
+## 0.17.2
+- **A split that your broker records as a sale and a new buy,** as IG does, no longer has to look like a real sale. Home asks if it was a split. If you say so, the pair counts once, and your average price and profit on sales come out right.
+
 ## 0.17.1
 - **A 1D graph waits for the whole day.** While a stock’s prices were still loading, it could squash the main session to one point. It now says it’s getting prices, or says so when all it has is what the app saw while open.
 - **The stock you open goes first.** Two of the free plan’s 8 requests a minute are kept for the graph on the screen.
