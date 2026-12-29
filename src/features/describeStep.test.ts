@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { addToWatchlist, createInstrument, deleteTrade, EMPTY_PORTFOLIO, moveInWatchlist, saveSplit, saveTrade, setTypedPrice, typeCash, type EditResult, type Trade } from '../domain';
+import { addToWatchlist, createInstrument, deleteAsset, deleteTrade, deleteValuation, moveAsset, saveAsset, saveValuation, EMPTY_PORTFOLIO, moveInWatchlist, saveSplit, saveTrade, setTypedPrice, typeCash, type EditResult, type Trade } from '../domain';
 import { MASK } from '../ui';
 import { describeStep } from './describeStep';
 
@@ -39,4 +39,19 @@ it('covers cash, the watchlist and typed prices', () => {
   expect(describeStep(start, watched, false)).toBe('Watching DEMO1, DEMO2');
   expect(describeStep(watched, moveInWatchlist(watched, other.id, -1), false)).toBe('Watchlist put in a new order');
   expect(describeStep(start, setTypedPrice(start, demo.id, { price: 2, enteredAt: 1 }), false)).toBe('Price typed for DEMO1');
+});
+
+it('covers assets and valuations, and never calls a new valuation a rename', () => {
+  const car = must(saveAsset(start, { id: 'car', name: 'Car', enteredAt: 1 }));
+  const worth = (value: number) => ({ id: 'v', assetId: 'car', date: '2026-01-05', value, comment: null, enteredAt: 1 });
+  const valued = saveValuation(car, worth(5000));
+  expect(describeStep(start, valued, false)).toBe('Added asset: Car');
+  expect(describeStep(car, valued, false)).toMatch(/^Valued Car \$5,000, .*2026$/);
+  expect(describeStep(valued, saveValuation(valued, worth(4000)), false)).toMatch(/^Changed valuation: Car \$4,000/);
+  expect(describeStep(valued, deleteValuation(valued, 'v'), false)).toMatch(/^Deleted valuation: Car \$5,000/);
+  expect(describeStep(valued, must(saveAsset(valued, { id: 'car', name: 'Van', enteredAt: 1 })), false)).toBe('Renamed Car to Van');
+  expect(describeStep(valued, deleteAsset(valued, 'car'), false)).toBe('Deleted asset: Car');
+  const two = must(saveAsset(valued, { id: 'van', name: 'Van', enteredAt: 2 }));
+  expect(describeStep(two, moveAsset(two, 'van', -1), false)).toBe('Assets put in a new order');
+  expect(describeStep(car, valued, true)).not.toMatch(/5,000/);
 });

@@ -46,3 +46,18 @@ it('offers it straight away when Google is already known to want it', async () =
   await userEvent.click(screen.getByRole('button', { name: 'Sign in to Google' }));
   expect(signIn).toHaveBeenCalledTimes(1);
 });
+
+it('keeps your own passphrase when the suggested words arrive late', async () => {
+  const user = userEvent.setup();
+  let arrive: (words: string) => void = () => undefined;
+  const backups = { ...real.backups, suggestPassphrase: () => new Promise<string>((resolve) => { arrive = resolve; }) };
+  location.hash = '#/backup';
+  await act(async () => { render(<App services={{ ...real, backups }} />); });
+  await user.click(screen.getByRole('button', { name: 'Type my own instead' }));
+  await user.type(screen.getByLabelText('Your own passphrase'), 'made up words for tests');
+  await user.type(screen.getByLabelText('Type it again'), 'made up words for tests');
+  await user.click(screen.getByRole('checkbox'));
+  await act(async () => arrive('four suggested random words'));
+  expect(screen.getByRole<HTMLInputElement>('checkbox').checked).toBe(true);
+  expect(screen.getByRole('button', { name: 'Use this passphrase' })).toBeTruthy();
+});

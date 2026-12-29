@@ -32,6 +32,11 @@ const FORMAT_3 = { ...FORMAT_2, cashFileOn: '2026-01-08' };
 
 /** What every upgrade to format 5 adds. */
 const withSplits = <T extends { changes: object }>(older: T) => ({ ...older, splits: [], changes: { ...older.changes, splits: {}, deletedSplits: {} } });
+/** And to format 6. */
+const withAssets = <T extends { changes: object }>(older: T) => (
+  { ...older, assets: [], valuations: [], assetOrder: [], changes: { ...older.changes, assets: {}, deletedAssets: {}, valuations: {}, deletedValuations: {}, assetOrder: null } }
+);
+const upgraded = <T extends { changes: object }>(older: T) => withAssets(withSplits(older));
 
 const changed = (change: (copy: typeof FORMAT_2) => void) => {
   const copy = structuredClone(FORMAT_2);
@@ -42,13 +47,13 @@ const first = <T>(list: T[]): T => list[0] as T;
 
 describe('readPortfolio', () => {
   it('opens data saved by version 0.1.0', () => {
-    expect(readPortfolio(1, FORMAT_1)).toEqual(withSplits({
+    expect(readPortfolio(1, FORMAT_1)).toEqual(upgraded({
       ...FORMAT_2, movements: [], brokerNames: {}, cashFileOn: null, removedTrades: {}, changes: { ...FORMAT_1.changes, movements: {}, deletedMovements: {} },
     }));
   });
 
   it('opens data saved by version 0.3.0', () => {
-    expect(readPortfolio(2, FORMAT_2)).toEqual(withSplits({ ...FORMAT_2, cashFileOn: null, removedTrades: {} }));
+    expect(readPortfolio(2, FORMAT_2)).toEqual(upgraded({ ...FORMAT_2, cashFileOn: null, removedTrades: {} }));
   });
 
   it('dates an earlier cash file by its newest line, and ignores lines from Yahoo', () => {
@@ -58,7 +63,7 @@ describe('readPortfolio', () => {
   });
 
   it('opens data saved by version 0.4.0', () => {
-    expect(readPortfolio(3, FORMAT_3)).toEqual(withSplits({ ...FORMAT_3, removedTrades: {} }));
+    expect(readPortfolio(3, FORMAT_3)).toEqual(upgraded({ ...FORMAT_3, removedTrades: {} }));
     expect(() => readPortfolio(3, FORMAT_2)).toThrow(UnreadableDataError);
   });
 
@@ -66,7 +71,7 @@ describe('readPortfolio', () => {
     const [opening, sale] = [first(FORMAT_3.trades), FORMAT_3.trades[1]];
     const original = { side: 'opening', units: 90, priceEach: 9, totalHome: 900, date: '2026-01-04', reference: 'DEMO-9' };
     const format4 = { ...FORMAT_3, trades: [{ ...opening, source: 'file', original }, sale], removedTrades: { gone: { trade: { ...sale, id: 'gone' }, instrument: FORMAT_3.instruments['stock:DEMO1'] } } };
-    expect(readPortfolio(4, format4)).toEqual(withSplits(format4));
+    expect(readPortfolio(4, format4)).toEqual(upgraded(format4));
     expect(() => readPortfolio(4, FORMAT_3)).toThrow(UnreadableDataError);
     expect(() => readPortfolio(4, { ...format4, trades: [{ ...opening, original: { ...original, units: 0 } }, sale] })).toThrow(UnreadableDataError);
   });
@@ -76,12 +81,27 @@ describe('readPortfolio', () => {
     const [opening, sale] = FORMAT_3.trades;
     const format5 = withSplits({ ...FORMAT_3, removedTrades: {}, trades: [opening, { ...sale, units: 900 }] });
     const saved = { ...format5, splits: [split], changes: { ...format5.changes, splits: { [split.id]: 9 } } };
-    expect(readPortfolio(5, saved)).toEqual(saved);
+    expect(readPortfolio(5, saved)).toEqual(withAssets(saved));
     expect(() => readPortfolio(5, format5)).toThrow(/larger than the holding/);
     for (const wrong of [{ newUnits: 0 }, { oldUnits: 0 }, { newUnits: -1 }, { date: 'soon' }]) {
       expect(() => readPortfolio(5, { ...saved, splits: [{ ...split, ...wrong }] })).toThrow(UnreadableDataError);
     }
     expect(() => readPortfolio(5, { ...FORMAT_3, removedTrades: {} })).toThrow(UnreadableDataError);
+  });
+
+  it('keeps assets and their valuations, those of a deleted asset too, and refuses damaged ones', () => {
+    const format6 = upgraded({ ...FORMAT_3, removedTrades: {} });
+    const valuation = { id: 'v', assetId: 'car', date: '2026-01-06', value: 5000, comment: 'Demo estimate', enteredAt: 9 };
+    const saved = {
+      ...format6, assets: [{ id: 'car', name: 'Car', enteredAt: 8 }], valuations: [valuation, { ...valuation, id: 'w', assetId: 'gone', comment: null }], assetOrder: ['gone', 'car'],
+      changes: { ...format6.changes, assets: { car: 8 }, deletedAssets: { gone: 9 }, valuations: { v: 9, w: 9 }, assetOrder: 10 },
+    };
+    expect(readPortfolio(6, saved)).toEqual(saved);
+    for (const wrong of [{ value: -1 }, { value: 'much' }, { date: 'soon' }, { assetId: 1 }, { comment: undefined }]) {
+      expect(() => readPortfolio(6, { ...saved, valuations: [{ ...valuation, ...wrong }] })).toThrow(UnreadableDataError);
+    }
+    expect(() => readPortfolio(6, { ...saved, assets: [{ id: 'car' }] })).toThrow(UnreadableDataError);
+    expect(() => readPortfolio(6, withSplits({ ...FORMAT_3, removedTrades: {} }))).toThrow(UnreadableDataError);
   });
 
   it('says so when a newer version of the app saved the data', () => {

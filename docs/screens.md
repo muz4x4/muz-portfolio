@@ -5,14 +5,14 @@ Part of the project brief, [CLAUDE.md](../CLAUDE.md), which says what VERIFIED, 
 ## Home
 This is the main screen, because stocks change the most. The owner agreed the designs on 27 December 2026.
 
-1. **Total** at the top: the whole portfolio, with its change in $ and %. Green for up, red for down. The range buttons change it and every row together. The last choice is remembered on the device; 1D is the first-time default.
-2. **Holdings,** largest value first. Each row: ticker with the company name under it, value with the price and its age under it, and change in % and $ (owner, 29 December 2026). Holdings and the watchlist start open, fold away under their headings, and stay as the user left them on that device (`foldedLists`; owner, 29 December 2026). Holdings, Cash, No longer held and the watchlist each have a card behind them, so their headings stand out (owner, 29 December 2026).
-3. **Cash,** then the **watchlist** in the user's own order. Watched items never count towards a total.
-4. **No longer held,** folded away under Cash: each stock sold completely, with its final profit in A$ (`listSold`). It opens the same screen as a holding, with what it cost and sold for in place of what is held. Its live price is asked for only while it is open (owner, 29 December 2026).
+1. **Portfolio** at the top: shares and cash, as the broker shows it, with its change in $ and %. Green for up, red for down. The range buttons change it and every row together. The last choice is remembered on the device; 1D is the first-time default. **Total assets,** the portfolio plus the assets, always shows to the right of the change once there is an asset (owner, 30 December 2026).
+2. **Shares** (the holdings; renamed by the owner, 30 December 2026), largest value first. Each row: ticker with the company name under it, value with the price and its age under it, and change in % and $ (owner, 29 December 2026). Holdings and the watchlist start open, fold away under their headings, and stay as the user left them on that device (`foldedLists`; owner, 29 December 2026). Shares, Assets, No longer held and the watchlist each have a card behind them, so their headings stand out (owner, 29 December 2026).
+3. **Assets** (below), and last the **watchlist**, each in the user's own order. Watched items never count towards a total.
+4. **No longer held,** folded away under Assets: each stock sold completely, with its final profit in A$ (`listSold`). It opens the same screen as a holding, with what it cost and sold for in place of what is held. Its live price is asked for only while it is open (owner, 29 December 2026).
 5. **Top line:** the version, which changes colour when a new one is ready; a small backup light; the demo button; an eye that hides dollar amounts; Help; and a large settings gear. Where there is little room, on a narrow phone or beside another screen on an iPad, the version is cut short before anything is pushed off (owner, 29 December 2026).
 6. When a backup is overdue, the small light becomes a large red bar, and a pop-up must be answered once a day.
-7. **Profit so far,** once anything has been sold: on sales, on what is still held, and the total, whatever the range (owner, 29 December 2026). It is folded away under an arrow on the portfolio card, and the device remembers if it was left open. The total is the profit graph's latest figure, and the split uses average cost.
-8. No bar of tabs (owner, 29 December 2026). Everything opens from Home, and every other screen has a Back button, and the gear in the same place as on Home (`HeaderEnd`; a phone held sideways is the exception, because Home has two columns there), in a header that stays in view. Cash is the Cash button, with a small dollar sign, on the portfolio card, and the Cash row (owner, 29 December 2026). Adding a trade is in Settings only, because most trades come from the broker's files.
+7. **Profit so far,** once there is a trade: on sales, on what is still held, and the total, whatever the range (owner, 29 December 2026). It is folded away under an arrow on the portfolio card, and the device remembers if it was left open. The total is the profit graph's latest figure, and the split uses average cost.
+8. No bar of tabs (owner, 29 December 2026). Everything opens from Home, and every other screen has a Back button, and the gear in the same place as on Home (`HeaderEnd`; a phone held sideways is the exception, because Home has two columns there), in a header that stays in view. The Cash button on the portfolio card shows the balance to the cent and opens Cash. There is no Cash row (owner, 30 December 2026). Adding a trade is in Settings only, because most trades come from the broker's files.
 9. A wide screen shows Home and the open screen side by side. Only one set of range buttons ever shows: when a stock's chart is beside Home, the buttons under the chart change both.
 
 ## Ticker display
@@ -51,9 +51,9 @@ Under a stock's trades, "Select several to delete" shows once two or more were t
 Fifteen invented companies with moving prices, for trying the app or showing someone. It uses no network and never touches real data. An orange bar and purple cards make it obvious, and buttons in the bar reset it or go back. Its whole portfolio stays under $50,000, in Help and on the Muz Apps page too, because large sums could put people off (owner, 29 December 2026). A test checks it.
 
 ## How values roll up
-1. Stock positions add up to the **portfolio**.
-2. Portfolio + cash + other assets = **total assets**.
-3. **Net worth** equals total assets, because the app does not track debts. A user with a loan can enter an asset's value after the loan.
+1. Shares + cash = the **portfolio**.
+2. Portfolio + assets = **total assets**.
+3. There is no net worth figure, because the app does not track debts. A user with a loan can enter an asset's value after the loan.
 
 Tapping a total or a row opens its chart and breakdown.
 
@@ -78,14 +78,18 @@ Opened from Cash. It answers one question: does everything add up?
 ## Watchlist
 A list on Home of about 5 items, such as Bitcoin, gold, the USD/AUD rate, or a stock not held. A coin is a separate item in each currency, US$ or A$ (owner, 29 December 2026; `createCoin`). A$ keeps the plain id, `crypto:BTC`, because coins had it first. A US stock can be watched in A$ too, as `stock:DEMO1/AUD` (`createStockInHome`; owner, 29 December 2026). It has no feed: its price and history are the stock's own, converted, and trades never belong to it. The user edits it in the app, and puts it in order by dragging a handle. Every list the user can order works this way, never with up and down arrows.
 
-## Assets and net worth
-1. The user adds each asset in the app and gives it any name. Assets can be renamed at any time, and a rename keeps the past values. The app ships with none, and no asset type is built in.
-2. Each has a value and a date. A new value adds a point to that asset's chart; it never overwrites the old one.
-3. The net worth chart covers everything entered, with a breakdown by part.
+## Assets
+Agreed with the owner on 30 December 2026. An asset is anything the user values by hand. Any number, with any name. The app ships with none, and no asset type is built in.
+
+1. **On Home,** under Shares, a card that folds away with the total in its heading. Each row has the name, the date of the latest valuation and the value, and opens the asset. Edit opens the list, where they are added and put in order by dragging.
+2. **An asset's page:** the value now, the change since the valuation before, the graph, Add valuation, then every valuation, newest first: date, change, value, and its comment under them. Tapping one opens it to correct or delete.
+3. A valuation has a date, a value and an optional comment. An older date is allowed, a future one isn't. One over 1.5 times its neighbour, or under 1/1.5, needs a second tap (`unusualBeside`).
+4. A value holds until the next valuation, so the line is stepped. An asset counts from its first valuation, and that first value is never a gain (`assetsChange`).
+5. Profit, today's change and the summary for an assistant are about the portfolio only.
 
 ## Charts
 1. Ranges at every level: 1D, 5D, 1M, 6M, YTD, 1Y, 5Y, ALL.
-2. **Portfolio** (Graph on Home): value, profit or cash, zoomed by pinching and moved by dragging. Green upright lines are money in, red ones money out, with amounts, added up by month or year when zoomed out.
+2. **Portfolio** (Graph on Home): three buttons, Portfolio, Assets and Total (owner, 30 December 2026). Profit opens from the profit row on Home, and cash from Cash. All are zoomed by pinching and moved by dragging. Green upright lines are money in, red ones money out, with amounts, added up by month or year when zoomed out.
    - The value's headline is what the stocks made or lost, not the change in value, because a deposit would look like a gain.
    - Profit is stocks only, sales included, so money in or out never changes it.
    - With a broker's file, cash comes only from the records, and an override shows only as the last point. Without one it starts at the first typed balance, and the screen says so.

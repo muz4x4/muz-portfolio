@@ -1,7 +1,7 @@
 import {
   answerClash, deleteSplit, deleteTrades, dropSetAside, EMPTY_SYNC_RECORD, isSamePortfolio, mergeCopies, NEVER_CHANGED, putBack, recordBackup, recordBackupElsewhere, recordChange, recordEdit,
-  restoreEverywhere, saveSplit, saveTrade, snoozeReminder, typeCash,
-  type CashEntry, type Clash, type EditResult, type Instrument, type Portfolio, type StockSplit, type Timestamp, type Trade, type UserData,
+  restoreEverywhere, saveAsset, saveSplit, saveValuation, saveTrade, snoozeReminder, typeCash,
+  type Asset, type CashEntry, type Clash, type EditResult, type Instrument, type Portfolio, type StockSplit, type Timestamp, type Trade, type UserData, type Valuation,
 } from '../domain';
 import { SaveRefusedError, type PortfolioRepository, type PortfolioState } from '../storage';
 import { createStore, type Store } from './store';
@@ -54,6 +54,8 @@ export interface PortfolioStore extends Store<PortfolioState> {
   saveTrade(instrument: Instrument, trade: Trade, cash?: CashEntry): Promise<string | null>;
   /** All of them, or none if what is left wouldn't add up. */
   deleteTrades(tradeIds: readonly string[]): Promise<string | null>;
+  /** Adds or renames an asset. A new one is saved with its first valuation, or not at all. */
+  saveAsset(asset: Asset, first?: Valuation): Promise<string | null>;
   saveSplit(split: StockSplit): Promise<string | null>;
   deleteSplit(splitId: string): Promise<string | null>;
   /** Goes back to the broker's own figures for a trade the user corrected or deleted. */
@@ -173,6 +175,10 @@ export function createPortfolioStore(
         return result.ok && cash ? { ok: true, portfolio: typeCash(result.portfolio, cash) } : result;
       }),
     deleteTrades: (tradeIds) => tryEdit((portfolio) => deleteTrades(portfolio, tradeIds)),
+    saveAsset: (asset, first) => tryEdit((portfolio) => {
+      const result = saveAsset(portfolio, asset);
+      return result.ok && first ? { ok: true, portfolio: saveValuation(result.portfolio, first) } : result;
+    }),
     saveSplit: (split) => tryEdit((portfolio) => saveSplit(portfolio, split)),
     deleteSplit: (splitId) => tryEdit((portfolio) => deleteSplit(portfolio, splitId)),
     putBack: (tradeId) => tryEdit((portfolio) => putBack(portfolio, tradeId)),

@@ -2,7 +2,7 @@ import { latestCash } from './portfolio';
 import { checkTrades } from './position';
 import { inUnitsNow } from './splitRecord';
 import type { Clash, SetAsideTrade, UserData } from './syncRecord';
-import type { CashEntry, Instrument, IsoDate, Movement, Portfolio, StockSplit, Timestamp, Trade, TradeVersion, TypedPrice } from './types';
+import type { Asset, CashEntry, Instrument, IsoDate, Movement, Portfolio, StockSplit, Timestamp, Trade, TradeVersion, TypedPrice, Valuation } from './types';
 import type { Noted, Single, Versions } from './versions';
 
 /**
@@ -17,6 +17,9 @@ export interface Parts {
   trades: Versions<TradeVersion>;
   movements: Versions<Movement>;
   splits: Versions<StockSplit>;
+  assets: Versions<Asset>;
+  valuations: Versions<Valuation>;
+  assetOrder: Single<string[]>;
   cash: Noted<CashEntry>;
   prices: Noted<TypedPrice>;
   names: Noted<string>;
@@ -43,6 +46,9 @@ export function takeApart({ portfolio, sync }: UserData): Parts {
     trades,
     movements: toVersions(portfolio.movements, changes.movements, changes.deletedMovements, sync.earlier.movements),
     splits: toVersions(portfolio.splits, changes.splits, changes.deletedSplits, sync.earlier.splits),
+    assets: toVersions(portfolio.assets, changes.assets, changes.deletedAssets, sync.earlier.assets),
+    valuations: toVersions(portfolio.valuations, changes.valuations, changes.deletedValuations, sync.earlier.valuations),
+    assetOrder: { value: portfolio.assetOrder, changedAt: changes.assetOrder, earlier: sync.earlier.assetOrder },
     cash: { items: byId(portfolio.cashEntries), times: sync.noted.cash },
     prices: { items: portfolio.typedPrices, times: sync.noted.prices },
     names: { items: portfolio.brokerNames, times: sync.noted.names },
@@ -73,6 +79,8 @@ export function putTogether(parts: Parts, clashes: readonly Clash[]): UserData {
     return false;
   });
   const movements = list(parts.movements);
+  const assets = list(parts.assets);
+  const valuations = list(parts.valuations);
 
   const known = { ...parts.instruments };
   for (const { instrument } of trades.current) known[instrument.id] ??= instrument;
@@ -84,6 +92,9 @@ export function putTogether(parts: Parts, clashes: readonly Clash[]): UserData {
     trades: trades.current.map(({ trade }) => trade),
     movements: movements.current,
     splits: splits.current,
+    assets: assets.current,
+    valuations: valuations.current,
+    assetOrder: parts.assetOrder.value,
     cashEntries: byTime(Object.values(parts.cash.items)),
     watchlist: parts.watchlist.value,
     typedPrices: keepUsed(parts.prices.items),
@@ -93,14 +104,19 @@ export function putTogether(parts: Parts, clashes: readonly Clash[]): UserData {
     removedTrades: Object.fromEntries(Object.entries(parts.removed).filter(([id]) => !Object.hasOwn(trades.changed, id))),
     changes: {
       trades: trades.changed, deletedTrades: trades.deleted, movements: movements.changed, deletedMovements: movements.deleted,
-      splits: splits.changed, deletedSplits: splits.deleted, watchlist: parts.watchlist.changedAt,
+      splits: splits.changed, deletedSplits: splits.deleted,
+      assets: assets.changed, deletedAssets: assets.deleted, valuations: valuations.changed, deletedValuations: valuations.deleted,
+      assetOrder: parts.assetOrder.changedAt, watchlist: parts.watchlist.changedAt,
     },
   };
   const open = new Map(clashes.filter((clash) => isOpen(clash, portfolio, parts)).map((clash) => [clashKey(clash), clash]));
   return {
     portfolio,
     sync: {
-      earlier: { trades: trades.earlier, movements: movements.earlier, splits: splits.earlier, watchlist: parts.watchlist.earlier, cashFile: parts.cashFile.earlier },
+      earlier: {
+        trades: trades.earlier, movements: movements.earlier, splits: splits.earlier, assets: assets.earlier, valuations: valuations.earlier,
+        assetOrder: parts.assetOrder.earlier, watchlist: parts.watchlist.earlier, cashFile: parts.cashFile.earlier,
+      },
       noted: { cash: parts.cash.times, prices: parts.prices.times, names: parts.names.times, cashFile: parts.cashFile.changedAt },
       setAside,
       clashes: [...open].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, clash]) => clash),
@@ -131,7 +147,12 @@ export function isOpen(clash: Clash, portfolio: Portfolio, parts: Parts): boolea
   if (clash.kind === 'cash') {
     return latestCash(portfolio)?.id === clash.keptId && portfolio.cashEntries.some(({ id }) => id === clash.otherId);
   }
-  return { trade: parts.trades, movement: parts.movements, split: parts.splits }[clash.kind].get(clash.recordId)?.changedAt === clash.keptAt;
+  // Not worth asking while its asset is deleted. If the asset comes back, so does the question.
+  if (clash.kind === 'valuation') {
+    const assetId = (parts.valuations.get(clash.recordId)?.current ?? clash.other)?.assetId;
+    if (!portfolio.assets.some(({ id }) => id === assetId)) return false;
+  }
+  return { trade: parts.trades, movement: parts.movements, split: parts.splits, asset: parts.assets, valuation: parts.valuations }[clash.kind].get(clash.recordId)?.changedAt === clash.keptAt;
 }
 
 export function clashKey(clash: Clash): string {

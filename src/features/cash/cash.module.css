@@ -32,3 +32,8 @@
 .igLine dl div:not(:first-child) { text-align: right; }
 .igLine dt { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .igLine dd { margin: 0; font-size: 14px; font-weight: 600; white-space: nowrap; }
+
+/* On the portfolio card. Dark, so that the colour of the figure can be read. */
+.homeButton.homeButton { background: rgb(12 13 20 / 62%); }
+.homeButton { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.homeButton .byAge, .homeButton b { font-weight: 700; }

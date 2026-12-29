@@ -1,4 +1,4 @@
-import { EMPTY_SYNC_RECORD, type BackupRecord, type Portfolio, type SyncRecord } from '../domain';
+import { EMPTY_SYNC_RECORD, isEmptyPortfolio, type BackupRecord, type Portfolio, type SyncRecord } from '../domain';
 import type { Database, SavedPortfolio } from './database';
 import { PORTFOLIO_FORMAT, readPortfolio } from './portfolioFormat';
 import { NewerVersionError, UnreadableDataError } from './savedFields';
@@ -52,7 +52,7 @@ export function createPortfolioRepository(database: Database): PortfolioReposito
       }
     },
     async save({ portfolio, backup, sync }) {
-      if (isDamaged && isEmpty(portfolio)) throw new SaveRefusedError(NOTHING_IN_IT);
+      if (isDamaged && isEmptyPortfolio(portfolio)) throw new SaveRefusedError(NOTHING_IN_IT);
       const transaction = database.transaction(['portfolio', 'settings'], 'readwrite');
       const store = transaction.objectStore('portfolio');
       const saved = await store.get('current');
@@ -72,10 +72,6 @@ export function createPortfolioRepository(database: Database): PortfolioReposito
       isDamaged = false;
     },
   };
-}
-
-function isEmpty({ trades, cashEntries, movements, watchlist }: Portfolio): boolean {
-  return trades.length + cashEntries.length + movements.length + watchlist.length === 0;
 }
 
 /** Keeps data for as long as the app is open and no longer. Used by the demo. */

@@ -1,5 +1,12 @@
 # Changes
 
+## 0.18.0
+- **Your other assets.** Add a home, a car or anything else you value yourself. Each has its own graph and a list of dated valuations, newest first, with the change each time and room for a comment. Rename them, delete them, or drag them into order.
+- **Total assets** always shows on Home once you add one: your portfolio plus your other assets. Graph has a button each for Portfolio, Assets and Total. Adding an asset never looks like a gain.
+- **Home has changed.** Portfolio is your shares and cash, as your broker shows it. The Cash button shows how much you have, so the Cash row is gone. My holdings is now called Shares.
+- Assets are in backups and sync. Update all your devices. One on an older version can’t read the new data until it updates, and says so.
+- When you type your own backup passphrase, it no longer clears if the suggested words arrive late.
+
 ## 0.17.3
 - **An iPhone or iPad that misses an update** now finds out by itself. The app also checks the published version number. If a newer one is out but hasn’t arrived, it says so, and gets it by opening itself again.
 - Checking for a new version now shows that it’s looking, even when the answer comes at once, and says what it found. While a new version is on its way, the app says so.

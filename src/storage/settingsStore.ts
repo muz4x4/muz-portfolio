@@ -79,7 +79,7 @@ export interface DriveRecord {
 }
 
 /** The lists on Home that start open and can be folded away. */
-export type HomeList = 'holdings' | 'watching';
+export type HomeList = 'holdings' | 'watching' | 'assets';
 
 export interface SettingsStore {
   get<K extends keyof DeviceSettings>(name: K): Promise<DeviceSettings[K] | undefined>;

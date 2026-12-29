@@ -1,5 +1,5 @@
 import {
-  CURRENCIES, checkTrades, type BrokerValues, type CashEntry, type ChangeLog, type Instrument, type Movement, type Portfolio, type StockSplit, type Trade, type TradeVersion, type TypedPrice,
+  CURRENCIES, checkTrades, type Asset, type BrokerValues, type CashEntry, type ChangeLog, type Instrument, type Movement, type Portfolio, type StockSplit, type Trade, type TradeVersion, type TypedPrice, type Valuation,
 } from '../domain';
 import { amount, fail, isoDate, list, NewerVersionError, number, oneOf, record, text } from './savedFields';
 
@@ -8,7 +8,7 @@ import { amount, fail, isoDate, list, NewerVersionError, number, oneOf, record, 
  * shape, raise this, add a step to UPGRADES, and test it with data from the old version.
  * The trades and movements in a sync record (syncFormat.ts) have the same shape, so upgrade those too.
  */
-export const PORTFOLIO_FORMAT = 5;
+export const PORTFOLIO_FORMAT = 6;
 
 type Upgrade = (older: unknown) => unknown;
 /** UPGRADES[1] turns format 1 into format 2, and so on. */
@@ -38,6 +38,12 @@ const UPGRADES: Record<number, Upgrade> = {
     const root = record(older, 'portfolio');
     return { ...root, splits: [], changes: { ...record(root['changes'], 'change log'), splits: {}, deletedSplits: {} } };
   },
+  // Version 0.18.0 added assets that the user values by hand.
+  5: (older) => {
+    const root = record(older, 'portfolio');
+    const changes = { ...record(root['changes'], 'change log'), assets: {}, deletedAssets: {}, valuations: {}, deletedValuations: {}, assetOrder: null };
+    return { ...root, assets: [], valuations: [], assetOrder: [], changes };
+  },
 };
 
 export function readPortfolio(format: unknown, value: unknown): Portfolio {
@@ -64,6 +70,9 @@ function checkPortfolio(value: unknown): Portfolio {
     cashEntries: list(root['cashEntries'], 'cashEntries').map(readCashEntry),
     movements: list(root['movements'], 'movements').map(readMovement),
     splits: list(root['splits'], 'splits').map(readSplit),
+    assets: list(root['assets'], 'assets').map(readAsset),
+    valuations: list(root['valuations'], 'valuations').map(readValuation),
+    assetOrder: list(root['assetOrder'], 'assetOrder').map((id) => text(id, 'assetOrder')),
     watchlist: list(root['watchlist'], 'watchlist').map((id) => text(id, 'watchlist')),
     typedPrices: Object.fromEntries(
       Object.entries(record(root['typedPrices'], 'typedPrices')).map(([id, item]) => [id, readTypedPrice(item)]),
@@ -165,6 +174,23 @@ export function readSplit(value: unknown): StockSplit {
   };
 }
 
+export function readAsset(value: unknown): Asset {
+  const asset = record(value, 'asset');
+  return { id: text(asset['id'], 'id'), name: text(asset['name'], 'name'), enteredAt: amount(asset['enteredAt'], 'enteredAt') };
+}
+
+export function readValuation(value: unknown): Valuation {
+  const valuation = record(value, 'valuation');
+  return {
+    id: text(valuation['id'], 'id'),
+    assetId: text(valuation['assetId'], 'assetId'),
+    date: isoDate(valuation['date']),
+    value: amount(valuation['value'], 'value'),
+    comment: valuation['comment'] === null ? null : text(valuation['comment'], 'comment'),
+    enteredAt: amount(valuation['enteredAt'], 'enteredAt'),
+  };
+}
+
 function readTypedPrice(value: unknown): TypedPrice {
   const typed = record(value, 'typed price');
   return { price: amount(typed['price'], 'price'), enteredAt: amount(typed['enteredAt'], 'enteredAt') };
@@ -181,6 +207,11 @@ function readChangeLog(value: unknown): ChangeLog {
     deletedMovements: times('deletedMovements'),
     splits: times('splits'),
     deletedSplits: times('deletedSplits'),
+    assets: times('assets'),
+    deletedAssets: times('deletedAssets'),
+    valuations: times('valuations'),
+    deletedValuations: times('deletedValuations'),
+    assetOrder: log['assetOrder'] === null ? null : amount(log['assetOrder'], 'asset order time'),
     watchlist: log['watchlist'] === null ? null : amount(log['watchlist'], 'watchlist time'),
   };
 }

@@ -1,3 +1,4 @@
+import { assetsNow } from './assets';
 import { cashNow } from './cashRecord';
 import { closeOn } from './dailySeries';
 import { addDays, localDate } from './dates';
@@ -26,17 +27,22 @@ export function gainSince(first: HistoryPoint | undefined, now: HistoryPoint, is
 
 const NOTHING: PortfolioHistory = { points: [], atCost: [], cashFrom: null };
 
-/** One point for each weekday, from the start of a range (or the first record) up to yesterday. */
+/**
+ * One point for each weekday, from the start of a range (or the first record) up to yesterday. An asset may be
+ * valued long before the first trade, so only a graph that shows assets starts there (`withAssets`).
+ */
 export function dailyHistory(
   portfolio: Portfolio,
   market: Pick<MarketView, 'historyOf' | 'rateOn'>,
   from: IsoDate | null,
   today: IsoDate,
+  withAssets = false,
 ): PortfolioHistory {
   const record = readRecord(portfolio);
-  if (!record) return NOTHING;
+  const [firstDate] = [record?.firstDate, withAssets ? record?.assetsFrom : null].filter((date) => date != null).sort();
+  if (!record || !firstDate) return NOTHING;
   const atCost = new Set<string>();
-  const start = from !== null && from > record.firstDate ? from : record.firstDate;
+  const start = from !== null && from > firstDate ? from : firstDate;
   const series = new Map(Object.keys(portfolio.instruments).map((id) => [id, market.historyOf(id)]));
   const points: HistoryPoint[] = [];
 
@@ -62,7 +68,9 @@ export function currentPoint(portfolio: Portfolio, market: Pick<MarketView, 'quo
   const { stocks = 0, profit = 0, cash: recorded = 0 } = record?.worthOn(localDate(now), priceOf, new Set()) ?? {};
   // Without a file or a typed balance, the records are the best there is.
   const cash = cashNow(portfolio)?.balance ?? recorded;
-  return { time: now, stocks, cash, value: stocks + cash, profit };
+  const value = stocks + cash;
+  const assets = assetsNow(portfolio);
+  return { time: now, stocks, cash, value, assets, total: value + assets, profit };
 }
 
 /** Everything made or lost on stocks since the start. The two parts add up to the profit on the graph. */
@@ -96,7 +104,7 @@ export function intradayHistory(
   from: Timestamp,
 ): PortfolioHistory {
   const record = readRecord(portfolio);
-  if (!record) return NOTHING;
+  if (!record?.firstDate) return NOTHING;
   const atCost = new Set<string>();
   const times = [...new Set([...prices.values()].flat().map((point) => point.time))].filter((time) => time >= from).sort((a, b) => a - b);
   const next = new Map<string, number>();

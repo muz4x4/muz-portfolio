@@ -1,3 +1,4 @@
+import { isEmptyPortfolio } from '../../domain';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import type { FoundInDrive } from '../../services';
 import { Actions, Button, Card, Message, Note, Row, ScreenHeader, Segments, Stack } from '../../ui';
@@ -64,13 +65,13 @@ function Join({ isInGuide, onStart }: { isInGuide: boolean; onStart(work: DriveJ
   const { drive, backups } = useApp();
   const { email } = useStore(drive.state);
   const hasPassphrase = useStore(backups.hasPassphrase);
-  const { trades, cashEntries, watchlist, movements } = usePortfolio();
+  const portfolio = usePortfolio();
   const [found, setFound] = useState<FoundInDrive | null>(null);
   const [how, setHow] = useState<'drive' | 'combine' | null>(null);
   const [passphrase, setPassphrase] = useState('');
   const [problem, setProblem] = useState<string>();
   const [attempt, setAttempt] = useState(0);
-  const hasDataHere = trades.length + cashEntries.length + watchlist.length + movements.length > 0;
+  const hasDataHere = !isEmptyPortfolio(portfolio);
 
   useEffect(() => {
     let isCurrent = true;

@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
-import { backupStatus, cashNow, lastChange, positionOf } from '../../domain';
+import { backupStatus, cashNow, isEmptyPortfolio, lastChange, positionOf } from '../../domain';
 import type { OpenedBackup } from '../../services';
 import { Actions, Button, formatDateTime, formatCash, Message, Note, Row, ScreenHeader, Stack } from '../../ui';
 import { DriveBackups } from '../drive/DriveBackups';
@@ -92,7 +92,7 @@ function ConfirmRestore({ opened, onCancel, onRestored }: { opened: OpenedBackup
   const changedHere = lastChange(current);
   const changedInBackup = lastChange(portfolio);
   const isOlder = changedHere !== null && changedHere > (changedInBackup ?? 0);
-  const isEmpty = current.trades.length + current.cashEntries.length + current.watchlist.length === 0;
+  const isEmpty = isEmptyPortfolio(current);
 
   async function replace(): Promise<void> {
     if (isShared) {
@@ -121,6 +121,7 @@ function ConfirmRestore({ opened, onCancel, onRestored }: { opened: OpenedBackup
       <Row title="Stocks held" end={<strong>{held}</strong>} />
       <Row title="Trades" end={<strong>{portfolio.trades.length}</strong>} />
       <Row title="Cash" end={<strong>{cash ? formatCash(cash.balance) : 'Not set'}</strong>} />
+      {portfolio.assets.length > 0 && <Row title="Assets" end={<strong>{portfolio.assets.length}</strong>} />}
       <Row title="Watchlist" end={<strong>{portfolio.watchlist.length}</strong>} />
       <div style={{ padding: 12, display: 'grid', gap: 10 }}>
         {!isEmpty && isOlder && (

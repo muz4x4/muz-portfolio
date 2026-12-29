@@ -1,4 +1,7 @@
 import { ScreenHeader } from '../ui';
+import { AddAssetScreen, AddValuationScreen, EditAssetScreen, EditValuationScreen } from './assets/AssetForms';
+import { AssetScreen } from './assets/AssetScreen';
+import { AssetsScreen } from './assets/AssetsScreen';
 import { BackupScreen } from './backups/BackupScreen';
 import { RestoreScreen } from './backups/RestoreScreen';
 import { CashScreen } from './cash/CashScreen';
@@ -26,7 +29,7 @@ import { WatchlistScreen } from './watchlist/WatchlistScreen';
 
 /** The screen that an address opens. */
 export function Content({ route, isBeside }: { route: Route; isBeside: boolean }) {
-  const { instruments, trades, movements, splits, changes } = usePortfolio();
+  const { instruments, trades, movements, splits, assets, valuations, changes } = usePortfolio();
   if (route.screen === 'edit-trade') {
     const trade = trades.find((candidate) => candidate.id === route.id);
     const instrument = trade && instruments[trade.instrumentId];
@@ -39,6 +42,17 @@ export function Content({ route, isBeside }: { route: Route; isBeside: boolean }
   if (route.screen === 'split') {
     const split = splits.find((candidate) => candidate.id === route.id);
     return split ? <SplitScreen split={split} instrument={instruments[split.instrumentId]} /> : <Gone />;
+  }
+  if (route.screen === 'edit-valuation') {
+    const valuation = valuations.find((candidate) => candidate.id === route.id);
+    const asset = valuation && assets.find(({ id }) => id === valuation.assetId);
+    return valuation && asset ? <EditValuationScreen key={`${valuation.id} ${changes.valuations[valuation.id]}`} asset={asset} valuation={valuation} /> : <Gone />;
+  }
+  if (route.screen === 'asset' || route.screen === 'edit-asset' || route.screen === 'add-valuation') {
+    const asset = assets.find((candidate) => candidate.id === route.id);
+    if (!asset) return <Gone />;
+    if (route.screen === 'asset') return <AssetScreen key={asset.id} asset={asset} />;
+    return route.screen === 'edit-asset' ? <EditAssetScreen key={`${asset.id} ${asset.name}`} asset={asset} /> : <AddValuationScreen key={asset.id} asset={asset} />;
   }
   if (route.screen === 'graph') return <GraphScreen graph={route.id} />;
   if ('id' in route) {
@@ -64,6 +78,10 @@ export function Content({ route, isBeside }: { route: Route; isBeside: boolean }
       return <MoneyScreen />;
     case 'ig-check':
       return <IgCheckScreen />;
+    case 'assets':
+      return <AssetsScreen />;
+    case 'add-asset':
+      return <AddAssetScreen />;
     case 'add-movement':
       return <AddMovementScreen />;
     case 'load-files':
@@ -94,5 +112,5 @@ export function Content({ route, isBeside }: { route: Route; isBeside: boolean }
 }
 
 function Gone() {
-  return <><ScreenHeader title="Not here now" onBack={goBack} /><p style={{ padding: '0 16px', color: 'var(--muted)' }}>That isn’t in your portfolio any more.</p></>;
+  return <><ScreenHeader title="Not here now" onBack={goBack} /><p style={{ padding: '0 16px', color: 'var(--muted)' }}>That isn’t here any more.</p></>;
 }

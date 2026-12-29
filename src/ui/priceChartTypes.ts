@@ -29,6 +29,10 @@ export interface PriceChartProps {
   reference: number | null;
   /** What the dashed line is, such as `Avg price`. Shown beside it with its price. */
   referenceName?: string | undefined;
+  /** Each value holds until the next point, so the line moves in steps. */
+  isStepped?: boolean;
+  /** Times to put a dot on. */
+  dots?: number[] | undefined;
   hasExtremes: boolean;
   hasTimeLines: boolean;
   volumes?: { time: number; volume: number }[] | undefined;

@@ -1,6 +1,6 @@
 # Muz Portfolio
 
-A private stock and cash tracker for your phone. No ads, no tracking, no account.
+A private tracker for your stocks, cash and other assets, on your phone. No ads, no tracking, no account.
 
 It shows live prices, gains and losses, and what everything is worth in Australian dollars. It never trades.
 

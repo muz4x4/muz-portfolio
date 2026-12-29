@@ -2,18 +2,18 @@ import { useSyncExternalStore } from 'react';
 
 /** Every screen, and what it needs to open. */
 export type Route =
-  | { screen: 'home' | 'trade' | 'cash' | 'money' | 'add-movement' | 'load-files' | 'watchlist' | 'backup' | 'restore' | 'settings' | 'keys' | 'help' | 'drive' | 'statement-inbox' | 'assistant-summary' | 'ig-check' | 'changes' }
+  | { screen: 'home' | 'trade' | 'cash' | 'money' | 'add-movement' | 'load-files' | 'watchlist' | 'backup' | 'restore' | 'settings' | 'keys' | 'help' | 'drive' | 'statement-inbox' | 'assistant-summary' | 'ig-check' | 'changes' | 'assets' | 'add-asset' }
   | { screen: 'stock' | 'analyse' | 'ticker' | 'trades' | 'typed-price' | 'add-split'; id: string }
-  | { screen: 'edit-trade' | 'edit-movement' | 'split'; id: string }
+  | { screen: 'edit-trade' | 'edit-movement' | 'split' | 'asset' | 'edit-asset' | 'add-valuation' | 'edit-valuation'; id: string }
   | { screen: 'graph'; id: Graph };
 
-/** What the graph of the whole portfolio shows. */
-export type Graph = 'value' | 'profit' | 'cash';
-const GRAPHS = new Set(['value', 'profit', 'cash']);
+/** What the graph of everything shows. `value` is the portfolio, and `total` adds the assets to it. */
+export type Graph = 'value' | 'assets' | 'total' | 'profit' | 'cash';
+const GRAPHS = new Set(['value', 'assets', 'total', 'profit', 'cash']);
 
 const HOME: Route = { screen: 'home' };
-const PLAIN = new Set(['home', 'trade', 'cash', 'money', 'add-movement', 'load-files', 'watchlist', 'backup', 'restore', 'settings', 'keys', 'help', 'drive', 'statement-inbox', 'assistant-summary', 'ig-check', 'changes']);
-const WITH_ID = new Set(['stock', 'analyse', 'ticker', 'trades', 'typed-price', 'add-split', 'edit-trade', 'edit-movement', 'split']);
+const PLAIN = new Set(['home', 'trade', 'cash', 'money', 'add-movement', 'load-files', 'watchlist', 'backup', 'restore', 'settings', 'keys', 'help', 'drive', 'statement-inbox', 'assistant-summary', 'ig-check', 'changes', 'assets', 'add-asset']);
+const WITH_ID = new Set(['stock', 'analyse', 'ticker', 'trades', 'typed-price', 'add-split', 'edit-trade', 'edit-movement', 'split', 'asset', 'edit-asset', 'add-valuation', 'edit-valuation']);
 
 /**
  * Screens live in the part of the address after `#`, so the phone's own back gesture works.

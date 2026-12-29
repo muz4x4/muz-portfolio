@@ -17,7 +17,10 @@ One word for one idea. Use these words in code, tests and comments. The types ar
 | **split suggestion** | A split the app thinks the user hasn't entered, because old trades don't fit the daily prices, or a sale and a new buy look like a split record. Only ever a question. |
 | **profit split** | Profit on stocks since the start, in two parts: sold, and still held. |
 | **holding** | A position as Home shows it, with its value and gain. |
-| **portfolio** | Everything the user has entered. This is what a backup holds. |
+| **portfolio** | In the code, everything the user has entered, which is what a backup holds. On screen, only shares and cash. |
+| **asset** | Something the user values by hand, such as a home. Never a share or cash. |
+| **valuation** | What an asset was worth on one date, with an optional comment. |
+| **total assets** | The portfolio as shown on screen, plus every asset. |
 | **change log** | When each trade, deletion and the watchlist last changed. Used to merge two devices. |
 | **movement** | Cash that came in or left for any reason except a trade. On screen: "Money in", "Money out", "Dividend" or "Other". |
 | **direction** | Whether a movement added to cash or took from it. |

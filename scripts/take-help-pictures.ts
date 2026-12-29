@@ -107,16 +107,19 @@ const demoHome: Scene = async (page, shoot) => {
   await shoot('home');
   const card = page.locator('[class*="_hero_"]');
   await shoot('home-parts', {
-    rings: [page.locator('[class*="_total_"]'), button(page, 'Cash'), button(page, 'Graph'), button(page, 'Profit so far'), page.getByRole('group').first(), button(page, 'My holdings'), button(page, /^DEMO2/)],
+    rings: [page.locator('[class*="_total_"]'), button(page, /^Cash/), button(page, 'Graph'), button(page, 'Profit so far'), button(page, /^Total assets/), page.getByRole('group').first(), button(page, 'Shares'), button(page, /^DEMO2/)],
     to: button(page, /^DEMO7/),
   });
   await button(page, 'Profit so far').click();
+  // Lets the button that was pressed stop being dim.
+  await page.waitForTimeout(400);
   await shoot('profit-split', { from: card, to: card });
   await button(page, 'Profit so far').click();
   await page.locator('main').evaluate((main) => { main.scrollTo(0, main.scrollHeight); });
   await page.getByText(/No longer held/).click();
   await page.locator('main').evaluate((main) => { main.scrollTo(0, main.scrollHeight); });
-  await shoot('home-lists', { from: page.locator('main').getByRole('button', { name: /^Cash/ }).last() });
+  await page.waitForTimeout(400);
+  await shoot('home-lists', { from: button(page, 'Assets') });
 };
 
 const demoStock: Scene = async (page, shoot) => {
@@ -126,6 +129,11 @@ const demoStock: Scene = async (page, shoot) => {
   await shoot('trades', { to: page.getByText('Profit on sales') });
   await show(page, 'watchlist');
   await shoot('watchlist');
+};
+
+const demoAssets: Scene = async (page, shoot) => {
+  await show(page, 'asset/demo-asset-1');
+  await shoot('asset');
 };
 
 const demoCharts: Scene = async (page, shoot) => {
@@ -203,7 +211,7 @@ try {
   const phone = (scene: Scene, isDemo: boolean) => run(browser, address, scene, PHONE, isDemo);
   await Promise.all([
     run(browser, address, demoTablet, TABLET, true),
-    ...[demoHome, demoStock, demoCharts, demoMoney].map((scene) => phone(scene, true)),
+    ...[demoHome, demoStock, demoAssets, demoCharts, demoMoney].map((scene) => phone(scene, true)),
     ...[realScreens, realSlip].map((scene) => phone(scene, false)),
   ]);
 } finally {

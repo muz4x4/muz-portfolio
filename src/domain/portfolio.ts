@@ -15,13 +15,24 @@ export const EMPTY_PORTFOLIO: Portfolio = {
   cashEntries: [],
   movements: [],
   splits: [],
+  assets: [],
+  valuations: [],
+  assetOrder: [],
   watchlist: [],
   typedPrices: {},
   brokerNames: {},
   cashFileOn: null,
   removedTrades: {},
-  changes: { trades: {}, deletedTrades: {}, movements: {}, deletedMovements: {}, splits: {}, deletedSplits: {}, watchlist: null },
+  changes: {
+    trades: {}, deletedTrades: {}, movements: {}, deletedMovements: {}, splits: {}, deletedSplits: {},
+    assets: {}, deletedAssets: {}, valuations: {}, deletedValuations: {}, assetOrder: null, watchlist: null,
+  },
 };
+
+/** True until the user has entered anything of their own. */
+export function isEmptyPortfolio({ trades, cashEntries, movements, watchlist, assets }: Portfolio): boolean {
+  return trades.length + cashEntries.length + movements.length + watchlist.length + assets.length === 0;
+}
 
 export type EditResult = { ok: true; portfolio: Portfolio } | { ok: false; problem: string };
 

@@ -1,13 +1,14 @@
-import { useMemo } from 'react';
-import { currentPoint, gainPercent, hasSales, RANGE_NAMES, splitProfit, type PortfolioSummary, type Range } from '../../domain';
+import { assetsNow, currentPoint, gainPercent, RANGE_NAMES, splitProfit, type PortfolioSummary, type Range } from '../../domain';
 import { Button, Icon, formatDate, formatMoney, formatMove, formatPercent, moveColour, SectionTitle } from '../../ui';
-import { HomeCashRow } from '../cash/HomeCashRow';
+import { HomeCashButton, HomeCashNote } from '../cash/HomeCash';
 import { OldVersion } from '../drive/OldVersion';
 import { useApp, useIsOffline, useNow, usePortfolio, useStore, useSummary, useWorkspace } from '../hooks';
 import { RangePicker } from '../RangePicker';
 import { go } from '../router';
 import { describeSplit } from '../describeSplit';
 import { useSplitSuggestions } from '../stock/useSplitSuggestions';
+import { AssetsList } from './AssetsList';
+import { FoldHeading } from './FoldHeading';
 import { HoldingRow } from './HoldingRow';
 import styles from './home.module.css';
 import { NoLongerHeld } from './NoLongerHeld';
@@ -40,9 +41,9 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
       </div>
       <div>
         <section className={styles.panel}>
-          {isEmpty ? <SectionTitle title="My holdings" /> : (
+          {isEmpty ? <SectionTitle title="Shares" /> : (
             <header className={styles.columns}>
-              <FoldHeading isOpen={areHoldingsOpen} onToggle={() => app.toggleList('holdings')}>{areHoldingsOpen ? 'My holdings' : `My holdings (${summary.holdings.length})`}</FoldHeading>
+              <FoldHeading isOpen={areHoldingsOpen} onToggle={() => app.toggleList('holdings')}>{areHoldingsOpen ? 'Shares' : `Shares (${summary.holdings.length})`}</FoldHeading>
               {areHoldingsOpen ? <><span>Value</span><span>Largest first</span></> : <b>{formatMoney(summary.stocksValue, { isHidden })}</b>}
             </header>
           )}
@@ -65,7 +66,7 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
             />
           ))}
         </section>
-        <div className={styles.panel}><HomeCashRow /></div>
+        <AssetsList openId={openId} />
         <NoLongerHeld openId={openId} />
         <section className={`${styles.panel} ${styles.watching}`}>
           <header>
@@ -81,11 +82,6 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
       </div>
     </div>
   );
-}
-
-/** A list's heading, which folds the list away or opens it again. */
-function FoldHeading({ isOpen, onToggle, children }: { isOpen: boolean; onToggle: () => void; children: string }) {
-  return <h2 className={styles.fold}><button type="button" aria-expanded={isOpen} onClick={onToggle}><Icon name="next" size={18} />{children}</button></h2>;
 }
 
 /** Stays until the last step of the guide is done, so nobody forgets the first backup. */
@@ -111,7 +107,9 @@ function Hero({ summary, range, isHidden }: { summary: PortfolioSummary; range: 
   const app = useApp();
   const isSplitOpen = useStore(app.isProfitSplitOpen);
   const portfolio = usePortfolio();
-  const isAnySold = useMemo(() => hasSales(portfolio), [portfolio]);
+  const hasTraded = portfolio.trades.length > 0;
+  const hasAssets = portfolio.assets.length > 0;
+  const totalText = formatMoney(total, { isHidden });
   const { market } = useWorkspace();
   const connection = useStore(market.connection);
   const isOffline = useIsOffline();
@@ -123,10 +121,15 @@ function Hero({ summary, range, isHidden }: { summary: PortfolioSummary; range: 
     <section className={styles.hero}>
       <header>
         <h1>Portfolio</h1>
-        <button type="button" onClick={() => go({ screen: 'cash' })}><Icon name="dollar" size={18} weight={2.4} />Cash</button>
-        <button type="button" onClick={() => go({ screen: 'graph', id: 'value' })}><Icon name="graph" size={20} />Graph</button>
+        <HomeCashButton />
+        <button type="button" aria-label="Graph" onClick={() => go({ screen: 'graph', id: 'value' })}><Icon name="graph" size={20} /><span>Graph</span></button>
       </header>
-      <div className={styles.total}>{formatMoney(total, { isHidden })}</div>
+      <div className={styles.headline}>
+        <div className={styles.total} data-long={totalText.length > 9 ? '' : undefined}>{totalText}</div>
+        {hasTraded && (
+          <button type="button" aria-expanded={isSplitOpen} aria-label="Profit so far" onClick={app.toggleProfitSplit}>Profit<Icon name="next" size={20} weight={2.6} /></button>
+        )}
+      </div>
       <div className={styles.change}>
         {isGainKnown && (
           <div className={styles.gain} data-direction={moveColour(gain.amount)}>
@@ -135,11 +138,14 @@ function Hero({ summary, range, isHidden }: { summary: PortfolioSummary; range: 
             <small>{period}</small>
           </div>
         )}
-        {isAnySold && (
-          <button type="button" aria-expanded={isSplitOpen} aria-label="Profit so far" onClick={app.toggleProfitSplit}><Icon name="next" size={22} weight={2.6} /></button>
+        {hasAssets && (
+          <button type="button" className={styles.totalAssets} onClick={() => go({ screen: 'graph', id: 'total' })}>
+            <small>Total assets</small><b>{formatMoney(total + assetsNow(portfolio), { isHidden })}</b>
+          </button>
         )}
       </div>
-      {isAnySold && isSplitOpen && <ProfitSoFar isHidden={isHidden} />}
+      {hasTraded && isSplitOpen && <ProfitSoFar isHidden={isHidden} />}
+      <p className={styles.heroNote}><HomeCashNote /></p>
       {missingPrices > 0 && <p className={styles.heroNote}>{missingPrices} without a price, left out of the total.</p>}
       {missingPrices === 0 && isGainKnown && gain.missing > 0 && <p className={styles.heroNote}>{gain.missing} without history yet, left out of the change.</p>}
       {(isOffline || connection === 'down') && (

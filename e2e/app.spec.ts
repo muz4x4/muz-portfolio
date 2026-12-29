@@ -1,4 +1,4 @@
-import { expect, test as base, type Page } from '@playwright/test';
+import { expect, test as base, type Locator, type Page } from '@playwright/test';
 
 /** Fails on any error in the page, and keeps every test off the network. */
 const test = base.extend<{ app: Page }>({
@@ -28,7 +28,7 @@ async function enterCash(app: Page, amount: string): Promise<void> {
 
 test('the demo opens, draws a chart and fits the screen', async ({ app }) => {
   await app.getByRole('button', { name: /Try the demo/ }).click();
-  for (const screen of ['home', 'trade', 'cash', 'money', 'graph/value', 'settings', 'help', 'stock/stock:DEMO1', 'analyse/stock:DEMO1', 'ticker/crypto:BTC']) {
+  for (const screen of ['home', 'trade', 'cash', 'money', 'graph/value', 'graph/assets', 'graph/total', 'asset/demo-asset-1', 'assets', 'add-asset', 'settings', 'help', 'stock/stock:DEMO1', 'analyse/stock:DEMO1', 'ticker/crypto:BTC']) {
     await show(app, screen);
     await expect(app.locator('main:visible').last()).toBeVisible();
     const overflow = await app.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -50,14 +50,14 @@ test('the last button on a screen scrolls clear of the edge', async ({ app }) =>
 
 test('Back leads Home from every screen, and never out of the app', async ({ app }) => {
   await app.getByRole('button', { name: /Do it later/ }).click();
-  await app.getByRole('button', { name: 'Cash', exact: true }).click();
+  await app.getByRole('button', { name: 'Cash Set', exact: true }).click();
   await app.getByRole('button', { name: /^Money in and out/ }).click();
   await app.evaluate(() => { document.querySelector('main:last-of-type')?.scrollTo(0, 9999); });
   const back = app.getByRole('button', { name: 'Back', exact: true });
   await back.click();
   await expect(app).toHaveURL(/#\/cash$/);
   await back.click();
-  const holdings = app.getByRole('heading', { name: 'My holdings' });
+  const holdings = app.getByRole('heading', { name: 'Shares' });
   await expect(holdings).toBeVisible();
   // As after signing in to Google: there is a page behind this one, but it isn't the app's.
   await app.goto('./version.json');
@@ -82,6 +82,44 @@ test('a change can be undone from the bar that follows it, or later from the lis
   await app.getByRole('button', { name: 'Go back' }).click();
   await show(app, 'home');
   await expect(cash).toHaveCount(0);
+});
+
+test('an asset’s value over time is saved, graphed and counted, and totals over a million fit', async ({ app }) => {
+  await app.getByRole('button', { name: /Do it later/ }).click();
+  await enterCash(app, '1,234,567.89');
+  await show(app, 'home');
+  await app.getByRole('button', { name: 'Add an asset' }).click();
+  await app.getByLabel('Name', { exact: true }).fill('Demo flat');
+  await app.getByLabel('What it’s worth, $').fill('1,400,000');
+  await app.getByLabel('Date of this value').fill('2026-01-10');
+  await app.getByRole('button', { name: 'Add asset' }).click();
+  await expect(app.getByRole('heading', { name: 'Demo flat' })).toBeVisible();
+  await app.getByRole('button', { name: 'Add valuation' }).click();
+  await app.getByLabel('What it’s worth, $').fill('1,450,000');
+  await app.getByLabel('Date of this value').fill('2026-02-10');
+  await app.getByLabel(/^Comment/).fill('Made-up estimate');
+  await app.getByRole('button', { name: 'Add valuation' }).click();
+  await expect(app.getByRole('button', { name: /\+\$50,000.*\$1,450,000.*Made-up estimate/ })).toBeVisible();
+  await expect(app.getByRole('img', { name: 'Demo flat over time' }).locator('canvas').first()).toBeVisible();
+  await app.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await app.reload();
+  await show(app, 'home');
+  const total = app.getByRole('button', { name: /^Total assets/ });
+  await expect(total).toContainText('$2,684,568');
+  for (const width of [390, 320]) {
+    await app.setViewportSize({ width, height: 800 });
+    // A new width can draw Home again, so for a moment there may be nothing to measure.
+    await expect(async () => {
+      const edge = async (part: Locator) => {
+        const box = await part.boundingBox({ timeout: 1000 });
+        if (!box) throw new Error('Not on the screen.');
+        return box.x + box.width;
+      };
+      const card = await edge(app.locator('[class*="_hero_"]').first());
+      expect(card, `${width} wide`).toBeLessThanOrEqual(width);
+      for (const part of [total, app.getByRole('button', { name: 'Graph', exact: true })]) expect(await edge(part), `${width} wide`).toBeLessThanOrEqual(card);
+    }).toPass({ timeout: 5000 });
+  }
 });
 
 test('opened from its own icon, setup starts after the step that adds one', async ({ page, context }) => {
@@ -110,7 +148,7 @@ test('setup left part way can be finished from Home', async ({ app }) => {
   await app.getByRole('button', { name: /Make your first backup/ }).click();
   await app.getByRole('button', { name: 'Skip for now' }).filter({ visible: true }).click();
   await app.getByRole('button', { name: 'Finish without it' }).click();
-  await expect(app.getByRole('heading', { name: 'My holdings' })).toBeVisible();
+  await expect(app.getByRole('heading', { name: 'Shares' })).toBeVisible();
   await expect(app.getByRole('button', { name: 'Finish setup' })).toHaveCount(0);
 });
 

@@ -1,4 +1,4 @@
-import type { Movement, Portfolio, StockSplit, Timestamp, TradeVersion } from './types';
+import type { Asset, Movement, Portfolio, StockSplit, Timestamp, TradeVersion, Valuation } from './types';
 
 type Times = Record<string, Timestamp>;
 
@@ -9,6 +9,9 @@ export interface SyncRecord {
     trades: Record<string, Timestamp[]>;
     movements: Record<string, Timestamp[]>;
     splits: Record<string, Timestamp[]>;
+    assets: Record<string, Timestamp[]>;
+    valuations: Record<string, Timestamp[]>;
+    assetOrder: Timestamp[];
     watchlist: Timestamp[];
     cashFile: Timestamp[];
   };
@@ -40,7 +43,9 @@ export interface CashClash {
   otherId: string;
 }
 
-export type Clash = RecordClash<'trade', TradeVersion> | RecordClash<'movement', Movement> | RecordClash<'split', StockSplit> | CashClash;
+export type Clash =
+  | RecordClash<'trade', TradeVersion> | RecordClash<'movement', Movement> | RecordClash<'split', StockSplit>
+  | RecordClash<'asset', Asset> | RecordClash<'valuation', Valuation> | CashClash;
 
 /** Everything two devices share. */
 export interface UserData {
@@ -49,7 +54,7 @@ export interface UserData {
 }
 
 export const EMPTY_SYNC_RECORD: SyncRecord = {
-  earlier: { trades: {}, movements: {}, splits: {}, watchlist: [], cashFile: [] },
+  earlier: { trades: {}, movements: {}, splits: {}, assets: {}, valuations: {}, assetOrder: [], watchlist: [], cashFile: [] },
   noted: { cash: {}, prices: {}, names: {}, cashFile: null },
   clashes: [],
   setAside: [],
