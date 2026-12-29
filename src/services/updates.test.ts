@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { createUpdates } from './updates';
+import { createUpdates, switchBeforeStart } from './updates';
 
 class PretendWorker extends EventTarget {
   state = 'installing';
@@ -23,9 +23,11 @@ let fetchVersion = vi.fn<() => Promise<Response>>();
 
 beforeEach(() => {
   vi.useFakeTimers();
+  reopen.mockClear();
+  sessionStorage.clear();
   vi.stubEnv('PROD', true);
   registration = new PretendRegistration();
-  Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: Object.assign(new EventTarget(), { controller: {}, register: async () => registration }) });
+  Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: Object.assign(new EventTarget(), { controller: {}, register: async () => registration, getRegistration: async () => registration }) });
   fetchVersion = vi.fn(async () => new Response('{"version":"9.9.9"}'));
   vi.stubGlobal('fetch', fetchVersion);
 });
@@ -36,8 +38,9 @@ afterEach(() => {
   Reflect.deleteProperty(navigator, 'serviceWorker');
 });
 
-async function start() {
-  const updates = createUpdates('1.0.0', () => false);
+const reopen = vi.fn();
+async function start(mayReopen = () => false) {
+  const updates = createUpdates('1.0.0', mayReopen, reopen);
   await vi.advanceTimersByTimeAsync(0);
   return updates;
 }
@@ -95,4 +98,76 @@ it('keeps following a newer version when an older download is dropped for it', a
   finish(newer);
   newer.dispatchEvent(new Event('statechange'));
   expect(updates.state.get().stage).toBe('ready');
+});
+
+it('is ready when the download turns out to have ended in some other way', async () => {
+  const updates = await start();
+  registration.begin().state = 'activated';
+  registration.installing = null;
+  await vi.advanceTimersByTimeAsync(5_000);
+  expect(updates.state.get().stage).toBe('ready');
+});
+
+it('reopens the app when the new version never takes over, as an iPhone can lose touch with it', async () => {
+  const updates = await start();
+  finish(registration.begin());
+  await vi.advanceTimersByTimeAsync(5_000);
+  updates.switchNow();
+  expect(registration.waiting?.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' });
+  expect(reopen).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(3_000);
+  expect(reopen).toHaveBeenCalledTimes(1);
+});
+
+it('reopens once when the new version takes over', async () => {
+  const updates = await start();
+  finish(registration.begin());
+  await vi.advanceTimersByTimeAsync(5_000);
+  updates.switchNow();
+  navigator.serviceWorker.dispatchEvent(new Event('controllerchange'));
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(reopen).toHaveBeenCalledTimes(1);
+});
+
+it('reopens the app when a download goes nowhere, but only at a quiet moment', async () => {
+  let isQuiet = false;
+  await start(() => isQuiet);
+  registration.begin();
+  await vi.advanceTimersByTimeAsync(5 * 60_000);
+  expect(reopen).not.toHaveBeenCalled();
+  isQuiet = true;
+  await vi.advanceTimersByTimeAsync(1_000);
+  expect(reopen).toHaveBeenCalledTimes(1);
+});
+
+it.each(['a stuck download', 'a stuck switch'])('does not keep reopening by itself for %s', async (problem) => {
+  await start(() => true);
+  const worker = registration.begin();
+  if (problem === 'a stuck switch') finish(worker);
+  await vi.advanceTimersByTimeAsync(2 * 60_000);
+  expect(reopen).toHaveBeenCalledTimes(1);
+
+  // The page has opened again, and it is still stuck.
+  const updates = await start(() => true);
+  await vi.advanceTimersByTimeAsync(5 * 60_000);
+  expect(reopen).toHaveBeenCalledTimes(1);
+  updates.reopen();
+  expect(reopen).toHaveBeenCalledTimes(2);
+});
+
+it('gives up on a check that never answers', async () => {
+  const updates = await start();
+  registration.update.mockImplementation(() => new Promise(() => undefined));
+  const done = vi.fn();
+  void updates.check().then(done);
+  await vi.advanceTimersByTimeAsync(10_000);
+  expect(done).toHaveBeenCalled();
+});
+
+it('opens the app even if the browser never says whether a version is waiting', async () => {
+  Object.assign(navigator.serviceWorker, { getRegistration: () => new Promise(() => undefined) });
+  const opened = vi.fn();
+  void switchBeforeStart().then(opened);
+  await vi.advanceTimersByTimeAsync(3_000);
+  expect(opened).toHaveBeenCalledWith(false);
 });

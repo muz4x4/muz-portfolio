@@ -9,7 +9,10 @@ const LOOK_EVERY = 5_000;
 const SLOW_AFTER = 60_000;
 /** Waits this long after each failed download. After the last, it waits for the next check. */
 const RETRY_AFTER = [10_000, 60_000, 5 * 60_000];
-const VERSION_WITHIN = 10_000;
+const ANSWER_WITHIN = 10_000;
+/** Reopening by itself doesn't always help, so it waits this long before doing it again. */
+const REOPEN_AGAIN_AFTER = 10 * 60_000;
+const REOPENED_KEY = 'muz-portfolio:reopened-at';
 
 export type UpdateState =
   | { stage: 'current' }
@@ -22,6 +25,8 @@ export interface Updates {
   check(): Promise<void>;
   /** Reopens the app on the new version. Saved data stays. */
   switchNow(): void;
+  /** Opens the app afresh, for a download that is going nowhere. Saved data stays. */
+  reopen(): void;
 }
 
 /**
@@ -30,7 +35,7 @@ export interface Updates {
  */
 export async function switchBeforeStart(): Promise<boolean> {
   if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller || /[#&]state=/.test(location.hash)) return false;
-  const waiting = (await navigator.serviceWorker.getRegistration().catch(() => undefined))?.waiting;
+  const waiting = (await within(SWITCH_WITHIN, navigator.serviceWorker.getRegistration()))?.waiting;
   if (!waiting) return false;
   const hasSwitched = await new Promise<boolean>((resolve) => {
     navigator.serviceWorker.addEventListener('controllerchange', () => resolve(true), { once: true });
@@ -44,24 +49,41 @@ export async function switchBeforeStart(): Promise<boolean> {
 /**
  * New versions download by themselves in the background, and the app switches at the first quiet moment
  * when `mayReopen` says nothing is half done. The user can also switch at once.
+ *
+ * An iPhone that put the app to sleep seems able to cut it off from its downloads. It then hears nothing more: a
+ * download looks endless, or a new version never takes over. Closing the app fixed it, so the app opens itself afresh.
  */
-export function createUpdates(version: string, mayReopen: () => boolean): Updates {
+export function createUpdates(version: string, mayReopen: () => boolean, reopen = () => location.reload()): Updates {
   const state = createStore<UpdateState>({ stage: 'current' });
   let registration: ServiceWorkerRegistration | undefined;
   let isSwitching = false;
   let watching: ReturnType<typeof setInterval> | undefined;
+  let takingOver: ReturnType<typeof setTimeout> | undefined;
   let failures = 0;
 
   const quietMoment = createQuietMoment({
-    isWanted: () => state.get().stage === 'ready' && !isSwitching,
+    isWanted: () => !isSwitching && (state.get().stage === 'ready' || isStuck()) && !hasJustReopened(),
     isAllowed: () => !document.hidden && mayReopen(),
-    run: switchNow,
+    run: () => (isStuck() ? reopenStuck() : switchNow()),
   });
+
+  function isStuck(): boolean {
+    const now = state.get();
+    return now.stage === 'downloading' && now.isSlow;
+  }
+
+  function reopenStuck(): void {
+    isSwitching = true;
+    noteReopening();
+    reopen();
+  }
 
   function switchNow(): void {
     isSwitching = true;
-    if (registration?.waiting) registration.waiting.postMessage({ type: 'SKIP_WAITING' });
-    else location.reload();
+    if (!registration?.waiting) return reopen();
+    registration.waiting.postMessage({ type: 'SKIP_WAITING' });
+    // The new version should take over at once. If not, opening afresh gives it another chance to.
+    takingOver = setTimeout(reopenStuck, SWITCH_WITHIN);
   }
 
   /** Ready at once. The number is only for show, so nothing waits for it. */
@@ -85,6 +107,7 @@ export function createUpdates(version: string, mayReopen: () => boolean): Update
       if (state.get().stage !== 'downloading') return;
       if (registration?.waiting) return announce();
       if (worker.state === 'redundant') return retryLater();
+      if (worker.state !== 'installing') return announce();
       if (Date.now() - startedAt >= SLOW_AFTER) state.set({ stage: 'downloading', isSlow: true });
     };
     worker.addEventListener('statechange', look);
@@ -109,7 +132,10 @@ export function createUpdates(version: string, mayReopen: () => boolean): Update
     registration.addEventListener('updatefound', () => follow(registration?.installing ?? null));
     const hadController = navigator.serviceWorker.controller !== null;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (isSwitching) return location.reload();
+      if (isSwitching) {
+        clearTimeout(takingOver);
+        return reopen();
+      }
       // Another window switched, which leaves this one an old page on the new version's files.
       if (hadController) announce();
     });
@@ -126,7 +152,7 @@ export function createUpdates(version: string, mayReopen: () => boolean): Update
 
   async function check(): Promise<void> {
     // Fails when offline, and the next check tries again.
-    await registration?.update().catch(() => undefined);
+    await within(ANSWER_WITHIN, registration?.update());
   }
 
   void register().catch(() => undefined);
@@ -136,12 +162,30 @@ export function createUpdates(version: string, mayReopen: () => boolean): Update
     state,
     check,
     switchNow,
+    reopen: reopenStuck,
   };
+}
+
+/** Gives undefined if there is no answer in time, or it fails. A phone that has slept may never answer. */
+function within<T>(time: number, answer: Promise<T> | undefined): Promise<T | undefined> {
+  return new Promise((resolve) => {
+    setTimeout(() => resolve(undefined), time);
+    Promise.resolve(answer).then(resolve, () => resolve(undefined));
+  });
+}
+
+/** Kept only until the app is closed. */
+function noteReopening(): void {
+  sessionStorage.setItem(REOPENED_KEY, String(Date.now()));
+}
+
+function hasJustReopened(): boolean {
+  return Date.now() - Number(sessionStorage.getItem(REOPENED_KEY)) < REOPEN_AGAIN_AFTER;
 }
 
 async function publishedVersion(): Promise<string | null> {
   try {
-    const response = await fetch(`${import.meta.env.BASE_URL}version.json`, { cache: 'no-store', signal: AbortSignal.timeout(VERSION_WITHIN) });
+    const response = await fetch(`${import.meta.env.BASE_URL}version.json`, { cache: 'no-store', signal: AbortSignal.timeout(ANSWER_WITHIN) });
     const { version } = (await response.json()) as { version?: unknown };
     return typeof version === 'string' ? version : null;
   } catch {

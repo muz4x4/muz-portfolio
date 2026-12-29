@@ -21,10 +21,11 @@ beforeEach(() => real.workspace.get().portfolio.restore(EMPTY_PORTFOLIO));
 afterEach(cleanup);
 
 const switchNow = vi.fn();
+const reopen = vi.fn();
 async function open(update: UpdateState, isWorking = () => false) {
   switchNow.mockClear();
   location.hash = '#/home';
-  const updates = { ...real.updates, version: '1.0.0', state: createStore(update), switchNow };
+  const updates = { ...real.updates, version: '1.0.0', state: createStore(update), switchNow, reopen };
   await act(async () => { render(<App services={{ ...real, updates, drive: { ...real.drive, isWorking } }} />); });
 }
 const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name });
@@ -43,6 +44,15 @@ it('asks on Home, and updates only on a yes', async () => {
   await user.click(button(/^Version/));
   await user.click(button('Update'));
   expect(switchNow).toHaveBeenCalledTimes(1);
+  expect(button('Updating…').disabled).toBe(true);
+});
+
+it('offers to open the app again when a download is going nowhere', async () => {
+  const user = userEvent.setup();
+  await open({ stage: 'downloading', isSlow: true });
+  await user.click(button(/^Version/));
+  await user.click(button('Open the app again now'));
+  expect(reopen).toHaveBeenCalledTimes(1);
 });
 
 it('says what updating would take away, and waits for a sync to finish', async () => {
