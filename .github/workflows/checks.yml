@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  test:
+  code:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -61,9 +61,20 @@ jobs:
       - if: failure()
         run: cat test-results/*/error-context.md
 
+  # The one check that `main` requires, so nothing merges unless every job above has passed.
+  test:
+    # Without this a failure above would skip this job, and GitHub counts a skipped check as passed.
+    if: always()
+    needs: [code, browser]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - if: needs.code.result != 'success' || needs.browser.result != 'success'
+        run: exit 1
+
   deploy:
     if: github.ref == 'refs/heads/main'
-    needs: [test, browser]
+    needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
