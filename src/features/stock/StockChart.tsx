@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { isGold, type ChartSpan, type Instrument, type PricePoint } from '../../domain';
 import type { ChartHandle } from '../../ui/PriceChart';
 import { ChartTools } from '../charts/ChartTools';
@@ -28,8 +28,10 @@ interface StockChartProps {
 }
 
 export function StockChart({ instrument, range, state, isTicker = false }: StockChartProps) {
-  const { chart, isLoading, saved } = state;
-  const note = useSavedNote(saved);
+  const { chart, isLoading, isTooSoon, saved } = state;
+  const savedNote = useSavedNote(saved);
+  // Gold never has any others, which its help says.
+  const note = chart.isPatchy && !isGold(instrument) ? 'Only prices seen while the app was open' : savedNote;
   const { points, extendedPoints, day, reference, volumes } = chart;
   const options = useStore(useApp().chartOptions);
   const handle = useRef<ChartHandle>(null);
@@ -58,10 +60,10 @@ export function StockChart({ instrument, range, state, isTicker = false }: Stock
   const tools = !isTicker && <div className={styles.tools}><ChartTools chart={handle} offered={OFFERED} onReset={() => setResets(resets + 1)} /></div>;
   // Beside the user's own figures this line keeps its place while empty, so nothing below it jumps from one stock to the next.
   const hasSessions = isTicker ? sessions !== null : range === '1D' && instrument.kind === 'stock';
-  if (points.length + extendedPoints.length < 2) {
+  if (isTooSoon || points.length + extendedPoints.length < 2) {
     return (
       <>
-        <div className={styles.chart}><div className={styles.chartEmpty}><EmptyReason instrument={instrument} isLoading={isLoading} range={range} /></div></div>
+        <div className={styles.chart}><div className={styles.chartEmpty}><EmptyReason instrument={instrument} isLoading={isLoading || isTooSoon} range={range} /></div></div>
         {!isTicker && hasSessions && <div className={styles.sessions} />}
         {tools}
       </>
@@ -96,10 +98,22 @@ function stepsIn(points: readonly PricePoint[]): number {
 /** Short, because they sit on the chart beside the dashed line. */
 const REFERENCE_NAMES = { 'previous-close': 'Prev close', 'day-ago': '24 hours ago', 'average-cost': 'Avg price', 'range-start': 'Start' };
 
+const SLOW = 3_000;
+
+/** Says why only once the wait is long enough to wonder. */
+function GettingPrices() {
+  const [isSlow, setIsSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setIsSlow(true), SLOW);
+    return () => clearTimeout(timer);
+  }, []);
+  return <>Getting prices…{isSlow && ' The free price plan allows only a few a minute, so this can take a minute or so.'}</>;
+}
+
 export function EmptyReason({ instrument, isLoading, range }: { instrument: Instrument; isLoading: boolean; range?: ChartSpan }) {
   const { market } = useWorkspace();
   const isOffline = useIsOffline();
-  if (isLoading) return <>Getting prices…</>;
+  if (isLoading) return <GettingPrices />;
   if (instrument.priceSource === 'typed') return <>No chart, because you type this price yourself.</>;
   if (range === '1H' || range === '4H') return <>No price changes seen in the {range === '1H' ? 'last hour' : 'last 4 hours'}{instrument.kind === 'stock' && ', as when the market is closed'}. Leave this open to fill it in, or try a longer period.</>;
   if (!market.hasHistory) return <>Charts need a free Twelve Data key. Add one in Settings, Price keys.</>;

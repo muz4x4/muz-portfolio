@@ -38,13 +38,16 @@ export function createDriveCopies({ drive, folder, portfolio, choices, record, k
   /** Made since the app opened, so perhaps too new for a list of files made a moment ago. */
   let ownFileId: string | null = null;
 
+  /** Files locked with an older passphrase, such as one left by a device that is no longer used. Read again only if they or the passphrase change. */
+  const passedOver = new Map<string, string>();
+
   /** Gives a problem with one device's file in words, once every other file has been merged. */
   async function mergeOthers(files: readonly DriveFile[]): Promise<string | null> {
     let problem: string | null = null;
     let isTooOld = false;
     const lock = needLock();
     for (const file of othersIn(files, record().deviceId)) {
-      if (record().merged[file.id] === file.checksum) continue;
+      if (record().merged[file.id] === file.checksum || passedOver.get(file.id) === `${file.checksum} ${toBase64(lock.salt)}`) continue;
       // It is read again each time, in case that device goes back, and the message mustn't flicker.
       if (status() !== 'old-version') say({ status: 'syncing' });
       try {
@@ -52,6 +55,7 @@ export function createDriveCopies({ drive, folder, portfolio, choices, record, k
         if (!isSameLock(envelope, lock)) {
           // The device with the older passphrase is the one to be asked.
           if (envelope.lockMadeAt >= (lock.madeAt ?? 0)) return 'needs-passphrase';
+          passedOver.set(file.id, `${file.checksum} ${toBase64(lock.salt)}`);
           continue;
         }
         const copy = await openSyncFile(envelope, lock);

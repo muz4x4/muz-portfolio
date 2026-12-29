@@ -108,7 +108,10 @@ export function createGoogleDrive(getToken: () => string | null): GoogleDrive {
       const { files } = (await (await send(`${FILES}?${query}`)).json()) as { files?: unknown[] };
       return (files ?? []).map(toFile);
     },
-    read: async (fileId, size) => (await send(`${FILES}/${encodeURIComponent(fileId)}?alt=media`, {}, size)).text(),
+    read: async (fileId, size) => (await send(`${FILES}/${encodeURIComponent(fileId)}?alt=media`, {}, size)).text().catch(() => {
+      // The connection dropped part-way, which says nothing about the file.
+      throw new DriveError('unreachable');
+    }),
     create: ({ name, role, deviceId, isAutomatic, text }, folderId) => upload({
       name,
       parents: [folderId],

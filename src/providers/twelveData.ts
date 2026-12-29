@@ -6,6 +6,8 @@ import { createRateLimiter } from './rateLimiter';
 /** Price history and the live exchange rate. The free plan allows 8 requests a minute. */
 const REST = 'https://api.twelvedata.com';
 const REQUESTS_PER_MINUTE = 8;
+/** Kept free for the graph on the screen, whatever is being downloaded behind it. */
+const KEPT_FOR_SCREEN = 2;
 const LONGEST_HISTORY = 5000;
 
 const INTRADAY = {
@@ -16,7 +18,7 @@ const INTRADAY = {
 const COIN_WEEK = 2_100;
 
 export function createTwelveData(key: string): HistoryProvider & RateProvider {
-  const limited = createRateLimiter(REQUESTS_PER_MINUTE, 61_000);
+  const limited = createRateLimiter(REQUESTS_PER_MINUTE, 61_000, KEPT_FOR_SCREEN);
 
   /** Errors arrive as a successful reply with an error inside, so the body must be checked. */
   async function ask(path: string, parameters: Record<string, string>): Promise<Record<string, unknown>> {
@@ -57,8 +59,7 @@ export function createTwelveData(key: string): HistoryProvider & RateProvider {
         return { currency: historyCurrency(instrument), closes };
       }),
 
-    // Someone is looking at the chart, so this goes ahead of background downloads.
-    intraday: (instrument, span) =>
+    intraday: (instrument, span, turn = { urgency: 'now' }) =>
       limited(async () => {
         const { interval, outputsize } = INTRADAY[span];
         const body = await ask('time_series', {
@@ -74,7 +75,7 @@ export function createTwelveData(key: string): HistoryProvider & RateProvider {
         });
         points.sort((a, b) => a.time - b.time);
         return { currency: historyCurrency(instrument), points };
-      }, 'urgent'),
+      }, turn),
 
     latest: (from, to) =>
       limited(async () => {
@@ -84,7 +85,7 @@ export function createTwelveData(key: string): HistoryProvider & RateProvider {
         const price = asPrice(body['price']);
         if (price === null) throw new ProviderError('not-covered');
         return { rate: isInverted ? 1 / price : price, time: Date.now() };
-      }, 'urgent'),
+      }, { urgency: 'now' }),
   };
 }
 

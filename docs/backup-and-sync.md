@@ -84,7 +84,7 @@ How it works:
 3. The broker's own record outranks a typed copy of the same trade, and a statement's short copy.
 4. Undo can't cross a merge, or it would take back the other device's work.
 5. **Restoring while connected** applies the backup as new changes on every device, because merging would bring the newer records straight back.
-6. All devices share one passphrase. After it is changed on one, the others ask for the new one before they sync.
+6. All devices share one passphrase. After it is changed on one, the others ask for the new one before they sync. A file still locked with an older one, left by a device no longer used, is read once and then passed over.
 7. A device that already has data is asked whether to use Drive's copy or combine both.
 8. Daily prices have one shared file in Drive (`Price history`), compressed and encrypted. Any device adds its newer days, about once a day, after everything else. It never shows as a sync problem. Each device still asks Twelve Data for each stock once a day unless another has already shared that day's prices.
 9. The sign-in lasts about an hour. The app renews it by going to Google and straight back, only when nothing is half done.

@@ -190,6 +190,37 @@ test('a stock’s buttons are in view on an iPad, and stay put from one stock to
   expect((await button.boundingBox())?.y).toBe(before?.y);
 });
 
+test('Help and Settings stay whole at the top of Home, whatever the sync says', async ({ app }) => {
+  await app.getByRole('button', { name: /Do it later/ }).click();
+  // As if Google Drive was connected earlier.
+  await app.evaluate(() => new Promise<void>((resolve, reject) => {
+    const opening = indexedDB.open('muz-portfolio');
+    opening.onsuccess = () => {
+      const saving = opening.result.transaction('settings', 'readwrite');
+      saving.objectStore('settings').put({ deviceId: 'made-up', hasJoined: true, sent: null, merged: {}, lastSyncedAt: 1 }, 'drive');
+      saving.oncomplete = () => { opening.result.close(); resolve(); };
+      saving.onabort = () => reject(saving.error ?? new Error('Nothing was saved.'));
+    };
+  }));
+  await app.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await app.reload();
+  await show(app, 'home');
+  const words = app.locator('button:visible > [role="status"]').first();
+  await expect(words).toBeVisible();
+  for (const [width, height] of [[1366, 1024], [1024, 1366], [393, 852]] as const) {
+    await app.setViewportSize({ width, height });
+    for (const text of ['Syncing', 'Update needed', 'Sync problem']) {
+      // Turning the screen draws Home again, so this looks until it has settled.
+      await expect.poll(() => words.evaluate((element, value) => {
+        element.textContent = value;
+        const home = element.closest('main')?.getBoundingClientRect().right ?? 0;
+        const rights = [...document.querySelectorAll('button[aria-label="Settings"]')].map((button) => button.getBoundingClientRect().right).filter((right) => right > 0);
+        return Math.min(...rights) - home;
+      }, text), `${text} at ${width} wide`).toBeLessThanOrEqual(0);
+    }
+  }
+});
+
 test('what is typed is still there after reopening', async ({ app }) => {
   await app.getByRole('button', { name: /Do it later/ }).click();
   await enterCash(app, '1,234.56');
