@@ -72,8 +72,8 @@ export function TradeForm({ instrument: initial, canChangeInstrument, entry: ini
           />
         </div>
         <Field
-          label={entry.side === 'sell' ? 'Total received, A$' : 'Total cost, A$'} inputMode="decimal" value={entry.totalHome} onChange={edit('totalHome')}
-          problem={problems.totalHome} hint={instrument.currency === 'AUD' ? undefined : 'Use the A$ total from your broker, not a market rate'}
+          label={entry.side === 'sell' ? 'Total received, $' : 'Total cost, $'} inputMode="decimal" value={entry.totalHome} onChange={edit('totalHome')}
+          problem={problems.totalHome} hint={instrument.currency === 'AUD' ? undefined : 'Use the total in Australian dollars from your broker, not a market rate'}
         />
         <RateCheck instrument={instrument} entry={entry} />
         <Field
@@ -99,5 +99,5 @@ function RateCheck({ instrument, entry }: { instrument: Instrument; entry: Trade
   if (entry.side === 'opening' || !units || !priceEach || !total || rate === null) return null;
   const expected = units * priceEach * rate;
   if (Math.abs(total / expected - 1) <= SUSPICIOUS_GAP) return null;
-  return <Message tone="warning">At today’s rate that would be about {formatPrice(expected, 'A$')}. Check the units, price and total.</Message>;
+  return <Message tone="warning">At today’s rate that would be about {formatPrice(expected)}. Check the units, price and total.</Message>;
 }

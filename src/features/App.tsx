@@ -1,6 +1,6 @@
 import { Activity, useEffect, useRef, type ReactNode } from 'react';
 import type { AppServices } from '../services';
-import { Button, Dialog, Icon, type IconName } from '../ui';
+import { Button, Dialog, ScreenHeader } from '../ui';
 import { AlertNotices } from './analysis/AlertNotices';
 import { AnalysisScreen } from './analysis/AnalysisScreen';
 import styles from './App.module.css';
@@ -18,7 +18,7 @@ import { AppContext, useApp, useMediaQuery, usePortfolio, useStore, useSummary, 
 import { AddMovementScreen, EditMovementScreen } from './money/MovementScreens';
 import { MoneyScreen } from './money/MoneyScreen';
 import { GraphScreen } from './portfolio/GraphScreen';
-import { go, routeAddress, useRoute, type Route } from './router';
+import { go, goBack, routeAddress, useRoute, type Route } from './router';
 import { HelpScreen } from './settings/HelpScreen';
 import { KeysScreen } from './settings/KeysScreen';
 import { SettingsScreen } from './settings/SettingsScreen';
@@ -47,6 +47,9 @@ function Shell() {
   const isSettingUp = !isDemo && setupStep !== 'done';
   const covering = !isSettingUp && (route.screen === 'analyse' || route.screen === 'ticker') ? instruments[route.id] : undefined;
 
+  const openId = 'id' in route && route.id in instruments ? route.id : null;
+  useEffect(() => workspace.market.setOpen(openId), [workspace, openId]);
+
   return (
     <div className={styles.shell} data-mode={workspace.mode}>
       {covering && route.screen === 'analyse' && <AnalysisScreen key={`${workspace.mode} ${covering.id}`} instrument={covering} />}
@@ -58,7 +61,6 @@ function Shell() {
           ? <main className={styles.screen}><SetupGuide step={setupStep} /></main>
           // A new key means every screen starts afresh when switching to or from the demo.
           : <Screens key={workspace.mode} />}
-        {!isSettingUp && <Navigation />}
       </Activity>
       {!isSettingUp && <AlertNotices />}
       {!isSettingUp && <BackupReminder />}
@@ -85,7 +87,7 @@ function Screens() {
   const isChartBeside = beside.screen === 'graph' || (beside.screen === 'stock' && instruments[beside.id] !== undefined);
   return (
     <div className={styles.split}>
-      <main className={`${styles.screen} ${styles.aboveTabs}`}><HomeScreen openId={'id' in beside ? beside.id : null} isChartBeside={isChartBeside} /></main>
+      <main className={`${styles.screen} ${styles.ending}`}><HomeScreen openId={'id' in beside ? beside.id : null} isChartBeside={isChartBeside} /></main>
       <Screen route={beside}><Content route={beside} isBeside={beside.screen === 'stock'} /></Screen>
     </div>
   );
@@ -98,7 +100,7 @@ function Screen({ route, children }: { route: Route; children: ReactNode }) {
   useEffect(() => {
     box.current?.scrollTo(0, 0);
   }, [address]);
-  return <main ref={box} className={`${styles.screen} ${styles.aboveTabs}`}>{children}</main>;
+  return <main ref={box} className={`${styles.screen} ${styles.ending}`}>{children}</main>;
 }
 
 function Content({ route, isBeside }: { route: Route; isBeside: boolean }) {
@@ -162,7 +164,7 @@ function Content({ route, isBeside }: { route: Route; isBeside: boolean }) {
 }
 
 function Gone() {
-  return <p style={{ padding: 24, color: 'var(--muted)' }}>That isn’t in your portfolio any more.</p>;
+  return <><ScreenHeader title="Not here now" onBack={goBack} /><p style={{ padding: '0 16px', color: 'var(--muted)' }}>That isn’t in your portfolio any more.</p></>;
 }
 
 function DemoBar() {
@@ -202,33 +204,5 @@ function UnsavedSetting() {
       <p style={{ margin: '14px 0 16px', fontSize: 16, lineHeight: 1.45 }}>It will work until you close the app, then go back to what it was. The device may be low on space. Your trades and cash haven’t been changed.</p>
       <Button onClick={dismissUnsavedSetting}>OK</Button>
     </Dialog>
-  );
-}
-
-const TABS: { screen: 'home' | 'trade' | 'cash'; text: string; icon: IconName; covers: Route['screen'][] }[] = [
-  { screen: 'home', text: 'Home', icon: 'home', covers: ['home', 'graph', 'stock', 'analyse', 'ticker', 'trades', 'typed-price'] },
-  { screen: 'trade', text: 'Trade', icon: 'trade', covers: ['trade', 'trade-in', 'edit-trade', 'load-files'] },
-  { screen: 'cash', text: 'Cash', icon: 'cash', covers: ['cash', 'money', 'ig-check', 'add-movement', 'edit-movement'] },
-];
-
-function Navigation() {
-  const route = useRoute();
-  const { portfolio } = useWorkspace();
-  const { past, undone } = useStore(portfolio.steps);
-  return (
-    <nav className={styles.nav}>
-      {TABS.map(({ screen, text, icon, covers }) => (
-        <button key={screen} type="button" aria-current={covers.includes(route.screen) ? 'page' : undefined} onClick={() => go({ screen })}>
-          <Icon name={icon} />
-          <span>{text}</span>
-        </button>
-      ))}
-      {past.length + undone.length > 0 && (
-        <>
-          <button type="button" disabled={past.length === 0} onClick={() => void portfolio.undo()}><Icon name="undo" /><span>Undo</span></button>
-          <button type="button" disabled={undone.length === 0} onClick={() => void portfolio.redo()}><Icon name="redo" /><span>Redo</span></button>
-        </>
-      )}
-    </nav>
   );
 }

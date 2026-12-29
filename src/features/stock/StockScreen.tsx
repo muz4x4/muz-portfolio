@@ -1,5 +1,5 @@
 import {
-  averagePaidIn, buildPosition, HOME_CURRENCY, isStockInHome, pricedFrom, RANGE_NAMES, removeFromWatchlist, sessionAt, type Instrument, type Quote,
+  averagePaidIn, buildPosition, HOME_CURRENCY, isStockInHome, listSold, pricedFrom, RANGE_NAMES, removeFromWatchlist, sessionAt, type Instrument, type Quote,
 } from '../../domain';
 import {
   Actions, Button, Card, formatDate, formatMoney, formatMove, formatPercent, formatPrice, formatUnits, Icon, IconButton, MASK, Move, moveColour, ScreenHeader,
@@ -55,7 +55,7 @@ export function StockScreen({ instrument, isBeside }: { instrument: Instrument; 
         <button type="button" onClick={() => go({ screen: 'ticker', id })}><Icon name="expand" size={18} weight={2.5} /> Ticker display</button>
         <button type="button" onClick={() => go({ screen: 'analyse', id })}><Icon name="graph" size={18} weight={2.5} /> Analyse</button>
       </div>
-      {position.units > 0 && <PositionFacts instrument={instrument} />}
+      {position.units > 0 ? <PositionFacts instrument={instrument} /> : <SoldFacts id={id} />}
       <div className={styles.actions}><Actions>
         {hasTrades && <Button look="plain" onClick={() => go({ screen: 'trades', id })}>My buys and sells</Button>}
         {isInHome && source && <Button look="plain" onClick={() => go({ screen: 'stock', id: source.id })}>Open {source.symbol} in {currencySymbol(source.currency)}</Button>}
@@ -87,9 +87,12 @@ export function ExtendedPrice({ instrument, quote }: { instrument: Instrument; q
   );
 }
 
-/** Steps through the holdings in the same order as Home. */
+/** Steps through the holdings, or the stocks no longer held, in the same order as Home. */
 function Neighbours({ id }: { id: string }) {
-  const ids = useSummary('1D').holdings.map((holding) => holding.instrument.id);
+  const holdings = useSummary('1D').holdings;
+  const portfolio = usePortfolio();
+  const isHeld = holdings.some(({ instrument }) => instrument.id === id);
+  const ids = (isHeld ? holdings : listSold(portfolio)).map(({ instrument }) => instrument.id);
   const at = ids.indexOf(id);
   if (at < 0 || ids.length < 2) return null;
   const step = (by: number) => {
@@ -132,6 +135,26 @@ export function PositionFacts({ instrument }: { instrument: Instrument }) {
           <dd data-direction={moveColour(profit)}>
             {profit === null ? '–' : `${formatMove(profit, { isHidden })} (${formatPercent(costHome > 0 ? (profit / costHome) * 100 : null)})`}
           </dd>
+        </div>
+      </dl>
+    </Card>
+  );
+}
+
+/** The same place on the screen for a stock that was sold completely: how it turned out. Nothing for one never held. */
+export function SoldFacts({ id }: { id: string }) {
+  const sold = listSold(usePortfolio()).find(({ instrument }) => instrument.id === id);
+  const isHidden = useStore(useApp().areAmountsHidden);
+  if (!sold) return null;
+  return (
+    <Card isBrand>
+      <dl className={styles.facts} style={{ margin: 0 }}>
+        <div><dt>Paid</dt><dd>{formatMoney(sold.cost, { isHidden })}</dd></div>
+        <div><dt>Sold for</dt><dd>{formatMoney(sold.proceeds, { isHidden })}</dd></div>
+        <div><dt>Last sold</dt><dd>{formatDate(sold.soldOn)}</dd></div>
+        <div>
+          <dt>Final profit</dt>
+          <dd data-direction={moveColour(sold.profit)}>{formatMove(sold.profit, { isHidden })} ({formatPercent(sold.profitPercent)})</dd>
         </div>
       </dl>
     </Card>

@@ -48,7 +48,7 @@ export function IgGuide() {
           <FileNames />
           Your own file names hold your account number, so keep them private.
         </li>
-        <li>In this app tap <strong>Trade</strong>, then <strong>Load files</strong>. Choose all the files at once and tap <strong>Process</strong>. Check what it found, then save.</li>
+        <li>In this app tap the gear at the top of Home, then <strong>Load files</strong>. Choose all the files at once and tap <strong>Process</strong>. Check what it found, then save.</li>
       </ol>
     </>
   );

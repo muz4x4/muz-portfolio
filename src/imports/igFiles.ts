@@ -47,11 +47,11 @@ function readTrade(row: Row): FileTrade | string {
   if (row['Activity'] !== 'TRADE' || side === null) return 'not a buy or a sale';
   if (!currency) return `in ${row['Currency'] || 'an unknown currency'}, which this app can’t hold`;
   if (!date || units === 0 || price === null || reference === '') return 'part of it is missing';
-  if (total === null) return 'no A$ total yet, so load it again once it has settled';
-  if (total !== 0 && total < 0 !== (side === 'buy')) return 'its A$ total goes the wrong way';
+  if (total === null) return 'no total in Australian dollars yet, so load it again once it has settled';
+  if (total !== 0 && total < 0 !== (side === 'buy')) return 'its total goes the wrong way';
   const priceEach = priceThatFits(price, units, consideration);
   if (priceEach === null) return 'its units and price don’t multiply to its value';
-  if (!isTotalLikely(Math.abs(total), consideration, currency, readNumber(row['Conversion rate']))) return 'its A$ total doesn’t fit its exchange rate';
+  if (!isTotalLikely(Math.abs(total), consideration, currency, readNumber(row['Conversion rate']))) return 'its total doesn’t fit its exchange rate';
 
   const time = Date.parse(`${date}T${/^\d\d:\d\d:\d\d$/.test(row['Time'] ?? '') ? row['Time'] : '00:00:00'}Z`);
   return {
@@ -87,7 +87,7 @@ export function readIgCash(rows: Row[], file: FileFacts): ImportFile {
       continue;
     }
     if (row['CurrencyIsoCode'] !== HOME_CURRENCY) {
-      leftOut.push(`${tidyStockName(description)}, ${row['TextDate']}: not in A$`);
+      leftOut.push(`${tidyStockName(description)}, ${row['TextDate']}: not in Australian dollars`);
       continue;
     }
     // A dividend on no shares, for example.

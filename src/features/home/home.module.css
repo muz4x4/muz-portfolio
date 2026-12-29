@@ -7,6 +7,9 @@
 .small { width: 40px; height: 44px; display: grid; place-items: center; }
 .demo { height: 44px; padding: 0 10px; font-size: 14px; font-weight: 700; color: #ffb469; }
 
+.undo { margin: 0 12px 8px; display: flex; gap: 8px; }
+.undo button { flex: 1; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--card); font-size: 15px; font-weight: 700; }
+
 .overdue { margin: 2px 12px 10px; border-radius: 20px; background: var(--danger); padding: 10px 10px 10px 14px; display: flex; align-items: center; gap: 10px; }
 .overdue div { flex: 1; min-width: 0; line-height: 1.25; font-size: 14px; }
 .overdue strong { display: block; font-size: 17px; }
@@ -15,8 +18,15 @@
 .hero { margin: 0 12px; border-radius: 26px; background: var(--brand); padding: 14px 18px 16px; }
 .hero h1 { font: 600 15px 'Figtree Variable', system-ui, sans-serif; color: var(--on-brand); }
 .hero header { display: flex; align-items: center; justify-content: space-between; margin: -6px -8px -4px 0; }
+.hero header { gap: 8px; }
+.hero header h1 { flex: 1; }
+.hero header .cash { width: 44px; padding: 0; justify-content: center; }
 .hero header button { display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; border-radius: 22px; background: rgb(255 255 255 / 16%); font-size: 15px; font-weight: 700; }
 .total { font: 700 46px/1.05 var(--heading); margin-top: 6px; white-space: nowrap; }
+.change { display: flex; align-items: center; }
+.change > button { flex: none; width: 44px; height: 44px; margin: -8px -10px -8px auto; display: grid; place-items: center; color: var(--on-brand); }
+.change svg { rotate: 90deg; }
+.change [aria-expanded='true'] svg { rotate: -90deg; }
 .gain { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; margin-top: 4px; font-weight: 700; font-size: 20px; }
 .gain[data-direction='up'] { color: #9dffce; }
 .gain[data-direction='down'] { color: #ffb0a6; }
@@ -36,6 +46,14 @@
 .right { text-align: right; }
 .holding .gained { font-size: 14px; font-weight: 600; color: inherit; }
 .missing { color: var(--warn); grid-column: 2 / 4; text-align: right; font-size: 14px; font-weight: 600; }
+
+/* Folded away, because these no longer change. */
+.sold summary { min-height: 48px; padding: 0 16px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); cursor: pointer; list-style: none; }
+.sold summary::-webkit-details-marker { display: none; }
+.sold summary h2 { flex: 1; font-size: 17px; }
+.sold summary b { font-size: 14px; }
+.sold summary svg { color: var(--muted); }
+.sold[open] summary svg { rotate: 90deg; }
 
 .watching { margin: 18px 12px 14px; border-radius: 22px; background: var(--card); padding: 4px 0 8px; }
 .watching header { display: flex; align-items: center; padding: 0 6px 0 16px; }

@@ -22,11 +22,12 @@ export function SettingsScreen() {
           <Row icon="backup" title="Backup" detail={statusText} onClick={() => go({ screen: 'backup' })} />
           {app.drive.isOffered && <Row icon="sync" title="Google Drive" detail={driveState.stage === 'on' ? describeSync(driveState, 0) : 'Automatic backup, and your devices in step'} onClick={() => go({ screen: 'drive' })} />}
           <Row icon="file" title="Restore" detail={driveState.stage === 'on' ? 'From Google Drive or a file' : 'From a backup file'} onClick={() => go({ screen: 'restore' })} />
-          <Row icon="trade" title="Load files" detail="Your history from IG or Yahoo" onClick={() => go({ screen: 'load-files' })} />
+          <Row icon="file" title="Load files" detail="Your history from IG or Yahoo, and IG statements" onClick={() => go({ screen: 'load-files' })} />
           <Row icon="key" title="Price keys" detail={`${Number(keys.finnhub) + Number(keys.twelveData)} of 2 saved`} onClick={() => go({ screen: 'keys' })} />
           <Row icon="guide" title="Setup guide" detail="Run it again any time" onClick={() => app.setSetupStep(0)} />
         </>
       )}
+      <Row icon="trade" title="Add a trade" detail="By hand, or start a new stock" onClick={() => go({ screen: 'trade' })} />
       <Row icon="list" title="Watchlist" detail={`${watchlist.length} ${watchlist.length === 1 ? 'item' : 'items'}`} onClick={() => go({ screen: 'watchlist' })} />
       <Row icon="help" title="Help" detail="One page" onClick={() => go({ screen: 'help' })} />
       {mode === 'real' && <Row icon="play" title="Demo" detail="Look around with made-up data" onClick={() => void app.enterDemo().then(() => go({ screen: 'home' }))} />}

@@ -25,7 +25,7 @@ const SECTIONS: Section[] = [
   {
     title: 'Loading files',
     topics: [
-      ['From IG or Yahoo', <>Download your history from their website, then tap Trade, Load files. Choose all the files at once, tap Process, check what it found, and save.<div className={styles.guides}><DataGuides /></div></>],
+      ['From IG or Yahoo', <>Download your history from their website, then in this app tap the gear at the top of Home, and Load files. Choose all the files at once, tap Process, check what it found, and save.<div className={styles.guides}><DataGuides /></div></>],
       ['Keeping up to date', <KeepUpToDate key="routine" />],
       ['If a statement won’t paste', 'Some phones and tablets don’t let a web app take a pasted file. In Mail, press and hold the attachment, save it to Files, then tap Choose files.'],
       ['Loading again later', 'Load any file or statement again, in any order. Trades you already have are skipped, and only new ones are added.'],
@@ -35,9 +35,10 @@ const SECTIONS: Section[] = [
   {
     title: 'Stocks and trades',
     topics: [
-      ['Adding by hand', 'Tap Trade. Choose Already hold for something you owned before using this app, and Buy or Sell for new trades. Use the A$ total from your broker.'],
+      ['Adding by hand', 'Open the stock and tap Add a trade. For a new stock, tap the gear, then Add a trade. Choose Already hold for something you owned before using this app, and Buy or Sell for new trades. Use the total in Australian dollars from your broker.'],
       ['Gains over time', 'A holding added with Already hold counts from the day you choose, because the app can’t know what it did before. To see further back, load your broker’s files or add the real buys with their dates.'],
-      ['Undo and redo', 'After a change, Undo and Redo appear beside the tabs. They last until you close the app, and don’t cover a restore.'],
+      ['Stocks you’ve sold', 'A stock you no longer hold moves to No longer held on Home, under your holdings. Tap that line to open the list, and a stock to see its graph, buys and sells, and final profit. Brokerage is included. Dividends aren’t.'],
+      ['Undo and redo', 'After a change, Undo and Redo appear at the top of Home. They last until you close the app, and don’t cover a restore.'],
       ['A share split', 'Units don’t change by themselves. Edit the trades to the new number of units and keep the totals.'],
     ],
   },
@@ -54,16 +55,16 @@ const SECTIONS: Section[] = [
   {
     title: 'Your profit figures',
     topics: [
-      ['Total profit', 'What your stocks have really made or lost in A$ since the start: what they’re worth now, less all you paid for them, plus all you got from sales. Money you put in or take out never changes it.'],
-      ['Sold', 'The profit already made on what you sold: the A$ you got, less the average A$ you had paid for those units.'],
-      ['Still held', 'The profit so far on what you still own: its value now, less the average A$ you paid. It moves with the price and the exchange rate, and becomes Sold when you sell.'],
+      ['Total profit', 'Tap the arrow on the Portfolio card on Home to see it, with Sold and Still held. It’s what your stocks have really made or lost in Australian dollars since the start: what they’re worth now, less all you paid for them, plus all you got from sales. Money you put in or take out never changes it.'],
+      ['Sold', 'The profit already made on what you sold: what you got, less the average you had paid for those units.'],
+      ['Still held', 'The profit so far on what you still own: its value now, less the average you paid. It moves with the price and the exchange rate, and becomes Sold when you sell.'],
       ['Where they show', 'On Home, once you’ve sold something. They count from the start whatever range you choose, while the change under your total covers only that range.'],
-      ['What’s counted', 'The A$ totals from your broker’s files or your own entries, so fees inside those totals count. Dividends, interest and cash don’t.'],
+      ['What’s counted', 'The Australian dollar totals from your broker’s files or your own entries, so fees inside those totals count. Dividends, interest and cash don’t.'],
       ['Average cost', 'Each buy blends into one average price, as IG does. A sale leaves the average alone. Matching sales to your oldest units first would move profit between Sold and Still held, but Total profit would be the same.'],
       ['Why IG shows a different profit', <ol key="ig" className={styles.points}>
-        <li>IG works out the profit in the stock’s own currency, then turns it into A$ at today’s exchange rate. This app uses the A$ you paid at the time, so it includes what the exchange rate did.</li>
+        <li>IG works out the profit in the stock’s own currency, then turns it into Australian dollars at today’s exchange rate. This app uses the dollars you paid at the time, so it includes what the exchange rate did.</li>
         <li>IG’s Positions screen covers only what you still hold. Profits and losses on stocks you’ve sold aren’t in it.</li>
-        <li>The A$ you paid can include fees, which IG’s average price leaves out.</li>
+        <li>What you paid can include fees, which IG’s average price leaves out.</li>
         <li>IG’s price can be newer, or from outside US trading hours.</li>
       </ol>],
       ['An example', <ProfitExample key="example" />],
@@ -74,14 +75,14 @@ const SECTIONS: Section[] = [
     title: 'Prices and watchlist',
     topics: [
       ['Price keys', 'Free keys from Finnhub and Twelve Data give live US prices and charts. Settings, Price keys shows how to get them.'],
-      ['US$ and A$', 'A price shows in the stock’s own currency, such as US$, and so do its charts and alerts. What you hold, your gains and your totals are in A$, so they also move with the exchange rate.'],
+      ['What $ means', 'A plain $ is always Australian dollars. Anything else is marked, such as US$ or C$. A price shows in the stock’s own currency, and so do its charts and alerts. What you hold, your gains and your totals are in Australian dollars, so they also move with the exchange rate.'],
       ['Graphs', 'Tap Graph on Home for your whole portfolio, or a stock for its own. Pinch to zoom and drag sideways to move. Show or hide chooses the extras, and Reset puts everything back. On days with no price, a stock counts at what you paid.'],
       ['Ticker display', 'Open a stock, coin or rate and tap Ticker display. Its live price and graph fill the screen, which stays on until you tap Minimise. Tap the screen to choose 1H, 4H, 1D or 1W. The buttons fade by themselves, and each ticker keeps its own choice. A stock’s 1H stays empty while its market is closed. Keeping the screen on needs iOS or iPadOS 18.4 or later, and uses more battery.'],
       ['Analyse a stock', 'Open a stock and tap Analyse for a full-screen chart with candlesticks, averages, Bollinger Bands and RSI. It also shows your holding’s value with each buy and sale, and compares stocks. Price alerts work only while the app is open.'],
       ['Before and after hours', 'These prices show separately and never count in your totals. Charts of those hours only hold prices the app saw while it was open.'],
       ['A price in amber', 'It’s old, or you typed it yourself. A missing price is left out of the total, never counted as zero.'],
-      ['Coins, gold and exchange rates', 'A coin such as Bitcoin can be followed in US$, in A$, or both, as separate items. So can gold, priced by the ounce. Its 1D graph only holds prices the app saw while it was open. USD/AUD is what one US dollar costs in A$, and AUD/USD is the other way round.'],
-      ['A US stock in A$', 'Type its ticker when you add to your watchlist, then pick the one marked A$. It’s worked out from the US price and today’s exchange rate, so its graph moves with the dollar as well as the stock. It’s only for watching: add trades to the stock itself.'],
+      ['Coins, gold and exchange rates', 'A coin such as Bitcoin can be followed in US$, in Australian dollars ($), or both, as separate items. So can gold, priced by the ounce. Its 1D graph only holds prices the app saw while it was open. USD/AUD is what one US dollar costs in Australian dollars, and AUD/USD is the other way round.'],
+      ['A US stock in Australian dollars', 'Type its ticker when you add to your watchlist, then pick the one marked “in $”. It’s worked out from the US price and today’s exchange rate, so its graph moves with the dollar as well as the stock. It’s only for watching: add trades to the stock itself.'],
       ['Your watchlist', 'Settings, Watchlist adds and removes items. To change the order, drag an item by its handle.'],
     ],
   },
@@ -109,19 +110,19 @@ function ProfitExample() {
     <>
       <p>With made-up numbers and no fees:</p>
       <ol className={styles.points}>
-        <li>You buy 100 units at US$10 when US$1 costs A$1.50. You pay A$1,500, or A$15 each.</li>
-        <li>You sell 40 at US$12, at the same exchange rate, and get A$720. They cost you A$600.</li>
-        <li>Now the price is still US$12, but US$1 is only A$1.40. Your last 60 are worth A$1,008. They cost you A$900.</li>
+        <li>You buy 100 units at US$10 when US$1 costs $1.50. You pay $1,500, or $15 each.</li>
+        <li>You sell 40 at US$12, at the same exchange rate, and get $720. They cost you $600.</li>
+        <li>Now the price is still US$12, but US$1 is only $1.40. Your last 60 are worth $1,008. They cost you $900.</li>
       </ol>
       <table className={styles.example}>
         <thead><tr><th scope="col">Profit</th><th scope="col">This app</th><th scope="col">IG Positions</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Sold</th><td>+A$120</td><td>Not shown</td></tr>
-          <tr><th scope="row">Still held</th><td>+A$108</td><td>+A$168</td></tr>
-          <tr><th scope="row">Total</th><td>+A$228</td><td>Not shown</td></tr>
+          <tr><th scope="row">Sold</th><td>+$120</td><td>Not shown</td></tr>
+          <tr><th scope="row">Still held</th><td>+$108</td><td>+$168</td></tr>
+          <tr><th scope="row">Total</th><td>+$228</td><td>Not shown</td></tr>
         </tbody>
       </table>
-      <p>IG’s A$168 is US$2 on each of 60 units, at today’s A$1.40. The A$60 gap is what you lost because the US dollar fell after you bought.</p>
+      <p>IG’s $168 is US$2 on each of 60 units, at today’s $1.40. The $60 gap is what you lost because the US dollar fell after you bought.</p>
     </>
   );
 }

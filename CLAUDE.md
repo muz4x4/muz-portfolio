@@ -40,11 +40,12 @@ This is the main screen, because stocks change the most. Muz agreed the designs 
 1. **Total** at the top: the whole portfolio, with its change in $ and %. Green for up, red for down. The range buttons change it and every row together. The last choice is remembered on the device; 1D is the first-time default.
 2. **Holdings,** largest value first. Each row: ticker with the company name under it, value with the price and its age under it, and change in % and $ (Muz, 29 December 2026).
 3. **Cash,** then the **watchlist** in the user's own order. Watched items never count towards a total.
-4. **Top line:** the version, which changes colour when a new one is ready; a small backup light; the demo button; an eye that hides dollar amounts; and a large settings gear.
-5. When a backup is overdue, the small light becomes a large red bar, and a pop-up must be answered once a day.
-6. **Profit so far,** once anything has been sold: on sales, on what is still held, and the total, whatever the range (Muz, 29 December 2026). The total is the profit graph's latest figure, and the split uses average cost.
-7. Tabs: Home, Trade, Cash. Assets joins them later.
-8. A wide screen shows Home and the open screen side by side. Only one set of range buttons ever shows: when a stock's chart is beside Home, the buttons under the chart change both. A phone on its side has its tabs down the edge.
+4. **No longer held,** folded away under Cash: each stock sold completely, with its final profit in A$ (`listSold`). It opens the same screen as a holding, with what it cost and sold for in place of what is held. Its live price is asked for only while it is open (Muz, 29 December 2026).
+5. **Top line:** the version, which changes colour when a new one is ready; a small backup light; the demo button; an eye that hides dollar amounts; and a large settings gear.
+6. When a backup is overdue, the small light becomes a large red bar, and a pop-up must be answered once a day.
+7. **Profit so far,** once anything has been sold: on sales, on what is still held, and the total, whatever the range (Muz, 29 December 2026). It is folded away under an arrow on the portfolio card, and the device remembers if it was left open. The total is the profit graph's latest figure, and the split uses average cost.
+8. No bar of tabs (Muz, 29 December 2026). Everything opens from Home, and every other screen has a Back button in a header that stays in view. Cash is the $ button on the portfolio card, and the Cash row. Adding a trade is on each stock's page and in Settings.
+9. A wide screen shows Home and the open screen side by side. Only one set of range buttons ever shows: when a stock's chart is beside Home, the buttons under the chart change both.
 
 ### Ticker display
 Opened from any stock, coin or rate (Muz, 29 December 2026). The ticker code in very large letters, a smaller live price with a much smaller currency sign, and the chart, full screen, with a Minimise button (sizes: Muz, 29 December 2026). It never shows what the user holds.
@@ -106,7 +107,7 @@ A list on Home of about 5 items, such as Bitcoin, gold, the USD/AUD rate, or a s
 4. The space under the line is shaded. Vertical lines mark the times, with strong contrast above and below the line. The high and low are marked with an arrow and their value, placed to fit any screen shape. Pressing and holding shows an upright and a level line, with a large dot where they cross.
 5. Home and every chart share one range, remembered on the device (1D the first time). 1D includes the hours outside the main session. Free history leaves those hours out, so the app fills them with prices it saw while open.
 6. Switches for volume, highs and lows, the dashed line, time lines and cash lines are shared by all charts and remembered on the device. Reset restores them and the zoom.
-   On a tablet the chart takes whatever height is left, so the buttons under it end just above the tabs. Lines that can be empty keep their place, so nothing jumps between stocks (Muz, 29 December 2026).
+   On a tablet the chart takes whatever height is left, so the buttons under it end at the bottom of the screen. Lines that can be empty keep their place, so nothing jumps between stocks (Muz, 29 December 2026).
 7. Keep the charts above simple. Everything more goes in the full-screen **Analysis** chart, opened from a stock:
    - Four modes, one at a time: Price, My holding, Compare (up to three others, from 0%) and Ratio.
    - It draws daily prices in the stock's own currency, and Compare and Ratio put the others in that currency too. My holding is in A$. Averages, Bollinger Bands and RSI are worked out in the app from the full history of closes.
@@ -140,9 +141,9 @@ Rules:
 1. Dark theme.
 2. iPhone portrait first. iPhone landscape and iPad in both directions must also work.
 3. Runs as a Home Screen web app. No in-app lock: the device's own Face ID or passcode is enough.
-4. Prices show in the stock's own currency (US$, C$ or A$), on Home, its page, its charts and its alerts. Values, gains, costs and totals are in A$. So a stock's chart can show a different % from its row on Home, which includes the exchange rate (Muz, 29 December 2026).
+4. Prices show in the stock's own currency (US$, C$ or $), on Home, its page, its charts and its alerts. Values, gains, costs and totals are in Australian dollars, shown everywhere in the app as plain $, and only other currencies are marked (`currencySymbol`; Muz, 29 December 2026). This brief writes A$ to be clear. So a stock's chart can show a different % from its row on Home, which includes the exchange rate (Muz, 29 December 2026).
 5. Times in the device's own time zone. Dates and times are stored in one standard form and shown in the device's own style. Australian English, and numbers in the Australian style, because the forms read typed amounts that way.
-6. Undo and Redo sit beside the tabs once something has changed. The steps last until the app closes, and a restore clears them.
+6. Undo and Redo sit at the top of Home once something has changed. The steps last until the app closes, and a restore clears them.
 7. Keep the home currency (AUD) in one setting in the code, not scattered through it, so another could be offered later. AUD is the only choice for now.
 
 ## 3. Calculation rules
@@ -169,7 +170,7 @@ There are three ways in: by hand and from a file now, and from a photo later. Al
 A short form adds or corrects a position or a trade. This is the way that works for every user and every broker.
 
 ### From a file
-"Load files" is on Trade, Settings, Money in and out, and in the setup guide. The user chooses all the files at once, taps Process, checks the tickers and the changes, then saves. Undo takes back the whole load.
+"Load files" is on Settings, Money in and out, and in the setup guide. The user chooses all the files at once, taps Process, checks the tickers and the changes, then saves. Undo takes back the whole load.
 
 **Which files.** Each is recognised by its columns, never its name.
 1. **IG, the main source:** `TransactionHistory` (the cash record) and `TradeHistory` (every trade, with its A$ total). `ActivityHistory` is optional and only gives ticker codes.

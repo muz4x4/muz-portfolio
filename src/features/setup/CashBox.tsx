@@ -53,7 +53,7 @@ export function CashBox() {
         )}
         <p>{worked?.canUse ? 'Or type' : 'Type'} the cash figure your broker shows, such as Funds in IG. A round figure is fine.</p>
         <Field
-          label="Cash in your portfolio, A$" isLarge inputMode="decimal" enterKeyHint="done" value={text} problem={problem}
+          label="Cash in your portfolio, $" isLarge inputMode="decimal" enterKeyHint="done" value={text} problem={problem}
           hint={balance === null ? undefined : 'Not saved yet. Tap the button below.'}
           onChange={(event) => { setText(event.target.value); setProblem(undefined); }}
         />

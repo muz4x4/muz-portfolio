@@ -8,6 +8,8 @@ const HELD = 15;
 /** Two buys each, this many days ago. */
 const BUYS = [300, 165];
 const SALE = { company: 3, daysAgo: 15, units: 25 };
+/** Bought once and sold completely, so the demo has a stock that is no longer held. */
+const SOLD = { company: 17, boughtDaysAgo: 240, soldDaysAgo: 60, units: 40 };
 /** The last payment comes out of the sale. */
 const PAYMENTS = { daysAgo: [132, 102, 72, 42, 12], amount: 4_000 };
 const DIVIDENDS = [{ daysAgo: 200, amount: 120 }, { daysAgo: 75, amount: 130 }];
@@ -21,7 +23,7 @@ export async function createDemoPortfolio(market: ProviderSet, now: Timestamp): 
   const rate = (await market.rates[0]?.latest('USD', HOME_CURRENCY))?.rate ?? 1;
   const trades: Trade[] = [];
 
-  for (let index = 0; index < HELD; index += 1) {
+  for (const index of [...Array(HELD).keys(), SOLD.company]) {
     const instrument = demoInstrument(index);
     portfolio = { ...portfolio, instruments: { ...portfolio.instruments, [instrument.id]: instrument } };
     const history = await market.history?.daily(instrument, null);
@@ -41,6 +43,11 @@ export async function createDemoPortfolio(market: ProviderSet, now: Timestamp): 
         enteredAt: trades.length + 1,
       });
     };
+    if (index === SOLD.company) {
+      add('buy', SOLD.boughtDaysAgo, SOLD.units);
+      add('sell', SOLD.soldDaysAgo, SOLD.units);
+      continue;
+    }
     // Cheaper companies get more units, so the list has a spread of sizes.
     const price = DEMO_COMPANIES[index]?.price ?? 100;
     const units = price > 200 ? 20 : price > 50 ? 50 : 200;

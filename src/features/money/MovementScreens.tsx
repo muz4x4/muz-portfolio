@@ -102,7 +102,7 @@ export function EditMovementScreen({ movement }: { movement: Movement }) {
       />
       <Actions>
         {isDeleting
-          ? <Row title="Delete this?" detail="Undo brings it back until you close the app." end={<Button look="danger" style={{ width: 'auto' }} onClick={() => void finish(store.edit((data) => deleteMovement(data, movement.id)))}>Delete</Button>} />
+          ? <Row title="Delete this?" detail="Undo on Home brings it back until you close the app." end={<Button look="danger" style={{ width: 'auto' }} onClick={() => void finish(store.edit((data) => deleteMovement(data, movement.id)))}>Delete</Button>} />
           : <Button look="danger" onClick={() => setIsDeleting(true)}>Delete</Button>}
       </Actions>
       <Note>{cashNow(portfolio)?.source === 'records' ? 'Cash follows by itself.' : 'Cash stays as it is. Update it yourself if you need to.'}</Note>

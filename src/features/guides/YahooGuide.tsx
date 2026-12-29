@@ -23,11 +23,11 @@ export function YahooGuide() {
           Tap <strong>Download</strong>. You get a file called portfolio.csv.
           <SitePicture src={download} size={[557, 90]} label="The Download button, ringed, beside New portfolio" rings={[{ left: 1.6, top: 6, width: 43, height: 88 }]} />
         </li>
-        <li>In this app tap <strong>Trade</strong>, then <strong>Load files</strong>. Choose the file and tap <strong>Process</strong>. Check what it found, then save.</li>
+        <li>In this app tap the gear at the top of Home, then <strong>Load files</strong>. Choose the file and tap <strong>Process</strong>. Check what it found, then save.</li>
       </ol>
       <p className={styles.lead}>Two things to check afterwards:</p>
       <ul className={styles.steps}>
-        <li>Yahoo gives prices in each stock’s own currency and no A$ totals. The app works out A$ from that day’s exchange rate, so totals can differ a little from what you paid.</li>
+        <li>Yahoo gives prices in each stock’s own currency and no totals in Australian dollars. The app works those out from that day’s exchange rate, so totals can differ a little from what you paid.</li>
         <li>Yahoo’s cash lines are often incomplete, so they’re left out unless you tick them. Add your money in and out yourself.</li>
       </ul>
     </>
