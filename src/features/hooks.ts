@@ -29,9 +29,9 @@ export function usePortfolio(): Portfolio {
 export function useQuote(instrumentId: string): Quote | undefined {
   const { market } = useWorkspace();
   const subscribe = useCallback((listener: () => void) => market.quotes.subscribe(instrumentId, listener), [market, instrumentId]);
-  // A typed price comes from the user's data, so watch that too.
+  // A typed price or a split comes from the user's data, so watch that too.
   usePortfolio();
-  return useSyncExternalStore(subscribe, () => market.quotes.get(instrumentId)) ?? market.view.quoteOf(instrumentId);
+  return useSyncExternalStore(subscribe, () => market.view.quoteOf(instrumentId));
 }
 
 /** Changes whenever any price, rate or history does. Use it where many prices are added up. */

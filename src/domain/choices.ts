@@ -37,6 +37,9 @@ const STATEMENT = 'statement ';
 const LOADS_STATEMENTS = 'inbox automatic';
 const SHARES_SUMMARY = 'summary shared';
 
+/** Where `listChoices` keeps an alert. */
+export const alertKey = (id: string) => `${ALERT}${id}`;
+
 /** Leaves out what was never changed. Choices from before 0.6.6 have no time, so anything timed outranks them. */
 export function listChoices(choices: Choices, times: ChoiceTimes): ChoiceRecords {
   const [values, defaults] = [toValues(choices), toValues(DEFAULT_CHOICES)];

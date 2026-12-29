@@ -1,4 +1,4 @@
-import { upgradeAlert, watchAlert, type AlertWatch, type Instrument, type Portfolio, type PriceAlert, type Timestamp } from '../domain';
+import { alertKey, exchangeDate, splitsOf, unitsNow, upgradeAlert, watchAlert, type AlertWatch, type Instrument, type Portfolio, type PriceAlert, type Timestamp } from '../domain';
 import type { ChoiceStore } from './choices';
 import type { MarketData } from './marketData';
 import { createStore, type Store } from './store';
@@ -34,13 +34,22 @@ const MOST_NOTICES = 3;
 export function createPriceAlerts(
   market: Pick<MarketData, 'quotes' | 'rates' | 'view'>,
   portfolio: Store<{ portfolio: Portfolio }>,
-  choices: Pick<ChoiceStore, 'get' | 'subscribe' | 'change'>,
+  choices: Pick<ChoiceStore, 'get' | 'subscribe' | 'change' | 'records'>,
   /** Told when the user adds, moves or removes one. */
   onEdit: () => void = () => undefined,
   now: () => Timestamp = Date.now,
 ): PriceAlerts {
   /** Old alerts in the home currency are left out until an exchange rate can put them in the stock's own. */
-  const ready = () => choices.get().alerts.filter(({ currency }) => currency !== undefined);
+  const ready = () => choices.get().alerts.filter(({ currency }) => currency !== undefined).map(inUnitsToday);
+
+  /** An alert set before a split moves with the price. Worked out each time, so taking the split back puts it right too. */
+  function inUnitsToday(alert: PriceAlert): PriceAlert {
+    const splits = splitsOf(portfolio.get().portfolio.splits, alert.instrumentId);
+    if (splits.length === 0) return alert;
+    const setAt = choices.records()[alertKey(alert.id)]?.changedAt ?? 0;
+    return { ...alert, price: alert.price / unitsNow(1, exchangeDate(setAt), splits) };
+  }
+
   const list = createStore<readonly PriceAlert[]>(ready());
   const notices = createStore<readonly AlertNotice[]>([]);
   /** A moved line starts afresh, wherever it was moved. Moving it past the price is not a crossing. */
@@ -81,7 +90,13 @@ export function createPriceAlerts(
     check();
   }
 
-  const stops = [choices.subscribe(follow), market.quotes.subscribeAll(check), market.rates.latest.subscribeAll(check)];
+  let { splits } = portfolio.get().portfolio;
+  const followSplits = () => {
+    if (portfolio.get().portfolio.splits === splits) return;
+    ({ splits } = portfolio.get().portfolio);
+    follow();
+  };
+  const stops = [choices.subscribe(follow), portfolio.subscribe(followSplits), market.quotes.subscribeAll(check), market.rates.latest.subscribeAll(check)];
   // The last prices kept from before count as seen, so a crossing while the app was closed is told on opening it.
   check();
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cashNow, createInstrument, EMPTY_PORTFOLIO, typeCash, type Movement, type Portfolio, type Trade } from '../domain';
+import { cashNow, createInstrument, EMPTY_PORTFOLIO, positionOf, saveSplit, splitId, typeCash, type Movement, type Portfolio, type Trade } from '../domain';
 import { addHomeTotals, combineFiles } from './importContents';
 import { planImport, type ImportChoices } from './importPlan';
 import { readImportFile } from './readImportFile';
@@ -74,6 +74,18 @@ describe('loading again', () => {
     const next = plan([igTradesFile(newer, SELL), igTradesFile(SELL, BUY)], saved);
     expect(next.addedTrades.map((trade) => trade.reference)).toEqual([orderId(3)]);
     expect(next.unchanged).toBe(2);
+  });
+
+  it.each([[10, 1], [1, 10]])('still matches after a %i-for-%i split, and checks later sales in the new units', (newUnits, oldUnits) => {
+    const result = saveSplit(load([igTradesFile(BUY)]), { id: splitId(one.id, '2026-01-07'), instrumentId: one.id, date: '2026-01-07', newUnits, oldUnits, enteredAt: 1 });
+    if (!result.ok) throw new Error(result.problem);
+    const held = (100 * newUnits) / oldUnits;
+    expect(positionOf(result.portfolio, one.id)).toMatchObject({ units: held, costHome: 1500 });
+    expect(plan([igTradesFile(BUY)], result.portfolio)).toMatchObject({ addedTrades: [], questions: [], problems: [] });
+    const all = plan([igTradesFile(BUY, { ...SELL, units: held })], result.portfolio);
+    expect(all.problems).toEqual([]);
+    expect(positionOf(all.portfolio, one.id).units).toBe(0);
+    expect(plan([igTradesFile(BUY, { ...SELL, units: held + 1 })], result.portfolio).problems).toHaveLength(1);
   });
 
   it('notes how recent the cash file is, even when it adds nothing', () => {

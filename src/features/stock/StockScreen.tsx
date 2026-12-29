@@ -1,5 +1,5 @@
 import {
-  averagePaidIn, buildPosition, HOME_CURRENCY, isStockInHome, listSold, pricedFrom, RANGE_NAMES, removeFromWatchlist, sessionAt, type Instrument, type Quote,
+  averagePaidIn, HOME_CURRENCY, isStockInHome, listSold, positionOf, pricedFrom, RANGE_NAMES, removeFromWatchlist, sessionAt, type Instrument, type Quote,
 } from '../../domain';
 import {
   Actions, Amounts, Button, Card, formatDate, formatMoney, formatMove, formatPercent, formatPrice, formatUnits, Icon, IconButton, MASK, Move, moveColour, ScreenHeader,
@@ -23,7 +23,7 @@ export function StockScreen({ instrument, isBeside }: { instrument: Instrument; 
   const state = useChart(instrument, range);
   const { id, kind, currency } = instrument;
 
-  const position = buildPosition(portfolio.trades.filter((trade) => trade.instrumentId === id));
+  const position = positionOf(portfolio, id);
   const isWatched = portfolio.watchlist.includes(id);
   const isInHome = isStockInHome(instrument);
   const source = portfolio.instruments[pricedFrom(instrument).id];
@@ -110,7 +110,7 @@ export function PositionFacts({ instrument }: { instrument: Instrument }) {
   const { market } = useWorkspace();
   const isHidden = useStore(useApp().areAmountsHidden);
   const quote = useQuote(instrument.id);
-  const position = buildPosition(portfolio.trades.filter((trade) => trade.instrumentId === instrument.id));
+  const position = positionOf(portfolio, instrument.id);
   const { units, costHome, averageHome } = position;
   const averagePaid = averagePaidIn(instrument.currency, position);
   const averageInHome = averageHome === null ? null : formatPrice(averageHome, currencySymbol(HOME_CURRENCY));

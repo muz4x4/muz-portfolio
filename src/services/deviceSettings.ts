@@ -22,6 +22,9 @@ export interface DeviceSettings {
   /** The lists on Home that are folded away. */
   foldedLists: Store<readonly HomeList[]>;
   toggleList(list: HomeList): void;
+  /** Splits the user has said never happened, so the app stops asking. */
+  declinedSplits: Store<readonly string[]>;
+  declineSplit(key: string): void;
   /** Whether to say where the list of changes is. Only the first few times, on this device. */
   needsUndoHint(): boolean;
   noteUndoHint(): void;
@@ -42,6 +45,8 @@ export async function openDeviceSettings(settings: SettingsStore, onUnsaved: () 
   let undoHints = (await settings.get('undoHints')) ?? 0;
   const isProfitSplitOpen = createStore((await settings.get('showProfitSplit')) ?? false);
   const foldedLists = createStore((await settings.get('foldedLists')) ?? []);
+  const declinedSplits = createStore((await settings.get('declinedSplits')) ?? []);
+  const saveDeclined = remember(declinedSplits, (keys) => settings.set('declinedSplits', keys), onUnsaved);
   const range = createStore(readRange(await settings.get('range')));
   const tickerPeriods = createStore((await settings.get('tickerPeriods')) ?? {});
   const saveTickerPeriods = remember(tickerPeriods, (periods) => settings.set('tickerPeriods', periods), onUnsaved);
@@ -85,6 +90,8 @@ export async function openDeviceSettings(settings: SettingsStore, onUnsaved: () 
     toggleAmounts() {
       hideAmounts(!areAmountsHidden.get());
     },
+    declinedSplits,
+    declineSplit: (key) => saveDeclined([...declinedSplits.get(), key]),
     range,
     setRange: remember(range, (chosen) => settings.set('range', chosen), onUnsaved),
     tickerPeriods,

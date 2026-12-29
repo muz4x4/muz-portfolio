@@ -1,7 +1,7 @@
 import { useId, useMemo, useRef, useState } from 'react';
 import {
-  ANALYSIS_RANGES, buildPosition, closeOn, DEFAULT_ANALYSIS_SWITCHES, MOST_COMPARED, RANGE_NAMES, rangeStart, type AnalysisMode, type AnalysisOptions,
-  type Instrument, type Range, type Trade,
+  ANALYSIS_RANGES, closeOn, DEFAULT_ANALYSIS_SWITCHES, MOST_COMPARED, positionOf, RANGE_NAMES, rangeStart, tradesOf, type AnalysisMode, type AnalysisOptions,
+  type Instrument, type Portfolio, type Range,
 } from '../../domain';
 import { Amounts, formatPercent, Move, moveColour, Segments } from '../../ui';
 import type { ChartHandle } from '../../ui/chartSetup';
@@ -34,8 +34,8 @@ export function AnalysisScreen({ instrument }: { instrument: Instrument }) {
   const [resets, setResets] = useState(0);
   const panelId = useId();
 
-  const trades = useMemo(() => portfolio.trades.filter((trade) => trade.instrumentId === instrument.id), [portfolio.trades, instrument.id]);
-  const candidates = useMemo(() => followed(portfolio.instruments, portfolio.trades, portfolio.watchlist).filter(({ id }) => id !== instrument.id), [portfolio, instrument.id]);
+  const trades = useMemo(() => tradesOf(portfolio, instrument.id), [portfolio, instrument.id]);
+  const candidates = useMemo(() => followed(portfolio).filter(({ id }) => id !== instrument.id), [portfolio, instrument.id]);
   const needsOthers = (mode: AnalysisMode) => (mode === 'compare' || mode === 'ratio') && chosenOthers({ ...options, mode }, candidates).length === 0;
   const needsChoice = needsOthers(options.mode);
   const [isPanelOpen, setIsPanelOpen] = useState(needsChoice);
@@ -110,10 +110,9 @@ function DemoTag() {
 }
 
 /** Stocks and coins that are held or watched, by name. */
-function followed(instruments: Record<string, Instrument>, trades: readonly Trade[], watchlist: readonly string[]): Instrument[] {
-  const isHeld = (id: string) => buildPosition(trades.filter((trade) => trade.instrumentId === id)).units > 0;
-  return Object.values(instruments)
-    .filter(({ id, kind }) => kind !== 'currency' && (watchlist.includes(id) || isHeld(id)))
+function followed(portfolio: Portfolio): Instrument[] {
+  return Object.values(portfolio.instruments)
+    .filter(({ id, kind }) => kind !== 'currency' && (portfolio.watchlist.includes(id) || positionOf(portfolio, id).units > 0))
     .sort((a, b) => a.symbol.localeCompare(b.symbol, undefined, { numeric: true }));
 }
 

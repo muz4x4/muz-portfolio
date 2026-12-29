@@ -3,8 +3,8 @@ import { useSyncExternalStore } from 'react';
 /** Every screen, and what it needs to open. */
 export type Route =
   | { screen: 'home' | 'trade' | 'cash' | 'money' | 'add-movement' | 'load-files' | 'watchlist' | 'backup' | 'restore' | 'settings' | 'keys' | 'help' | 'drive' | 'statement-inbox' | 'assistant-summary' | 'ig-check' | 'changes' }
-  | { screen: 'stock' | 'analyse' | 'ticker' | 'trades' | 'typed-price'; id: string }
-  | { screen: 'edit-trade' | 'edit-movement'; id: string }
+  | { screen: 'stock' | 'analyse' | 'ticker' | 'trades' | 'typed-price' | 'add-split'; id: string }
+  | { screen: 'edit-trade' | 'edit-movement' | 'split'; id: string }
   | { screen: 'graph'; id: Graph };
 
 /** What the graph of the whole portfolio shows. */
@@ -13,7 +13,7 @@ const GRAPHS = new Set(['value', 'profit', 'cash']);
 
 const HOME: Route = { screen: 'home' };
 const PLAIN = new Set(['home', 'trade', 'cash', 'money', 'add-movement', 'load-files', 'watchlist', 'backup', 'restore', 'settings', 'keys', 'help', 'drive', 'statement-inbox', 'assistant-summary', 'ig-check', 'changes']);
-const WITH_ID = new Set(['stock', 'analyse', 'ticker', 'trades', 'typed-price', 'edit-trade', 'edit-movement']);
+const WITH_ID = new Set(['stock', 'analyse', 'ticker', 'trades', 'typed-price', 'add-split', 'edit-trade', 'edit-movement', 'split']);
 
 /**
  * Screens live in the part of the address after `#`, so the phone's own back gesture works.

@@ -1,13 +1,9 @@
-import { HOME_CURRENCY, pairPrice, pricedFrom, type DailySeries, type Instrument, type Portfolio, type Quote } from '../domain';
+import { HOME_CURRENCY, pairPrice, positionOf, pricedFrom, type DailySeries, type Instrument, type Portfolio, type Quote } from '../domain';
 
 /** What the feeds are asked for. Leaves out stocks that are fully sold and not watched, unless the user has one open. */
 export function stillFollowed(portfolio: Portfolio, openId: string | null): Instrument[] {
-  const units = new Map<string, number>();
-  for (const { instrumentId, side, units: count } of portfolio.trades) {
-    units.set(instrumentId, (units.get(instrumentId) ?? 0) + (side === 'sell' ? -count : count));
-  }
   const followed = Object.values(portfolio.instruments).filter(
-    ({ id }) => id === openId || portfolio.watchlist.includes(id) || (units.get(id) ?? 0) > 1e-9,
+    ({ id }) => id === openId || portfolio.watchlist.includes(id) || positionOf(portfolio, id).units > 0,
   );
   // A stock followed in two currencies is one price to ask for.
   return [...new Map(followed.map(pricedFrom).map((instrument) => [instrument.id, instrument])).values()];

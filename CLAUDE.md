@@ -36,8 +36,10 @@ Agreed with the owner on 27 December 2026. Sections below describe the whole app
 12. **0.14.1:** the full help, with pictures, and a Help button on Home (owner, 29 December 2026).
 13. **0.15.0:** a summary an assistant can read (owner, 29 December 2026; section 5).
 14. **0.16.0:** 1D and 5D graphs that open at once from saved prices (owner, 29 December 2026).
-15. **Next:** assets and net worth.
-16. **Later:** help with raising cash, and pairs trading.
+15. **0.17.0:** share splits and reverse splits (owner, 29 December 2026; section 3).
+16. **0.18.0:** ready for its own address, `portfolio.muz-apps.com` (owner, 29 December 2026; `docs/moving-address.md`).
+17. **Next:** assets and net worth.
+18. **Later:** help with raising cash, and pairs trading.
 
 ## 2. Screens
 **Read [docs/screens.md](docs/screens.md) before changing a screen.** It holds every design decision and why. The ones that apply everywhere:
@@ -64,7 +66,9 @@ Agreed with the owner on 27 December 2026. Sections below describe the whole app
    - A sale takes the same share from each earlier buy, so the profits of the buys add up to the profit still held.
    - A position entered as "Already hold" counts from its entered date, and the screen says "since" that date.
 7. Log every change in units, cash and asset values with its date. The value charts are rebuilt from that log and daily prices, so days when the app was not opened are still filled in.
-8. **Limit:** portfolio history starts from the first import. Earlier values are not known from current positions alone. Never draw a guess as if it were history.
+8. A share split, or a reverse one, is a record of its own (`splits.ts`) and never edits a trade, so a broker's file still matches when it is loaded again. `portfolio.trades` are as made; `tradesOf` and `positionOf` give them in today's units. Units and prices change, and what was paid doesn't. A trade on the day of the split counts as after it.
+   - The app may ask about a split when old trades don't fit the daily prices (`suggestSplit`), but only the user adds one.
+9. **Limit:** portfolio history starts from the first import. Earlier values are not known from current positions alone. Never draw a guess as if it were history.
 
 ## 4. Getting positions in
 **Read [docs/loading-files.md](docs/loading-files.md) before changing anything in `src/imports`.** It lists the files each broker gives and their traps. The main rules:

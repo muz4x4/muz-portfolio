@@ -12,6 +12,7 @@ export function logChanges(before: Portfolio, after: Portfolio, at: Timestamp): 
   const { changes } = before;
   const trades = logRecords(before.trades, after.trades, changes.trades, changes.deletedTrades, at);
   const movements = logRecords(before.movements, after.movements, changes.movements, changes.deletedMovements, at);
+  const splits = logRecords(before.splits, after.splits, changes.splits, changes.deletedSplits, at);
   return {
     ...after,
     changes: {
@@ -19,6 +20,8 @@ export function logChanges(before: Portfolio, after: Portfolio, at: Timestamp): 
       deletedTrades: trades.deleted,
       movements: movements.changed,
       deletedMovements: movements.deleted,
+      splits: splits.changed,
+      deletedSplits: splits.deleted,
       watchlist: after.watchlist === before.watchlist ? changes.watchlist : timeAfter(changes.watchlist, at),
     },
   };

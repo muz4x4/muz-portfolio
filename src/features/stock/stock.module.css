@@ -34,6 +34,7 @@
 .side { min-width: 48px; text-align: center; border-radius: 9px; padding: 4px 8px; font-size: 14px; font-weight: 700; color: var(--ink-dark); background: var(--buy); }
 .side[data-side='sell'] { background: var(--sell); }
 .side[data-side='opening'] { background: #c5f04a; }
+.side[data-side='split'] { background: var(--accent); }
 .muted { color: var(--muted); }
 .profits { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
 .profits dt, .profits dd { margin: 0; }

@@ -1,5 +1,7 @@
 import { cashNow } from './cashRecord';
+import { buildPosition, type Position } from './position';
 import type { Range } from './range';
+import { inUnitsNow } from './splits';
 import type { CurrencyCode, DailySeries, Instrument, IsoDate, Portfolio, Quote, Trade } from './types';
 import { sumGains, valueHolding, type Gain, type HoldingValue, type TotalGain } from './valuation';
 
@@ -70,12 +72,23 @@ export function valueInstrument(
   );
 }
 
-export function tradesByInstrument(portfolio: Portfolio): Map<string, Trade[]> {
+/** Each stock's trades, in today's units. For a trade just as it was made, read `portfolio.trades`. */
+export function tradesByInstrument(portfolio: Pick<Portfolio, 'trades' | 'splits'>): Map<string, Trade[]> {
   const groups = new Map<string, Trade[]>();
-  for (const trade of portfolio.trades) {
+  for (const trade of inUnitsNow(portfolio.trades, portfolio.splits)) {
     const group = groups.get(trade.instrumentId);
     if (group) group.push(trade);
     else groups.set(trade.instrumentId, [trade]);
   }
   return groups;
+}
+
+/** One stock's trades, in today's units. */
+export function tradesOf({ trades, splits }: Pick<Portfolio, 'trades' | 'splits'>, instrumentId: string): Trade[] {
+  return inUnitsNow(trades.filter((trade) => trade.instrumentId === instrumentId), splits);
+}
+
+/** What is held of one stock now. */
+export function positionOf(portfolio: Pick<Portfolio, 'trades' | 'splits'>, instrumentId: string): Position {
+  return buildPosition(tradesOf(portfolio, instrumentId));
 }

@@ -41,6 +41,18 @@ async function setUp(page: Page): Promise<void> {
   }), STOCKS);
 }
 
+/** The range as this device has saved it. Reloading in the same instant as the tap would lose it. */
+function savedRange(page: Page): Promise<unknown> {
+  return page.evaluate(() => new Promise((resolve, reject) => {
+    const opening = indexedDB.open('muz-portfolio');
+    opening.onerror = () => reject(opening.error ?? new Error('The data did not open.'));
+    opening.onsuccess = () => {
+      const reading = opening.result.transaction('settings').objectStore('settings').get('range');
+      reading.onsuccess = () => { opening.result.close(); resolve(reading.result); };
+    };
+  }));
+}
+
 test('1D and 5D graphs open from saved prices, with nothing to download while the market is closed', async ({ page, context }) => {
   const asked: string[] = [];
   let isOnline = true;
@@ -65,6 +77,7 @@ test('1D and 5D graphs open from saved prices, with nothing to download while th
   await expect(graph).toBeVisible();
   await page.getByRole('button', { name: '5D' }).last().click();
   await expect(graph).toBeVisible();
+  await expect.poll(() => savedRange(page)).toBe('5D');
   await page.reload();
   await expect(graph).toBeVisible();
   await expect(page.getByText(/updating/)).toHaveCount(0);
