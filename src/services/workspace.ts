@@ -2,7 +2,7 @@ import { EMPTY_PORTFOLIO, EMPTY_SYNC_RECORD, NEVER_CHANGED } from '../domain';
 import { demoProviders, realProviders, type ProviderKeys } from '../providers';
 import {
   createMemoryHistoryCache, createMemoryRepository, createMemorySettings, type HistoryCache, type PortfolioRepository,
-  type SettingsStore,
+  type PortfolioState, type SettingsStore,
 } from '../storage';
 import { createChoices, type ChoiceStore } from './choices';
 import { createDemoPortfolio } from './demoPortfolio';
@@ -26,13 +26,14 @@ export interface Workspace {
 
 export async function openRealWorkspace(
   repository: PortfolioRepository,
+  saved: PortfolioState | null,
   cache: HistoryCache,
   settings: SettingsStore,
   choices: ChoiceStore,
   keys: ProviderKeys,
 ): Promise<Workspace> {
-  const saved = (await repository.load()) ?? { portfolio: EMPTY_PORTFOLIO, backup: NEVER_CHANGED, sync: EMPTY_SYNC_RECORD };
-  return join('real', createPortfolioStore(repository, saved), createMarketData(realProviders(keys), cache, settings), choices);
+  const state = saved ?? { portfolio: EMPTY_PORTFOLIO, backup: NEVER_CHANGED, sync: EMPTY_SYNC_RECORD };
+  return join('real', createPortfolioStore(repository, state), createMarketData(realProviders(keys), cache, settings), choices);
 }
 
 /** New keys need new price feeds. The user's data carries on untouched. */

@@ -465,7 +465,7 @@ React is Muz's choice (27 December 2026).
 6. Keep it light: load charts and backup code only when first used, and stop price feeds when the app is hidden.
 
 ### Saved data
-1. If data cannot be read, stop and say so. Never replace it with empty or sample data. A screen that breaks shows `CrashScreen`, and a setting that can't be saved shows a warning (`isSettingUnsaved`).
+1. If data cannot be read, stop and say so. Never replace it with empty or sample data. `RecoveryScreen` then offers the copy in Drive or a backup. The damaged data stays in place until a good copy that isn't empty is saved, and is then kept as `unreadable-` and its revision. The device joins Drive again as a new one, so its own last copy there is merged in too. Data from a newer version isn't damaged, so nothing may replace it. A screen that breaks shows `CrashScreen`, and a setting that can't be saved shows a warning (`isSettingUnsaved`).
 2. Ask the browser for persistent storage. Number the data format, and test each upgrade with data from the previous version.
 3. All Muz's apps share the address `muz4x4.github.io`, so they can read each other's browser storage. Use a unique database name, and never clear storage broadly.
 
@@ -479,9 +479,11 @@ Muz wants quick versions to try, so match the testing to the risk. Rules about m
 | Money maths, imports, saved data, backup or providers | The above, plus new tests for that change. **Never skipped.** |
 | Milestone | The full set |
 
-`src/features/app.test.tsx` opens every screen in the demo, so add each new screen to its list. `npm run e2e` runs the built app in real browsers: the demo, typed data after reopening, a backup and restore, and opening offline. GitHub runs it on every pull request in Chromium and in WebKit, Safari's engine. `main` requires the `test` check, which passes only when the `code` and `browser` jobs both have. `@playwright/test` is held at an exact version to match the browsers in Claude's build environment, which has only Chromium.
+`src/features/app.test.tsx` opens every screen in the demo, so add each new screen to its list. `npm run e2e` runs the built app in real browsers. GitHub runs it on every pull request in Chromium and in WebKit, Safari's engine. `main` requires the `test` check, which passes only when the `code` and `browser` jobs both have. `@playwright/test` is held at an exact version to match the browsers in Claude's build environment, which has only Chromium.
 
-The full set is every screen on iPhone and iPad in both directions, the real price feeds, backup and restore, and an upgrade from the previous version. Run it before Muz first relies on real data, before stopping Yahoo, and when Muz asks.
+`scripts/pick-tests.ts` decides from the files changed whether a pull request gets the **fast** or the **full** browser tests. Anything that isn't plainly small gets the full ones. They add phones and tablets in both directions, desktop size, US dates in another time zone, a slow phone and connection, thousands of trades, and updating from the version on `main` (`e2e/full`). Run them here with `FULL_TESTS=yes npm run e2e -- --project=chromium-desktop`, and set `BUILT_BEFORE` to a built copy of `main` for the update test.
+
+What no test covers is a real iPhone or iPad, the real price feeds and real Google Drive. Try those before Muz stops using Yahoo, and when Muz asks.
 
 Where the shared release steps for Muz's apps ask for more testing or help updates on each change, this section and the help section below win. Say in each pull request what was not tested. Every browser on an iPhone or iPad here runs on Safari's engine, so a pass in desktop Chrome is not proof.
 
