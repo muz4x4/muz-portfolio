@@ -1,5 +1,8 @@
 # Changes
 
+## 0.12.0
+- **Load statements from email automatically.** An optional last step in setup shows how to have your own Claude pass IG’s emailed statements to the app each morning. The same steps are in Settings, Google Drive, Statement inbox, for later. It needs a paid Claude account, and reads IG Australia’s share trading statements only.
+
 ## 0.11.0
 - **Load IG screenshots the day you trade.** Open each trade in IG so all its details show, take a screenshot, then choose them all at once in Load files. Your device reads them, and the pictures are never saved or sent anywhere.
 - You check each trade beside its screenshot. Anything that doesn’t add up is pointed out, and you can fix it or leave it out.
