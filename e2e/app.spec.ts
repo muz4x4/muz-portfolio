@@ -94,6 +94,8 @@ test('a stock’s buttons are in view on an iPad, and stay put from one stock to
   await app.setViewportSize({ width: 1366, height: 1024 });
   await app.getByRole('button', { name: /Try the demo/ }).click();
   await show(app, 'stock/stock:DEMO1');
+  // The largest holding shows beside Home until this one replaces it, and its button can go while it is being measured.
+  await expect(app.getByRole('heading', { name: 'DEMO1', exact: true })).toBeVisible();
   const button = app.getByRole('button', { name: 'My buys and sells' });
   const before = await button.boundingBox();
   expect((before?.y ?? 0) + (before?.height ?? 0)).toBeLessThanOrEqual(1024);
