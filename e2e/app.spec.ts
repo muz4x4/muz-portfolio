@@ -164,3 +164,23 @@ test('it opens without a connection', async ({ app, context, browserName }) => {
   await show(app, 'stock/stock:DEMO1');
   await expect(app.locator('canvas').first()).toBeVisible();
 });
+
+test('turning the phone keeps the whole graph, latest prices included', async ({ app }) => {
+  await app.getByRole('button', { name: /Try the demo/ }).click();
+  await app.setViewportSize({ width: 932, height: 430 });
+  await show(app, 'stock/stock:DEMO1');
+  await app.getByRole('button', { name: '5Y', exact: true }).first().click();
+  // Resting on the graph would show the price there instead.
+  await app.mouse.move(0, 0);
+  // The highest and lowest points show only while they are in view, so their places say how much of the graph is.
+  const places = () => app.locator('[class*="_mark_"]').evaluateAll((marks) => {
+    const width = document.querySelector('[class*="_canvas_"]')?.clientWidth ?? 1;
+    return marks.map((mark) => (Number.parseFloat((mark as HTMLElement).style.left) / width).toFixed(2)).join(' ');
+  });
+  await expect.poll(places).toMatch(/ /);
+  const before = await places();
+  for (const size of [{ width: 800, height: 430 }, { width: 430, height: 932 }, { width: 932, height: 430 }]) {
+    await app.setViewportSize(size);
+    await expect.poll(places).toBe(before);
+  }
+});

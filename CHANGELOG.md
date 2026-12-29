@@ -1,5 +1,10 @@
 # Changes
 
+## 0.10.1
+- When Google wants you to sign in again, the Back up screen now has a Sign in to Google button, and so does the message when a backup or restore stops for it.
+- Turning the phone no longer cuts the latest prices off a graph.
+- The dashed line now shows on graphs of things you only watch. It marks the price where the graph starts.
+
 ## 0.10.0
 - **Trades from your broker’s files are safe from slips.** Tapping one now shows its details only. To change it, tap “correct this trade” in the small print.
 - **Undo and Redo no longer take up room on Home.** After a change, a small bar at the bottom says what changed, with Undo. It goes away after a few seconds, or swipe it away.
