@@ -130,7 +130,7 @@ function Join({ isInGuide, onStart }: { isInGuide: boolean; onStart(work: DriveJ
 function Connected() {
   const { drive } = useApp();
   const state = useStore(drive.state);
-  const { sharesSummary } = useStore(useWorkspace().choices);
+  const { sharesSummary, showsInsights } = useStore(useWorkspace().choices);
   const now = useNow(15_000);
   const [isLeaving, setIsLeaving] = useState(false);
   const isBusy = state.status === 'saving' || state.status === 'syncing';
@@ -150,6 +150,7 @@ function Connected() {
       <Row icon="file" title="Restore a backup" detail="Pick from the list in your Drive" onClick={() => go({ screen: 'restore' })} />
       <Row icon="file" title="Statement inbox" detail="IG statements an assistant adds for you" onClick={() => go({ screen: 'statement-inbox' })} />
       <Row icon="file" title="Summary for Claude" detail={sharesSummary ? 'On. Not locked, so an assistant can read it' : 'Off. Lets an assistant read your holdings'} onClick={() => go({ screen: 'assistant-summary' })} />
+      <Row icon="file" title="Insights" detail={showsInsights ? 'On. A market summary each trading morning' : 'Off. A market summary your Claude writes'} onClick={() => go({ screen: 'insights-setup' })} />
       <Actions>
         {state.status !== 'sign-in' && state.status !== 'old-version' && <Button look="raised" disabled={isBusy} onClick={() => void drive.sync()}>{isBusy ? 'Syncing…' : 'Sync now'}</Button>}
         {isLeaving ? (

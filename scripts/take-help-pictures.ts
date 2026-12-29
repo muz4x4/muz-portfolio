@@ -14,7 +14,7 @@ const TABLET = { width: 1180, height: 820 };
 const PASSPHRASE = 'made up words only';
 /** How often the demo's prices move, as in `demoMarket.ts`. */
 const DEMO_TICK = 1_500;
-const HIDE_DEMO = '[class*="_demoBar_"], [class*="_demoTag_"], [class*="_demo_"] { display: none !important }';
+const HIDE_DEMO = '[class*="_demoBar_"], [class*="_demoTag_"] { display: none !important }';
 
 type Shoot = (name: string, options?: { rings?: Locator[]; from?: Locator; to?: Locator; badges?: 'above' | 'below' }) => Promise<void>;
 type Scene = (page: Page, shoot: Shoot) => Promise<void>;
@@ -136,6 +136,16 @@ const demoAssets: Scene = async (page, shoot) => {
   await shoot('asset');
 };
 
+const demoInsights: Scene = async (page, shoot) => {
+  await show(page, 'insights');
+  await page.locator('summary').first().click();
+  await page.waitForTimeout(400);
+  await shoot('insights');
+  await show(page, 'insights-guide');
+  await page.getByRole('textbox').fill('More on Bitcoin and chip makers. Skip interest rates. Keep it to five lines.');
+  await shoot('insights-wishes', { to: button(page, /^Reset/) });
+};
+
 const demoCharts: Scene = async (page, shoot) => {
   await show(page, 'analyse/stock:DEMO3');
   await button(page, 'Options').click();
@@ -177,7 +187,7 @@ const realScreens: Scene = async (page, shoot) => {
   await shoot('undo', { from: button(page, 'Undo').locator('xpath=..') });
   await button(page, 'Dismiss').click();
   await shoot('top-line', {
-    rings: [button(page, /^Version/), button(page, /^Back up/), button(page, 'Demo'), button(page, 'Hide dollar amounts'), button(page, 'Help'), button(page, 'Settings')],
+    rings: [button(page, /^Version/), button(page, /^Back up/), button(page, 'Hide dollar amounts'), button(page, 'Help'), button(page, 'Settings')],
     to: page.locator('[class*="_statusBar_"]'),
     badges: 'below',
   });
@@ -211,7 +221,7 @@ try {
   const phone = (scene: Scene, isDemo: boolean) => run(browser, address, scene, PHONE, isDemo);
   await Promise.all([
     run(browser, address, demoTablet, TABLET, true),
-    ...[demoHome, demoStock, demoAssets, demoCharts, demoMoney].map((scene) => phone(scene, true)),
+    ...[demoHome, demoStock, demoAssets, demoInsights, demoCharts, demoMoney].map((scene) => phone(scene, true)),
     ...[realScreens, realSlip].map((scene) => phone(scene, false)),
   ]);
 } finally {

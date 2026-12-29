@@ -1,6 +1,7 @@
 import type { Timestamp } from '../domain';
 import type { OpenedBackup } from './backups';
-import type { SummaryFile } from './sharedSummary';
+import type { DriveSheet } from './driveSheet';
+import type { DriveText } from './driveText';
 import type { StatementInbox } from './statementInbox';
 import type { Store } from './store';
 
@@ -41,7 +42,9 @@ export interface DriveSync {
   isOffered: boolean;
   state: Store<DriveState>;
   inbox: StatementInbox;
-  summaryFile: SummaryFile;
+  insightsSheet: DriveSheet;
+  insightsWishes: DriveText;
+  summaryFile: DriveText;
   /** Whether anything is being sent, fetched or backed up right now. */
   isWorking(): boolean;
   /** Leaves for Google's sign-in page. False if Google can't be reached. */

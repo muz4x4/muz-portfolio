@@ -28,6 +28,7 @@ export async function createChoices(settings: SettingsStore, now: () => Timestam
     loadsStatements: inbox?.isAutomatic ?? false,
     doneStatements: inbox?.done ?? [],
     sharesSummary: (await settings.get('sharesSummary')) ?? false,
+    showsInsights: (await settings.get('showsInsights')) ?? false,
   });
   let times: ChoiceTimes = (await settings.get('choiceTimes')) ?? {};
 
@@ -38,7 +39,7 @@ export async function createChoices(settings: SettingsStore, now: () => Timestam
       settings.set('chartOptions', next.chart), settings.set('analysisOptions', next.analysis), settings.set('priceAlerts', next.alerts),
       settings.set('statementAccounts', next.accounts),
       settings.set('statementInbox', { isAutomatic: next.loadsStatements, done: next.doneStatements }), settings.set('choiceTimes', times),
-      settings.set('sharesSummary', next.sharesSummary),
+      settings.set('sharesSummary', next.sharesSummary), settings.set('showsInsights', next.showsInsights),
     ]);
   }
 

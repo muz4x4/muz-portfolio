@@ -616,6 +616,16 @@ it('finds an inbox that a list of files doesn’t show yet, and keeps sync out o
   expect(phone.sync.state.get().status).toBe('sign-in');
 });
 
+it('shows every device what one asked for in Insights, as plain text', async () => {
+  const { cloud, phone, pad } = await pair();
+  expect(await pad.sync.insightsWishes.read()).toBeNull();
+  await phone.sync.insightsWishes.write('more on coins');
+  expect(await pad.sync.insightsWishes.read()).toBe('more on coins');
+  await pad.sync.insightsWishes.remove();
+  expect(await phone.sync.insightsWishes.read()).toBeNull();
+  expect([...cloud.files.values()].some(({ role }) => role === 'wishes')).toBe(false);
+});
+
 it('keeps one summary for every device, and removes it for them all', async () => {
   const { cloud, phone, pad } = await pair();
   const summaries = () => [...cloud.files.values()].filter(({ role }) => role === 'summary');

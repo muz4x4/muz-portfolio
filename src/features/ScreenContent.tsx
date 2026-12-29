@@ -10,6 +10,9 @@ import { DriveScreen } from './drive/DriveScreen';
 import { AssistantSummaryScreen } from './drive/AssistantSummaryScreen';
 import { StatementInboxScreen } from './drive/StatementInboxScreen';
 import { HelpScreen } from './help/HelpScreen';
+import { InsightsGuideScreen } from './insights/InsightsGuideScreen';
+import { InsightsScreen } from './insights/InsightsScreen';
+import { InsightsSetupScreen } from './insights/InsightsSetupScreen';
 import { LoadFilesScreen } from './load/LoadFilesScreen';
 import { usePortfolio } from './hooks';
 import { AddMovementScreen, EditMovementScreen } from './money/MovementScreens';
@@ -102,6 +105,12 @@ export function Content({ route, isBeside }: { route: Route; isBeside: boolean }
       return <DriveScreen />;
     case 'assistant-summary':
       return <AssistantSummaryScreen />;
+    case 'insights':
+      return <InsightsScreen />;
+    case 'insights-guide':
+      return <InsightsGuideScreen />;
+    case 'insights-setup':
+      return <InsightsSetupScreen />;
     case 'statement-inbox':
       return <StatementInboxScreen />;
     case 'help':

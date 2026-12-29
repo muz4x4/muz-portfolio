@@ -22,6 +22,7 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
   const summary = useSummary(range);
   const portfolio = usePortfolio();
   const isHidden = useStore(app.areAmountsHidden);
+  const { mode } = useWorkspace();
   const isEmpty = summary.holdings.length === 0;
   const folded = useStore(app.foldedLists);
   const areHoldingsOpen = !folded.includes('holdings');
@@ -52,6 +53,7 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
               <p style={{ marginBottom: 12 }}>Nothing here yet. Load your broker’s files, add a stock by hand, or try the demo.</p>
               <Button look="plain" onClick={() => go({ screen: 'load-files' })}>Load files</Button>
               <Button look="link" onClick={() => go({ screen: 'trade' })}>Add a stock</Button>
+              {mode === 'real' && <Button look="link" onClick={() => void app.enterDemo()}>Try the demo</Button>}
             </div>
           )}
           {areHoldingsOpen && summary.holdings.map(({ instrument, value, gain }) => (

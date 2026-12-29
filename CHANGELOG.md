@@ -1,5 +1,11 @@
 # Changes
 
+## 0.19.0
+- **Insights: a short market summary, each trading morning.** Your own Claude writes how the US market went, what moved your stocks and why. Tap a line for more and a link to the story. To set it up, tap the gear, Google Drive, then Insights. You need Google Drive and a paid Claude account.
+- **Guide my Insights** lets you say what to cover, what to skip and how long to make it. It’s a button on Insights and in its setup. The next one written uses it.
+- The Insights button at the top of Home shows only once you set it up, and is green when there’s one you haven’t read.
+- **Demo is now only in Settings,** and on Home while it’s empty.
+
 ## 0.18.2
 - **The Australian-dollar version of a coin or stock now says A$** when you add it and in your watchlist, so you can tell it from the US$ one. Amounts still show a plain $.
 - **Canadian dollars are no longer offered.** Anything you already have in C$, and Yahoo files with Canadian stocks, still work.

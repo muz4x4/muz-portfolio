@@ -5,6 +5,7 @@ import { goBack } from '../router';
 import { assets } from './assets';
 import { backups } from './backups';
 import styles from './help.module.css';
+import { insights } from './insights';
 import { loading } from './loading';
 import { money } from './money';
 import { graphs, prices } from './prices';
@@ -14,7 +15,7 @@ import { benefits, features, findingYourWay, gettingStarted } from './start';
 import { stocks } from './stocks';
 
 /** Everything the app does, on one page. Say only what this version really does (see CLAUDE.md, section 8). */
-const SECTIONS = [benefits, features, gettingStarted, findingYourWay, loading, stocks, assets, money, profit, prices, graphs, backups, privacy, problems];
+const SECTIONS = [benefits, features, gettingStarted, findingYourWay, loading, stocks, assets, money, profit, prices, graphs, insights, backups, privacy, problems];
 
 /** Read into this screen, because on a Home Screen the page itself would open with no way back. */
 async function loadLicences(): Promise<string> {
