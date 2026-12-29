@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { isGold, TICKER_PERIODS, tickerPeriod, type ChartSpan, type Instrument, type PricePoint, type Timestamp } from '../../domain';
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import { DEFAULT_CHART_OPTIONS, isGold, TICKER_PERIODS, tickerPeriod, type ChartSpan, type Instrument, type PricePoint, type Timestamp } from '../../domain';
 import { stayAwake } from '../../services';
 import { Amounts, formatMove, formatPercent, formatTime, Icon, Move, moveColour, Segments } from '../../ui';
+import { ChartSwitches } from '../charts/ChartTools';
 import { currencySymbol } from '../currencySymbol';
 import { useApp, useIsOffline, useNow, useQuote, useStore, useWorkspace } from '../hooks';
 import { PriceAge } from '../PriceAge';
 import { goBack } from '../router';
 import { showPrice } from '../showPrice';
-import { StockChart } from '../stock/StockChart';
+import { OFFERED, StockChart } from '../stock/StockChart';
 import { ExtendedPrice } from '../stock/StockScreen';
 import { useChart } from '../stock/useChart';
 import styles from './ticker.module.css';
@@ -25,7 +26,10 @@ export function TickerScreen({ instrument }: { instrument: Instrument }) {
   const { value: range, name: periodName } = tickerPeriod(useStore(app.tickerPeriods)[instrument.id]);
   const [areButtonsShown, showButtons] = useShownForAWhile();
   const quote = useQuote(instrument.id);
-  const state = useChart(instrument, range);
+  const state = useChart(instrument, range, { hidesHolding: true });
+  const [areOptionsOpen, setAreOptionsOpen] = useState(false);
+  const [resets, setResets] = useState(0);
+  const optionsId = useId();
   const isAwake = useStayAwake();
   const isOffline = useIsOffline();
   const isDemo = useWorkspace().mode === 'demo';
@@ -57,9 +61,18 @@ export function TickerScreen({ instrument }: { instrument: Instrument }) {
           <span className={styles.age}>{isOffline ? 'Offline. ' : ''}{quote && <PriceAge kind={kind} quote={quote} />}</span>
         </div>
         {kind === 'stock' && quote && <ExtendedPrice instrument={instrument} quote={quote} />}
-        <div className={styles.chart}><StockChart instrument={instrument} range={range} state={state} isTicker /></div>
+        <div className={styles.chart}><StockChart key={resets} instrument={instrument} range={range} state={state} isTicker /></div>
         <div className={styles.periods} data-shown={areButtonsShown} onFocus={showButtons}>
           <Segments label="Period" options={TICKER_PERIODS} value={range} onChange={(period) => app.setTickerPeriod(instrument.id, period)} />
+          <button type="button" className={styles.optionsButton} aria-label="Show or hide" aria-expanded={areOptionsOpen} aria-controls={optionsId} onClick={() => setAreOptionsOpen(!areOptionsOpen)}>
+            <Icon name="sliders" size={20} weight={2.5} /><span>Show or hide</span>
+          </button>
+          {areOptionsOpen && (
+            <div id={optionsId} className={styles.options} role="group" aria-label="Shown on charts">
+              <ChartSwitches offered={OFFERED} />
+              <button type="button" onClick={() => { app.setChartOptions(DEFAULT_CHART_OPTIONS); setResets(resets + 1); }}>Reset</button>
+            </div>
+          )}
         </div>
         {isAwake === false && (
           <p className={styles.note} role="status">This device may turn its screen off by itself. An iPhone or iPad needs version 18.4 or later, with Low Power Mode off. Or set Auto-Lock to Never in its settings.</p>

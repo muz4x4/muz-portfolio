@@ -73,13 +73,13 @@ const LABEL_GAP = 4;
 /**
  * Where to put a level line's name, so it can be read on any size of screen: just above or below the
  * line, at the left, the middle or the right. Never over another label if that can be helped, and then
- * wherever it covers least of the prices. Null if the line isn't in view.
+ * wherever it covers least of the prices. For a line out of view, `y` is `above` or `below`, and its
+ * name goes at that edge.
  */
-export function placeLabel(text: string, y: number, chart: { width: number; height: number }, labels: readonly Box[], prices: readonly { x: number; y: number }[]): Box | null {
-  if (y < 0 || y > chart.height) return null;
-  const width = lengthOf(text);
+export function placeLabel(width: number, y: number | 'above' | 'below', chart: { width: number; height: number }, labels: readonly Box[], prices: readonly { x: number; y: number }[]): Box | null {
   const right = Math.max(chart.width - width - LABEL_GAP, LABEL_GAP);
-  const tops = [y - LABEL_HEIGHT - LABEL_GAP, y + LABEL_GAP].filter((top) => top >= 0 && top + LABEL_HEIGHT <= chart.height);
+  const beside = y === 'above' ? [LABEL_GAP] : y === 'below' ? [chart.height - LABEL_HEIGHT - LABEL_GAP] : [y - LABEL_HEIGHT - LABEL_GAP, y + LABEL_GAP];
+  const tops = beside.filter((top) => top >= 0 && top + LABEL_HEIGHT <= chart.height);
   const places = tops.flatMap((top) => [LABEL_GAP, right / 2, right].map((left): Box => ({ left, top, width, height: LABEL_HEIGHT })));
   const cost = (box: Box) => labels.filter((label) => isOver(box, label)).length * (prices.length + 1)
     + prices.filter(({ x, y: priceY }) => isOver(box, { left: x, top: priceY, width: 0, height: 0 })).length;

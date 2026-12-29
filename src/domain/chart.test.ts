@@ -112,8 +112,13 @@ describe('the last few hours', () => {
   it('measures from the first price in view, and ends at the live one', () => {
     const hour = buildChart(hours, '1H');
     expect(prices(hour.points)).toEqual([104, 108, 110]);
-    expect(hour).toMatchObject({ change: 6, changeBase: 104, reference: null, day: null });
+    expect(hour).toMatchObject({ change: 6, changeBase: 104, reference: { kind: 'range-start', value: 104 }, day: null });
     expect(prices(buildChart(hours, '4H').points)).toEqual([95, 104, 108, 110]);
+  });
+
+  it('has the units traded in those hours only', () => {
+    const traded = [{ ...ago(200, 95), volume: 7 }, { ...ago(50, 104), volume: 9 }];
+    expect(buildChart({ ...hours, intraday: traded }, '1H').volumes).toEqual([{ time: now - 50 * 60_000, volume: 9 }]);
   });
 
   it('counts trades outside the main session', () => {

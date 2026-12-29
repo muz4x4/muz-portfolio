@@ -9,7 +9,9 @@ import { CrashScreen } from './CrashScreen';
 import { routeAddress, type Route } from './router';
 
 /** The whole app in its demo, so every screen is drawn with real services and made-up data. */
-vi.mock('../ui/PriceChart', () => ({ default: ({ label }: { label: string }) => <div role="img" aria-label={label} /> }));
+vi.mock('../ui/PriceChart', () => ({
+  default: ({ label, reference, referenceName }: { label: string; reference: number | null; referenceName?: string }) => <div role="img" aria-label={label}>{reference !== null && `Line: ${referenceName}`}</div>,
+}));
 vi.mock('../ui/AnalysisChart', () => ({ default: ({ label }: { label: string }) => <div role="img" aria-label={label} /> }));
 
 let services: AppServices;
@@ -211,4 +213,18 @@ it('keeps a period for each ticker, apart from the shared range', async () => {
   cleanup();
   await open({ screen: 'ticker', id: 'crypto:BTC/USD' });
   expect(screen.getByRole('button', { name: '1H' }).getAttribute('aria-pressed')).toBe('true');
+});
+
+it('has the same switches on the ticker display as on other charts, and never shows what was paid', async () => {
+  const user = userEvent.setup();
+  await open({ screen: 'ticker', id: 'stock:DEMO1' });
+  await user.click(screen.getByRole('button', { name: '1W' }));
+  expect(await screen.findByText('Line: Start')).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Show or hide' }));
+  for (const name of ['Volume', 'High and low', 'Time lines']) expect(screen.getByRole('button', { name })).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Dashed line' }));
+  expect(screen.queryByText(/^Line:/)).toBeNull();
+  expect(services.chartOptions.get().reference).toBe(false);
+  await user.click(screen.getByRole('button', { name: 'Reset' }));
+  expect(await screen.findByText('Line: Start')).toBeTruthy();
 });

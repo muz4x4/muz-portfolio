@@ -6,7 +6,7 @@
   background: rgb(21 22 28 / 82%); font-size: 13px; font-weight: 700; white-space: nowrap; pointer-events: none;
 }
 .mark svg { color: var(--mark); }
-.reference { position: absolute; z-index: 2; height: 20px; line-height: 20px; padding: 0 4px; border-radius: 7px; background: rgb(21 22 28 / 82%); color: var(--mark); font-size: 13px; font-weight: 700; white-space: nowrap; pointer-events: none; }
+.reference { position: absolute; z-index: 2; display: flex; align-items: center; gap: 3px; height: 20px; line-height: 20px; padding: 0 4px; border-radius: 7px; background: rgb(21 22 28 / 82%); color: var(--mark); font-size: 13px; font-weight: 700; white-space: nowrap; pointer-events: none; }
 .inspect { position: absolute; z-index: 3; top: 0; left: 0; padding: 2px 8px; border-radius: 8px; background: #fff; color: var(--ink-dark); font-size: 14px; font-weight: 700; pointer-events: none; }
 .flow { position: absolute; z-index: 2; top: 0; bottom: 26px; width: 2px; margin-left: -1px; pointer-events: none; font-size: 13px; font-weight: 700; white-space: nowrap; }
 .flow[data-direction='in'] { background: var(--up); color: var(--up); }
