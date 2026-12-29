@@ -9,6 +9,7 @@ import { useApp, useNow, usePortfolio, useQuote, useStore, useSummary, useWorksp
 import { RangePicker } from '../RangePicker';
 import { goBack, go, goInstead } from '../router';
 import { showPrice } from '../showPrice';
+import { describeCoin } from '../tickerLabel';
 import { StockChart } from './StockChart';
 import styles from './stock.module.css';
 import { useChart } from './useChart';
@@ -30,7 +31,7 @@ export function StockScreen({ instrument, isBeside }: { instrument: Instrument; 
 
   return (
     <>
-      <ScreenHeader title={kind === 'stock' ? instrument.symbol : instrument.name} subtitle={kind === 'stock' ? instrument.name : kind === 'crypto' ? `In ${currencySymbol(currency)}` : 'Exchange rate'} onBack={isBeside ? undefined : goBack}>
+      <ScreenHeader title={kind === 'stock' ? instrument.symbol : instrument.name} subtitle={kind === 'stock' ? instrument.name : kind === 'crypto' ? describeCoin(instrument) : 'Exchange rate'} onBack={isBeside ? undefined : goBack}>
         <Neighbours id={id} />
       </ScreenHeader>
       <div className={styles.top}>

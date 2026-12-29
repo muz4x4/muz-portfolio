@@ -33,3 +33,13 @@ export function createCoin(symbol: string, name: string, currency: CurrencyCode)
 export function pairPrice({ symbol }: Pick<Instrument, 'symbol'>, homePerUnit: number): number {
   return symbol.startsWith(`${HOME_CURRENCY}/`) ? 1 / homePerUnit : homePerUnit;
 }
+
+/**
+ * Gold is stored as a coin, priced by the ounce. A kind of its own would stop an older version
+ * from opening the data, and everything else about it is the same.
+ */
+export const GOLD = 'XAU';
+
+export function isGold({ kind, symbol }: Pick<Instrument, 'kind' | 'symbol'>): boolean {
+  return kind === 'crypto' && symbol === GOLD;
+}

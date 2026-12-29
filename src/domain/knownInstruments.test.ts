@@ -9,6 +9,11 @@ it('offers a coin in US$ first, then in A$, as two items', () => {
   expect(findKnown('btc').map(({ symbol, currency }) => [symbol, currency])).toEqual([['BTC', 'USD'], ['BTC', 'AUD']]);
 });
 
+it('offers gold by name and by its code', () => {
+  expect(ids('gold')).toEqual(['crypto:XAU/USD', 'crypto:XAU']);
+  expect(ids('xau')).toEqual(['crypto:XAU/USD', 'crypto:XAU']);
+});
+
 it('finds an exchange rate with or without the stroke', () => {
   expect(ids('usdaud')).toEqual(['currency:USD/AUD']);
   expect(ids('AUD/USD')).toEqual(['currency:AUD/USD']);

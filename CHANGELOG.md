@@ -1,5 +1,8 @@
 # Changes
 
+## 0.7.1
+- Gold can be followed in US$, in A$, or both. Type Gold when you add to your watchlist. The price is for an ounce, with 2 years of daily history. Its 1D graph fills in while the app is open, and it shows no change for the day, because no free source has either.
+
 ## 0.7.0
 - New ticker display: open any stock, coin or exchange rate and tap Ticker display. The live price and its graph fill the screen, and the screen stays on until you tap Minimise. It never shows what you hold.
 

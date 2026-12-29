@@ -79,7 +79,7 @@ Opened from Cash. It answers one question: does everything add up?
 3. Entries come from a broker's files, or are typed.
 
 ### Watchlist
-A list on Home of about 5 items, such as Bitcoin, the USD/AUD rate, or a stock not held. A coin is a separate item in each currency, US$ or A$ (Muz, 29 December 2026; `createCoin`). A$ keeps the plain id, `crypto:BTC`, because coins had it first. The user edits it in the app, and puts it in order by dragging a handle. Every list the user can order works this way, never with up and down arrows.
+A list on Home of about 5 items, such as Bitcoin, gold, the USD/AUD rate, or a stock not held. A coin is a separate item in each currency, US$ or A$ (Muz, 29 December 2026; `createCoin`). A$ keeps the plain id, `crypto:BTC`, because coins had it first. The user edits it in the app, and puts it in order by dragging a handle. Every list the user can order works this way, never with up and down arrows.
 
 ### Assets and net worth
 1. The user adds each asset in the app and gives it any name. Assets can be renamed at any time, and a rename keeps the past values. The app ships with none, and no asset type is built in.
@@ -234,6 +234,7 @@ Muz may change sources later, Kraken included. No screen or calculation may know
 | Data | First choice | Fallback | Account |
 | --- | --- | --- | --- |
 | Bitcoin, Solana live | Kraken WebSocket | Coinbase | None |
+| Gold live and past prices | Coinbase | None | None |
 | US stocks live | Finnhub WebSocket | Finnhub REST quote | Email and key |
 | Price history | Twelve Data | None yet | Email and key |
 | Exchange rates | Twelve Data (about every 5 minutes) | Frankfurter (daily) | Email and key; none for Frankfurter |
@@ -249,6 +250,7 @@ Muz may change sources later, Kraken included. No screen or calculation may know
 - VERIFIED: `https://api.coinbase.com/v2/prices/BTC-AUD/spot` works from the browser with no key.
 - DOCUMENTED: the live feed `wss://ws-feed.exchange.coinbase.com` needs no login.
 - VERIFIED 27 December 2026: that feed has no BTC or SOL in AUD (only USDC-AUD), so the app uses the spot price above, which has both.
+- **Gold** (Muz, 29 December 2026): the same spot address has `XAU-USD` and `XAU-AUD`, an ounce, with no key. With `?date=` it gives the price as that day began in UTC, back to 2018 at least, but today's date gives the price now. So gold shows no change for 1D. VERIFIED: it stood still from 29 January to 27 March 2026 while gold moved, so repeated days are left out. VERIFIED 29 December 2026: a year of weekdays, 260 requests at 8 at once, took about 3 seconds with none refused. The app loads 2 years once, about 15 seconds, then only new days. Five years took too long to finish before someone closes the app. Nobody free has gold minute by minute, so its 1D line is what the app sees while open. Gold is stored as a coin with the symbol `XAU` (`isGold`), so older versions still open the data.
 - Spare: CoinGecko (`https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=aud`) is VERIFIED with no key, but suits a check every few minutes, not live prices.
 
 ### Finnhub (US stocks)

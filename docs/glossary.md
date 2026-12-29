@@ -4,7 +4,7 @@ One word for one idea. Use these words in code, tests and comments. The types ar
 
 | Word | Meaning |
 | --- | --- |
-| **instrument** | Anything with a price: a stock, a coin or an exchange rate. The same coin in US$ and in A$ is two instruments. |
+| **instrument** | Anything with a price: a stock, a coin or an exchange rate. The same coin in US$ and in A$ is two instruments. Gold is stored as a coin, `XAU`. |
 | **home currency** | The currency totals are in: AUD. Names ending in `Home`, such as `totalHome`, are in it. |
 | **trade** | One buy, sale or opening. |
 | **opening** | A position held before the user started using the app. On screen: "Already hold". |

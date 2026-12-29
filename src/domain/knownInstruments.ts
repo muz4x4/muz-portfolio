@@ -1,9 +1,10 @@
-import { createCoin, createInstrument, HOME_CURRENCY } from './instrument';
+import { createCoin, createInstrument, GOLD, HOME_CURRENCY } from './instrument';
 import type { Instrument } from './types';
 
-/** Coins, each in US$ and in the home currency, and exchange rates. They are offered by name, since stock search doesn't cover them. */
+/** Coins and gold, each in US$ and in the home currency, and exchange rates. They are offered by name, since stock search doesn't cover them. */
 const COINS: [symbol: string, name: string][] = [
   ['BTC', 'Bitcoin'], ['ETH', 'Ethereum'], ['SOL', 'Solana'], ['XRP', 'XRP'], ['ADA', 'Cardano'], ['DOGE', 'Dogecoin'], ['LINK', 'Chainlink'],
+  [GOLD, 'Gold'],
 ];
 
 export const KNOWN_INSTRUMENTS: readonly Instrument[] = [

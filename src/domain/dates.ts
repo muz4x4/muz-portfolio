@@ -30,3 +30,8 @@ export function isIsoDate(value: string): boolean {
 export function pad(n: number): string {
   return String(n).padStart(2, '0');
 }
+
+export function isWeekend(date: IsoDate): boolean {
+  const day = new Date(`${date}T00:00:00Z`).getUTCDay();
+  return day === 0 || day === 6;
+}

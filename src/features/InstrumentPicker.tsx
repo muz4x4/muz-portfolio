@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { createInstrument, findKnown, type CurrencyCode, type Instrument } from '../domain';
+import { createInstrument, findKnown, isGold, type CurrencyCode, type Instrument } from '../domain';
 import type { SearchResult } from '../services';
 import { Field, Row, Segments } from '../ui';
 import { currencySymbol } from './currencySymbol';
 import { useIsOffline, usePortfolio, useWorkspace } from './hooks';
 import { describeLookup, type Lookup } from './instrumentLookup';
+import { describeCoin } from './tickerLabel';
 
 const SEARCH_DELAY = 400;
 const TYPED_CURRENCIES = (['USD', 'CAD', 'AUD'] as const).map((value: CurrencyCode) => ({ value, text: currencySymbol(value) }));
@@ -30,7 +31,10 @@ export function InstrumentPicker({ label, allowRates, onPick }: InstrumentPicker
     const own = Object.values(instruments).filter(({ symbol, name }) => `${symbol} ${name}`.toLowerCase().includes(lower));
     // Room is kept for the user's own, which come last.
     const stocks = found.slice(0, 5).map(({ symbol, name }) => createInstrument('stock', symbol, name, 'USD'));
-    const unique = new Map([...stocks, ...findKnown(wanted), ...own].map((option) => [option.id, option]));
+    const known = findKnown(wanted);
+    // Typing a full name, such as Gold, means that one rather than the many companies named after it.
+    const exact = known.filter(({ name }) => name.toLowerCase() === lower);
+    const unique = new Map([...exact, ...stocks, ...known, ...own].map((option) => [option.id, option]));
     return [...unique.values()].filter((option) => allowRates || option.kind !== 'currency').slice(0, 9);
   }, [wanted, instruments, found, allowRates]);
 
@@ -62,7 +66,9 @@ export function InstrumentPicker({ label, allowRates, onPick }: InstrumentPicker
   );
 }
 
-function describe({ kind, symbol, currency, priceSource }: Instrument): string {
+function describe(instrument: Instrument): string {
+  const { kind, symbol, currency, priceSource } = instrument;
+  if (isGold(instrument)) return describeCoin(instrument);
   if (kind === 'crypto') return `${symbol}, in ${currencySymbol(currency)}`;
   if (kind === 'currency') return 'Exchange rate';
   return priceSource === 'typed' ? `${symbol}, you type the price` : `${symbol}, US stock`;
