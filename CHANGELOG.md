@@ -1,5 +1,8 @@
 # Changes
 
+## 0.14.3
+- The demo and the pictures in Help now show a smaller portfolio, of about $43,000.
+
 ## 0.14.2
 - **Finish setup.** If you leave the setup guide part way, Home has a button to go back to where you were, until it’s done.
 - On a phone, the settings gear is now at the top of every screen, in the same place.

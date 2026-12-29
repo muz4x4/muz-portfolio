@@ -7,16 +7,16 @@ import { DEMO_COMPANIES, demoInstrument, type ProviderSet } from '../providers';
 const HELD = 15;
 /** Two buys each, this many days ago. */
 const BUYS = [300, 165];
-const SALE = { company: 3, daysAgo: 15, units: 25 };
+const SALE = { company: 3, daysAgo: 15, units: 5 };
 /** Bought once and sold completely, so the demo has a stock that is no longer held. */
-const SOLD = { company: 17, boughtDaysAgo: 240, soldDaysAgo: 60, units: 40 };
+const SOLD = { company: 17, boughtDaysAgo: 240, soldDaysAgo: 60, units: 8 };
 /** The last payment comes out of the sale. */
-const PAYMENTS = { daysAgo: [132, 102, 72, 42, 12], amount: 4_000 };
-const DIVIDENDS = [{ daysAgo: 200, amount: 120 }, { daysAgo: 75, amount: 130 }];
-const FINAL_CASH = 5_000;
+const PAYMENTS = { daysAgo: [132, 102, 72, 42, 12], amount: 600 };
+const DIVIDENDS = [{ daysAgo: 200, amount: 24 }, { daysAgo: 75, amount: 26 }];
+const FINAL_CASH = 2_500;
 const FILE_DAYS_AGO = 3;
 
-/** Round-number holdings in invented companies, at prices the demo market really had on those days. */
+/** Small holdings in invented companies, under $50,000 in all so nobody is put off, at prices the demo market really had on those days. */
 export async function createDemoPortfolio(market: ProviderSet, now: Timestamp): Promise<Portfolio> {
   const today = localDate(now);
   let portfolio: Portfolio = EMPTY_PORTFOLIO;
@@ -50,7 +50,7 @@ export async function createDemoPortfolio(market: ProviderSet, now: Timestamp): 
     }
     // Cheaper companies get more units, so the list has a spread of sizes.
     const price = DEMO_COMPANIES[index]?.price ?? 100;
-    const units = price > 200 ? 20 : price > 50 ? 50 : 200;
+    const units = price > 200 ? 3 : price > 50 ? 10 : 30;
     BUYS.forEach((daysAgo) => add('buy', daysAgo, units));
     if (index === SALE.company) add('sell', SALE.daysAgo, SALE.units);
   }
