@@ -62,8 +62,8 @@ Agreed with the owner on 27 December 2026. Sections below describe the whole app
 4. Day gain = units × (price − previous close), at the current exchange rate. *Proposed default: Yahoo may calculate this differently, so compare the two.*
 5. Market value uses the latest regular-session price. Pre-market and after-hours moves are shown separately.
 6. Return measures stocks only and must not count a purchase as a gain or a sale as a loss:
-   - Gain over a range = value now − value at the start − purchases + sales. Its percentage is that gain ÷ (value at the start + purchases).
-   - 1D uses the previous close, at the current exchange rate. ALL compares the units still held with what they cost.
+   - Gain over a range = value now − value at the start − purchases + sales. Its percentage is that gain ÷ the most money in shares at once over the range: value at the start, plus purchases, less sales, at its highest (`mostInvested`; owner, 30 December 2026). Adding up every purchase would count money again each time it is reused after a sale, and make a loss look small.
+   - 1D uses the previous close, at the current exchange rate. ALL counts everything since the first trade, sales included, so it equals Total profit (owner, 30 December 2026). Home calls it "all time". A stock's row counts its own earlier sales too, as every other range does.
    - Stocks sold completely during the range still count. Cash never does, although the total includes it.
    - A sale takes the same share from each earlier buy, so the profits of the buys add up to the profit still held.
    - A position entered as "Already hold" counts from its entered date, and the screen says "since" that date.

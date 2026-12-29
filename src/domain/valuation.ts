@@ -6,10 +6,19 @@ import type { DailySeries, IsoDate, Quote, Trade } from './types';
 export interface Gain {
   /** In the home currency. */
   amount: number;
-  /** What the percentage is measured against. */
+  /** What the percentage is measured against: the most money that was in shares at once (`mostInvested`). */
   base: number;
+  /** What was already there when the range began. */
+  start: number;
+  /** Money that went in and out after that. */
+  flows: readonly MoneyFlow[];
   /** Set when the gain covers less than the range asked for, because records start later. */
   since: IsoDate | null;
+}
+
+/** A purchase, or a sale, which is below zero. In the home currency. */
+export interface MoneyFlow extends Pick<Trade, 'date' | 'enteredAt'> {
+  amount: number;
 }
 
 export interface HoldingInputs {
@@ -39,21 +48,25 @@ export function valueHolding(inputs: HoldingInputs, range: Range, today: IsoDate
 function gainOver(range: Range, inputs: HoldingInputs, position: Position, value: number, today: IsoDate): Gain | null {
   if (range === '1D') {
     const { quote, rate } = inputs;
-    if (position.units === 0) return { amount: 0, base: 0, since: null };
+    if (position.units === 0) return makeGain(value, 0);
     if (!quote || rate === null || quote.previousClose === null) return null;
-    const base = position.units * quote.previousClose * rate;
-    return { amount: value - base, base, since: null };
+    return makeGain(value, position.units * quote.previousClose * rate);
   }
   const start = rangeStart(range, today);
-  if (start === null) return { amount: value - position.costHome, base: position.costHome, since: null };
-  return gainSince(start, inputs, value);
+  return start === null ? gainFromStart(inputs, value) : gainSince(start, inputs, value);
+}
+
+/** Everything made or lost, on what has been sold as well as what is still held. */
+function gainFromStart({ trades }: HoldingInputs, value: number): Gain {
+  const opening = trades.filter(({ side }) => side === 'opening').reduce((sum, { totalHome }) => sum + totalHome, 0);
+  return makeGain(value, opening, flowsOf(trades));
 }
 
 /**
  * Gain since a date, leaving out money added or taken away:
  *
  *   gain = value now − value at the start − purchases since + sales since
- *   gain % = gain ÷ (value at the start + purchases since)
+ *   gain % = gain ÷ the most money in shares at once since the start
  *
  * An opening position joins at its market value on the day it was entered, because
  * what it did before then is not known.
@@ -65,31 +78,51 @@ function gainSince(start: IsoDate, inputs: HoldingInputs, value: number): Gain |
     return close === null || rate === null ? null : units * close * rate;
   };
 
-  let base = 0;
-  let salesSince = 0;
+  let atStart = 0;
   let since: IsoDate | null = null;
 
   const unitsAtStart = buildPosition(inputs.trades.filter((trade) => trade.date <= start)).units;
   if (unitsAtStart > 0) {
     const startValue = marketValue(unitsAtStart, start);
     if (startValue === null) return null;
-    base += startValue;
+    atStart += startValue;
   }
 
-  for (const trade of inputs.trades) {
-    if (trade.date <= start) continue;
-    if (trade.side === 'sell') {
-      salesSince += trade.totalHome;
-    } else if (trade.side === 'buy') {
-      base += trade.totalHome;
-    } else {
-      const openingValue = marketValue(trade.units, trade.date);
-      if (openingValue === null) return null;
-      base += openingValue;
-      since = laterDate(since, trade.date);
-    }
+  const tradesSince = inputs.trades.filter((trade) => trade.date > start);
+  for (const trade of tradesSince) {
+    if (trade.side !== 'opening') continue;
+    const openingValue = marketValue(trade.units, trade.date);
+    if (openingValue === null) return null;
+    atStart += openingValue;
+    since = laterDate(since, trade.date);
   }
-  return { amount: value + salesSince - base, base, since };
+  return makeGain(value, atStart, flowsOf(tradesSince), since);
+}
+
+function makeGain(value: number, start: number, flows: readonly MoneyFlow[] = [], since: IsoDate | null = null): Gain {
+  const amount = flows.reduce((sum, flow) => sum - flow.amount, value - start);
+  return { amount, base: mostInvested(start, flows), start, flows, since };
+}
+
+/** An opening position is left out, because no sale here paid for it. It counts from the start instead. */
+function flowsOf(trades: readonly Trade[]): MoneyFlow[] {
+  return trades.filter(({ side }) => side !== 'opening')
+    .map(({ side, totalHome, date, enteredAt }) => ({ date, enteredAt, amount: side === 'sell' ? -totalHome : totalHome }));
+}
+
+/**
+ * The most money that was in shares at once. A sale takes money back out, so buying something else with it
+ * adds nothing. Adding up every purchase instead would count that money again each time, and make a loss
+ * look small. A loss can never be more than this, so it never passes 100%.
+ */
+function mostInvested(start: number, flows: readonly MoneyFlow[]): number {
+  let invested = start;
+  let most = start;
+  for (const { amount } of [...flows].sort((a, b) => a.date.localeCompare(b.date) || a.enteredAt - b.enteredAt)) {
+    invested += amount;
+    most = Math.max(most, invested);
+  }
+  return most;
 }
 
 export function gainPercent(gain: Pick<Gain, 'amount' | 'base'>): number | null {
@@ -101,17 +134,21 @@ export interface TotalGain extends Gain {
   missing: number;
 }
 
+/** The base is worked out again from all the flows together, because one stock's sale can pay for another. */
 export function sumGains(gains: readonly (Gain | null)[]): TotalGain {
-  const total: TotalGain = { amount: 0, base: 0, since: null, missing: 0 };
+  const flows: MoneyFlow[] = [];
+  const total: TotalGain = { amount: 0, base: 0, start: 0, flows, since: null, missing: 0 };
   for (const gain of gains) {
     if (!gain) {
       total.missing += 1;
       continue;
     }
     total.amount += gain.amount;
-    total.base += gain.base;
+    total.start += gain.start;
+    for (const flow of gain.flows) flows.push(flow);
     total.since = laterDate(total.since, gain.since);
   }
+  total.base = mostInvested(total.start, flows);
   return total;
 }
 

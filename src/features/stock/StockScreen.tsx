@@ -1,5 +1,5 @@
 import {
-  averagePaidIn, HOME_CURRENCY, isStockInHome, listSold, positionOf, pricedFrom, RANGE_NAMES, removeFromWatchlist, sessionAt, type Instrument, type Quote,
+  averagePaidIn, HOME_CURRENCY, isStockInHome, listSold, positionOf, pricedFrom, priceSince, removeFromWatchlist, sessionAt, type Instrument, type Quote,
 } from '../../domain';
 import {
   Actions, Amounts, Button, Card, formatDate, formatMoney, formatMove, formatPercent, formatPrice, formatUnits, Icon, IconButton, MASK, Move, moveColour, ScreenHeader,
@@ -29,7 +29,7 @@ export function StockScreen({ instrument, isBeside }: { instrument: Instrument; 
   const source = portfolio.instruments[pricedFrom(instrument).id];
   const hasTrades = portfolio.trades.some((trade) => trade.instrumentId === id);
   const { change, changeBase } = state.chart;
-  const since = range === 'ALL' && !hasTrades ? 'since records start' : RANGE_NAMES[range];
+  const since = priceSince(range, hasTrades);
 
   return (
     <div className={styles.page}>

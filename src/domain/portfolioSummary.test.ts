@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createInstrument } from './instrument';
+import { currentPoint, splitProfit } from './portfolioHistory';
 import { summarise, type MarketView } from './portfolioSummary';
 import { EMPTY_PORTFOLIO } from './portfolio';
 import type { Portfolio, Quote, Trade } from './types';
@@ -36,6 +37,12 @@ describe('summarise', () => {
   it('measures return on stocks only, so cash does not water it down', () => {
     const { gain } = summarise(portfolio, both, '1D', '2026-01-10');
     expect(gain).toMatchObject({ amount: -20, base: 820 });
+  });
+
+  it('makes ALL the same as the total profit under the arrow', () => {
+    const { gain } = summarise(portfolio, both, 'ALL', '2026-01-10');
+    expect(gain.amount).toBe(210);
+    expect(gain.amount).toBeCloseTo(splitProfit(portfolio, currentPoint(portfolio, both, Date.parse('2026-01-10T00:00:00Z'))).total);
   });
 
   it('leaves out a stock with no price and says so', () => {

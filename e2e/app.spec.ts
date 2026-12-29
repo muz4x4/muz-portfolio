@@ -37,6 +37,23 @@ test('the demo opens, draws a chart and fits the screen', async ({ app }) => {
   await expect(app.locator('canvas').first()).toBeVisible();
 });
 
+test('the Portfolio box stays the same height on every range', async ({ app }) => {
+  await app.getByRole('button', { name: /Try the demo/ }).click();
+  await show(app, 'home');
+  const box = app.locator('section', { has: app.getByRole('heading', { name: 'Portfolio', exact: true }) });
+  const ranges = app.getByRole('group', { name: 'Time range' }).first();
+  for (const width of [320, 390]) {
+    await app.setViewportSize({ width, height: 844 });
+    const heights = new Set<number>();
+    for (const range of ['1D', '5D', '1M', '6M', 'YTD', '1Y', '5Y', 'ALL']) {
+      await ranges.getByRole('button', { name: range, exact: true }).click();
+      await expect(ranges.getByRole('button', { name: range, exact: true })).toHaveAttribute('aria-pressed', 'true');
+      heights.add(await box.evaluate((element) => Math.round(element.getBoundingClientRect().height)));
+    }
+    expect([...heights], `heights at ${width} wide`).toHaveLength(1);
+  }
+});
+
 test('the last button on a screen scrolls clear of the edge', async ({ app }) => {
   await app.getByRole('button', { name: /Try the demo/ }).click();
   await show(app, 'stock/stock:DEMO1');

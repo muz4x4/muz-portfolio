@@ -133,11 +133,12 @@ function Hero({ summary, range, isHidden }: { summary: PortfolioSummary; range: 
         )}
       </div>
       <div className={styles.change}>
-        {isGainKnown && (
-          <div className={styles.gain} data-direction={moveColour(gain.amount)}>
-            <span>{formatMove(gain.amount, { isHidden })}</span>
-            <span>{formatPercent(gainPercent(gain))}</span>
-            <small>{period}</small>
+        {holdings.length > 0 && (
+          <div className={styles.gain} data-direction={moveColour(isGainKnown ? gain.amount : null)}>
+            {isGainKnown && <>
+              <div><span>{formatMove(gain.amount, { isHidden })}</span> <span>{formatPercent(gainPercent(gain))}</span></div>
+              <small>{period}</small>
+            </>}
           </div>
         )}
         {hasAssets && (

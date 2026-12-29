@@ -1,6 +1,6 @@
 import { useId, useMemo, useRef, useState } from 'react';
 import {
-  ANALYSIS_RANGES, closeOn, DEFAULT_ANALYSIS_SWITCHES, MOST_COMPARED, positionOf, RANGE_NAMES, rangeStart, tradesOf, type AnalysisMode, type AnalysisOptions,
+  ANALYSIS_RANGES, closeOn, DEFAULT_ANALYSIS_SWITCHES, MOST_COMPARED, positionOf, priceSince, rangeStart, tradesOf, type AnalysisMode, type AnalysisOptions,
   type Instrument, type Portfolio, type Range,
 } from '../../domain';
 import { Amounts, formatPercent, Move, moveColour, Segments } from '../../ui';
@@ -64,7 +64,7 @@ export function AnalysisScreen({ instrument }: { instrument: Instrument }) {
         <header className={styles.header}>
           <button type="button" className={styles.close} onClick={goBack}>Close</button>
           <h1>{instrument.kind === 'stock' ? instrument.symbol : instrument.name}</h1>
-          <PriceNow instrument={instrument} prices={prices[0]} from={from} since={range === 'ALL' && trades.length === 0 ? 'since records start' : RANGE_NAMES[range]} />
+          <PriceNow instrument={instrument} prices={prices[0]} from={from} since={priceSince(range, trades.length > 0)} />
           <DemoTag />
         </header>
         <Segments label="What to look at" options={MODES} value={options.mode} onChange={changeMode} />

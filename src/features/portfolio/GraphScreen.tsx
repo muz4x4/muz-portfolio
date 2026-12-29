@@ -63,7 +63,7 @@ function PortfolioGraph({ graph }: { graph: Exclude<Graph, 'assets'> }) {
       <div className={styles.top}>
         <div className={styles.amount}>{graph === 'profit' ? formatMove(current, { isHidden }) : formatMoney(current, { decimals, isHidden })}</div>
         <div className={styles.change}>
-          {change !== null && <Move direction={moveColour(change)}>{formatMove(change, { decimals, isHidden })}{percent !== null && ` (${formatPercent(percent)})`}{graph === 'value' && (change < 0 ? ' lost on stocks' : ' made on stocks')}{isTotal && ' on stocks and valuations'} {range === 'ALL' ? 'since the start' : RANGE_NAMES[range]}</Move>}
+          {change !== null && <Move direction={moveColour(change)}>{formatMove(change, { decimals, isHidden })}{percent !== null && ` (${formatPercent(percent)})`}{graph === 'value' && (change < 0 ? ' lost on stocks' : ' made on stocks')}{isTotal && ' on stocks and valuations'} {RANGE_NAMES[range]}</Move>}
         </div>
         {(graph === 'value' || isTotal) && <FlowsLeftOut from={first} isFromStart={range === 'ALL'} assetsAdded={isTotal ? addedSince(portfolio, from) : 0} isHidden={isHidden} />}
       </div>

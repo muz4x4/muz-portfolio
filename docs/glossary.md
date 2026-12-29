@@ -50,7 +50,8 @@ One word for one idea. Use these words in code, tests and comments. The types ar
 | **sample** | A price kept from the live feed every five minutes, to fill the hours intraday history leaves out. |
 | **rate** | Home currency for one unit of another currency. |
 | **range** | The period being looked at: 1D, 5D, 1M, 6M, YTD, 1Y, 5Y or ALL. |
-| **gain** | How much the stocks made or lost over a range, leaving out money added or taken out. |
+| **gain** | How much the stocks made or lost over a range, sales included, leaving out money added or taken out. |
+| **most invested** | The most money that was in shares at once over a range. A gain's percentage is measured against it. |
 | **lookup** | How far a search for a stock has got. |
 | **ticker display** | One live price and its chart, filling a screen that stays on. |
 | **period** | How far back the ticker display goes: 1H, 4H, 1D or 1W. Each ticker has its own, unlike the shared **range**. |
