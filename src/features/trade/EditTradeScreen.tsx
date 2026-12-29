@@ -66,7 +66,7 @@ function EditTrade({ instrument, trade, onCancel }: { instrument: Instrument; tr
       {problem && <div style={{ padding: '0 12px' }}><Message tone="problem">{problem}</Message></div>}
       <Actions>
         {isDeleting
-          ? <Row title="Delete this trade?" detail={isFromBroker ? 'You can put it back later, in Settings, Changes.' : 'You can bring it back in Settings, Changes, until you close the app.'} end={<Button look="danger" style={{ width: 'auto' }} onClick={() => void finish(store.deleteTrade(trade.id))}>Delete</Button>} />
+          ? <Row title="Delete this trade?" detail={isFromBroker ? 'You can put it back later, in Settings, Changes.' : 'You can bring it back in Settings, Changes, until you close the app.'} end={<Button look="danger" style={{ width: 'auto' }} onClick={() => void finish(store.deleteTrades([trade.id]))}>Delete</Button>} />
           : <Button look="danger" onClick={() => setIsDeleting(true)}>Delete this trade</Button>}
       </Actions>
       <Note>Changing or deleting recalculates your units, average price and gains. {cashNow(portfolio)?.source === 'records' ? 'Cash follows by itself.' : 'Cash stays as it is.'}</Note>

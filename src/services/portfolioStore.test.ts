@@ -19,7 +19,7 @@ it('notes the time of every change, so two devices can be merged later', async (
   const store = createPortfolioStore(createMemoryRepository(start), start, () => 5);
   await store.saveTrade(demo, { id: 'a', instrumentId: demo.id, side: 'buy', units: 1, priceEach: 1, totalHome: 1, date: '2026-01-01', reference: null, source: 'typed', enteredAt: 1 });
   expect(store.get().portfolio.changes.trades).toEqual({ a: 5 });
-  await store.deleteTrade('a');
+  await store.deleteTrades(['a']);
   expect(store.get().portfolio.changes).toMatchObject({ trades: {}, deletedTrades: { a: 6 } }); // Always later than the version it replaces.
 });
 
@@ -83,7 +83,7 @@ it('brings back a deleted trade, and no longer calls it deleted', async () => {
   let time = 0;
   const store = createPortfolioStore(createMemoryRepository(start), start, () => (time += 1));
   await store.saveTrade(demo, { id: 'a', instrumentId: demo.id, side: 'buy', units: 1, priceEach: 1, totalHome: 1, date: '2026-01-01', reference: null, source: 'typed', enteredAt: 1 });
-  await store.deleteTrade('a');
+  await store.deleteTrades(['a']);
   await store.undo();
   expect(store.get().portfolio.instruments).toHaveProperty([demo.id]);
   expect(store.get().portfolio.changes).toMatchObject({ trades: { a: 3 }, deletedTrades: {} });

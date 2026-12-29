@@ -4,7 +4,7 @@ A private replacement for the Yahoo Finance app: no ads, no tracking, only the p
 
 Muz owns the project and is its first user. The app is public, so design every feature for any user: nothing about one person's accounts, assets, broker or holdings belongs in the code, the help or this brief.
 
-**Status: Muz said "build" on 27 December 2026. Version 1 is being released.** The repo is public.
+**Stage: Live** (Muz, 29 December 2026), because the app holds real data. Section 8, Releases, says what may be merged without asking. The repo is public.
 
 Read this file first, then `docs/glossary.md` for the words the code uses. Updated 29 December 2026.
 
@@ -49,7 +49,7 @@ This is the main screen, because stocks change the most. Muz agreed the designs 
 5. **Top line:** the version, which changes colour when a new one is ready; a small backup light; the demo button; an eye that hides dollar amounts; Help; and a large settings gear. On a narrow phone the version is cut short before anything is pushed off (Muz, 29 December 2026).
 6. When a backup is overdue, the small light becomes a large red bar, and a pop-up must be answered once a day.
 7. **Profit so far,** once anything has been sold: on sales, on what is still held, and the total, whatever the range (Muz, 29 December 2026). It is folded away under an arrow on the portfolio card, and the device remembers if it was left open. The total is the profit graph's latest figure, and the split uses average cost.
-8. No bar of tabs (Muz, 29 December 2026). Everything opens from Home, and every other screen has a Back button in a header that stays in view. Cash is the $ button on the portfolio card, and the Cash row. Adding a trade is in Settings only, because most trades come from the broker's files.
+8. No bar of tabs (Muz, 29 December 2026). Everything opens from Home, and every other screen has a Back button, and the gear in the same place as on Home (`HeaderEnd`; a phone held sideways is the exception, because Home has two columns there), in a header that stays in view. Cash is the $ button on the portfolio card, and the Cash row. Adding a trade is in Settings only, because most trades come from the broker's files.
 9. A wide screen shows Home and the open screen side by side. Only one set of range buttons ever shows: when a stock's chart is beside Home, the buttons under the chart change both.
 
 ### Ticker display
@@ -71,6 +71,9 @@ In Settings (Muz, 29 December 2026). After a change, `ChangeNotice` shows a bar 
 
 1. **Recent changes:** the same steps that Undo takes back, in words, with their times. Going back to one takes back every change after it, and all of them can be brought back. Kept only while the app is open.
 2. **Broker's trades the user changed:** the broker's figures beside the user's, and "Put back", which is itself a change that Undo can take back. A corrected trade holds the broker's figures in `original`. A deleted one is in `removedTrades`. Both are saved, backed up and synced (`brokerTrades.ts`), since saved format 4. Trades changed before 0.10.0 have neither.
+
+### Several trades at once
+Under a stock's trades, "Select several to delete" shows once two or more were typed. Trades from a broker's file can't be selected, for the reason above.
 
 ### Demo
 Fifteen invented companies with moving prices, for trying the app or showing someone. It uses no network and never touches real data. An orange bar and purple cards make it obvious, and buttons in the bar reset it or go back.
@@ -146,7 +149,7 @@ Rules:
 - The main button of a long screen stays in view (`MainAction`), and a long list folds away, so nobody has to guess that there is more below (Muz, 29 December 2026).
 - A step never moves on by itself after a success. It says so and waits for Next.
 - Show the chosen passphrase in plain view, then have it typed or pasted once more in `PassphraseField`: a password box with a hidden username of "Muz Portfolio", so the device's password manager files it under the app's name and Face ID can fill it in (Muz, 29 December 2026, as in Spend Analyser). Saving it with Face ID worked on Muz's own device; filling it in on a second one is UNVERIFIED.
-- Every step can be skipped and finished later from Settings. The passphrase step is passed over after a restore, which already sets it. Closing the app loses nothing.
+- Every step can be skipped. After leaving part way, Home has a Finish setup button until the last step is reached (`setupLeftAt`). Someone who finished once never sees it again. The passphrase step is passed over after a restore, which already sets it. Closing the app loses nothing.
 - Say what works without each step. Without a Finnhub key, for example, only crypto is live.
 - Explain what each company will learn before sending the user to it.
 - The same screens are used in Settings, so there is one version of each form.
@@ -482,7 +485,7 @@ Muz wants quick versions to try, so match the testing to the risk. Rules about m
 
 `src/features/app.test.tsx` opens every screen in the demo, so add each new screen to its list. `npm run e2e` runs the built app in real browsers. GitHub runs it on every pull request in Chromium and in WebKit, Safari's engine. `main` requires the `test` check, which passes only when the `code` and `browser` jobs both have. `@playwright/test` is held at an exact version to match the browsers in Claude's build environment, which has only Chromium.
 
-`scripts/pick-tests.ts` decides from the files changed whether a pull request gets the **fast** or the **full** browser tests. Anything that isn't plainly small gets the full ones. They add phones and tablets in both directions, desktop size, US dates in another time zone, a slow phone and connection, thousands of trades, and updating from the version on `main` (`e2e/full`). Run them here with `FULL_TESTS=yes npm run e2e -- --project=chromium-desktop`, and set `BUILT_BEFORE` to a built copy of `main` for the update test.
+`scripts/pick-tests.ts` decides from the files changed whether a pull request gets the **fast** or the **full** browser tests. Anything that isn't plainly small gets the full ones, and a small one gets them after its release. They add phones and tablets in both directions, desktop size, US dates in another time zone, a slow phone and connection, thousands of trades, and updating from the version on `main` (`e2e/full`). Run them here with `FULL_TESTS=yes npm run e2e -- --project=chromium-desktop`, and set `BUILT_BEFORE` to a built copy of `main` for the update test.
 
 What no test covers is a real iPhone or iPad, the real price feeds and real Google Drive. Try those before Muz stops using Yahoo, and when Muz asks.
 
@@ -490,9 +493,9 @@ Where the shared release steps for Muz's apps ask for more testing or help updat
 
 ### Releases
 1. Small, frequent versions. Merging to `main` updates the live app, and GitHub deploys only when the checks pass. The app switches by itself (section 7).
-2. **Claude may squash-merge small changes without asking, once the checks pass** (Muz, 27 December 2026). This replaces the rule in the shared release steps that every merge needs a yes.
-3. **Ask Muz first for a really big change.** Treat these as big: changing how saved data or backups are stored, removing a feature, changing how money is calculated, adding a paid service, account or permission, replacing a main part of the stack, or anything that weakens privacy. If unsure, ask.
-4. **Rolling back** means releasing the earlier code again as a new version. It does not undo changes to saved data, so a new data format must keep the old data until the new version is proven. That is why those changes are always big.
+2. **A small change goes out by itself:** Claude may squash-merge it once the checks pass (Muz, 27 December 2026). GitHub then runs the full browser tests on it as well, without holding up the release. If they fail, fix it or roll back.
+3. **A major change needs Muz's yes each time** (Muz, 29 December 2026). Major means it touches saved data, backup, syncing, updating, security or money, how money is calculated included. So does removing a feature, adding a paid service, account or permission, replacing a main part of the stack, or weakening privacy. If `pick-tests` says `full`, or you are unsure, treat it as major, unless it changes only tests or checks.
+4. **Rolling back** means releasing the earlier code again as a new version. It does not undo changes to saved data, so a new data format must keep the old data until the new version is proven. That is why those changes are always major.
 5. The version number lives in `package.json` only, and the build copies it into the app. Each release adds a line or two to `CHANGELOG.md`. The update button reads a small version file published with the app.
 6. Vite must be set to serve from `/muz-portfolio/`. Renaming the repo would change the address and leave saved data behind.
 
@@ -594,7 +597,7 @@ This covers code, tests, comments, commit messages, branch names, pull requests,
 - `docs/glossary.md`: the words the code uses.
 - `CHANGELOG.md`: what each version changed, for users.
 - `scripts/`: the personal-data check, the licence list made by the build, and the help's pictures.
-- `.github/workflows/checks.yml`: the checks on every pull request, and the release when `main` changes.
+- `.github/workflows/checks.yml`: the checks on every pull request, and the release when `main` changes. `browser.yml` beside it runs the browser tests, fast or full.
 - `e2e/`: the tests that use real browsers.
 - `tests/api-test.html`: browser test page for Finnhub, Coinbase, CoinGecko, Frankfurter and Twelve Data.
 - `.gitignore`: files that must never be committed.

@@ -57,7 +57,7 @@ export const gettingStarted: HelpSection = {
         <ol className={styles.points}>
           <li>Add the app to your Home Screen before you enter anything. On an iPhone or iPad, tap Share, then Add to Home Screen. Then open it from its new icon.</li>
           <li>Tap Set up, and follow the steps. It takes 15 to 30 minutes.</li>
-          <li>Skip any step you like. To come back, tap the gear, then Setup guide.</li>
+          <li>Skip any step you like. To come back, tap Finish setup on Home. The guide is always in Settings too.</li>
         </ol>
       </Illustrated>
     )],
@@ -78,7 +78,7 @@ export const findingYourWay: HelpSection = {
           <li><strong>Demo.</strong> Made-up data to try things on. On a very small screen it’s only in Settings.</li>
           <li><strong>The eye.</strong> Hides your dollar amounts, for when someone is looking.</li>
           <li><strong>Help.</strong> This page.</li>
-          <li><strong>The gear.</strong> Settings.</li>
+          <li><strong>The gear.</strong> Settings. On a phone it’s at the top of every other screen too.</li>
         </ol>
         <p>Once Google Drive is connected, how your sync is going shows beside the light.</p>
       </>
