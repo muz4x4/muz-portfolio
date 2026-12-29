@@ -119,7 +119,10 @@ test('the gear is in the same place on every screen', async ({ app }) => {
   const gear = app.getByRole('button', { name: 'Settings', exact: true });
   await expect(gear).toBeInViewport();
   // On a phone held sideways, Home is in two columns and the gear ends the first, so the other screens are compared with each other.
-  if (await app.evaluate(() => innerWidth >= 600 && innerHeight < 500)) await show(app, 'cash');
+  if (await app.evaluate(() => innerWidth >= 600 && innerHeight < 500)) {
+    await show(app, 'cash');
+    await expect(app.getByRole('button', { name: 'Back', exact: true })).toBeVisible();
+  }
   const home = await gear.boundingBox();
   for (const screen of ['cash', 'money', 'watchlist', 'help', 'stock/stock:DEMO1', 'trades/stock:DEMO1']) {
     await show(app, screen);
