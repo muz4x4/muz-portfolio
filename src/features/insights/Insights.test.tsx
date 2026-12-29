@@ -89,6 +89,15 @@ it('opens Claude for a new one, waits in yellow, then says it is here', async ()
   cleanup();
 });
 
+it('puts the steps in Claude away once one has come, so a second task isn’t made by mistake', async () => {
+  const { user } = await open('insights-setup', [toInsightsRow(JSON.parse(example))]);
+  expect(await screen.findByText(/already writing your Insights/)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Copy the words for Claude' })).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Show the steps again' }));
+  expect(screen.getByRole('button', { name: 'Copy the words for Claude' })).toBeTruthy();
+  cleanup();
+});
+
 it('saves the link to the task, and refuses one that isn’t Claude’s', async () => {
   const { user, choices } = await open('insights-setup', []);
   const box = screen.getByLabelText('Link to your task');

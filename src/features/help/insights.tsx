@@ -27,9 +27,10 @@ export const insights: HelpSection = {
         <li>Tap Make the sheet. The app makes a sheet called Insights in your Drive.</li>
         <li>In Claude, open Settings, then Connectors, and connect Google Drive and Google Sheets.</li>
         <li>Back in the app, tap Copy the words for Claude. Paste them into a new chat in Claude and send them.</li>
-        <li>Say yes when Claude asks to use your Drive and your sheet. It sets up the schedule and writes the first one.</li>
-        <li>Claude gives you a link to the task. Paste it under Save the link to your task.</li>
-        <li>Open Insights from Home to read it.</li>
+        <li>Claude asks you to approve one scheduled task. Tap Schedule. It shouldn’t open any web pages in that chat. If it does, stop it.</li>
+        <li>Claude gives you a link to the task. Open it and tap Run now for the first one. If it asks to use your Drive or your sheet, choose to always allow it, so the morning runs don’t stop and wait.</li>
+        <li>Paste the same link in the app, under Save the link to your task.</li>
+        <li>In a few minutes, open Insights from Home to read it.</li>
       </ol>
     )],
     ['Get a new one now', (
@@ -49,7 +50,7 @@ export const insights: HelpSection = {
         <p>It changes what Claude writes about, not when it runs or how the page is laid out.</p>
       </Illustrated>
     )],
-    ['When it’s written', 'About 4, 5 and 6 am and 7:15 am Brisbane time, from Tuesday to Saturday. The last one comes after the US market closes. The schedule writes nothing on a US public holiday, so the last one stays, with its date. Each run uses some of your Claude allowance, whether you read it or not.'],
+    ['When it’s written', 'About 4:15, 5:15, 6:15 and 7:15 am Brisbane time, from Tuesday to Saturday. The last one comes after the US market closes. The schedule writes nothing on a US public holiday, so the last one stays, with its date. Each run uses some of your Claude allowance, whether you read it or not.'],
     ['How far to trust it', 'Claude writes it from news pages, so it can be wrong. The app refuses one whose figures don’t add up, but it can’t check the prices or the reasons. It uses what you held when you last opened this app, and says when that was. It isn’t financial advice.'],
     ['Who can read it', 'The sheet and your guide aren’t locked. Google, and anything you let into your Drive, can see which stocks you hold, what they’ve gained or lost, and what you watch. To stop, delete the task in Claude, turn off Show Insights on Home, and delete the sheet in your Drive.'],
   ],

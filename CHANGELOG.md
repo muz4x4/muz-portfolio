@@ -4,6 +4,7 @@
 - **New Insights now.** On Insights, it opens your task in Claude, where you tap Run now. The Insights button is yellow while the app waits, then green, and a message pops up if you’re still in the app. It works at any time, weekends too.
 - **Insights covers your watchlist.** The biggest moves in what you hold and what you watch are together at the top, and your whole watchlist has a section of its own.
 - **Summary for Claude now lists your watchlist,** if you have it turned on, so Claude can see what you follow.
+- **Setting up Insights is quicker.** Claude only makes one scheduled task, and doesn’t open a web page for each stock.
 - If you set up Insights before this version, copy the words for Claude again and ask it to update your task with them.
 
 ## 0.19.0

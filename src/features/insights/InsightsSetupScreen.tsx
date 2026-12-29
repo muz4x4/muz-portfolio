@@ -28,7 +28,6 @@ export function InsightsSetupScreen() {
 function Steps() {
   const { summary } = useApp();
   const { sharesSummary } = useStore(useWorkspace().choices);
-  const [isPromptOpen, setIsPromptOpen] = useState(false);
   return (
     <>
       <Stack><Message tone="warning"><strong>These files aren’t locked.</strong> Google, and any assistant you let into your Drive, can read which stocks you hold, how many, what they’ve gained or lost, and what you’re watching.</Message></Stack>
@@ -39,16 +38,7 @@ function Steps() {
       <SectionTitle title="2. Make the sheet" />
       <Sheet />
       <SectionTitle title="3. In Claude" />
-      <ol className={styles.steps}>
-        <li>You need a paid Claude account. In Settings, Connectors, connect <strong>Google Drive</strong> and <strong>Google Sheets</strong>.</li>
-        <li>Copy the words below and send them to Claude in a new chat. Say yes when it asks to use your Drive and your sheet.</li>
-      </ol>
-      <Actions>
-        <CopyButton label="Copy the words for Claude" text={INSIGHTS_PROMPT} fallback="Tap See the words, then press and hold to copy them." />
-        <LinkButton look="raised" href="https://claude.ai/new">Open Claude</LinkButton>
-        <Button look="link" aria-expanded={isPromptOpen} onClick={() => setIsPromptOpen(!isPromptOpen)}>{isPromptOpen ? 'Hide the words' : 'See the words'}</Button>
-      </Actions>
-      {isPromptOpen && <p className={styles.words}>{INSIGHTS_PROMPT}</p>}
+      <InClaude />
       <SectionTitle title="4. Save the link to your task" />
       <TaskLink />
       <SectionTitle title="5. Guide it, if you like" />
@@ -58,6 +48,37 @@ function Steps() {
       <Note>Each run uses some of your Claude allowance, whether you read it or not. Claude knows what you hold only as of the last time you opened this app, and the page says when that was.</Note>
       <Note>On a day the US market is closed, the schedule writes nothing and the last one stays, with its date. New Insights now works at any time.</Note>
       <Note>To stop it, delete the task in Claude and turn off the switch above. You can delete the sheet in your Drive.</Note>
+    </>
+  );
+}
+
+/** Done only once. When one has already come, the steps are put away, so nobody makes a second task by mistake. */
+function InClaude() {
+  const { latest } = useStore(useApp().insights.state);
+  const [isWanted, setIsWanted] = useState(false);
+  const [isPromptOpen, setIsPromptOpen] = useState(false);
+  if (latest && !isWanted) {
+    return (
+      <>
+        <Stack><Message tone="good">Claude is already writing your Insights ✓ There’s nothing more to do here.</Message></Stack>
+        <Actions><Button look="link" onClick={() => setIsWanted(true)}>Show the steps again</Button></Actions>
+      </>
+    );
+  }
+  return (
+    <>
+      <ol className={styles.steps}>
+        <li>You need a paid Claude account. In Settings, Connectors, connect <strong>Google Drive</strong> and <strong>Google Sheets</strong>.</li>
+        <li>Copy the words below and send them to Claude in a new chat. It asks you to approve one scheduled task. Tap <strong>Schedule</strong>.</li>
+        <li>Open the link Claude gives you to the task, and tap <strong>Run now</strong> for the first one.</li>
+      </ol>
+      <Actions>
+        <CopyButton label="Copy the words for Claude" text={INSIGHTS_PROMPT} fallback="Tap See the words, then press and hold to copy them." />
+        <LinkButton look="raised" href="https://claude.ai/new">Open Claude</LinkButton>
+        <Button look="link" aria-expanded={isPromptOpen} onClick={() => setIsPromptOpen(!isPromptOpen)}>{isPromptOpen ? 'Hide the words' : 'See the words'}</Button>
+      </Actions>
+      {isPromptOpen && <p className={styles.words}>{INSIGHTS_PROMPT}</p>}
+      <Note>If Claude starts opening web pages in that chat, stop it. It only needs to make the task.</Note>
     </>
   );
 }
