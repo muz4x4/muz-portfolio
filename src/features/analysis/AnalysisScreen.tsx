@@ -110,7 +110,7 @@ function Mode(props: ModeProps) {
       return <PriceMode {...props} />;
     case 'holding':
       return props.trades.length === 0
-        ? <div className={styles.empty}>You haven’t held this one, so there’s no value to show. Add a trade on its page first.</div>
+        ? <div className={styles.empty}>You haven’t held this one, so there’s no value to show. If you have, load your broker’s files, or add a trade in Settings.</div>
         : <HoldingMode {...props} />;
     case 'compare':
       return props.instruments.length === 1 ? <div className={styles.empty}>Choose something to compare it with.</div> : <CompareMode {...props} />;

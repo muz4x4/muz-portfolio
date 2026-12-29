@@ -57,7 +57,6 @@ describe('every screen opens', () => {
     [{ screen: 'ticker', id: coin }, /Minimise/],
     [{ screen: 'trades', id: stock }, /buys and sells/],
     [{ screen: 'typed-price', id: stock }, /Price of DEMO1/],
-    [{ screen: 'trade-in', id: stock }, /You hold/],
     [{ screen: 'graph', id: 'value' }, /Portfolio value/],
     [{ screen: 'graph', id: 'profit' }, /Profit and loss/],
     [{ screen: 'graph', id: 'cash' }, /^Cash$/],

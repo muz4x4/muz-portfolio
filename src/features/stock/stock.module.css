@@ -1,5 +1,6 @@
 .top { padding: 0 16px; }
 .price { font: 700 44px/1.05 var(--heading); }
+.price small { margin-right: 0.15em; font-size: 0.4em; color: var(--muted); }
 .change { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; margin-top: 4px; min-height: 20px; line-height: 20px; font-weight: 700; }
 .own { color: var(--muted); font-weight: 400; }
 /* One height, whether or not there is a price to show, so the chart starts at the same place for every stock. */
@@ -44,13 +45,15 @@
   .chart, .sessions, .reference, .tools { grid-column: 1 / 3; }
   .chart { height: var(--chart-height, 190px); }
 }
-@media (min-width: 744px) and (min-height: 500px) {
-  .chart { height: var(--chart-height, 380px); }
+@media (min-height: 500px) {
   /* The chart takes whatever height is left, so the buttons under it stay put, at the bottom of the screen. App keeps --end clear below them. */
   .page { min-height: calc(100% - var(--end)); display: flex; flex-direction: column; }
   .page .top { flex: 1; display: flex; flex-direction: column; }
-  .page .chart { flex: 1 0 200px; height: auto; position: relative; }
+  .page .chart { flex: 1 0 180px; height: auto; position: relative; }
   .page .chart > * { position: absolute; inset: 0; }
+}
+@media (min-width: 744px) and (min-height: 500px) {
+  .chart { height: var(--chart-height, 380px); }
   .actions > div { flex-flow: row wrap; padding: 12px 12px 0; }
   .actions > div > * { flex: 1 1 40%; }
   .facts { grid-template-columns: repeat(4, auto); }

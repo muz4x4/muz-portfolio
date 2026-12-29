@@ -6,7 +6,7 @@ import { currencySymbol } from '../currencySymbol';
 import { useApp, useIsOffline, useNow, useQuote, useStore, useWorkspace } from '../hooks';
 import { PriceAge } from '../PriceAge';
 import { goBack } from '../router';
-import { showPrice } from '../showPrice';
+import { showPrice, splitPrice } from '../showPrice';
 import { StockChart } from '../stock/StockChart';
 import { ExtendedPrice } from '../stock/StockScreen';
 import { useChart } from '../stock/useChart';
@@ -35,7 +35,7 @@ export function TickerScreen({ instrument }: { instrument: Instrument }) {
   const { change, changeBase } = state.chart;
   const code = isGold(instrument) ? name : symbol;
   const price = quote ? showPrice(instrument, quote.price) : 'No price yet';
-  const [, unit = '', figure = price] = /^([^\d]*\$)(.*)$/.exec(price) ?? [];
+  const { unit, figure } = splitPrice(price);
   const [x, y] = SHIFTS[minute % SHIFTS.length] ?? [0, 0];
 
   return (

@@ -40,7 +40,7 @@ test('the demo opens, draws a chart and fits the screen', async ({ app }) => {
 test('the last button on a screen scrolls clear of the edge', async ({ app }) => {
   await app.getByRole('button', { name: /Try the demo/ }).click();
   await show(app, 'stock/stock:DEMO1');
-  const last = app.getByRole('main').last().getByRole('button', { name: 'Add a trade' });
+  const last = app.getByRole('main').last().getByRole('button', { name: 'My buys and sells' });
   await expect(last).toBeVisible();
   await app.locator('main:visible').last().evaluate((screen) => { screen.scrollTo(0, screen.scrollHeight); });
   const button = await last.boundingBox();

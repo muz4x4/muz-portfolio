@@ -34,6 +34,17 @@
 * { box-sizing: border-box; }
 
 html, body, #root { height: 100%; }
+:root { --hidden-strip: 0px; }
+/*
+ * Opened upright from the Home Screen, an iPhone first gives the app one status bar less than the
+ * screen, and 100% then keeps it that short, with an empty strip at the bottom. Asking for the
+ * whole screen makes it grow. In a browser tab 100vh can reach under the browser's own bars.
+ */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html, body, #root { height: 100vh; }
+  /* Nothing once it has grown. If it doesn't, the last button can still be scrolled into view. */
+  :root { --hidden-strip: calc(100lvh - 100dvh); }
+}
 
 body {
   margin: 0;
