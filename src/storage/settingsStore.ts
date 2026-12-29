@@ -28,7 +28,8 @@ export interface DeviceSettings {
   priceAlerts: readonly PriceAlert[];
   /** Fingerprints of the broker accounts whose statements the user has agreed to load. */
   statementAccounts: readonly string[];
-  /** When each of those four last changed, for merging. Missing before 0.6.6. */
+  statementInbox: { isAutomatic: boolean; done: readonly string[] };
+  /** When each of those five last changed, for merging. Missing before 0.6.6. */
   choiceTimes: ChoiceTimes;
   /** The last prices seen, so the app opens offline with something to show. */
   lastQuotes: [instrumentId: string, quote: Quote][];

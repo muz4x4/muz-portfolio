@@ -40,6 +40,16 @@ export function readIgStatement(pages: readonly PlacedText[][], name: string): S
   return { kind: 'broker-statement', account, ...printed, opening, closing, trades, movements };
 }
 
+/** The same each time, on any device. `units` are below zero for a sale. */
+export function statementTradeId(code: string, date: IsoDate, units: number, totalHome: number): string {
+  return `statement:${code}:${date}:${units}:${totalHome}`;
+}
+
+/** The same id as IG's Transactions file gives it, so either can come first. */
+export function statementMovementId(number: string, amount: number): string {
+  return `ig:${fromStatementNumber(number)}:${amount}`;
+}
+
 const NOT_USED = 'Nothing in it was used. Remove it here, then load IG’s Transactions and Trade history files for those days instead.';
 const sumsFail = (name: string) => new ImportError(`The amounts in ${name} don’t add up to its closing cash. ${NOT_USED}`);
 
@@ -172,7 +182,7 @@ function readTrade({ when, code, details, type, isin, currency: code3, units: qu
   // Trade history gives each trade's date in UTC, so this one must agree.
   const date = new Date(moment.time).toISOString().slice(0, 10);
   return {
-    id: `statement:${code}:${date}:${units}:${totalHome}`, stock, side: known.side, units: count, priceEach, currency, totalHome, date, time: moment.time, reference: code,
+    id: statementTradeId(code, date, units, totalHome), stock, side: known.side, units: count, priceEach, currency, totalHome, date, time: moment.time, reference: code,
   };
 }
 
@@ -190,8 +200,7 @@ function readMovement({ when, code, details, type, amount: money, ...others }: S
   if (!moment || !known || amount === null || Math.sign(amount) !== known.sign || !isStatementNumber(code)) return null;
   if ([orderType, isin, currency, units, price, charges, gst, rate].some((cell) => cell !== '')) return null;
   return {
-    // The same id as IG's Transactions file gives it, so either can come first.
-    id: `ig:${fromStatementNumber(code)}:${amount}`, kind: known.kind, amount, date: moment.date, time: moment.time, note: tidyNote(details) || type, reference: code,
+    id: statementMovementId(code, amount), kind: known.kind, amount, date: moment.date, time: moment.time, note: tidyNote(details) || type, reference: code,
   };
 }
 

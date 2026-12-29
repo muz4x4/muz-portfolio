@@ -1,5 +1,5 @@
 import { DriveError, type DriveFile, type GoogleDrive } from '../backup';
-import { INBOX_COLUMNS, readCsv } from '../imports';
+import { INBOX_COLUMNS, readCsv, readInboxRow, type InboxStatement } from '../imports';
 import type { DriveFolder } from './driveFolder';
 import { DRIVE_PROBLEMS, STATUS_PROBLEMS } from './driveProblems';
 
@@ -7,14 +7,15 @@ const NAME = 'Statement inbox';
 const HEADINGS = INBOX_COLUMNS.join(',');
 
 export interface InboxContents {
-  rowCount: number;
-  newestKey: string | null;
+  statements: InboxStatement[];
+  /** The keys of rows that failed a check, so nothing on them can be used. */
+  unreadable: string[];
 }
 
 /**
  * A Google Sheet that the app makes, so an assistant the user has chosen can pass it broker
  * statements, one a row. The app can only see files it made, so the sheet has to start here.
- * It isn't encrypted. For now its rows are counted and never loaded.
+ * It isn't encrypted, and nothing in it is trusted. `statementLoader.ts` decides what to load.
  */
 export interface StatementInbox {
   /** Null if there is no sheet. */
@@ -46,7 +47,13 @@ export function createStatementInbox({ drive, folder, prepare, onSignedOut }: Pa
 
   async function read(id: string): Promise<InboxContents> {
     const { rows } = readCsv(await drive.readSheet(id));
-    return { rowCount: rows.length, newestKey: rows.at(-1)?.['key'] ?? null };
+    const contents: InboxContents = { statements: [], unreadable: [] };
+    for (const row of rows) {
+      const statement = await readInboxRow(row);
+      if (statement && row['checksum']) contents.statements.push({ checksum: row['checksum'], statement });
+      else contents.unreadable.push(row['key']?.slice(0, 80) || 'A row with no key');
+    }
+    return contents;
   }
 
   /** Problems stay on the inbox's own screen, because syncing still works without it. */
