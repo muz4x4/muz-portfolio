@@ -6,6 +6,7 @@ import { AnalysisScreen } from './analysis/AnalysisScreen';
 import styles from './App.module.css';
 import { BackupReminder } from './backups/BackupReminder';
 import { BackupScreen } from './backups/BackupScreen';
+import { ResumeBackup } from './backups/ResumeBackup';
 import { RestoreScreen } from './backups/RestoreScreen';
 import { CashScreen } from './cash/CashScreen';
 import { IgCheckScreen } from './cash/IgCheckScreen';
@@ -58,6 +59,7 @@ function Shell() {
       </Activity>
       {!isSettingUp && <AlertNotices />}
       {!isSettingUp && <BackupReminder />}
+      {!isSettingUp && <ResumeBackup />}
       <SaveProblem />
     </div>
   );
