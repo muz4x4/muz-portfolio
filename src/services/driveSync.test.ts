@@ -53,6 +53,8 @@ function pretendDrive() {
       return saved;
     },
     createFolder: async (name) => add({ name, role: 'folder' }),
+    createSheet: async ({ csv, ...file }) => add(file, csv),
+    readSheet: async (id) => get(id).text,
     async replace(id, text) {
       const saved = { ...get(id), text, checksum: `sum-${(writes += 1)}` };
       (files.has(id) ? files : binned).set(id, saved);
@@ -485,4 +487,49 @@ it('stays synced when price history can’t be sent, and leaves it a while', asy
   time += 31 * MINUTE;
   await phone.syncAll();
   expect(tries).toBe(2);
+});
+
+it('makes one statement inbox for every device, and reads its rows', async () => {
+  const { cloud, phone, pad } = await pair();
+  expect(await phone.sync.inbox.look()).toBeNull();
+  expect(await phone.sync.inbox.create()).toEqual({ rowCount: 0, newestKey: null });
+  expect(await pad.sync.inbox.create()).toEqual({ rowCount: 0, newestKey: null });
+  const sheets = [...cloud.files.values()].filter(({ role }) => role === 'inbox');
+  expect(sheets).toHaveLength(1);
+  const [sheet] = sheets;
+  if (!sheet) throw new Error('no sheet');
+  expect(sheet.text).toBe('version,key,contents,checksum');
+
+  cloud.files.set(sheet.id, { ...sheet, text: `${sheet.text}\r\n1,demo-1,"{""cash"":1}",sha256:00\r\n1,demo-2,{},sha256:01\r\n` });
+  expect(await pad.sync.inbox.look()).toEqual({ rowCount: 2, newestKey: 'demo-2' });
+  await phone.syncAll();
+  expect(phone.sync.state.get().status).toBe('synced');
+
+  cloud.moveToBin(sheet.id);
+  expect(await phone.sync.inbox.look()).toBeNull();
+});
+
+it('finds an inbox that a list of files doesn’t show yet, and keeps sync out of its problems', async () => {
+  const cloud = pretendDrive();
+  let fault: DriveError['reason'] | null = null;
+  const phone = await device({
+    ...cloud.drive,
+    list: async () => (await cloud.drive.list()).filter(({ role }) => role !== 'inbox'),
+    readSheet: async (id) => {
+      if (fault) throw new DriveError(fault);
+      return cloud.drive.readSheet(id);
+    },
+  });
+  await expect(phone.sync.inbox.look()).rejects.toThrow('Connect Google Drive first.');
+  await phone.sync.join('combine', null);
+  await phone.sync.inbox.create();
+  await phone.sync.inbox.create();
+  expect([...cloud.files.values()].filter(({ role }) => role === 'inbox')).toHaveLength(1);
+
+  fault = 'refused';
+  await expect(phone.sync.inbox.look()).rejects.toThrow('Google Drive refused');
+  expect(phone.sync.state.get()).toMatchObject({ status: 'synced', problem: null });
+  fault = 'signed-out';
+  await expect(phone.sync.inbox.look()).rejects.toThrow('Sign in to Google again');
+  expect(phone.sync.state.get().status).toBe('sign-in');
 });

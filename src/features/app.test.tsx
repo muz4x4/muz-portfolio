@@ -49,6 +49,7 @@ describe('every screen opens', () => {
     [{ screen: 'keys' }, /Price keys/],
     [{ screen: 'help' }, /Your profit figures/],
     [{ screen: 'drive' }, /Google Drive/],
+    [{ screen: 'statement-inbox' }, /Statement inbox/],
     [{ screen: 'ig-check' }, /IG check/],
     [{ screen: 'stock', id: stock }, /Ticker display/],
     [{ screen: 'stock', id: coin }, /In US\$/],

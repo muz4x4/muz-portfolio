@@ -1,5 +1,6 @@
 import type { Timestamp } from '../domain';
 import type { OpenedBackup } from './backups';
+import type { StatementInbox } from './statementInbox';
 import type { Store } from './store';
 
 export type DriveStatus = 'synced' | 'saving' | 'syncing' | 'sign-in' | 'offline' | 'problem' | 'passphrase';
@@ -37,6 +38,7 @@ export type OnStep = (step: string, fraction: number) => void;
 export interface DriveSync {
   isOffered: boolean;
   state: Store<DriveState>;
+  inbox: StatementInbox;
   /** Whether anything is being sent, fetched or backed up right now. */
   isWorking(): boolean;
   /** Leaves for Google's sign-in page. False if Google can't be reached. */

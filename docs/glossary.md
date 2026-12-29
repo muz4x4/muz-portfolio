@@ -53,6 +53,7 @@ One word for one idea. Use these words in code, tests and comments. The types ar
 | **workspace** | One set of data with its own prices. There are two: the user's own, and the demo. |
 | **lock** | The key made from the backup passphrase. |
 | **device file** | One device's own encrypted copy in Google Drive. Only that device writes it, and the others merge it in. |
+| **statement inbox** | A Google Sheet the app makes in Drive, so an assistant can pass it broker statements, one a row. Not encrypted. |
 | **choice** | Something the user has chosen that isn't money: a chart option or a price alert. Backed up and synced one by one. |
 | **shared history** | The daily prices that devices and file backups pass on, so they aren't all downloaded again. |
 | **unfinished backup** | One that began and hasn't ended, because the app was left or closed part way. |

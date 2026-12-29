@@ -159,6 +159,7 @@ function Connected() {
       <Questions />
       <BackUpToDrive />
       <Row icon="file" title="Restore a backup" detail="Pick from the list in your Drive" onClick={() => go({ screen: 'restore' })} />
+      <Row icon="file" title="Statement inbox" detail="Being tested. It loads nothing yet." onClick={() => go({ screen: 'statement-inbox' })} />
       <Actions>
         <Button look="raised" disabled={isBusy} onClick={() => void drive.sync()}>{isBusy ? 'Syncing…' : 'Sync now'}</Button>
         {isLeaving ? (

@@ -13,6 +13,7 @@ import type { DriveState, DriveSync, OnStep } from './driveState';
 import type { GoogleSignIn, SignInProblem } from './googleSignIn';
 import type { PortfolioStore } from './portfolioStore';
 import type { SharedHistory } from './sharedHistory';
+import { createStatementInbox } from './statementInbox';
 import { createStore } from './store';
 
 const ignoreStep: OnStep = () => undefined;
@@ -258,6 +259,15 @@ export async function createDriveSync({
     }
   }
 
+  const inbox = createStatementInbox({
+    drive, folder,
+    prepare: async () => {
+      if (state.get().stage !== 'on') throw new Error('Connect Google Drive first.');
+      await checkAccount();
+    },
+    onSignedOut: fail,
+  });
+
   function needSynced(): void {
     const { status, problem } = state.get();
     if (status !== 'synced') throw new Error(problem ?? STATUS_PROBLEMS[status] ?? 'Drive isn’t ready. Try again in a moment.');
@@ -294,7 +304,8 @@ export async function createDriveSync({
   return {
     isOffered: signIn.isOffered,
     state,
-    isWorking: () => running !== null || isBackingUp || sharedPrices.isSharing(),
+    inbox,
+    isWorking: () => running !== null || isBackingUp || inbox.isWorking() || sharedPrices.isSharing(),
     signIn: signIn.begin,
     async look() {
       const email = await drive.email();
@@ -344,6 +355,7 @@ export async function createDriveSync({
       record = { deviceId: crypto.randomUUID(), hasJoined: false, sent: null, merged: {}, lastSyncedAt: null };
       ownFileId = null;
       folder.forget();
+      inbox.forget();
       sharedPrices.forget();
       checkedToken = null;
       wrongAccount = null;

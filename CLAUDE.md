@@ -28,8 +28,9 @@ Agreed with Muz on 27 December 2026. Sections below describe the whole app, so c
 4. **0.4.1:** loading IG's daily statement PDFs (Muz, 29 December 2026).
 5. **0.5.0:** the full-screen analysis chart (Muz, 29 December 2026).
 6. **0.6.0:** Google Drive backup with sync between devices (Muz, 29 December 2026; section 7).
-7. **Next:** slip photos, and assets and net worth.
-8. **Later:** help with raising cash, and pairs trading.
+7. **Being built:** statements loaded by themselves from a Google Sheet, and an export for an assistant to read (Muz, 29 December 2026). 0.8.1 only makes the sheet and counts its rows (`statementInbox.ts`).
+8. **Next:** slip photos, and assets and net worth.
+9. **Later:** help with raising cash, and pairs trading.
 
 ## 2. Screens
 
@@ -216,7 +217,7 @@ No company should need to know more about a user than a phone number and email a
 1. Prefer data sources that need no account. Next best is an account needing only an email. Do not add a source that wants more without Muz's yes.
 2. No analytics, trackers, ads, or scripts, fonts or images from other sites. Enforce it with a Content Security Policy that lists only the data hosts in use.
 3. Price requests carry ticker symbols only. A search sends what the user types, or one company name from a file, and nothing else. Never send units, values, costs, names or any identity.
-4. All data stays on the device, except the encrypted backup.
+4. All data stays on the device, except the encrypted backup. **One agreed exception** (Muz, 29 December 2026): the statement inbox, a Google Sheet that isn't encrypted, made only if the user asks for it, with a warning on its screen. UNVERIFIED: whether an assistant's Google connection can add rows to a sheet the app made.
 5. API keys are typed into Settings on each device. They are never in the repo, the logs, an import file or a backup.
 
 What this cannot hide:
