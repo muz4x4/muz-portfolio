@@ -57,6 +57,9 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run e2e
+      # What the screen showed when a test failed. The tests hold made-up data only.
+      - if: failure()
+        run: cat test-results/*/error-context.md
 
   deploy:
     if: github.ref == 'refs/heads/main'
