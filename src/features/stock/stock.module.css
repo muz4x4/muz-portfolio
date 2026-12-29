@@ -24,6 +24,10 @@
 .trade { display: block; width: 100%; padding: 12px 16px; border-bottom: 1px solid var(--line); text-align: left; }
 .trade > span { display: flex; align-items: center; gap: 10px; }
 .trade > span:last-child { justify-content: space-between; margin-top: 6px; font-size: 14px; }
+.trade:disabled { opacity: 0.45; }
+.trade[aria-pressed='true'] { background: var(--card); }
+.choice { flex: none; width: 26px; height: 26px; border-radius: 13px; border: 2px solid var(--muted); display: grid; place-items: center; }
+[aria-pressed='true'] .choice { background: var(--accent); border-color: var(--accent); color: var(--ink-dark); }
 .trade b { flex: 1; font-size: 17px; }
 .trade strong { font-size: 17px; }
 .side { min-width: 48px; text-align: center; border-radius: 9px; padding: 4px 8px; font-size: 14px; font-weight: 700; color: var(--ink-dark); background: var(--buy); }

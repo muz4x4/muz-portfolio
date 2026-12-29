@@ -1,5 +1,5 @@
 import {
-  answerClash, deleteTrade, dropSetAside, EMPTY_SYNC_RECORD, isSamePortfolio, mergeCopies, NEVER_CHANGED, putBack, recordBackup, recordBackupElsewhere, recordChange, recordEdit,
+  answerClash, deleteTrades, dropSetAside, EMPTY_SYNC_RECORD, isSamePortfolio, mergeCopies, NEVER_CHANGED, putBack, recordBackup, recordBackupElsewhere, recordChange, recordEdit,
   restoreEverywhere, saveTrade, snoozeReminder, typeCash,
   type CashEntry, type Clash, type EditResult, type Instrument, type Portfolio, type Timestamp, type Trade, type UserData,
 } from '../domain';
@@ -52,7 +52,8 @@ export interface PortfolioStore extends Store<PortfolioState> {
   edit(change: (portfolio: Portfolio) => Portfolio): Promise<string | null>;
   /** The new cash balance is saved with the trade, or not at all. */
   saveTrade(instrument: Instrument, trade: Trade, cash?: CashEntry): Promise<string | null>;
-  deleteTrade(tradeId: string): Promise<string | null>;
+  /** All of them, or none if what is left wouldn't add up. */
+  deleteTrades(tradeIds: readonly string[]): Promise<string | null>;
   /** Goes back to the broker's own figures for a trade the user corrected or deleted. */
   putBack(tradeId: string): Promise<string | null>;
   /** Can't be undone, except from a backup. `everywhere` makes the user's other devices follow. */
@@ -169,7 +170,7 @@ export function createPortfolioStore(
         const result = saveTrade(portfolio, instrument, trade);
         return result.ok && cash ? { ok: true, portfolio: typeCash(result.portfolio, cash) } : result;
       }),
-    deleteTrade: (tradeId) => tryEdit((portfolio) => deleteTrade(portfolio, tradeId)),
+    deleteTrades: (tradeIds) => tryEdit((portfolio) => deleteTrades(portfolio, tradeIds)),
     putBack: (tradeId) => tryEdit((portfolio) => putBack(portfolio, tradeId)),
     // What was just restored is, by definition, backed up.
     restore: (portfolio, everywhere = false) => update((state) => {

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
 import { Amounts } from './Amounts';
 import styles from './controls.module.css';
 import { Icon, type IconName } from './Icon';
@@ -40,6 +40,9 @@ export function Segments<T extends string>({ options, value, onChange, label }:
   );
 }
 
+/** Goes at the end of every screen's header, such as the button for Settings. */
+export const HeaderEnd = createContext<ReactNode>(null);
+
 export function ScreenHeader({ title, subtitle, onBack, children }:
   { title: string; subtitle?: ReactNode; onBack?: (() => void) | undefined; children?: ReactNode }) {
   return (
@@ -50,6 +53,7 @@ export function ScreenHeader({ title, subtitle, onBack, children }:
         {subtitle && <div className={styles.subtitle}><Amounts>{subtitle}</Amounts></div>}
       </div>
       {children}
+      {useContext(HeaderEnd)}
     </header>
   );
 }

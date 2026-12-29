@@ -42,6 +42,10 @@ export interface AppServices {
   /** The setup guide's current step, or `done`. */
   setupStep: Store<number | 'done'>;
   setSetupStep(step: number | 'done'): void;
+  /** The step to come back to, if the user left the guide part way the first time. */
+  setupLeftAt: Store<number | null>;
+  leaveSetup(step: number): void;
+  finishSetup(): void;
   areAmountsHidden: Store<boolean>;
   toggleAmounts(): void;
   /** Whether Home shows the profit split under the total. */
@@ -107,6 +111,8 @@ export async function startApp(version: string): Promise<AppServices> {
   const workspace = createStore(real);
   const keys = createStore(whichKeys(providerKeys));
   const setupStep = createStore((await settings.get('setupStep')) ?? 0);
+  // Someone who closed the guide before 0.14.1 may well have finished it, so they aren't asked again.
+  const setupLeft = createStore((await settings.get('setupLeftAt')) ?? (setupStep.get() === 'done' ? 'finished' : null));
   const areAmountsHidden = createStore((await settings.get('hideAmounts')) ?? false);
   let undoHints = (await settings.get('undoHints')) ?? 0;
   const isProfitSplitOpen = createStore((await settings.get('showProfitSplit')) ?? false);
@@ -149,6 +155,9 @@ export async function startApp(version: string): Promise<AppServices> {
     if (isShowingReal) await show(real);
   }
 
+  const setSetupStep = remember(setupStep, (step) => settings.set('setupStep', step), onUnsaved);
+  const setSetupLeft = remember(setupLeft, (left: number | 'finished' | null) => (left === null ? settings.remove('setupLeftAt') : settings.set('setupLeftAt', left)), onUnsaved);
+
   const showProfitSplit = remember(isProfitSplitOpen, (isOpen) => settings.set('showProfitSplit', isOpen), onUnsaved);
   const foldLists = remember(foldedLists, (lists) => settings.set('foldedLists', lists), onUnsaved);
   const hideAmounts = remember(areAmountsHidden, (isHidden) => settings.set('hideAmounts', isHidden), onUnsaved);
@@ -179,7 +188,16 @@ export async function startApp(version: string): Promise<AppServices> {
       await changeKeys();
     },
     setupStep,
-    setSetupStep: remember(setupStep, (step) => settings.set('setupStep', step), onUnsaved),
+    setSetupStep,
+    setupLeftAt: { get: () => { const left = setupLeft.get(); return left === 'finished' ? null : left; }, subscribe: setupLeft.subscribe },
+    leaveSetup(step) {
+      if (setupLeft.get() !== 'finished') setSetupLeft(step);
+      setSetupStep('done');
+    },
+    finishSetup() {
+      setSetupLeft('finished');
+      setSetupStep('done');
+    },
     areAmountsHidden,
     needsUndoHint: () => undoHints < MOST_UNDO_HINTS,
     noteUndoHint() {

@@ -1,6 +1,6 @@
 import { Activity, useEffect, useRef, type ReactNode } from 'react';
 import type { AppServices } from '../services';
-import { Button, Dialog, ScreenHeader } from '../ui';
+import { Button, Dialog, HeaderEnd, IconButton, ScreenHeader } from '../ui';
 import { AnalysisScreen } from './analysis/AnalysisScreen';
 import styles from './App.module.css';
 import { BackupReminder } from './backups/BackupReminder';
@@ -83,6 +83,9 @@ function Shell() {
   );
 }
 
+/** In the same place as on Home. On a wide screen Home, and its own gear, is always beside the open screen. */
+const GEAR = <IconButton isLarge icon="settings" label="Settings and help" onClick={() => go({ screen: 'settings' })} />;
+
 function Screens() {
   const opened = useRoute();
   // These cover everything, so their stock stays open underneath, ready for when they close.
@@ -92,7 +95,8 @@ function Screens() {
   const largest = useSummary('1D').holdings[0]?.instrument.id;
 
   if (!isWide) {
-    return <Screen route={route}>{route.screen === 'home' ? <HomeScreen openId={null} isChartBeside={false} /> : <Content route={route} isBeside={false} />}</Screen>;
+    if (route.screen === 'home') return <Screen route={route}><HomeScreen openId={null} isChartBeside={false} /></Screen>;
+    return <HeaderEnd value={route.screen === 'settings' ? null : GEAR}><Screen route={route}><Content route={route} isBeside={false} /></Screen></HeaderEnd>;
   }
   // Beside Home there is always something open: the largest holding, until another is tapped.
   const beside: Route = route.screen !== 'home' ? route : largest ? { screen: 'stock', id: largest } : { screen: 'help' };

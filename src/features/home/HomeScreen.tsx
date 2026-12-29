@@ -28,6 +28,7 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
       <div>
         <StatusBar />
         <OverdueBar />
+        <FinishSetup />
         <div className={styles.oldVersion}><OldVersion /></div>
         <Hero summary={summary} range={range} isHidden={isHidden} />
         {/* The buttons under a chart beside Home change both, so there is only ever one set. */}
@@ -79,6 +80,15 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
 /** A list's heading, which folds the list away or opens it again. */
 function FoldHeading({ isOpen, onToggle, children }: { isOpen: boolean; onToggle: () => void; children: string }) {
   return <h2 className={styles.fold}><button type="button" aria-expanded={isOpen} onClick={onToggle}><Icon name="next" size={18} />{children}</button></h2>;
+}
+
+/** Stays until the last step of the guide is done, so nobody forgets the first backup. */
+function FinishSetup() {
+  const app = useApp();
+  const { mode } = useWorkspace();
+  const step = useStore(app.setupLeftAt);
+  if (mode === 'demo' || step === null) return null;
+  return <button type="button" className={styles.finishSetup} onClick={() => app.setSetupStep(step)}><Icon name="guide" size={22} />Finish setup<Icon name="next" size={18} weight={2.5} /></button>;
 }
 
 function Hero({ summary, range, isHidden }: { summary: PortfolioSummary; range: Range; isHidden: boolean }) {

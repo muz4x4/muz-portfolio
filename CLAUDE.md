@@ -48,7 +48,7 @@ This is the main screen, because stocks change the most. Muz agreed the designs 
 5. **Top line:** the version, which changes colour when a new one is ready; a small backup light; the demo button; an eye that hides dollar amounts; and a large settings gear.
 6. When a backup is overdue, the small light becomes a large red bar, and a pop-up must be answered once a day.
 7. **Profit so far,** once anything has been sold: on sales, on what is still held, and the total, whatever the range (Muz, 29 December 2026). It is folded away under an arrow on the portfolio card, and the device remembers if it was left open. The total is the profit graph's latest figure, and the split uses average cost.
-8. No bar of tabs (Muz, 29 December 2026). Everything opens from Home, and every other screen has a Back button in a header that stays in view. Cash is the $ button on the portfolio card, and the Cash row. Adding a trade is in Settings only, because most trades come from the broker's files.
+8. No bar of tabs (Muz, 29 December 2026). Everything opens from Home, and every other screen has a Back button, and the gear in the same place as on Home (`HeaderEnd`), in a header that stays in view. Cash is the $ button on the portfolio card, and the Cash row. Adding a trade is in Settings only, because most trades come from the broker's files.
 9. A wide screen shows Home and the open screen side by side. Only one set of range buttons ever shows: when a stock's chart is beside Home, the buttons under the chart change both.
 
 ### Ticker display
@@ -70,6 +70,9 @@ In Settings (Muz, 29 December 2026). After a change, `ChangeNotice` shows a bar 
 
 1. **Recent changes:** the same steps that Undo takes back, in words, with their times. Going back to one takes back every change after it, and all of them can be brought back. Kept only while the app is open.
 2. **Broker's trades the user changed:** the broker's figures beside the user's, and "Put back", which is itself a change that Undo can take back. A corrected trade holds the broker's figures in `original`. A deleted one is in `removedTrades`. Both are saved, backed up and synced (`brokerTrades.ts`), since saved format 4. Trades changed before 0.10.0 have neither.
+
+### Several trades at once
+Under a stock's trades, "Select several to delete" shows once two or more were typed. Trades from a broker's file can't be selected, for the reason above.
 
 ### Demo
 Fifteen invented companies with moving prices, for trying the app or showing someone. It uses no network and never touches real data. An orange bar and purple cards make it obvious, and buttons in the bar reset it or go back.
@@ -145,7 +148,7 @@ Rules:
 - The main button of a long screen stays in view (`MainAction`), and a long list folds away, so nobody has to guess that there is more below (Muz, 29 December 2026).
 - A step never moves on by itself after a success. It says so and waits for Next.
 - Show the chosen passphrase in plain view, then have it typed or pasted once more in `PassphraseField`: a password box with a hidden username of "Muz Portfolio", so the device's password manager files it under the app's name and Face ID can fill it in (Muz, 29 December 2026, as in Spend Analyser). Saving it with Face ID worked on Muz's own device; filling it in on a second one is UNVERIFIED.
-- Every step can be skipped and finished later from Settings. The passphrase step is passed over after a restore, which already sets it. Closing the app loses nothing.
+- Every step can be skipped. After leaving part way, Home has a Finish setup button until the last step is reached (`setupLeftAt`). Someone who finished once never sees it again. The passphrase step is passed over after a restore, which already sets it. Closing the app loses nothing.
 - Say what works without each step. Without a Finnhub key, for example, only crypto is live.
 - Explain what each company will learn before sending the user to it.
 - The same screens are used in Settings, so there is one version of each form.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createInstrument } from './instrument';
 import {
-  addToWatchlist, deleteTrade, EMPTY_PORTFOLIO, latestCash, moveInWatchlist, removeFromWatchlist, saveTrade, setCash, setTypedPrice,
+  addToWatchlist, deleteTrade, deleteTrades, EMPTY_PORTFOLIO, latestCash, moveInWatchlist, removeFromWatchlist, saveTrade, setCash, setTypedPrice,
 } from './portfolio';
 import type { Portfolio, Trade } from './types';
 
@@ -34,6 +34,18 @@ describe('saveTrade', () => {
   it('never changes the portfolio it was given', () => {
     saveTrade(EMPTY_PORTFOLIO, demo, buy);
     expect(EMPTY_PORTFOLIO.trades).toEqual([]);
+  });
+});
+
+describe('deleteTrades', () => {
+  const both = must(saveTrade(must(saveTrade(EMPTY_PORTFOLIO, demo, buy)), demo, sell));
+  it('deletes a buy and the sale that needed it together, whichever was picked first', () => {
+    for (const ids of [['a', 'b'], ['b', 'a']]) expect(must(deleteTrades(both, ids))).toMatchObject({ trades: [], instruments: {} });
+  });
+  it('deletes none if what is left would sell more than was held', () => {
+    const more = must(saveTrade(both, demo, { ...buy, id: 'c', units: 1, date: '2026-01-03', reference: null }));
+    expect(deleteTrades(more, ['c', 'a'])).toMatchObject({ ok: false });
+    expect(more.trades).toHaveLength(3);
   });
 });
 

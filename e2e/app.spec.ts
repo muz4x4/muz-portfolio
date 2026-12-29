@@ -98,6 +98,50 @@ test('opened from its own icon, setup starts after the step that adds one', asyn
   await expect(page.getByRole('button', { name: /^Keep it handy.*Done$/ })).toBeVisible();
 });
 
+test('setup left part way can be finished from Home', async ({ app }) => {
+  await expect(app.getByText(/© 2026 Muz/)).toBeVisible();
+  await app.getByRole('button', { name: /^Set up/ }).click();
+  await app.getByRole('button', { name: 'Next', exact: true }).click();
+  await app.getByRole('button', { name: 'Do the rest later' }).click();
+  await app.reload();
+  await app.getByRole('button', { name: 'Finish setup' }).click();
+  await expect(app.getByText(/^Step 2 of/).filter({ visible: true })).toBeVisible();
+  await app.getByRole('button', { name: 'See all the steps' }).filter({ visible: true }).click();
+  await app.getByRole('button', { name: /Make your first backup/ }).click();
+  await app.getByRole('button', { name: 'Skip for now' }).filter({ visible: true }).click();
+  await app.getByRole('button', { name: 'Finish without it' }).click();
+  await expect(app.getByRole('heading', { name: 'My holdings' })).toBeVisible();
+  await expect(app.getByRole('button', { name: 'Finish setup' })).toHaveCount(0);
+});
+
+test('the gear is in the same place on every screen', async ({ app }) => {
+  await app.getByRole('button', { name: /Try the demo/ }).click();
+  const gear = app.getByRole('button', { name: 'Settings and help' });
+  const home = await gear.boundingBox();
+  for (const screen of ['cash', 'money', 'watchlist', 'help', 'stock/stock:DEMO1', 'trades/stock:DEMO1']) {
+    await show(app, screen);
+    const here = await gear.boundingBox();
+    expect(Math.abs((here?.x ?? 0) - (home?.x ?? 0)), screen).toBeLessThanOrEqual(2);
+    expect(Math.abs((here?.y ?? 0) - (home?.y ?? 0)), screen).toBeLessThanOrEqual(12);
+  }
+});
+
+test('several typed trades can be deleted at once, and brought back', async ({ app }) => {
+  await app.getByRole('button', { name: /Try the demo/ }).click();
+  await show(app, 'trades/stock:DEMO1');
+  const trades = app.getByRole('button', { name: /^(Buy|Sell|Held)/ });
+  await expect(trades.first()).toBeVisible();
+  const count = await trades.count();
+  await app.getByRole('button', { name: 'Select several to delete' }).click();
+  await trades.nth(0).click();
+  await trades.nth(1).click();
+  await app.getByRole('button', { name: 'Delete 2 trades' }).click();
+  await app.getByRole('button', { name: 'Yes, delete 2 trades' }).click();
+  await expect(trades).toHaveCount(count - 2);
+  await app.getByRole('button', { name: 'Undo' }).click();
+  await expect(trades).toHaveCount(count);
+});
+
 test('a 1D graph fills its width, whichever hours have prices', async ({ app }) => {
   await app.getByRole('button', { name: /Try the demo/ }).click();
   // The demo, like free price history, has almost nothing outside the main session.

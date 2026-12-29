@@ -15,6 +15,9 @@
 .overdue strong { display: block; font-size: 17px; }
 .overdue button { flex: none; height: 44px; padding: 0 16px; border-radius: 22px; background: #fff; color: #a81c12; font-weight: 700; }
 
+.finishSetup { width: calc(100% - 24px); min-height: 48px; margin: 2px 12px 10px; padding: 0 16px; border-radius: 20px; background: var(--card); color: var(--accent); display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; }
+.finishSetup svg:last-child { margin-left: auto; }
+
 .hero { margin: 0 12px; border-radius: 26px; background: var(--brand); padding: 14px 18px 16px; }
 .hero h1 { font: 600 15px 'Figtree Variable', system-ui, sans-serif; color: var(--on-brand); }
 .hero header { display: flex; align-items: center; justify-content: space-between; margin: -6px -8px -4px 0; }

@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { buildPosition, inTradeOrder, type Instrument, type Trade } from '../../domain';
 import {
-  Amounts, Card, formatDate, formatMoney, formatMove, formatPercent, formatUnits, MASK, Move, moveColour, Note, ScreenHeader, SectionTitle,
+  Actions, Amounts, Button, Card, formatDate, formatMoney, formatMove, formatPercent, formatUnits, Icon, MASK, Message, Move, moveColour, Note, ScreenHeader, SectionTitle,
 } from '../../ui';
 import { useApp, usePortfolio, useQuote, useStore, useWorkspace } from '../hooks';
 import { go, goBack } from '../router';
@@ -22,6 +23,9 @@ export function TradesScreen({ instrument }: { instrument: Instrument }) {
 
   const trades = inTradeOrder(portfolio.trades.filter((trade) => trade.instrumentId === instrument.id));
   const position = buildPosition(trades);
+  const typed = trades.filter(({ source }) => source === 'typed');
+  const [chosen, setChosen] = useState<readonly string[] | null>(null);
+  const choose = (id: string) => setChosen((ids) => (ids?.includes(id) ? ids.filter((other) => other !== id) : [...(ids ?? []), id]));
   const heldProfit = priceNow === null ? null : position.units * priceNow - position.costHome;
 
   return (
@@ -35,9 +39,13 @@ export function TradesScreen({ instrument }: { instrument: Instrument }) {
       {trades.map((trade, index) => (
         <TradeRow
           key={trade.id} trade={trade} instrument={instrument} priceNow={priceNow} isHidden={isHidden}
+          isChosen={chosen?.includes(trade.id)} onChoose={chosen === null ? undefined : () => choose(trade.id)}
           unitsLeft={position.unitsLeft.get(trade.id) ?? 0} averageBefore={buildPosition(trades.slice(0, index)).averageHome}
         />
       )).reverse()}
+      {typed.length > 1 && (chosen === null
+        ? <Actions><Button look="link" onClick={() => setChosen([])}>Select several to delete</Button></Actions>
+        : <DeleteChosen ids={chosen} hasBrokerTrades={typed.length < trades.length} onDone={() => setChosen(null)} />)}
       <div style={{ height: 16 }} />
       <Card>
         <dl className={styles.profits} style={{ margin: 0 }}>
@@ -52,8 +60,39 @@ export function TradesScreen({ instrument }: { instrument: Instrument }) {
   );
 }
 
-function TradeRow({ trade, instrument, priceNow, unitsLeft, averageBefore, isHidden }:
-  { trade: Trade; instrument: Instrument; priceNow: number | null; unitsLeft: number; averageBefore: number | null; isHidden: boolean }) {
+/** Only trades the user typed. One from a broker's file is changed on its own screen, so a slip of the finger can't. */
+function DeleteChosen({ ids, hasBrokerTrades, onDone }: { ids: readonly string[]; hasBrokerTrades: boolean; onDone(): void }) {
+  const { portfolio: store } = useWorkspace();
+  const [isAsking, setIsAsking] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const what = `${ids.length} ${ids.length === 1 ? 'trade' : 'trades'}`;
+
+  async function remove(): Promise<void> {
+    const refused = await store.deleteTrades(ids);
+    setIsAsking(false);
+    setProblem(refused);
+    if (!refused) onDone();
+  }
+
+  return (
+    <>
+      {hasBrokerTrades && <Note>Only trades you typed can be selected.</Note>}
+      {problem && <div style={{ padding: '0 12px' }}><Message tone="problem">{problem} Nothing was deleted.</Message></div>}
+      <Actions>
+        {isAsking && ids.length > 0 ? (
+          <>
+            <Message tone="warning">Your units, average price and gains are worked out again without {ids.length === 1 ? 'it' : 'them'}. You can bring {ids.length === 1 ? 'it' : 'them'} back in Settings, Changes, until you close the app.</Message>
+            <Button look="danger" onClick={() => void remove()}>Yes, delete {what}</Button>
+          </>
+        ) : <Button look="raised" disabled={ids.length === 0} onClick={() => setIsAsking(true)}>{ids.length === 0 ? 'Tap the trades to delete' : `Delete ${what}`}</Button>}
+        <Button look="link" onClick={onDone}>Cancel</Button>
+      </Actions>
+    </>
+  );
+}
+
+function TradeRow({ trade, instrument, priceNow, unitsLeft, averageBefore, isHidden, isChosen = false, onChoose }:
+  { trade: Trade; /** Set while several are being selected. */ onChoose?: (() => void) | undefined; isChosen?: boolean | undefined; instrument: Instrument; priceNow: number | null; unitsLeft: number; averageBefore: number | null; isHidden: boolean }) {
   const each = trade.totalHome / trade.units;
   const isSale = trade.side === 'sell';
   // A sale is measured against the average cost just before it, and a buy against the price now.
@@ -64,8 +103,12 @@ function TradeRow({ trade, instrument, priceNow, unitsLeft, averageBefore, isHid
   const leftText = !isSale && unitsLeft < trade.units - 1e-9 ? `, ${formatUnits(Number(unitsLeft.toFixed(4)))} left` : '';
 
   return (
-    <button type="button" className={styles.trade} onClick={() => go({ screen: 'edit-trade', id: trade.id })}>
+    <button
+      type="button" className={styles.trade} aria-pressed={onChoose && isChosen} disabled={onChoose && trade.source === 'file'}
+      onClick={onChoose ?? (() => go({ screen: 'edit-trade', id: trade.id }))}
+    >
       <span>
+        {onChoose && trade.source !== 'file' && <i className={styles.choice}>{isChosen && <Icon name="tick" size={16} weight={3} />}</i>}
         <span className={styles.side} data-side={trade.side}>{SIDE_NAMES[trade.side]}</span>
         <b><Amounts>{isHidden ? MASK : `${formatUnits(trade.units)} at ${tradePrice(trade, instrument)}`}</Amounts></b>
         <strong>{formatMoney(trade.totalHome, { isHidden })}</strong>
