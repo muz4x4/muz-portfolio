@@ -1,12 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import type { InsightLink, InsightMove, InsightMover, Insights, InsightStory } from '../../domain';
-import { Actions, Amounts, Button, formatMove, formatPercent, formatWeekdayTime, Icon, Message, Move, moveColour, Note, ScreenHeader, Stack } from '../../ui';
+import { CLAUDE_TASKS, type InsightLink, type InsightMover, type Insights, type InsightStory } from '../../domain';
+import { isAwaited } from '../../services';
+import { Actions, Amounts, Button, formatMove, formatPercent, formatWeekdayTime, Icon, LinkButton, Message, Move, moveColour, Note, ScreenHeader, Stack } from '../../ui';
 import { DriveProblem, NotConnected } from '../drive/SignInButton';
 import { describeAge } from '../drive/syncText';
-import { useApp, useNow, useStore, useSummary, useWorkspace } from '../hooks';
+import { useApp, useNow, usePortfolio, useStore, useSummary, useWorkspace } from '../hooks';
 import { go, goBack } from '../router';
+import { showPrice } from '../showPrice';
 import { demoInsights } from './demoInsights';
-import { isBehind, siteOf } from './insightsText';
+import { isBehind, isOld, siteOf } from './insightsText';
 import styles from './insights.module.css';
 
 /** The newest market summary. Short, with more under each line for anyone who wants it. */
@@ -17,19 +19,26 @@ export function InsightsScreen() {
 
 function DemoInsights() {
   const summary = useSummary('1D');
+  const { instruments, watchlist } = usePortfolio();
+  const { market } = useWorkspace();
   // Kept as it was when opened, as a real one would be, while the demo's prices move on.
-  const [insights] = useState(() => demoInsights(summary, Date.now()));
+  const [insights] = useState(() => demoInsights(summary, watchlist.flatMap((id) => {
+    const [instrument, quote] = [instruments[id], market.view.quoteOf(id)];
+    return instrument && quote?.previousClose ? [{ symbol: instrument.symbol, percent: (quote.price / quote.previousClose - 1) * 100, price: showPrice(instrument, quote.price) }] : [];
+  }), Date.now()));
   return <><Header insights={insights} /><Page insights={insights} /><Actions><GuideButton /></Actions></>;
 }
 
 function RealInsights() {
   const { insights: feed, drive } = useApp();
-  const { latest } = useStore(feed.state);
+  const { latest, askedAt } = useStore(feed.state);
   const { stage } = useStore(drive.state);
   const [isLooking, setIsLooking] = useState(true);
   const [problem, setProblem] = useState<string | null>(null);
   const now = useNow(60_000);
   const isOn = stage === 'on';
+  /** Then the way to get a new one comes first. */
+  const wantsNew = askedAt === null && !isLooking && (!latest || isOld(latest.writtenAt, now));
 
   useEffect(() => {
     if (!isOn) return;
@@ -51,12 +60,40 @@ function RealInsights() {
       <Header insights={latest} />
       <div role="status">{isLooking && <Note>Looking for a newer one…</Note>}</div>
       <DriveProblem problem={problem} />
-      {latest && !isLooking && isBehind(latest.writtenAt, now) && (
+      {askedAt !== null && <Waiting />}
+      {latest && askedAt === null && !isLooking && isBehind(latest.writtenAt, now) && (
         <Stack><Message tone="warning">This one was written {describeAge(latest.writtenAt, now)}. Nothing newer has come since the US market last closed. It may have been a public holiday there. If not, check the scheduled task in Claude.</Message></Stack>
       )}
+      {wantsNew && <Actions>{latest && !isBehind(latest.writtenAt, now) && <p className={styles.age}>This one was written {describeAge(latest.writtenAt, now)}.</p>}<AskButton look="primary">New Insights now</AskButton></Actions>}
       {latest && <Page key={latest.writtenAt} insights={latest} />}
       {!latest && !isLooking && <Note>Nothing has been written yet. The first one shows here after Claude’s next run.</Note>}
-      <Actions><GuideButton /><Button look="link" onClick={() => go({ screen: 'insights-setup' })}>Insights settings</Button></Actions>
+      <Actions>{askedAt === null && !isLooking && !wantsNew && <AskButton>New Insights now</AskButton>}<GuideButton /><Button look="link" onClick={() => go({ screen: 'insights-setup' })}>Insights settings</Button></Actions>
+    </>
+  );
+}
+
+/** Opens the user's scheduled task in Claude, where they tap Run now. The app can't start it, so it starts looking for what it writes. */
+function AskButton({ look = 'raised', children }: { look?: 'primary' | 'raised'; children: ReactNode }) {
+  const { insights } = useApp();
+  const { insightsTask } = useStore(useWorkspace().choices);
+  return <LinkButton look={look} href={insightsTask || CLAUDE_TASKS} onClick={insights.expect}>{children}</LinkButton>;
+}
+
+function Waiting() {
+  const { insights } = useApp();
+  const { insightsTask } = useStore(useWorkspace().choices);
+  const isStillComing = isAwaited(useStore(insights.state), useNow(15_000));
+  const where = insightsTask === '' ? 'tap your Insights task, then Run now' : 'tap Run now';
+  return (
+    <>
+      <Stack>
+        <div role="status">
+          {isStillComing
+            ? <Message tone="warning"><strong>Waiting for a new one.</strong> In Claude, {where}, then come back here. It takes a few minutes. You can leave this page: Insights on Home turns green when it’s here.</Message>
+            : <Message tone="warning"><strong>No new one came.</strong> In Claude, check that the task ran and what it said. The last one is still here.</Message>}
+        </div>
+      </Stack>
+      <Actions><AskButton>{isStillComing ? 'Open Claude again' : 'Try again'}</AskButton><Button look="link" onClick={insights.stopExpecting}>Stop waiting</Button></Actions>
     </>
   );
 }
@@ -66,7 +103,7 @@ function Header({ insights }: { insights: Insights | null }) {
 }
 
 function Page({ insights }: { insights: Insights }) {
-  const { market, shares, summary, markets, movers, others, news, comingUp, holdingsAt } = insights;
+  const { market, shares, summary, markets, movers, others, watching, news, comingUp, holdingsAt } = insights;
   const isHidden = useStore(useApp().areAmountsHidden);
   return (
     <article className={styles.page}>
@@ -78,13 +115,23 @@ function Page({ insights }: { insights: Insights }) {
       </section>
       {movers.length + others.length > 0 && (
         <section>
-          <h2>What moved you</h2>
+          <h2>Biggest moves</h2>
           {movers.map((mover) => <Mover key={mover.symbol} mover={mover} isHidden={isHidden} />)}
           {others.length > 0 && (
-            <More title={movers.length === 0 ? 'Your stocks' : others.length === 1 ? 'Your other stock' : `Your other ${others.length} stocks`}>
+            <More title={movers.every(({ change }) => change === null) ? 'Your stocks' : others.length === 1 ? 'Your other stock' : `Your other ${others.length} stocks`}>
               <ul className={styles.others}>{others.map((move) => <li key={move.symbol}><span>{move.symbol}</span><Moved move={move} isHidden={isHidden} /></li>)}</ul>
             </More>
           )}
+        </section>
+      )}
+      {watching.length > 0 && (
+        <section>
+          <h2>Watching</h2>
+          <More title={watching.length === 1 ? 'The one you follow' : `The ${watching.length} you follow`}>
+            <ul className={styles.others}>{watching.map(({ symbol, percent, price }) => (
+              <li key={symbol}><span>{symbol}</span><span><Amounts>{price}</Amounts> · <Move direction={moveColour(percent)}>{formatPercent(percent)}</Move></span></li>
+            ))}</ul>
+          </More>
         </section>
       )}
       <Stories title="The market" stories={news} />
@@ -110,7 +157,8 @@ function Mover({ mover, isHidden }: { mover: InsightMover; isHidden: boolean }) 
   );
 }
 
-function Moved({ move: { percent, change }, isHidden }: { move: InsightMove; isHidden: boolean }) {
+function Moved({ move: { percent, change }, isHidden }: { move: Pick<InsightMover, 'percent' | 'change'>; isHidden: boolean }) {
+  if (change === null) return <span><Move direction={moveColour(percent)}>{formatPercent(percent)}</Move> <span className={styles.quiet}>· Watching</span></span>;
   return <Move direction={moveColour(change)}>{formatPercent(percent)} · {formatMove(change, { isHidden })}</Move>;
 }
 

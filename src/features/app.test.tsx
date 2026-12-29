@@ -54,7 +54,7 @@ describe('every screen opens', () => {
     [{ screen: 'help' }, /Your profit figures/],
     [{ screen: 'drive' }, /Google Drive/],
     [{ screen: 'statement-inbox' }, /Statement inbox/],
-    [{ screen: 'insights' }, /What moved you/],
+    [{ screen: 'insights' }, /Biggest moves/],
     [{ screen: 'insights-setup' }, /Set up Insights/],
     [{ screen: 'insights-guide' }, /what you want to read/],
     [{ screen: 'ig-check' }, /IG check/],

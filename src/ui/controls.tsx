@@ -14,8 +14,8 @@ export function Button({ look = 'primary', children, ...rest }: { look?: ButtonL
 }
 
 /** Opens another website, which learns nothing about where the user came from. */
-export function LinkButton({ look = 'primary', href, children }: { look?: ButtonLook; href: string; children: ReactNode }) {
-  return <a href={href} target="_blank" rel="noopener noreferrer" className={classes(styles.button, styles.linkButton, styles[look])}>{children}</a>;
+export function LinkButton({ look = 'primary', href, onClick, children }: { look?: ButtonLook; href: string; onClick?(): void; children: ReactNode }) {
+  return <a href={href} onClick={onClick} target="_blank" rel="noopener noreferrer" className={classes(styles.button, styles.linkButton, styles[look])}>{children}</a>;
 }
 
 export function IconButton({ icon, label, isFilled = false, isLarge = false, ...rest }:

@@ -28,7 +28,7 @@ function Summary() {
   return (
     <>
       <Note>Keeps a text file called “Portfolio summary” in your Google Drive, so Claude, or another assistant you have connected to your Drive, can answer questions about your portfolio.</Note>
-      <Stack><Message tone="warning"><strong>This file isn’t locked.</strong> Google, and any assistant you let into your Drive, can read what you hold, what it’s worth, your cash and your profit.</Message></Stack>
+      <Stack><Message tone="warning"><strong>This file isn’t locked.</strong> Google, and any assistant you let into your Drive, can read what you hold, what it’s worth, your cash, your profit and what’s on your watchlist.</Message></Stack>
       <div style={{ paddingTop: 12 }}>
         <Card>
           <label style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 44 }}>

@@ -20,9 +20,11 @@ export interface Choices {
   sharesSummary: boolean;
   /** Whether Home has a button for the market summaries an assistant writes. */
   showsInsights: boolean;
+  /** The web page of the user's scheduled task in Claude, where they can run it now. Empty until they paste it. */
+  insightsTask: string;
 }
 
-export const DEFAULT_CHOICES: Choices = { chart: DEFAULT_CHART_OPTIONS, analysis: DEFAULT_ANALYSIS_OPTIONS, alerts: [], accounts: [], loadsStatements: false, doneStatements: [], sharesSummary: false, showsInsights: false };
+export const DEFAULT_CHOICES: Choices = { chart: DEFAULT_CHART_OPTIONS, analysis: DEFAULT_ANALYSIS_OPTIONS, alerts: [], accounts: [], loadsStatements: false, doneStatements: [], sharesSummary: false, showsInsights: false, insightsTask: '' };
 
 /**
  * The choices one by one, each with the time it last changed, so that each merges on its own.
@@ -39,6 +41,7 @@ const STATEMENT = 'statement ';
 const LOADS_STATEMENTS = 'inbox automatic';
 const SHARES_SUMMARY = 'summary shared';
 const SHOWS_INSIGHTS = 'insights shown';
+const INSIGHTS_TASK = 'insights task';
 
 /** Where `listChoices` keeps an alert. */
 export const alertKey = (id: string) => `${ALERT}${id}`;
@@ -76,6 +79,7 @@ export function toChoices(records: ChoiceRecords): Choices {
     doneStatements: ticked(STATEMENT),
     sharesSummary: records[SHARES_SUMMARY]?.value === true,
     showsInsights: records[SHOWS_INSIGHTS]?.value === true,
+    insightsTask: (records[INSIGHTS_TASK]?.value ?? '') as string,
   };
 }
 
@@ -86,7 +90,7 @@ export function timeChoices(before: Choices, after: Choices, times: ChoiceTimes,
   return { ...times, ...Object.fromEntries(changed.map((key) => [key, timeAfter(times[key] ?? null, at)])) };
 }
 
-function toValues({ chart, analysis, alerts, accounts, loadsStatements, doneStatements, sharesSummary, showsInsights }: Choices): Record<string, unknown> {
+function toValues({ chart, analysis, alerts, accounts, loadsStatements, doneStatements, sharesSummary, showsInsights, insightsTask }: Choices): Record<string, unknown> {
   const withPrefix = (prefix: string, items: object) => Object.entries(items).map(([name, value]) => [`${prefix}${name}`, value] as const);
   return Object.fromEntries([
     ...withPrefix(CHART, chart),
@@ -97,6 +101,7 @@ function toValues({ chart, analysis, alerts, accounts, loadsStatements, doneStat
     [LOADS_STATEMENTS, loadsStatements] as const,
     [SHARES_SUMMARY, sharesSummary] as const,
     [SHOWS_INSIGHTS, showsInsights] as const,
+    [INSIGHTS_TASK, insightsTask] as const,
     ...doneStatements.map((checksum) => [`${STATEMENT}${checksum}`, true] as const),
   ]);
 }
