@@ -10,6 +10,7 @@ class PretendRegistration extends EventTarget {
   installing: PretendWorker | null = null;
   waiting: PretendWorker | null = null;
   update = vi.fn(async () => undefined);
+  unregister = vi.fn(async () => true);
   /** A new version starts to download. */
   begin(): PretendWorker {
     this.installing = new PretendWorker();
@@ -19,7 +20,7 @@ class PretendRegistration extends EventTarget {
 }
 
 let registration: PretendRegistration;
-let fetchVersion = vi.fn<() => Promise<Response>>();
+let fetchVersion = vi.fn<(address: string, options: RequestInit) => Promise<Response>>();
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -170,4 +171,79 @@ it('opens the app even if the browser never says whether a version is waiting', 
   void switchBeforeStart().then(opened);
   await vi.advanceTimersByTimeAsync(3_000);
   expect(opened).toHaveBeenCalledWith(false);
+});
+
+it.each(['finds nothing', 'never answers', 'fails'])('says a published version is ready when the browser %s, and opens afresh for it once', async (problem) => {
+  registration.update.mockImplementation(() => (problem === 'never answers' ? new Promise(() => undefined) : problem === 'fails' ? Promise.reject(new Error('No')) : Promise.resolve(undefined)));
+  const updates = await start(() => true);
+  const result = updates.check();
+  await vi.advanceTimersByTimeAsync(10_000);
+  expect(await result).toBe('found');
+  expect(updates.state.get()).toEqual({ stage: 'ready', version: '9.9.9' });
+  await vi.advanceTimersByTimeAsync(1_000);
+  expect(reopen).toHaveBeenCalledTimes(1);
+
+  // Opening afresh didn't help. It says so again, and leaves the next step to the user.
+  const again = await start(() => true);
+  await vi.advanceTimersByTimeAsync(60 * 60_000);
+  expect(again.state.get()).toEqual({ stage: 'ready', version: '9.9.9' });
+  expect(reopen).toHaveBeenCalledTimes(1);
+  expect(registration.unregister).not.toHaveBeenCalled();
+});
+
+async function startStillCutOff() {
+  (await start()).reopen();
+  reopen.mockClear();
+  const updates = await start();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(updates.state.get().stage).toBe('ready');
+  return updates;
+}
+
+it('lets go of the version it holds when opening afresh did not help and the user taps Update', async () => {
+  const updates = await startStillCutOff();
+  updates.switchNow();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(registration.unregister).toHaveBeenCalledTimes(1);
+  expect(reopen).toHaveBeenCalledTimes(1);
+});
+
+it('keeps the version it holds while offline, because the app could not open without it', async () => {
+  const updates = await startStillCutOff();
+  fetchVersion.mockRejectedValue(new Error('Offline'));
+  updates.switchNow();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(registration.unregister).not.toHaveBeenCalled();
+  expect(reopen).not.toHaveBeenCalled();
+  expect(await updates.check()).toBe('failed');
+});
+
+it('finds a download whose events were all missed', async () => {
+  const updates = await start();
+  finish(new PretendWorker());
+  expect(await updates.check()).toBe('found');
+  updates.switchNow();
+  expect(registration.waiting?.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' });
+});
+
+it.each(['1.0.0', '0.10.0'])('says it is the newest when %s is published', async (published) => {
+  fetchVersion.mockImplementation(async () => new Response(JSON.stringify({ version: published })));
+  const updates = await start();
+  expect(await updates.check()).toBe('newest');
+  expect(updates.state.get()).toEqual({ stage: 'current' });
+});
+
+it('still finds a new version when the browser never answers as the app opens', async () => {
+  Object.assign(navigator.serviceWorker, { register: () => new Promise(() => undefined) });
+  const updates = await start();
+  await vi.advanceTimersByTimeAsync(10_000);
+  document.dispatchEvent(new Event('visibilitychange'));
+  await vi.advanceTimersByTimeAsync(20_000);
+  expect(updates.state.get()).toEqual({ stage: 'ready', version: '9.9.9' });
+});
+
+it('never takes a version number from another address, which the old one passes on after a move', async () => {
+  const updates = await start();
+  await updates.check();
+  expect(fetchVersion).toHaveBeenCalledWith(expect.stringContaining('version.json'), expect.objectContaining({ redirect: 'error' }));
 });

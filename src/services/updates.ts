@@ -13,16 +13,20 @@ const ANSWER_WITHIN = 10_000;
 /** Reopening by itself doesn't always help, so it waits this long before doing it again. */
 const REOPEN_AGAIN_AFTER = 10 * 60_000;
 const REOPENED_KEY = 'muz-portfolio:reopened-at';
+const REOPENED_FROM_KEY = 'muz-portfolio:reopened-from';
 
 export type UpdateState =
   | { stage: 'current' }
   | { stage: 'downloading'; isSlow: boolean }
   | { stage: 'ready'; version: string | null };
 
+/** `failed` covers no answer from the app's address, and a version that is there but couldn't be fetched. */
+export type CheckResult = 'found' | 'newest' | 'failed';
+
 export interface Updates {
   version: string;
   state: Store<UpdateState>;
-  check(): Promise<void>;
+  check(): Promise<CheckResult>;
   /** Reopens the app on the new version. Saved data stays. */
   switchNow(): void;
   /** Opens the app afresh, for a download that is going nowhere. Saved data stays. */
@@ -52,6 +56,9 @@ export async function switchBeforeStart(): Promise<boolean> {
  *
  * An iPhone that put the app to sleep seems able to cut it off from its downloads. It then hears nothing more: a
  * download looks endless, or a new version never takes over. Closing the app fixed it, so the app opens itself afresh.
+ *
+ * An iPad was cut off earlier still: its browser found nothing, or never answered, though a new version was out
+ * (29 December 2026). So each check also reads the published version number and trusts that over the browser.
  */
 export function createUpdates(version: string, mayReopen: () => boolean, reopen = () => location.reload()): Updates {
   const state = createStore<UpdateState>({ stage: 'current' });
@@ -60,9 +67,11 @@ export function createUpdates(version: string, mayReopen: () => boolean, reopen 
   let watching: ReturnType<typeof setInterval> | undefined;
   let takingOver: ReturnType<typeof setTimeout> | undefined;
   let failures = 0;
+  /** A newer version is out, but the browser hasn't brought it. The app then says it is ready, and gets it by reopening. */
+  let isCutOff = false;
 
   const quietMoment = createQuietMoment({
-    isWanted: () => !isSwitching && (state.get().stage === 'ready' || isStuck()) && !hasJustReopened(),
+    isWanted: () => !isSwitching && (state.get().stage === 'ready' || isStuck()) && !hasJustReopened() && !(isCutOff && hasReopenedFrom(version)),
     isAllowed: () => !document.hidden && mayReopen(),
     run: () => (isStuck() ? reopenStuck() : switchNow()),
   });
@@ -74,13 +83,30 @@ export function createUpdates(version: string, mayReopen: () => boolean, reopen 
 
   function reopenStuck(): void {
     isSwitching = true;
-    noteReopening();
+    noteReopening(version);
     reopen();
+  }
+
+  /**
+   * Opening afresh is the gentlest, so it comes first. If this version has already tried that, the browser lets go of
+   * the version it holds and loads the app from its address. Saved data is kept apart from that, so it stays.
+   */
+  async function switchCutOff(): Promise<void> {
+    if (hasReopenedFrom(version)) {
+      // Without its stored copy the app needs the internet to open, so make sure that it is there.
+      if ((await publishedVersion()) === null) {
+        isSwitching = false;
+        isCutOff = false;
+        return state.set({ stage: 'current' });
+      }
+      await within(ANSWER_WITHIN, registration?.unregister());
+    }
+    reopenStuck();
   }
 
   function switchNow(): void {
     isSwitching = true;
-    if (!registration?.waiting) return reopen();
+    if (!registration?.waiting) return isCutOff ? void switchCutOff() : reopen();
     registration.waiting.postMessage({ type: 'SKIP_WAITING' });
     // The new version should take over at once. If not, opening afresh gives it another chance to.
     takingOver = setTimeout(reopenStuck, SWITCH_WITHIN);
@@ -90,6 +116,7 @@ export function createUpdates(version: string, mayReopen: () => boolean, reopen 
   function announce(): void {
     clearInterval(watching);
     failures = 0;
+    isCutOff = false;
     state.set({ stage: 'ready', version: null });
     void publishedVersion().then((published) => {
       if (published && state.get().stage === 'ready') state.set({ stage: 'ready', version: published });
@@ -100,6 +127,7 @@ export function createUpdates(version: string, mayReopen: () => boolean, reopen 
     // With no controller this is the first visit, so there is nothing to update from.
     if (!worker || !navigator.serviceWorker.controller) return;
     clearInterval(watching);
+    isCutOff = false;
     const startedAt = Date.now();
     state.set({ stage: 'downloading', isSlow: false });
 
@@ -124,12 +152,18 @@ export function createUpdates(version: string, mayReopen: () => boolean, reopen 
     if (wait !== undefined) setTimeout(() => void check(), wait);
   }
 
-  async function register(): Promise<void> {
-    if (!('serviceWorker' in navigator) || !import.meta.env.PROD) return;
-    registration = await navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { updateViaCache: 'none' });
+  /** Asks for the browser's record of this app's versions. It may never answer, so nothing else waits for it. */
+  async function connect(): Promise<void> {
+    const found = await within(ANSWER_WITHIN, navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { updateViaCache: 'none' }));
+    if (!found || registration) return;
+    registration = found;
+    registration.addEventListener('updatefound', () => follow(registration?.installing ?? null));
     if (registration.waiting && navigator.serviceWorker.controller) announce();
     follow(registration.installing);
-    registration.addEventListener('updatefound', () => follow(registration?.installing ?? null));
+  }
+
+  async function start(): Promise<void> {
+    if (!canUpdate()) return;
     const hadController = navigator.serviceWorker.controller !== null;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (isSwitching) {
@@ -148,14 +182,30 @@ export function createUpdates(version: string, mayReopen: () => boolean, reopen 
     // A finger resting on a chart still moves a little.
     for (const event of ['pointerdown', 'pointermove', 'touchmove', 'keydown', 'wheel']) window.addEventListener(event, quietMoment.touched, { passive: true });
     quietMoment.start();
+    await connect();
+    // It opened itself afresh to get a new version, so see whether that worked.
+    if (hasReopenedFrom(version)) void check();
   }
 
-  async function check(): Promise<void> {
-    // Fails when offline, and the next check tries again.
-    await within(ANSWER_WITHIN, registration?.update());
+  async function check(): Promise<CheckResult> {
+    if (!canUpdate()) return 'newest';
+    if (!registration) await connect();
+    const [, published] = await Promise.all([within(ANSWER_WITHIN, registration?.update()), publishedVersion()]);
+    // A device that slept can miss the events that say a version is on its way or here.
+    if (state.get().stage === 'current' && registration?.waiting && navigator.serviceWorker.controller) announce();
+    if (state.get().stage === 'current') follow(registration?.installing ?? null);
+    if (state.get().stage !== 'current') return 'found';
+
+    if (published === null) return 'failed';
+    if (!isNewer(published, version)) return 'newest';
+    // A failed download has its own tries first.
+    if (failures > 0 && failures <= RETRY_AFTER.length) return 'failed';
+    isCutOff = true;
+    state.set({ stage: 'ready', version: published });
+    return 'found';
   }
 
-  void register().catch(() => undefined);
+  void start().catch(() => undefined);
 
   return {
     version,
@@ -174,18 +224,38 @@ function within<T>(time: number, answer: Promise<T> | undefined): Promise<T | un
   });
 }
 
+function canUpdate(): boolean {
+  return 'serviceWorker' in navigator && import.meta.env.PROD;
+}
+
+/** Compares numbers such as 0.9.1 and 0.10.0 part by part. */
+function isNewer(published: string, current: string): boolean {
+  return published.localeCompare(current, 'en', { numeric: true }) > 0;
+}
+
 /** Kept only until the app is closed. */
-function noteReopening(): void {
+function noteReopening(version: string): void {
   sessionStorage.setItem(REOPENED_KEY, String(Date.now()));
+  sessionStorage.setItem(REOPENED_FROM_KEY, version);
+}
+
+/** True if this version has already opened itself afresh, and is still here. */
+function hasReopenedFrom(version: string): boolean {
+  return sessionStorage.getItem(REOPENED_FROM_KEY) === version;
 }
 
 function hasJustReopened(): boolean {
   return Date.now() - Number(sessionStorage.getItem(REOPENED_KEY)) < REOPEN_AGAIN_AFTER;
 }
 
+/**
+ * Only from this copy's own address. Once the app has moved, the old address passes requests on to the new one
+ * (docs/moving-address.md). Trusting that answer could make an old copy let go of its stored files, and the user's
+ * data would then be out of reach.
+ */
 async function publishedVersion(): Promise<string | null> {
   try {
-    const response = await fetch(`${import.meta.env.BASE_URL}version.json`, { cache: 'no-store', signal: AbortSignal.timeout(ANSWER_WITHIN) });
+    const response = await fetch(`${import.meta.env.BASE_URL}version.json`, { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(ANSWER_WITHIN) });
     const { version } = (await response.json()) as { version?: unknown };
     return typeof version === 'string' ? version : null;
   } catch {

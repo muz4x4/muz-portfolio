@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { existsSync, readFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -23,12 +23,23 @@ async function openSites() {
     const file = join('dist', path === '/' ? 'index.html' : path);
     if ((!isOld && !hasMoved) || !existsSync(file)) return void response.writeHead(404).end();
     response.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' });
+    // By then the new address has a later version, which the old copy can never get.
+    if (!isOld && path === '/version.json') return void response.end('{"version":"99.0.0"}');
     const isText = /\.(html|js|json)$/.test(file);
     response.end(isText ? readFileSync(file, 'utf8').replaceAll(NEW_ADDRESS, real.new).replaceAll(OLD_ADDRESS, real.old) : readFileSync(file));
   });
   const servers = [serve(true), serve(false)] as const;
   [real.old, real.new] = [await listen(servers[0]), await listen(servers[1])];
   return { old: `${real.old}${FOLDER}`, new: `${real.new}/`, move: () => { hasMoved = true; }, close: () => servers.forEach((server) => { server.closeAllConnections(); server.close(); }) };
+}
+
+/** Coming back to the app makes it look for a new version. */
+async function look(page: Page): Promise<void> {
+  const asked = page.waitForEvent('request', (request) => request.url().endsWith('version.json'));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await asked;
+  // Time for a wrong answer to show.
+  await page.waitForTimeout(1_500);
 }
 
 test('an installed copy still opens with its data after the old address moves, and says where to go', async ({ page }) => {
@@ -58,6 +69,12 @@ test('an installed copy still opens with its data after the old address moves, a
       await expect(page.getByText('$1,234.56').first()).toBeVisible();
       await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())?.update().catch(() => undefined); });
     }
+    // Looking for that version must not make it let go of its stored files, or the redirect would take over.
+    await look(page);
+    await page.reload();
+    await look(page);
+    await expect(page.getByText(/99\.0\.0/)).toHaveCount(0);
+    expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()) !== undefined)).toBe(true);
     // Google sends the user back to the old address with its answer, which must not be passed on.
     await page.goto(`${site.old}#state=x&error=access_denied`);
     await page.reload();

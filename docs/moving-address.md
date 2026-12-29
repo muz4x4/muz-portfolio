@@ -6,7 +6,7 @@ Part of the project brief, [CLAUDE.md](../CLAUDE.md), which says what VERIFIED, 
 
 ## What happens when the address changes
 1. GitHub sends every request for the old address to the new one (its guide doesn't say so, but this is how it is known to behave), so nothing can be published at the old address any more. The moved notice must already be in the copy each device has.
-2. An installed copy keeps opening at the old address, with its data, because its service worker holds every file. A service worker can't be updated through a redirect, so it stays on its last version. VERIFIED in Chromium by `e2e/move.spec.ts`, which GitHub also runs in WebKit. UNVERIFIED on a real iPhone or iPad.
+2. An installed copy keeps opening at the old address, with its data, because its service worker holds every file. A service worker can't be updated through a redirect, so it stays on its last version. `updates.ts` must also ignore a version number that comes through a redirect. Otherwise it would drop the stored files to get that version, and the old data would be out of reach. VERIFIED in Chromium by `e2e/move.spec.ts`, which GitHub also runs in WebKit. UNVERIFIED on a real iPhone or iPad.
 3. The data doesn't move. It stays under the old address until the user removes the icon or clears the browser's data.
 4. **If an old copy won't open,** remove the custom domain in the repo's Pages settings. The old address then serves the app again, and its data is still there.
 5. Not in a backup, so set up again: price keys, the Google sign-in, and the passphrase that a password manager filed under the old address.
