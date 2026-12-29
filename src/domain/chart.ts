@@ -6,22 +6,19 @@ import type { DailySeries, Instrument, IsoDate, PricePoint, Quote, Timestamp } f
 export interface ChartInputs {
   instrument: Instrument;
   quote: Quote | undefined;
-  /** Home currency per unit of the instrument's currency, now and on a past date. */
-  rate: number | null;
-  rateOn: (date: IsoDate) => number | null;
   daily: DailySeries | null;
   /** Bars a few minutes apart for the last few days, in the instrument's currency. */
   intraday: readonly PricePoint[];
   /** Prices this app saw live, in the instrument's currency. Fills the hours free history leaves out. */
   samples: readonly PricePoint[];
-  /** Average cost of one unit in the home currency, if held. */
+  /** Average price paid for one unit in the instrument's currency, if held and known. */
   averageCost: number | null;
   firstTradeDate: IsoDate | null;
   now: Timestamp;
   today: IsoDate;
 }
 
-/** Everything a price chart draws, in the home currency. */
+/** Everything a price chart draws, in the instrument's own currency. */
 export interface PriceChart {
   points: PricePoint[];
   /** Trades outside the main session. Drawn in another colour, on the one-day chart only. */
@@ -46,8 +43,7 @@ export function buildChart(inputs: ChartInputs, range: Range): PriceChart {
 }
 
 function stockDay(inputs: ChartInputs): PriceChart {
-  const { quote, rate } = inputs;
-  if (rate === null) return EMPTY;
+  const { quote } = inputs;
   const seen = mergePoints(inputs.intraday, inputs.samples, livePoints(quote));
   const latest = seen.at(-1);
   if (!latest) return EMPTY;
@@ -69,52 +65,44 @@ function stockDay(inputs: ChartInputs): PriceChart {
   const previousClose = isToday ? quote.previousClose : (quote?.price ?? null);
   const current = isToday ? quote.price : (quote?.extended?.price ?? null);
   return {
-    points: scale(points, rate),
-    extendedPoints: scale([...preMarket, ...afterHours], rate),
-    reference: previousClose === null ? null : { kind: 'previous-close', value: previousClose * rate },
-    change: previousClose === null || current === null ? null : (current - previousClose) * rate,
-    changeBase: previousClose === null ? null : previousClose * rate,
+    points,
+    extendedPoints: [...preMarket, ...afterHours],
+    reference: previousClose === null ? null : { kind: 'previous-close', value: previousClose },
+    change: previousClose === null || current === null ? null : current - previousClose,
+    changeBase: previousClose,
     day,
     volumes: volumesOf(inputs.intraday, day.opens, day.closes),
   };
 }
 
 function lastDay(inputs: ChartInputs): PriceChart {
-  const { quote, rate, now } = inputs;
-  if (rate === null) return EMPTY;
+  const { quote, now } = inputs;
   const points = mergePoints(inputs.intraday, inputs.samples, livePoints(quote)).filter((point) => point.time >= now - DAY);
   const before = quote?.previousClose ?? null;
   return {
     ...EMPTY,
-    points: scale(points, rate),
-    reference: before === null ? null : { kind: 'day-ago', value: before * rate },
-    change: before === null || !quote ? null : (quote.price - before) * rate,
-    changeBase: before === null ? null : before * rate,
+    points,
+    reference: before === null ? null : { kind: 'day-ago', value: before },
+    change: before === null || !quote ? null : quote.price - before,
+    changeBase: before,
     volumes: volumesOf(inputs.intraday, now - DAY),
   };
 }
 
 function fiveDays(inputs: ChartInputs): PricePoint[] {
-  const { rate, now } = inputs;
-  if (rate === null) return [];
-  const regular = inputs.intraday.filter(
-    (point) => point.time >= now - 7 * DAY && (inputs.instrument.kind !== 'stock' || sessionAt(point.time) === 'regular'),
-  );
-  if (regular.length === 0) return [];
-  return regular.map((point) => ({ time: point.time, price: point.price * (inputs.rateOn(exchangeDate(point.time)) ?? rate) }));
+  return inputs.intraday
+    .filter((point) => point.time >= inputs.now - 7 * DAY && (inputs.instrument.kind !== 'stock' || sessionAt(point.time) === 'regular'))
+    .map(({ time, price }) => ({ time, price }));
 }
 
 function longRange(inputs: ChartInputs, range: Range): PricePoint[] {
-  const { daily, rateOn } = inputs;
+  const { daily } = inputs;
   if (!daily) return [];
   const start = longRangeStart(inputs, range);
   let closes = daily.closes.filter((entry) => entry.date > start);
   const startClose = closeOn(daily, start);
   if (startClose !== null) closes = [{ date: start, close: startClose }, ...closes];
-  return closes.flatMap(({ date, close }) => {
-    const rate = rateOn(date);
-    return rate === null ? [] : [{ time: Date.parse(`${date}T00:00:00Z`), price: close * rate }];
-  });
+  return closes.map(({ date, close }) => ({ time: Date.parse(`${date}T00:00:00Z`), price: close }));
 }
 
 function longRangeStart({ daily, firstTradeDate, today }: ChartInputs, range: Range): IsoDate {
@@ -132,13 +120,12 @@ function volumesOf(points: readonly PricePoint[], from: Timestamp, to = Infinity
 
 /** Ends the line at the live price and measures the change from its first point. */
 function withChange(inputs: ChartInputs, history: PricePoint[]): PriceChart {
-  const { quote, rate, averageCost } = inputs;
+  const { quote, averageCost } = inputs;
   const reference = averageCost === null ? null : { kind: 'average-cost' as const, value: averageCost };
   const first = history[0];
-  if (!first || !quote || rate === null) return { ...EMPTY, points: history, reference };
-  const current = quote.price * rate;
-  const points = [...history.filter((point) => point.time < quote.time), { time: quote.time, price: current }];
-  return { ...EMPTY, points, reference, change: current - first.price, changeBase: first.price };
+  if (!first || !quote) return { ...EMPTY, points: history, reference };
+  const points = [...history.filter((point) => point.time < quote.time), { time: quote.time, price: quote.price }];
+  return { ...EMPTY, points, reference, change: quote.price - first.price, changeBase: first.price };
 }
 
 function livePoints(quote: Quote | undefined): PricePoint[] {
@@ -151,8 +138,4 @@ function livePoints(quote: Quote | undefined): PricePoint[] {
 function mergePoints(...sources: (readonly PricePoint[])[]): PricePoint[] {
   const byTime = new Map(sources.flat().map((point) => [point.time, point.price]));
   return [...byTime].sort(([a], [b]) => a - b).map(([time, price]) => ({ time, price }));
-}
-
-function scale(points: PricePoint[], rate: number): PricePoint[] {
-  return points.map((point) => ({ time: point.time, price: point.price * rate }));
 }

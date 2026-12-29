@@ -64,6 +64,8 @@
 
 .stack { display: flex; flex-direction: column; gap: 14px; padding: 6px 16px; }
 .actions { display: flex; flex-direction: column; gap: 8px; padding: 16px 12px; }
+/* A screen with nothing below it sets --edge, to clear the bar at the bottom of a phone. The fade shows there is more to scroll to. */
+.mainAction { position: sticky; z-index: 2; bottom: 0; display: flex; gap: 8px; padding: 10px 12px calc(10px + var(--edge, 0px)); background: var(--ground); box-shadow: 0 -14px 14px -4px var(--ground), 0 12px 0 var(--ground); }
 .note { margin: 10px 16px; font-size: 14px; line-height: 1.4; color: var(--muted); }
 
 .up { color: var(--up); }

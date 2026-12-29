@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import {
   buildPosition, localDate, parseAmount, readTradeEntry, type EntryProblems, type Instrument, type TradeEntry, type TradeSide, type TradeValues,
 } from '../../domain';
-import { Actions, Button, Field, formatPrice, formatUnits, Message, Row, Segments, Stack } from '../../ui';
+import { Button, Field, formatPrice, formatUnits, MainAction, Message, Row, Segments, Stack } from '../../ui';
 import { currencySymbol } from '../currencySymbol';
 import { usePortfolio, useToday, useWorkspace } from '../hooks';
 import { InstrumentPicker } from '../InstrumentPicker';
@@ -84,7 +84,7 @@ export function TradeForm({ instrument: initial, canChangeInstrument, entry: ini
           <Field label="Reference, if you have one" value={entry.reference} onChange={edit('reference')} hint="Stops the same trade being added twice" />
         )}
       </Stack>
-      <Actions><Button type="submit">{submitText}</Button></Actions>
+      <MainAction><Button type="submit">{submitText}</Button></MainAction>
     </form>
   );
 }

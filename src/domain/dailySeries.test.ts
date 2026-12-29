@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { closeOn, convertSeries, mergeSeries, seriesDisagree } from './dailySeries';
+import { closeOn, convertSeries, crossRate, mergeSeries, seriesDisagree } from './dailySeries';
 import type { DailySeries } from './types';
 
 const series: DailySeries = {
@@ -42,4 +42,11 @@ describe('convertSeries', () => {
   it('leaves a series already in that currency untouched', () => {
     expect(convertSeries(series, 'USD', () => null)).toBe(series);
   });
+});
+
+describe('crossRate', () => {
+  const toHome = (currency: string) => (currency === 'AUD' ? 1 : currency === 'USD' ? 1.5 : null);
+  it('turns one currency into another by way of the home one', () => expect(crossRate('AUD', 'USD', toHome)).toBeCloseTo(1 / 1.5));
+  it('needs no exchange rate for a currency into itself', () => expect(crossRate('CAD', 'CAD', toHome)).toBe(1));
+  it('is unknown while a rate is missing', () => expect(crossRate('CAD', 'USD', toHome)).toBeNull());
 });

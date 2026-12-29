@@ -1,7 +1,6 @@
 import type { DriveSync } from './driveSync';
 import type { GoogleSignIn } from './googleSignIn';
-import type { Store } from './store';
-import type { Workspace } from './workspace';
+import type { PortfolioStore } from './portfolioStore';
 
 const SYNC_EVERY = 30_000;
 /** Groups a few quick changes, such as a trade and its cash. */
@@ -9,11 +8,9 @@ const SYNC_AFTER_CHANGE = 1_000;
 const CHECK_SIGN_IN_EVERY = 60_000;
 /** Opening a screen checks Drive first, so a change starts from the newest data. */
 const FRESH_FOR = 10_000;
-/** Leaving these for a moment interrupts nothing. */
-const RESTFUL = /^(#\/?(home|stock\/.*|graph\/.*|drive)?)?$/;
 
 /** Decides when to sync and when to renew the sign-in, from the clock and what the browser reports. */
-export function scheduleDriveSync(drive: DriveSync, signIn: GoogleSignIn, workspace: Store<Workspace>, real: Workspace['portfolio']): void {
+export function scheduleDriveSync(drive: DriveSync, signIn: GoogleSignIn, real: PortfolioStore, isResting: () => boolean): void {
   let touchedAt = 0;
   let checkedAt = 0;
   let changeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -26,9 +23,7 @@ export function scheduleDriveSync(drive: DriveSync, signIn: GoogleSignIn, worksp
   };
 
   // Renewing means leaving the page and coming straight back, so nothing may be half done.
-  const mayLeave = () => isOn() && !document.hidden && navigator.onLine && workspace.get().mode === 'real' && RESTFUL.test(location.hash)
-    && real.saveProblem.get() === null && real.steps.get().past.length + real.steps.get().undone.length === 0
-    && document.querySelector('[role="alertdialog"], [aria-busy="true"], input:focus, textarea:focus') === null;
+  const mayLeave = () => isOn() && !document.hidden && navigator.onLine && isResting();
   const renew = () => {
     const startedAt = Date.now();
     if (mayLeave()) void signIn.renewQuietly(() => mayLeave() && touchedAt < startedAt);

@@ -178,7 +178,10 @@ it('doesn’t replace a backup the user asked for with an automatic one', async 
 it('says how far a backup has got, and stops saying so when it fails', async () => {
   const { cloud, phone } = await pair();
   const steps: [string, number][] = [];
-  await phone.sync.backUpNow((step, fraction) => steps.push([step, fraction]));
+  const backup = phone.sync.backUpNow((step, fraction) => steps.push([step, fraction]));
+  expect(phone.sync.isWorking()).toBe(true);
+  await backup;
+  expect(phone.sync.isWorking()).toBe(false);
   const fractions = steps.map(([, fraction]) => fraction);
   expect(steps.length).toBeGreaterThan(3);
   expect(fractions).toEqual([...fractions].sort((a, b) => a - b));
@@ -188,6 +191,7 @@ it('says how far a backup has got, and stops saying so when it fails', async () 
   cloud.setDown(true);
   await expect(phone.sync.backUpNow((step, fraction) => steps.push([step, fraction]))).rejects.toThrow('offline');
   expect(steps).toHaveLength(1);
+  expect(phone.sync.isWorking()).toBe(false);
 });
 
 it('says so when the first sync after connecting doesn’t finish, and stays connected', async () => {

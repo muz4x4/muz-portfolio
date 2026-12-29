@@ -155,13 +155,14 @@ function Gone() {
 }
 
 function DemoBar() {
-  const { leaveDemo, resetDemo } = useApp();
+  const { leaveDemo, resetDemo, setupStep } = useApp();
+  const isSetUp = useStore(setupStep) === 'done';
   const goHome = () => go({ screen: 'home' });
   return (
     <div className={styles.demoBar}>
       <span><strong>Demo mode</strong>Nothing here is real</span>
       <button type="button" onClick={() => void resetDemo().then(goHome)}>Reset</button>
-      <button type="button" onClick={() => void leaveDemo().then(goHome)}>Back to my data</button>
+      <button type="button" onClick={() => void leaveDemo().then(goHome)}>{isSetUp ? 'Back to my data' : 'Back to setup'}</button>
     </div>
   );
 }

@@ -1,6 +1,9 @@
+import { createQuietMoment } from './quietMoment';
 import { createStore, type Store } from './store';
 
 const CHECK_EVERY = 30 * 60_000;
+/** Longer than this and the app opens on the version it has. */
+const SWITCH_WITHIN = 3_000;
 
 export type UpdateState =
   | { stage: 'current' }
@@ -15,11 +18,43 @@ export interface Updates {
   switchNow(): void;
 }
 
-/** New versions download by themselves in the background. The user chooses when to switch. */
-export function createUpdates(version: string): Updates {
+/**
+ * Moves to a version that has already downloaded, before the app shows anything. True if the page is about to reopen.
+ * Left alone when Google has just sent the user back, because its answer is in the address and works only once.
+ */
+export async function switchBeforeStart(): Promise<boolean> {
+  if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller || /[#&]state=/.test(location.hash)) return false;
+  const waiting = (await navigator.serviceWorker.getRegistration().catch(() => undefined))?.waiting;
+  if (!waiting) return false;
+  const hasSwitched = await new Promise<boolean>((resolve) => {
+    navigator.serviceWorker.addEventListener('controllerchange', () => resolve(true), { once: true });
+    setTimeout(() => resolve(false), SWITCH_WITHIN);
+    waiting.postMessage({ type: 'SKIP_WAITING' });
+  });
+  if (hasSwitched) location.reload();
+  return hasSwitched;
+}
+
+/**
+ * New versions download by themselves in the background. The app switches when it next opens or comes back,
+ * if `mayReopen` says nothing is half done. The user can also switch at once.
+ */
+export function createUpdates(version: string, mayReopen: () => boolean): Updates {
   const state = createStore<UpdateState>({ stage: 'current' });
   let registration: ServiceWorkerRegistration | undefined;
   let isSwitching = false;
+
+  const quietMoment = createQuietMoment({
+    isWanted: () => state.get().stage === 'ready' && !isSwitching,
+    isAllowed: () => !document.hidden && mayReopen(),
+    run: switchNow,
+  });
+
+  function switchNow(): void {
+    isSwitching = true;
+    if (registration?.waiting) registration.waiting.postMessage({ type: 'SKIP_WAITING' });
+    else location.reload();
+  }
 
   async function announce(): Promise<void> {
     state.set({ stage: 'ready', version: await publishedVersion() });
@@ -41,13 +76,19 @@ export function createUpdates(version: string): Updates {
     if (registration.waiting && navigator.serviceWorker.controller) void announce();
     follow(registration.installing);
     registration.addEventListener('updatefound', () => follow(registration?.installing ?? null));
+    const hadController = navigator.serviceWorker.controller !== null;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (isSwitching) location.reload();
+      if (isSwitching) return location.reload();
+      // Another window switched, which leaves this one an old page on the new version's files.
+      if (hadController) void announce();
     });
     setInterval(() => void check(), CHECK_EVERY);
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) void check();
+      if (document.hidden) return quietMoment.stop();
+      void check();
+      quietMoment.start();
     });
+    for (const event of ['pointerdown', 'keydown', 'wheel']) window.addEventListener(event, quietMoment.stop, { passive: true });
   }
 
   async function check(): Promise<void> {
@@ -61,11 +102,7 @@ export function createUpdates(version: string): Updates {
     version,
     state,
     check,
-    switchNow() {
-      isSwitching = true;
-      if (registration?.waiting) registration.waiting.postMessage({ type: 'SKIP_WAITING' });
-      else location.reload();
-    },
+    switchNow,
   };
 }
 

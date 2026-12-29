@@ -14,7 +14,6 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
   const app = useApp();
   const range = useStore(app.range);
   const summary = useSummary(range);
-  const { market } = useWorkspace();
   const portfolio = usePortfolio();
   const isHidden = useStore(app.areAmountsHidden);
   const isEmpty = summary.holdings.length === 0;
@@ -40,8 +39,8 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
         {summary.holdings.map(({ instrument, value, gain }) => (
           <HoldingRow
             key={instrument.id} id={instrument.id} symbol={instrument.symbol} kind={instrument.kind}
-            rate={market.view.rateOf(instrument.currency)}
-            value={value === null ? null : formatMoney(value, { symbol: '$', isHidden })}
+            currency={instrument.currency}
+            value={value === null ? null : formatMoney(value, { isHidden })}
             percent={formatPercent(gain && gainPercent(gain))}
             gain={gain ? formatMove(gain.amount, { isHidden }) : 'No history yet'}
             direction={moveColour(gain?.amount ?? null)}

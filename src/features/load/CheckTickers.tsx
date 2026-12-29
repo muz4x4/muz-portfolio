@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { createInstrument, type Instrument } from '../../domain';
 import type { StockName } from '../../services';
-import { Actions, Button, Message, Note, Row, SectionTitle } from '../../ui';
+import { Actions, Button, MainAction, Message, Note, Row, SectionTitle } from '../../ui';
 import { currencySymbol } from '../currencySymbol';
 import { InstrumentPicker } from '../InstrumentPicker';
 import styles from './load.module.css';
@@ -83,10 +83,8 @@ export function CheckTickers({ names, stocks, onChange, onDone, onCancel }: Chec
           {show(names.filter((stock) => !isHeld(stock)))}
         </>
       )}
-      <Actions>
-        <Button disabled={missing > 0 || isChanging} onClick={onDone}>{missing > 0 ? `${missing} still to confirm` : 'These are right'}</Button>
-        <Button look="link" onClick={onCancel}>Cancel</Button>
-      </Actions>
+      <Actions><Button look="link" onClick={onCancel}>Cancel</Button></Actions>
+      <MainAction><Button disabled={missing > 0 || isChanging} onClick={onDone}>{missing > 0 ? `${missing} still to confirm` : 'These are right'}</Button></MainAction>
     </>
   );
 }

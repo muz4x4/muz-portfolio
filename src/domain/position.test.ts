@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPosition, checkTrades, isDuplicateReference } from './position';
+import { averagePaidIn, buildPosition, checkTrades, isDuplicateReference } from './position';
 import type { Trade } from './types';
 
 let nextId = 0;
@@ -89,4 +89,12 @@ describe('isDuplicateReference', () => {
     expect(isDuplicateReference(existing, trade('buy', 1, 1, '2026-01-01', { reference: 'DEMO-001', instrumentId: 'stock:DEMO2' }))).toBe(false);
     expect(isDuplicateReference(existing, trade('buy', 1, 1, '2026-01-01'))).toBe(false);
   });
+});
+
+describe('averagePaidIn', () => {
+  it('uses the price paid in the stock’s own currency, and never guesses one', () => {
+    expect(averagePaidIn('USD', { averageHome: 15, averageOwn: 10 })).toBe(10);
+    expect(averagePaidIn('USD', { averageHome: 15, averageOwn: null })).toBeNull();
+  });
+  it('uses the A$ cost for something priced in A$', () => expect(averagePaidIn('AUD', { averageHome: 15, averageOwn: null })).toBe(15));
 });

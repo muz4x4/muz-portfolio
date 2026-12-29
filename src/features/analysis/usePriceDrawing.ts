@@ -1,7 +1,8 @@
-import { useMemo } from 'react';
-import { bollingerBands, closeOn, movingAverage, positionsByDay, relativeStrength, type AnalysisOptions, type DailyClose, type Instrument, type Trade } from '../../domain';
-import { formatCount, formatPrice } from '../../ui';
+import { useCallback, useMemo } from 'react';
+import { averagePaidIn, bollingerBands, closeOn, movingAverage, positionsByDay, relativeStrength, type AnalysisOptions, type CurrencyCode, type DailyClose, type Instrument, type Trade } from '../../domain';
+import { formatCount } from '../../ui';
 import type { AnalysisLine, ChartDay } from '../../ui/AnalysisChart';
+import { showPrice } from '../showPrice';
 import { BARE, COLOURS, datedValues, valueOn, type Drawing, type ReadoutItem } from './drawing';
 import type { DailyPrices } from './useDailyPrices';
 
@@ -15,7 +16,8 @@ const ENOUGH_CANDLES = 0.9;
  */
 export function usePriceDrawing({ history, days }: DailyPrices, instrument: Instrument, trades: readonly Trade[], from: string, options: AnalysisOptions): Drawing & { hasCandles: boolean } {
   const { shortAverage, longAverage, bands, strength, averageCost, volumes: hasVolumes } = options;
-  const formatValue = instrument.kind === 'currency' ? showRate : showPrice;
+  // The scale can reach below zero, where no price is.
+  const formatValue = useCallback((price: number) => (price > 0 ? showPrice(instrument, price) : ''), [instrument]);
 
   const extras = useMemo((): AnalysisLine[] => {
     const closes = history.map(({ close }) => close);
@@ -35,12 +37,12 @@ export function usePriceDrawing({ history, days }: DailyPrices, instrument: Inst
     [history, strength],
   );
   const volumes = useMemo(() => (hasVolumes ? history.flatMap(({ date, volume }) => (volume ? [{ date, value: volume }] : [])) : null), [history, hasVolumes]);
-  const paid = useMemo(() => (averageCost ? averagePaid(days, trades) : []), [days, trades, averageCost]);
+  const paid = useMemo(() => (averageCost ? averagePaid(days, trades, instrument.currency) : []), [days, trades, averageCost, instrument.currency]);
   const hasCandles = useMemo(() => canDrawCandles(history, from), [history, from]);
 
   return useMemo(() => {
     const prices = days.map(({ date, close }) => ({ date, value: close }));
-    const start = closeOn({ currency: 'AUD', closes: [...days] }, from) ?? prices[0]?.value ?? 0;
+    const start = closeOn({ currency: instrument.currency, closes: [...days] }, from) ?? prices[0]?.value ?? 0;
     const colour = (prices.at(-1)?.value ?? 0) < start ? COLOURS.down : COLOURS.up;
     const candles = options.candles && hasCandles
       ? days.map(({ date, close, open = close, high = close, low = close }) => ({ date, open, high, low, close }))
@@ -74,16 +76,16 @@ export function usePriceDrawing({ history, days }: DailyPrices, instrument: Inst
       ];
     }
     return { ...BARE, from, candles, lines, volumes, strength: strengthLine, formatValue, readout, hasCandles };
-  }, [days, from, extras, paid, strengthLine, volumes, options.candles, hasCandles, formatValue]);
+  }, [days, from, extras, paid, strengthLine, volumes, options.candles, hasCandles, formatValue, instrument.currency]);
 }
 
 /** Stepped lines of the average cost, one for each time something was held. */
-function averagePaid(days: readonly DailyClose[], trades: readonly Trade[]): AnalysisLine[] {
+function averagePaid(days: readonly DailyClose[], trades: readonly Trade[], currency: CurrencyCode): AnalysisLine[] {
   const runs: ChartDay[][] = [];
   let run: ChartDay[] | null = null;
   positionsByDay(days, trades).forEach((position, index) => {
     const date = days[index]?.date;
-    const value = position?.averageHome ?? null;
+    const value = position ? averagePaidIn(currency, position) : null;
     if (date === undefined || value === null) {
       run = null;
       return;
@@ -97,13 +99,4 @@ function averagePaid(days: readonly DailyClose[], trades: readonly Trade[]): Ana
 function canDrawCandles(days: readonly DailyClose[], from: string): boolean {
   const shown = days.filter(({ date }) => date >= from);
   return shown.length > 0 && shown.filter(({ open }) => open !== undefined).length >= shown.length * ENOUGH_CANDLES;
-}
-
-/** The scale can reach below zero, where no price is. */
-function showPrice(price: number): string {
-  return price > 0 ? formatPrice(price) : '';
-}
-
-function showRate(rate: number): string {
-  return rate.toFixed(4);
 }

@@ -1,19 +1,20 @@
 import type { MarketView } from './portfolioSummary';
-import type { Instrument } from './types';
+import type { CurrencyCode, Instrument } from './types';
 
 /** A price the user wants to hear about. */
 export interface PriceAlert {
   id: string;
   instrumentId: string;
-  /** In the home currency, like every price on screen. An exchange rate is as shown. */
   price: number;
+  /** The instrument's own currency. Missing on alerts from before 0.6.4, which are in the home currency. */
+  currency?: CurrencyCode;
 }
 
-/** The latest price as screens show it: in the home currency, or an exchange rate as itself. */
-export function shownPrice({ id, kind, currency }: Instrument, market: Pick<MarketView, 'quoteOf' | 'rateOf'>): number | null {
-  const quote = market.quoteOf(id);
+/** Puts an alert from before 0.6.4 into the instrument's own currency. Null until the exchange rate is known. */
+export function upgradeAlert(alert: PriceAlert, { kind, currency }: Instrument, market: Pick<MarketView, 'rateOf'>): PriceAlert | null {
+  if (alert.currency !== undefined) return alert;
   const rate = kind === 'currency' ? 1 : market.rateOf(currency);
-  return !quote || rate === null ? null : quote.price * rate;
+  return rate === null ? null : { ...alert, price: alert.price / rate, currency };
 }
 
 /** What is remembered about an alert between prices. */

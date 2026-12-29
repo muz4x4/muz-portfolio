@@ -83,12 +83,12 @@ A list on Home of about 5 items, such as Bitcoin and Solana in AUD, the AUD/USD 
    - A stock with no price that day counts at cost, and is named.
    - 1D and 5D cost one download for each stock, so they load one at a time and keep for 30 minutes.
 3. **Stock:** previous close line, high, low, volume, after-hours, and a "My holdings" box.
-4. The space under the line is shaded. Vertical lines mark the times, with strong contrast above and below the line. The high and low are marked with an arrow and their value, placed to fit any screen shape.
+4. The space under the line is shaded. Vertical lines mark the times, with strong contrast above and below the line. The high and low are marked with an arrow and their value, placed to fit any screen shape. Pressing and holding shows an upright and a level line, with a large dot where they cross.
 5. Home and every chart share one range, remembered on the device (1D the first time). 1D includes the hours outside the main session. Free history leaves those hours out, so the app fills them with prices it saw while open.
 6. Switches for volume, highs and lows, the dashed line, time lines and cash lines are shared by all charts and remembered on the device. Reset restores them and the zoom.
 7. Keep the charts above simple. Everything more goes in the full-screen **Analysis** chart, opened from a stock:
    - Four modes, one at a time: Price, My holding, Compare (up to three others, from 0%) and Ratio.
-   - It draws daily prices in A$. Averages, Bollinger Bands and RSI are worked out in the app from the full history of closes.
+   - It draws daily prices in the stock's own currency, and Compare and Ratio put the others in that currency too. My holding is in A$. Averages, Bollinger Bands and RSI are worked out in the app from the full history of closes.
    - Its choices and price alerts are kept on the device and are not in backups. Alerts work only while the app is open, because there is no server.
    - Information only, never advice.
 
@@ -107,9 +107,10 @@ A step-by-step guide opens on first use, for every user. One step per screen, in
 
 Rules:
 - Start with an overview of every step: what it is for and how long it takes. It can be opened again from any step.
+- The main button of a long screen stays in view (`MainAction`), and a long list folds away, so nobody has to guess that there is more below (Muz, 29 December 2026).
 - A step never moves on by itself after a success. It says so and waits for Next.
 - Show the chosen passphrase in plain view, then have it typed or pasted once more in `PassphraseField`: a password box with a hidden username of "Muz Portfolio", so the device's password manager files it under the app's name and Face ID can fill it in (Muz, 29 December 2026, as in Spend Analyser). UNVERIFIED on a real iPhone or iPad.
-- Every step can be skipped and finished later from Settings. Closing the app loses nothing.
+- Every step can be skipped and finished later from Settings. The passphrase step is passed over after a restore, which already sets it. Closing the app loses nothing.
 - Say what works without each step. Without a Finnhub key, for example, only crypto is live.
 - Explain what each company will learn before sending the user to it.
 - The same screens are used in Settings, so there is one version of each form.
@@ -118,7 +119,7 @@ Rules:
 1. Dark theme.
 2. iPhone portrait first. iPhone landscape and iPad in both directions must also work.
 3. Runs as a Home Screen web app. No in-app lock: the device's own Face ID or passcode is enough.
-4. A$ everywhere. A stock's own currency (US$ or C$) appears on its detail page.
+4. Prices show in the stock's own currency (US$, C$ or A$), on Home, its page, its charts and its alerts. Values, gains, costs and totals are in A$. So a stock's chart can show a different % from its row on Home, which includes the exchange rate (Muz, 29 December 2026).
 5. Times in the device's own time zone. Dates and times are stored in one standard form and shown in the device's own style. Australian English, and numbers in the Australian style, because the forms read typed amounts that way.
 6. Undo and Redo sit beside the tabs once something has changed. The steps last until the app closes, and a restore clears them.
 7. Keep the home currency (AUD) in one setting in the code, not scattered through it, so another could be offered later. AUD is the only choice for now.
@@ -355,7 +356,7 @@ How it works:
 
 ### Version and update
 1. Show the version number. Keep it in one place.
-2. New versions download by themselves. The version on Home changes colour when one is ready, and the user chooses when to switch. The app suggests a backup first unless the light is green.
+2. New versions download by themselves. The app then switches by itself when it is next opened or comes back from the background, but never while anything is saving, syncing, backing up, typed, or could still be undone (Muz, 29 December 2026; `isResting`). The version on Home changes colour when one is ready, for switching at once. That way suggests a backup first unless the light is green.
 3. An update never loses data. Test it with data saved by the previous version.
 
 ## 8. Architecture and code
@@ -422,7 +423,7 @@ The full set is every screen on iPhone and iPad in both directions, the real pri
 Where the shared release steps for Muz's apps ask for more testing or help updates on each change, this section and the help section below win. Say in each pull request what was not tested. Every browser on an iPhone or iPad here runs on Safari's engine, so a pass in desktop Chrome is not proof.
 
 ### Releases
-1. Small, frequent versions. Merging to `main` updates the live app, and GitHub deploys only when the checks pass. Muz then taps Update in the app.
+1. Small, frequent versions. Merging to `main` updates the live app, and GitHub deploys only when the checks pass. The app switches by itself (section 7).
 2. **Claude may squash-merge small changes without asking, once the checks pass** (Muz, 27 December 2026). This replaces the rule in the shared release steps that every merge needs a yes.
 3. **Ask Muz first for a really big change.** Treat these as big: changing how saved data or backups are stored, removing a feature, changing how money is calculated, adding a paid service, account or permission, replacing a main part of the stack, or anything that weakens privacy. If unsure, ask.
 4. **Rolling back** means releasing the earlier code again as a new version. It does not undo changes to saved data, so a new data format must keep the old data until the new version is proven. That is why those changes are always big.

@@ -1,9 +1,9 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
-import { convertSeries, exchangeDate, HOME_CURRENCY, localDate, shownPrice, withLivePrice, type DailyClose, type Instrument } from '../../domain';
+import { convertSeries, crossRate, exchangeDate, localDate, withLivePrice, type CurrencyCode, type DailyClose, type Instrument, type MarketView } from '../../domain';
 import { useWorkspace } from '../hooks';
 
 export interface DailyPrices {
-  /** Every daily close, in the home currency at each day's own rate. Changes about once a day. */
+  /** Every daily close, in one currency at each day's own rate. Changes about once a day. */
   history: readonly DailyClose[];
   /** The same, ending at the live price. */
   days: readonly DailyClose[];
@@ -11,8 +11,8 @@ export interface DailyPrices {
 
 const NONE: readonly DailyClose[] = [];
 
-/** Daily prices of some instruments. Whatever is made from `history` need not be worked out again as prices tick. */
-export function useDailyPrices(instruments: readonly Instrument[]): DailyPrices[] {
+/** Daily prices of some instruments, all in one currency so that they can be compared. Whatever is made from `history` need not be worked out again as prices tick. */
+export function useDailyPrices(instruments: readonly Instrument[], currency: CurrencyCode): DailyPrices[] {
   const { market } = useWorkspace();
   const { quotes, rates, history, view } = market;
 
@@ -24,28 +24,36 @@ export function useDailyPrices(instruments: readonly Instrument[]): DailyPrices[
     [history, rates, quotes, instruments],
   );
   const historyVersion = useSyncExternalStore(subscribe, () => `${history.version()} ${rates.history.version()}`);
-  const prices = useSyncExternalStore(subscribe, () => instruments.map((instrument) => shownPrice(instrument, view)).join(' '));
+  const prices = useSyncExternalStore(subscribe, () => instruments.map((instrument) => priceIn(currency, instrument, view)).join(' '));
 
   const histories = useMemo(
-    () => instruments.map(({ id }) => {
+    () => instruments.map(({ id, kind }) => {
       const series = view.historyOf(id);
-      return series ? convertSeries(series, HOME_CURRENCY, (date) => view.rateOn(series.currency, date)).closes : NONE;
+      if (!series) return NONE;
+      // An exchange rate is shown as itself.
+      return kind === 'currency' ? series.closes : convertSeries(series, currency, (date) => crossRate(series.currency, currency, (each) => view.rateOn(each, date))).closes;
     }),
     // `historyVersion` stands for the closes and rates read through `view`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [instruments, view, historyVersion],
+    [instruments, currency, view, historyVersion],
   );
 
   return useMemo(
     () => instruments.map((instrument, index) => {
       const known = histories[index] ?? NONE;
       const quote = view.quoteOf(instrument.id);
-      const price = shownPrice(instrument, view);
+      const price = priceIn(currency, instrument, view);
       const live = quote && price !== null ? { date: instrument.kind === 'stock' ? exchangeDate(quote.time) : localDate(quote.time), price } : null;
       return { history: known, days: withLivePrice(known, live) };
     }),
     // `prices` stands for the quotes and rates read through `view`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [instruments, view, histories, prices],
+    [instruments, currency, view, histories, prices],
   );
+}
+
+function priceIn(currency: CurrencyCode, instrument: Instrument, view: Pick<MarketView, 'quoteOf' | 'rateOf'>): number | null {
+  const quote = view.quoteOf(instrument.id);
+  const rate = instrument.kind === 'currency' ? 1 : crossRate(instrument.currency, currency, view.rateOf);
+  return !quote || rate === null ? null : quote.price * rate;
 }

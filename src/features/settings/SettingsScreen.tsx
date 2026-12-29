@@ -45,9 +45,9 @@ function VersionCard({ isBackupNeeded }: { isBackupNeeded: boolean }) {
       <h2 style={{ fontSize: 20 }}>Muz Portfolio</h2>
       <p style={{ fontWeight: 600, marginTop: 2 }}>Version {updates.version}</p>
       <p style={{ color: 'var(--muted)', margin: '4px 0 12px' }}>
-        {update.stage === 'current' && 'Up to date, as far as it knows. New versions download by themselves.'}
+        {update.stage === 'current' && 'Up to date, as far as it knows. New versions arrive by themselves.'}
         {update.stage === 'downloading' && 'Getting a new version…'}
-        {update.stage === 'ready' && `${update.version ? `Version ${update.version}` : 'A new version'} has downloaded. Your data stays when you switch.`}
+        {update.stage === 'ready' && `${update.version ? `Version ${update.version}` : 'A new version'} has downloaded. The app switches to it by itself when you next open or come back to it, and your data stays.`}
       </p>
       {update.stage === 'ready' && (
         <>

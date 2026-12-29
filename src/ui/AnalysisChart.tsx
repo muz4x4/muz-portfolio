@@ -6,7 +6,7 @@ import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref
 import { AlertLine } from './AlertLine';
 import styles from './AnalysisChart.module.css';
 import { widenToNear } from './chartLayout';
-import { CHART_LOOK, VOLUME_COLOUR, zoomChart, type ChartHandle } from './chartSetup';
+import { CHART_LOOK, DOT, VOLUME_COLOUR, zoomChart, type ChartHandle } from './chartSetup';
 
 export interface ChartDay {
   /** Such as `2026-01-31`. */
@@ -102,14 +102,19 @@ export default function AnalysisChart(props: AnalysisChartProps) {
     setScale({ height, right: series?.priceScale().width() ?? 0, spots: latest.current.alerts.map(({ price }) => series?.priceToCoordinate(price) ?? null) });
   }, []);
 
+  /** Crosses the lines on the main line, not on whichever average or band is nearest the finger. */
+  const crossAt = useCallback((time: Time) => {
+    if (main.current) chart.current?.setCrosshairPosition(mainValueOn(latest.current, dateOf(time)) ?? 0, time, main.current);
+  }, []);
+
   /** The library keeps the upright line at a spot on the screen, so it is put back on its day. */
   const pointToSelected = useCallback(() => {
     const { selected: day } = latest.current;
     if (!day || !main.current) return;
-    chart.current?.setCrosshairPosition(0, chartTime(day), main.current);
+    crossAt(chartTime(day));
     // Placing the line doesn't report a move, so say which day it is on.
     latest.current.onInspect(day);
-  }, []);
+  }, [crossAt]);
 
   // Create the chart once.
   useEffect(() => {
@@ -121,7 +126,6 @@ export default function AnalysisChart(props: AnalysisChartProps) {
       grid: { vertLines: { color: '#3a3d49' }, horzLines: { color: '#2c2e38' } },
       rightPriceScale: { borderVisible: false },
       timeScale: { ...CHART_LOOK.timeScale, lockVisibleTimeRangeOnResize: true },
-      crosshair: { horzLine: { visible: false, labelVisible: false }, vertLine: { color: '#fff', labelVisible: false } },
     });
     chart.current = api;
     let frame = 0;
@@ -135,7 +139,10 @@ export default function AnalysisChart(props: AnalysisChartProps) {
       requestAnimationFrame(pointToSelected);
     });
     api.timeScale().subscribeVisibleLogicalRangeChange(place);
-    api.subscribeCrosshairMove(({ time }) => latest.current.onInspect(time === undefined ? null : dateOf(time)));
+    api.subscribeCrosshairMove(({ time }) => {
+      if (time !== undefined) crossAt(time);
+      latest.current.onInspect(time === undefined ? null : dateOf(time));
+    });
     api.subscribeClick(({ point, time }) => {
       if (!point) return;
       const { marks: shown, onTap } = latest.current;
@@ -146,9 +153,9 @@ export default function AnalysisChart(props: AnalysisChartProps) {
         const away = Math.abs(x - point.x);
         if (away <= REACH && away < (nearest?.away ?? Infinity)) nearest = { date, away };
       }
-      // A tap leaves the upright line where it was made, since a finger can't hover.
+      // A tap leaves the lines where it was made, since a finger can't hover.
       if (time !== undefined && main.current) {
-        api.setCrosshairPosition(0, time, main.current);
+        crossAt(time);
         latest.current.onInspect(dateOf(time));
       }
       onTap(nearest?.date ?? null);
@@ -162,7 +169,7 @@ export default function AnalysisChart(props: AnalysisChartProps) {
       series.clear();
       shownView.current = '';
     };
-  }, [measure, pointToSelected]);
+  }, [measure, pointToSelected, crossAt]);
 
   useEffect(pointToSelected, [selected, pointToSelected]);
 
@@ -212,7 +219,7 @@ export default function AnalysisChart(props: AnalysisChartProps) {
     for (const [index, { id, colour, look, values, isOptional }] of lines.entries()) {
       const isMain = index === 0 && !candles;
       const scaling = isMain ? { autoscaleInfoProvider } : isOptional ? { autoscaleInfoProvider: () => null } : {};
-      const options = { ...quiet, priceFormat, ...scaling, ...(isMain && { lastValueVisible: true, crosshairMarkerVisible: true }) };
+      const options = { ...quiet, priceFormat, ...scaling, ...(isMain && { lastValueVisible: true }), ...((isMain || look === 'solid') && DOT) };
       const series: ISeriesApi<'Area'> | ISeriesApi<'Line'> = look === 'filled'
         ? draw(id, values, () => api.addSeries(AreaSeries, { ...options, lineWidth: 3 }), () => lineData(values))
         : draw(id, values, () => api.addSeries(LineSeries, {
@@ -315,6 +322,10 @@ function lineData(values: readonly ChartDay[]) {
 function valuesIn(values: readonly ChartDay[], from: number, to: number): number[] {
   const inView = values.filter(({ date }) => chartTime(date) >= from && chartTime(date) <= to).map(({ value }) => value);
   return inView.length === 0 ? [] : [Math.min(...inView), Math.max(...inView)];
+}
+
+function mainValueOn({ candles, lines }: Pick<AnalysisChartProps, 'candles' | 'lines'>, date: string): number | undefined {
+  return candles ? candles.find((day) => day.date === date)?.close : lines[0]?.values.find((day) => day.date === date)?.value;
 }
 
 function lastDate({ candles, lines }: Pick<AnalysisChartProps, 'candles' | 'lines'>): string | null {

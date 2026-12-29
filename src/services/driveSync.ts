@@ -53,6 +53,8 @@ export type OnStep = (step: string, fraction: number) => void;
 export interface DriveSync {
   isOffered: boolean;
   state: Store<DriveState>;
+  /** Whether anything is being sent, fetched or backed up right now. */
+  isWorking(): boolean;
   /** Leaves for Google's sign-in page. False if Google can't be reached. */
   signIn(): Promise<boolean>;
   /** Looks at what is in Drive before anything is shared. */
@@ -99,6 +101,7 @@ export async function createDriveSync({
   });
   let running: Promise<void> | null = null;
   let isAskedAgain = false;
+  let isBackingUp = false;
   /** True while the sync itself changes the data, which must not look like the user's own edit. */
   let isMerging = false;
   let editedHereAt = 0;
@@ -245,6 +248,19 @@ export async function createDriveSync({
     for (const { id } of [...replaced, ...tooMany]) await drive.bin(id);
   }
 
+  /** At the user's request. Fails with words they can act on. */
+  async function backUp(onStep: OnStep): Promise<void> {
+    try {
+      await makeBackup(await drive.list(), false, onStep);
+      onStep('Telling your other devices…', 0.9);
+      await sendMine(await drive.list());
+      say({ status: 'synced' });
+    } catch (error) {
+      await fail(error);
+      throw new Error(state.get().problem ?? STATUS_PROBLEMS[state.get().status] ?? textOf(error), { cause: error });
+    }
+  }
+
   async function folderIn(files: readonly DriveFile[]): Promise<string> {
     const oldest = files.filter(({ role }) => role === 'folder').sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1))[0];
     folderId = oldest?.id ?? folderId ?? (await drive.createFolder(FOLDER)).id;
@@ -287,6 +303,7 @@ export async function createDriveSync({
   return {
     isOffered: signIn.isOffered,
     state,
+    isWorking: () => running !== null || isBackingUp,
     signIn: signIn.begin,
     async look() {
       const email = await drive.email();
@@ -334,18 +351,14 @@ export async function createDriveSync({
     },
     sync,
     async backUpNow(onStep = ignoreStep) {
-      onStep('Checking for newer changes…', 0.1);
-      await sync();
-      needSynced();
+      isBackingUp = true;
       try {
-        const files = await drive.list();
-        await makeBackup(files, false, onStep);
-        onStep('Telling your other devices…', 0.9);
-        await sendMine(await drive.list());
-        say({ status: 'synced' });
-      } catch (error) {
-        await fail(error);
-        throw new Error(state.get().problem ?? STATUS_PROBLEMS[state.get().status] ?? textOf(error), { cause: error });
+        onStep('Checking for newer changes…', 0.1);
+        await sync();
+        needSynced();
+        await backUp(onStep);
+      } finally {
+        isBackingUp = false;
       }
     },
     async listBackups() {

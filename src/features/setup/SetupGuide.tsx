@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Actions, Button, Icon, Message, Note, Row, ScreenHeader, SectionTitle, Stack } from '../../ui';
+import { Actions, Button, Icon, MainAction, Message, Note, Row, ScreenHeader, SectionTitle, Stack } from '../../ui';
 import { BackupSteps } from '../backups/BackupScreen';
 import { PassphraseForm } from '../backups/PassphraseForm';
 import { RestoreSteps } from '../backups/RestoreScreen';
@@ -16,7 +16,7 @@ import { StocksStep } from './StocksStep';
 export interface StepProps {
   next(): void;
   /**
-   * True while the step is part-way through a longer task, such as loading files. The guide's own
+   * True while the step is part-way through a longer task, such as loading files or adding a stock. The guide's own
    * buttons are hidden then, so Next can't be mistaken for the button that saves the task.
    */
   isInTask: boolean;
@@ -54,9 +54,11 @@ const STEPS: Step[] = [
   { title: 'Make your first backup', why: 'A safe copy, in case you lose this device.', minutes: '1 min', intro: 'Then you’re ready to go.', Body: FirstBackupStep, useIsDone: () => useStore(useWorkspace().portfolio).backup.lastBackupAt !== null, nextUntilDone: 'Finish without a backup' },
 ];
 
+const RESTORE_STEP = STEPS.findIndex((step) => step.Body === StartStep);
+
 /** One step per screen. Every step can be skipped, and closing the app loses nothing. */
 export function SetupGuide({ step }: { step: number }) {
-  const { setSetupStep } = useApp();
+  const { setSetupStep, backups } = useApp();
   const index = Math.min(step, STEPS.length - 1);
   // It opens on the overview the first time. After that, the user comes back to the step they were on.
   const [isOverview, setIsOverview] = useState(step === 0);
@@ -73,6 +75,13 @@ export function SetupGuide({ step }: { step: number }) {
     setIsOverview(false);
   }
 
+  /** One step on or back. Restoring sets the passphrase, so nobody is then asked to choose one. */
+  function move(by: 1 | -1): void {
+    const to = index + by;
+    const isPassphraseDone = STEPS[to]?.Body === PassphraseStep && backups.hasPassphrase.get();
+    show(isPassphraseDone && (by === 1 || !seen.has(to)) ? to + by : to);
+  }
+
   function finish(): void {
     setSetupStep('done');
     go({ screen: 'home' });
@@ -87,7 +96,7 @@ export function SetupGuide({ step }: { step: number }) {
         </div>
         {STEPS.map((each, position) => (position === index || seen.has(position)) && (
           <div key={each.title} hidden={position !== index}>
-            <StepScreen step={each} position={position} onShow={show} onFinish={finish} onOverview={() => setIsOverview(true)} />
+            <StepScreen step={each} position={position} onMove={move} onFinish={finish} onOverview={() => setIsOverview(true)} />
           </div>
         ))}
       </div>
@@ -100,16 +109,38 @@ function Overview({ now, onShow, onFinish }: { now: number; onShow(position: num
   const isStarted = now > 0;
   return (
     <>
-      <ScreenHeader title={isStarted ? 'All the steps' : 'Welcome to Muz Portfolio'} subtitle={isStarted ? 'Tap one to go to it.' : `${STEPS.length} short steps, about 15 to 20 minutes.`} />
+      <ScreenHeader title={isStarted ? 'All the steps' : 'Welcome to Muz Portfolio'} subtitle={isStarted ? 'Tap one to go to it.' : 'Look around first, or set it up now.'} />
       <Note>Live prices, gains and your total in A$, with no ads and no tracking. You can skip any step, stop whenever you like, and come back to it.</Note>
+      {!isStarted && <WelcomeChoices onShow={onShow} />}
+      {!isStarted && <SectionTitle title="What setup covers" note={`${STEPS.length} steps, 15 to 20 min`} />}
       <ol className={styles.overview}>
         {STEPS.map((step, position) => <OverviewRow key={step.title} step={step} position={position} isNow={isStarted && position === now} onShow={onShow} />)}
       </ol>
       <Actions>
-        <Button onClick={() => onShow(now)}>{isStarted ? `Back to step ${now + 1}` : 'Start'}</Button>
+        {isStarted && <Button onClick={() => onShow(now)}>Back to step {now + 1}</Button>}
         <Button look="link" onClick={onFinish}>Do it later, from Settings</Button>
       </Actions>
     </>
+  );
+}
+
+/** The first thing a new user sees, so the demo is as easy to find as setting up. */
+function WelcomeChoices({ onShow }: { onShow(position: number): void }) {
+  const app = useApp();
+  // Restored data belongs in the icon's own copy of the app, so a browser is sent to add the icon first.
+  const restoreFrom = installStepsHere().length > 0 ? 0 : RESTORE_STEP;
+  return (
+    <div className={styles.choices}>
+      <button type="button" data-choice="demo" onClick={() => void app.enterDemo()}>
+        <Icon name="play" size={28} /><span><strong>Try the demo</strong>See how it works with made-up data</span>
+      </button>
+      <button type="button" data-choice="setup" onClick={() => onShow(0)}>
+        <Icon name="guide" size={28} /><span><strong>Set up</strong>Use it for your own portfolio</span>
+      </button>
+      <button type="button" onClick={() => onShow(restoreFrom)}>
+        <Icon name="file" size={28} /><span><strong>Restore</strong>From a backup or your other device</span>
+      </button>
+    </div>
   );
 }
 
@@ -127,13 +158,13 @@ function OverviewRow({ step, position, isNow, onShow }: { step: Step; position: 
 }
 
 /** One component instance per step, so the hooks in `useIsDone` never change order. */
-function StepScreen({ step, position, onShow, onFinish, onOverview }: { step: Step; position: number; onShow(position: number): void; onFinish(): void; onOverview(): void }) {
+function StepScreen({ step, position, onMove, onFinish, onOverview }: { step: Step; position: number; onMove(by: 1 | -1): void; onFinish(): void; onOverview(): void }) {
   const { title, intro, Body, useIsDone, saysWhenDone, nextUntilDone } = step;
   const isDone = useIsDone();
   const [isInTask, setIsInTask] = useState(false);
   const isLast = position === STEPS.length - 1;
-  const next = () => (isLast ? onFinish() : onShow(position + 1));
-  const back = position > 0 ? () => onShow(position - 1) : undefined;
+  const next = () => (isLast ? onFinish() : onMove(1));
+  const back = position > 0 ? () => onMove(-1) : undefined;
   const isNextMain = isDone || !nextUntilDone;
 
   return (
@@ -142,14 +173,14 @@ function StepScreen({ step, position, onShow, onFinish, onOverview }: { step: St
       {isDone && !isInTask && !saysWhenDone && <div style={{ padding: '0 16px 8px' }}><Message tone="good">Done. You can change it here or go on.</Message></div>}
       <Body next={next} isInTask={isInTask} setIsInTask={setIsInTask} />
       {!isInTask && <Actions>
-        <div className={styles.moves}>
-          {back && <Button look="raised" onClick={back}>Back</Button>}
-          <Button look={isNextMain ? 'primary' : 'raised'} onClick={next}>{isNextMain ? (isLast ? 'Finish' : 'Next') : nextUntilDone}</Button>
-        </div>
         <Button look="link" onClick={onOverview}>See all the steps</Button>
         {!isLast && <Button look="link" onClick={onFinish}>Do the rest later, from Settings</Button>}
       </Actions>}
       {position === 0 && <Note><OwnRiskLine /></Note>}
+      {!isInTask && <MainAction>
+        {back && <Button look="raised" onClick={back}>Back</Button>}
+        <Button look={isNextMain ? 'primary' : 'raised'} onClick={next}>{isNextMain ? (isLast ? 'Finish' : 'Next') : nextUntilDone}</Button>
+      </MainAction>}
     </>
   );
 }

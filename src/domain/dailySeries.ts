@@ -50,3 +50,11 @@ export function convertSeries(series: DailySeries, currency: CurrencyCode, rateO
   });
   return { currency, closes };
 }
+
+/** Units of `to` for one unit of `from`. Prices in their own currency never wait for an exchange rate. */
+export function crossRate(from: CurrencyCode, to: CurrencyCode, toHome: (currency: CurrencyCode) => number | null): number | null {
+  if (from === to) return 1;
+  const a = toHome(from);
+  const b = toHome(to);
+  return a === null || b === null ? null : a / b;
+}

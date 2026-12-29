@@ -1,5 +1,5 @@
 import {
-  buildPosition, RANGE_NAMES, removeFromWatchlist, sessionAt, type Instrument, type Quote,
+  averagePaidIn, buildPosition, HOME_CURRENCY, RANGE_NAMES, removeFromWatchlist, sessionAt, type Instrument, type Quote,
 } from '../../domain';
 import {
   Actions, Button, Card, formatDate, formatMoney, formatMove, formatPercent, formatPrice, formatUnits, Icon, IconButton, MASK, Move, moveColour, ScreenHeader,
@@ -8,6 +8,7 @@ import { currencySymbol } from '../currencySymbol';
 import { useApp, useNow, usePortfolio, useQuote, useStore, useSummary, useWorkspace } from '../hooks';
 import { RangePicker } from '../RangePicker';
 import { goBack, go, goInstead } from '../router';
+import { showPrice } from '../showPrice';
 import { StockChart } from './StockChart';
 import styles from './stock.module.css';
 import { useChart } from './useChart';
@@ -15,7 +16,7 @@ import { useChart } from './useChart';
 /** One stock, coin or exchange rate: live price, chart, and what the user holds. */
 export function StockScreen({ instrument, isBeside }: { instrument: Instrument; isBeside: boolean }) {
   const range = useStore(useApp().range);
-  const { market, portfolio: store } = useWorkspace();
+  const { portfolio: store } = useWorkspace();
   const portfolio = usePortfolio();
   const quote = useQuote(instrument.id);
   const state = useChart(instrument, range);
@@ -24,7 +25,6 @@ export function StockScreen({ instrument, isBeside }: { instrument: Instrument; 
   const position = buildPosition(portfolio.trades.filter((trade) => trade.instrumentId === id));
   const isWatched = portfolio.watchlist.includes(id);
   const hasTrades = portfolio.trades.some((trade) => trade.instrumentId === id);
-  const rate = kind === 'currency' ? 1 : market.view.rateOf(currency);
   const { change, changeBase } = state.chart;
   const since = range === 'ALL' && !hasTrades ? 'since records start' : RANGE_NAMES[range];
 
@@ -35,17 +35,16 @@ export function StockScreen({ instrument, isBeside }: { instrument: Instrument; 
       </ScreenHeader>
       <div className={styles.top}>
         <div className={styles.price}>
-          {!quote || rate === null ? 'No price yet' : kind === 'currency' ? quote.price.toFixed(4) : formatPrice(quote.price * rate, 'A$')}
+          {quote ? showPrice(instrument, quote.price) : 'No price yet'}
         </div>
         <div className={styles.change}>
           <Move direction={moveColour(change)}>
             {change !== null && changeBase !== null && (
-              <>{formatMove(change, { decimals: kind === 'currency' ? 4 : 2, symbol: kind === 'currency' ? '' : '$' })} ({formatPercent((change / changeBase) * 100)}) {since}</>
+              <>{formatMove(change, { decimals: kind === 'currency' ? 4 : 2, symbol: kind === 'currency' ? '' : currencySymbol(currency) })} ({formatPercent((change / changeBase) * 100)}) {since}</>
             )}
           </Move>
-          {quote && kind !== 'currency' && currency !== 'AUD' && <span className={styles.own}>{formatPrice(quote.price, currencySymbol(currency))}</span>}
         </div>
-        {kind === 'stock' && quote && rate !== null && <ExtendedPrice quote={quote} rate={rate} />}
+        {kind === 'stock' && quote && <ExtendedPrice instrument={instrument} quote={quote} />}
         <StockChart instrument={instrument} range={range} state={state} />
       </div>
       <div className={styles.ranges}><RangePicker /></div>
@@ -68,7 +67,7 @@ export function StockScreen({ instrument, isBeside }: { instrument: Instrument; 
   );
 }
 
-function ExtendedPrice({ quote, rate }: { quote: Quote; rate: number }) {
+function ExtendedPrice({ instrument, quote }: { instrument: Instrument; quote: Quote }) {
   const { extended } = quote;
   const now = useNow(60_000);
   if (!extended) return sessionAt(now) === 'regular' ? null : <div className={styles.own}>No trades outside the main session yet</div>;
@@ -76,7 +75,7 @@ function ExtendedPrice({ quote, rate }: { quote: Quote; rate: number }) {
   return (
     <div className={styles.late}>
       <i aria-hidden="true" />
-      <span>{name} {formatPrice(extended.price * rate, 'A$')} ({formatPercent((extended.price / quote.price - 1) * 100)})</span>
+      <span>{name} {showPrice(instrument, extended.price)} ({formatPercent((extended.price / quote.price - 1) * 100)})</span>
     </div>
   );
 }
@@ -104,7 +103,10 @@ export function PositionFacts({ instrument }: { instrument: Instrument }) {
   const { market } = useWorkspace();
   const isHidden = useStore(useApp().areAmountsHidden);
   const quote = useQuote(instrument.id);
-  const { units, costHome, averageHome, averageOwn } = buildPosition(portfolio.trades.filter((trade) => trade.instrumentId === instrument.id));
+  const position = buildPosition(portfolio.trades.filter((trade) => trade.instrumentId === instrument.id));
+  const { units, costHome, averageHome } = position;
+  const averagePaid = averagePaidIn(instrument.currency, position);
+  const averageInHome = averageHome === null ? null : formatPrice(averageHome, currencySymbol(HOME_CURRENCY));
   const rate = market.view.rateOf(instrument.currency);
   const value = quote && rate !== null ? units * quote.price * rate : null;
   const profit = value === null ? null : value - costHome;
@@ -113,8 +115,8 @@ export function PositionFacts({ instrument }: { instrument: Instrument }) {
       <dl className={styles.facts} style={{ margin: 0 }}>
         <div>
           <dt>Average price paid</dt>
-          <dd>{averageHome === null ? '–' : formatPrice(averageHome)}</dd>
-          {averageOwn !== null && instrument.currency !== 'AUD' && <dt>{formatPrice(averageOwn, currencySymbol(instrument.currency))}</dt>}
+          <dd>{averagePaid === null ? (averageInHome ?? '–') : showPrice(instrument, averagePaid)}</dd>
+          {averagePaid !== null && instrument.currency !== HOME_CURRENCY && <dt>{averageInHome}</dt>}
         </div>
         <div><dt>Total value</dt><dd>{value === null ? 'No price yet' : formatMoney(value, { isHidden })}</dd></div>
         <div><dt>Units held</dt><dd>{isHidden ? MASK : formatUnits(units)}</dd></div>

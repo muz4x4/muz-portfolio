@@ -4,7 +4,7 @@ import {
 } from 'lightweight-charts';
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { fitLabels, highAndLow } from './chartLayout';
-import { CHART_LOOK, VOLUME_COLOUR, zoomChart, type ChartHandle } from './chartSetup';
+import { CHART_LOOK, DOT, VOLUME_COLOUR, zoomChart, type ChartHandle } from './chartSetup';
 import { formatCount } from './format';
 import { Icon } from './Icon';
 import styles from './PriceChart.module.css';
@@ -140,6 +140,7 @@ export default function PriceChart(props: PriceChartProps) {
       const area = series.current[index] ?? api.addSeries(AreaSeries);
       series.current[index] = area;
       area.applyOptions({
+        ...DOT,
         lineColor: line.colour,
         topColor: `${line.colour}4d`,
         bottomColor: `${line.colour}4d`,
