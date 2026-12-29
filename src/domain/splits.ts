@@ -1,6 +1,6 @@
 import { addDays } from './dates';
 import { exchangeDate, exchangeTime } from './marketHours';
-import type { DailyClose, IsoDate, PricePoint, Quote, StockSplit, Trade } from './types';
+import type { DailyClose, IsoDate, PricePoint, Quote, StockSplit } from './types';
 
 /**
  * Share splits, and reverse splits, where the units get fewer. A split never changes a saved trade, so a
@@ -31,16 +31,6 @@ export function splitsOf(splits: readonly StockSplit[], instrumentId: string): S
 /** What so many units held on a date have become. A split counts from the start of its day. */
 export function unitsNow(units: number, date: IsoDate, ownSplits: readonly StockSplit[]): number {
   return ownSplits.reduce((count, split) => (split.date > date ? (count * split.newUnits) / split.oldUnits : count), units);
-}
-
-/** Trades as if every split had already happened when they were made. Any others are returned as they are. */
-export function inUnitsNow(trades: readonly Trade[], splits: readonly StockSplit[]): Trade[] {
-  return trades.map((trade) => {
-    const own = splits.filter(({ instrumentId, date }) => instrumentId === trade.instrumentId && date > trade.date);
-    if (own.length === 0) return trade;
-    const units = unitsNow(trade.units, trade.date, own);
-    return { ...trade, units, priceEach: trade.priceEach === null ? null : (trade.priceEach * trade.units) / units };
-  });
 }
 
 /** Whether a price is still from before a split, going by a price from after it. */

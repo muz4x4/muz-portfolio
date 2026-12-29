@@ -31,6 +31,7 @@ export * from './quote';
 export * from './range';
 export * from './soldStocks';
 export * from './splitEntry';
+export * from './splitRecord';
 export * from './splits';
 export * from './splitSuggestion';
 export * from './summaryText';

@@ -353,6 +353,12 @@ describe('a share split', () => {
     expect(merged.sync.setAside.map((item) => item.trade.id)).toEqual(['b']);
     expect(held(meet(split(merged, 40, '2026-02-02', 10), merged))).toBe(40);
   });
+  it('added on one device counts once when the other has loaded the broker’s sale and new buy for it', () => {
+    const { units } = start.portfolio.trades[0] ?? { units: 0 };
+    const loaded = save(save(start, 21, trade('in', { units: units * 10, date: '2026-02-02' })), 22, trade('out', { side: 'sell', units, date: '2026-02-02' }));
+    const merged = meet(split(start, 20, '2026-02-02', 10), loaded);
+    expect([held(merged), merged.sync.setAside]).toEqual([units * 10, []]);
+  });
   it('comes back with a backup restored everywhere', () => {
     const after = split(start, 20, '2026-02-02', 10);
     expect(held(meet(restoreEverywhere(after, start.portfolio, 30), after))).toBe(10);
@@ -426,7 +432,7 @@ describe('any order of edits and meetings', () => {
       const data = devices[index] ?? NOTHING;
       const known = data.portfolio.trades[pick(Math.max(1, data.portfolio.trades.length))];
       const instrument = [demo, other][pick(2)] ?? demo;
-      const action = pick(15);
+      const action = pick(16);
       devices[index] = edit(data, at, (portfolio) => {
         if (action <= 2) {
           const item = trade(`t${step}`, { instrumentId: instrument.id, side: pick(2) ? 'buy' : 'sell', units: 1 + pick(9), date: `2026-01-0${1 + pick(9)}`, enteredAt: step, reference: pick(3) ? null : `R${pick(4)}`, source: pick(3) ? 'typed' : 'file' });
@@ -457,6 +463,23 @@ describe('any order of edits and meetings', () => {
         if (action === 14) {
           const result = deleteSplit(portfolio, portfolio.splits[pick(Math.max(1, portfolio.splits.length))]?.id ?? '');
           return result.ok ? result.portfolio : portfolio;
+        }
+        if (action === 15) {
+          // A broker's record of a split, sometimes with part of a unit left over, or with another device's trades in between.
+          const { units } = positionOf(portfolio, instrument.id);
+          const ratio = pick(2) ? 2 + pick(2) : 1 / (2 + pick(2));
+          const bought = Math.floor(units * ratio);
+          if (bought < 1) return portfolio;
+          const day = 5 + pick(9);
+          const row = { instrumentId: instrument.id, source: 'file' as const, enteredAt: step };
+          const out = trade(`t${step}`, { ...row, side: 'sell', units, totalHome: units * 10, date: `2026-01-${String(day).padStart(2, '0')}` });
+          const back = trade(`t${step}b`, { ...row, units: bought, totalHome: (bought / ratio) * 10, date: `2026-01-${String(day + pick(3)).padStart(2, '0')}` });
+          const sold = saveTrade(portfolio, instrument, out);
+          const both = sold.ok ? saveTrade(sold.portfolio, instrument, back) : sold;
+          if (!both.ok) return portfolio;
+          added.add(out.id).add(back.id);
+          const split = saveSplit(both.portfolio, { id: splitId(instrument.id, out.date), instrumentId: instrument.id, date: `2026-01-${String(day + pick(4) - 2).padStart(2, '0')}`, newUnits: Math.max(1, ratio), oldUnits: Math.max(1, Math.round(1 / ratio)), enteredAt: at });
+          return pick(3) && split.ok ? split.portfolio : both.portfolio;
         }
         if (action === 11) return undoTo[index]?.portfolio ?? portfolio;
         return portfolio;

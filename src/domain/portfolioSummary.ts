@@ -1,7 +1,7 @@
 import { cashNow } from './cashRecord';
 import { buildPosition, type Position } from './position';
 import type { Range } from './range';
-import { inUnitsNow } from './splits';
+import { inUnitsNow } from './splitRecord';
 import type { CurrencyCode, DailySeries, Instrument, IsoDate, Portfolio, Quote, Trade } from './types';
 import { sumGains, valueHolding, type Gain, type HoldingValue, type TotalGain } from './valuation';
 

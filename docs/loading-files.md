@@ -34,7 +34,7 @@ A short form adds or corrects a position or a trade. This is the way that works 
 7. A statement shows only the last 9 characters of a trade's order reference, so `001~10001` and `1001~1001` are both whole codes. It puts one more digit in front of a cash reference, and which digit says nothing. Charges can be blank.
 8. A sale's amount on a statement is already net of its charge, as in `TradeHistory`.
 9. A statement is printed early in the morning, so it covers cash only to the day before.
-10. **Share splits.** DOCUMENTED: IG closes the old position and opens a new one at the new ratio, and may reset its book cost. UNVERIFIED: whether that pair appears in `TradeHistory` or on a statement. If it does, adding a split as well would count it twice, so the screen warns of it.
+10. **Share splits.** IG records one as a sale of everything and a new buy (seen by the owner, 29 December 2026; DOCUMENTED in IG's help: the new position opens at the new ratio, and the book cost may be reset). The app asks about such a pair, and counts it as the split once the user adds one (`splitRecord.ts`). UNVERIFIED: the prices, dates, references and activity type on those rows, because no real file with one has been seen. So the match relies on units and money only: all that was held, about the same total, in the split's ratio, within 7 days. A row that isn't marked as a trade would be left out, and the preview would say so.
 
 Another broker is one more reader in `src/imports`, giving the same records.
 

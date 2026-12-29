@@ -12,7 +12,9 @@ One word for one idea. Use these words in code, tests and comments. The types ar
 | **broker check** | The holdings worked out the way a broker shows them, to compare. On screen: "IG check". |
 | **split** | A share split or a reverse one: so many new units for so many old, from the start of a day. Not the **profit split**. |
 | **today's units** | Trades and prices from before a split, counted as if it had already happened. Names ending in `Now`, such as `unitsNow`, are in them. |
-| **split suggestion** | A split the app thinks the user hasn't entered, because old trades don't fit the daily prices. Only ever a question. |
+| **split record** | A broker's own rows for a split: a sale of everything and a new buy. Counted as the split, not as trades. |
+| **left over** | What a split record leaves: part of a unit paid out in cash, or a fee. Counted with the profit on sales. |
+| **split suggestion** | A split the app thinks the user hasn't entered, because old trades don't fit the daily prices, or a sale and a new buy look like a split record. Only ever a question. |
 | **profit split** | Profit on stocks since the start, in two parts: sold, and still held. |
 | **holding** | A position as Home shows it, with its value and gain. |
 | **portfolio** | Everything the user has entered. This is what a backup holds. |

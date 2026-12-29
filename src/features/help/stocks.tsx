@@ -40,7 +40,7 @@ export const stocks: HelpSection = {
         <p>A 10-for-1 split gives you 10 units for every one, each worth a tenth. A 1-for-10 reverse split does the opposite. What you paid stays the same.</p>
         <p>The app’s price feeds don’t announce splits, so check with your broker, then add it. Open the stock, then My buys and sells, then Add a share split. Enter the new and old units, and the first day at the new price. Your trades stay as they were and are counted in the new units.</p>
         <p>If your older buys don’t fit the prices on record, Home asks whether there was a split. It can’t notice one for a holding added with Already hold.</p>
-        <p>Some brokers record a split as a sale and a new buy. If those are in your trades, don’t add the split as well.</p>
+        <p>Some brokers, IG included, record a split as a sale of everything and a new buy. That looks like a real sale, so Home asks if it was a split. Say yes by saving it, and the two count once, as the split. Your average price goes back to what you really paid.</p>
       </>
     )],
   ],

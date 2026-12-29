@@ -1,5 +1,6 @@
 import { HOME_CURRENCY } from './instrument';
-import { inUnitsNow, splitsOf, unitsNow } from './splits';
+import { inUnitsNow } from './splitRecord';
+import { splitsOf, unitsNow } from './splits';
 import type { CurrencyCode, IsoDate, StockSplit, Trade } from './types';
 
 /** What is held of one instrument, worked out from its trades. */

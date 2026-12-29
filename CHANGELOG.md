@@ -1,5 +1,8 @@
 # Changes
 
+## 0.17.1
+- **A split that your broker records as a sale and a new buy,** as IG does, no longer has to look like a real sale. Home asks if it was a split. If you say so, the pair counts once, and your average price and profit on sales come out right.
+
 ## 0.17.0
 - **Share splits and reverse splits.** Add one under a stock's buys and sells, and its units, average price, profit and graphs come out right. Your trades stay as your broker gave them.
 - Home asks when your older buys look like they were made before a split.
