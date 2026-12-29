@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createInstrument } from './instrument';
 import { EMPTY_PORTFOLIO } from './portfolio';
-import { currentPoint, dailyHistory, gainSince, groupFlows, intradayHistory, moneyMoved, type HistoryPoint } from './portfolioHistory';
+import { currentPoint, dailyHistory, gainSince, groupFlows, intradayHistory, moneyMoved, splitProfit, type HistoryPoint } from './portfolioHistory';
 import type { MarketView } from './portfolioSummary';
 import type { Movement, Portfolio, Quote, Trade } from './types';
 
@@ -28,6 +28,23 @@ function market(closes: Record<string, [string, number][]>, quotes: Record<strin
 }
 const DEMO1: [string, number][] = [['2026-01-05', 5], ['2026-01-06', 6], ['2026-01-07', 20], ['2026-01-08', 30]];
 const pick = (points: HistoryPoint[], key: keyof HistoryPoint) => points.map((point) => point[key]);
+
+describe('splitProfit', () => {
+  it('splits the graph’s profit now into sold and still held, counting stocks no longer held', () => {
+    const portfolio = portfolioWith({ trades: [
+      trade('a', {}), trade('b', { side: 'sell', units: 4, totalHome: 30, date: '2026-01-06' }),
+      trade('c', { instrumentId: two.id, totalHome: 50 }), trade('d', { instrumentId: two.id, side: 'sell', totalHome: 70, date: '2026-01-06' }),
+    ] });
+    const now = currentPoint(portfolio, market({}, { [one.id]: { price: 15 } }), at('2026-01-08'));
+    // Sold: 30 − 40, and 70 − 50. Held: 6 × 15 − 60.
+    expect(splitProfit(portfolio, now)).toEqual({ sold: 10, held: 30, total: 40, hasSales: true });
+    expect(splitProfit(portfolio, now).total).toBe(gainSince(now, now, true));
+  });
+
+  it('has nothing to split before the first sale', () => {
+    expect(splitProfit(portfolioWith({ trades: [trade('a', {})] }), { profit: 5 })).toMatchObject({ sold: 0, held: 5, hasSales: false });
+  });
+});
 
 describe('dailyHistory', () => {
   it('values each day at that day’s close and exchange rate, from the first record', () => {

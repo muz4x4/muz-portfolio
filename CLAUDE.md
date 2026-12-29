@@ -41,8 +41,9 @@ This is the main screen, because stocks change the most. Muz agreed the designs 
 3. **Cash,** then the **watchlist** in the user's own order. Watched items never count towards a total.
 4. **Top line:** the version, which changes colour when a new one is ready; a small backup light; the demo button; an eye that hides dollar amounts; and a large settings gear.
 5. When a backup is overdue, the small light becomes a large red bar, and a pop-up must be answered once a day.
-6. Tabs: Home, Trade, Cash. Assets joins them later.
-7. A wide screen shows Home and the open screen side by side. Only one set of range buttons ever shows: when a stock's chart is beside Home, the buttons under the chart change both. A phone on its side has its tabs down the edge.
+6. **Profit so far,** once anything has been sold: on sales, on what is still held, and the total, whatever the range (Muz, 29 December 2026). The total is the profit graph's latest figure, and the split uses average cost.
+7. Tabs: Home, Trade, Cash. Assets joins them later.
+8. A wide screen shows Home and the open screen side by side. Only one set of range buttons ever shows: when a stock's chart is beside Home, the buttons under the chart change both. A phone on its side has its tabs down the edge.
 
 ### Trades of one stock
 Opened from the stock. Newest first, each with its own profit in $ and %, below a summary of the holding. A new trade is always shown for checking before it is added.
@@ -59,6 +60,9 @@ Tapping a total or a row opens its chart and breakdown.
 
 ### Cash
 One figure that the user types in, usually rounded. Where files are loaded, it is checked against them to the cent, and the difference is always shown exactly. The colour of that number is the broker file's age: green under 7 days, yellow 7 to 30, red over 30 (Muz, 29 December 2026). A trade changes it only if the user leaves "Update cash too" ticked when approving the trade. Past balances are kept and listed, but the balance is never worked out behind the user's back. Loading a broker's files offers to set it.
+
+### IG check
+Opened from Cash. It shows each holding the way IG does, to prove the data is right: average price, book cost, value and profit in the stock's own currency, with A$ totals at today's rate. The real A$ profit stays the main figure everywhere else, and this screen explains the difference (Muz, 29 December 2026). VERIFIED 29 December 2026 on one account: average prices and book costs match IG's to a few cents.
 
 ### Money in and out
 Opened from Cash. It answers one question: does everything add up?
@@ -361,7 +365,7 @@ How it works:
 
 ### Version and update
 1. Show the version number. Keep it in one place.
-2. New versions download by themselves. The app then switches by itself when it is next opened or comes back from the background, but never while anything is saving, syncing, backing up, typed, or could still be undone (Muz, 29 December 2026; `isResting`). The version on Home changes colour when one is ready, for switching at once. That way suggests a backup first unless the light is green.
+2. New versions download by themselves. The app then switches by itself, with no tap: when it is opened, comes back from the background, or hasn't been touched for 10 seconds, but never while anything is saving, syncing, backing up, typed, or could still be undone (Muz, 29 December 2026; `isResting`). The version on Home changes colour when one is ready, for switching at once. That way suggests a backup first unless the light is green.
 3. An update never loses data. Test it with data saved by the previous version.
 
 ## 8. Architecture and code

@@ -9,6 +9,8 @@ One word for one idea. Use these words in code, tests and comments. The types ar
 | **trade** | One buy, sale or opening. |
 | **opening** | A position held before the user started using the app. On screen: "Already hold". |
 | **position** | The units held of one instrument and what they cost, worked out from its trades. |
+| **broker check** | The holdings worked out the way a broker shows them, to compare. On screen: "IG check". |
+| **profit split** | Profit on stocks since the start, in two parts: sold, and still held. |
 | **holding** | A position as Home shows it, with its value and gain. |
 | **portfolio** | Everything the user has entered. This is what a backup holds. |
 | **change log** | When each trade, deletion and the watchlist last changed. Used to merge two devices. |

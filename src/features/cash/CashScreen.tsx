@@ -44,6 +44,7 @@ export function CashScreen() {
       {check && <><div style={{ height: 10 }} /><CashCheckCard check={check} /></>}
       <Row icon="graph" title="Cash over time" detail="A graph of any period" onClick={() => go({ screen: 'graph', id: 'cash' })} />
       <Row icon="list" title="Money in and out" detail={money ?? 'See if it all adds up'} onClick={() => go({ screen: 'money' })} />
+      {portfolio.trades.length > 0 && <Row icon="tick" title="IG check" detail="Your stocks as IG shows them, to compare" onClick={() => go({ screen: 'ig-check' })} />}
       <div style={{ height: 8 }} />
       <Stack>
         <Field label="New cash balance, A$" inputMode="decimal" value={balance} problem={problem} onChange={(event) => setBalance(event.target.value)} />

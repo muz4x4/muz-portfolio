@@ -21,6 +21,11 @@
 .gain[data-direction='up'] { color: #9dffce; }
 .gain[data-direction='down'] { color: #ffb0a6; }
 .gain small { font-size: 14px; font-weight: 500; color: var(--on-brand); }
+.soFar { width: calc(100% + 12px); min-height: 48px; margin: 10px -6px -6px; padding: 8px 6px 4px; border-top: 1px solid rgb(255 255 255 / 22%); display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: left; }
+.soFar small { display: block; font-size: 13px; color: var(--on-brand); }
+.soFar b { font-size: 17px; }
+.soFar [data-direction='up'] { color: #9dffce; }
+.soFar [data-direction='down'] { color: #ffb0a6; }
 .heroNote { margin-top: 6px; font-size: 14px; color: #ffe9a8; }
 .ranges { margin: 8px 12px; }
 

@@ -19,7 +19,7 @@ const SECTIONS: Section[] = [
       ['What’s left out', 'Tax and debts. Dividends and fees never count in a stock’s gain. They show on Money in and out when they come from a file or you type them.'],
       ['Where your data is', 'Only on this device, unless you connect Google Drive, which holds a locked copy. Clearing browser data or losing the device loses it, unless you have a backup.'],
       ['Offline', 'The app opens with the last known prices and every change is saved on this device. Prices and any sync catch up when you’re back online.'],
-      ['Updating', 'New versions download by themselves, and the app switches when you next open it or come back to it. It waits if you’re in the middle of something. When the version on Home turns blue, you can tap it to switch at once.'],
+      ['Updating', 'New versions download by themselves, and the app switches by itself when you open it, come back to it, or haven’t touched it for 10 seconds. It waits if you’re in the middle of something. When the version on Home turns blue, you can tap it to switch at once.'],
     ],
   },
   {
@@ -46,6 +46,8 @@ const SECTIONS: Section[] = [
     topics: [
       ['Cash', 'Tap Cash and type the new balance. A trade changes it only if you tick Update cash too.'],
       ['Is my cash right?', 'Once you’ve loaded files, Cash shows how far your balance is from them, to the cent. Green means the files are under a week old, yellow up to 30 days, and red older.'],
+      ['Sold, still held and total profit', 'Once you’ve sold something, Home shows all three, counted from the start whatever range you choose. Selling takes the average price you paid as its cost.'],
+      ['IG check', 'Open it from Cash to compare each stock with IG’s own screen. IG’s A$ profit differs from yours, because it uses today’s exchange rate for what you paid.'],
       ['Money in and out', 'Open it from Cash. It lists what you’ve put in, such as deposits, and what you’ve taken out, such as pension payments, with a total for each. Beside them is the profit or loss on your investments.'],
       ['An unexplained amount', 'What went in, less what came out, plus profit should equal what you have now. Any difference shows as unexplained. It usually means a payment, trade or dividend is missing, or your cash balance is out of date.'],
     ],
