@@ -1,5 +1,8 @@
 # Changes
 
+## 0.14.0
+- **A way back if your saved data is ever damaged.** The app used to stop and say so. It now also offers to get your data back from Google Drive or a backup. Nothing is replaced until a good copy has been saved, and the damaged one is kept on the device too.
+
 ## 0.13.0
 - The US in US$ is now small, and the $ is as large as the figure beside it.
 - The dashed line on a graph is named on the graph itself, right beside the line, such as Avg price US$33.55. The words under the graph are gone.

@@ -465,7 +465,7 @@ React is Muz's choice (27 December 2026).
 6. Keep it light: load charts and backup code only when first used, and stop price feeds when the app is hidden.
 
 ### Saved data
-1. If data cannot be read, stop and say so. Never replace it with empty or sample data. A screen that breaks shows `CrashScreen`, and a setting that can't be saved shows a warning (`isSettingUnsaved`).
+1. If data cannot be read, stop and say so. Never replace it with empty or sample data. `RecoveryScreen` then offers the copy in Drive or a backup. The damaged data stays in place until a good copy that isn't empty is saved, and is then kept as `unreadable-` and its revision. The device joins Drive again as a new one, so its own last copy there is merged in too. Data from a newer version isn't damaged, so nothing may replace it. A screen that breaks shows `CrashScreen`, and a setting that can't be saved shows a warning (`isSettingUnsaved`).
 2. Ask the browser for persistent storage. Number the data format, and test each upgrade with data from the previous version.
 3. All Muz's apps share the address `muz4x4.github.io`, so they can read each other's browser storage. Use a unique database name, and never clear storage broadly.
 
