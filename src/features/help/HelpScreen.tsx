@@ -36,13 +36,12 @@ function jumpTo(target: HTMLElement | null | undefined): void {
 export function HelpScreen() {
   const [licences, setLicences] = useState('Loading…');
   const top = useRef<HTMLDivElement>(null);
-  const menu = useRef<HTMLElement>(null);
   const headings = useRef(new Map<string, HTMLElement>());
   return (
     <div ref={top} tabIndex={-1} className={styles.help}>
       <ScreenHeader title="Help" onBack={goBack} />
       <p className={styles.intro}>Muz Portfolio watches your stocks, cash and other assets in Australian dollars. The pictures use made-up companies.</p>
-      <nav ref={menu} tabIndex={-1} aria-label="Help sections" className={styles.menu}>
+      <nav aria-label="Help sections" className={styles.menu}>
         {SECTIONS.map(({ title }) => <button key={title} type="button" onClick={() => jumpTo(headings.current.get(title))}>{title}</button>)}
       </nav>
       {SECTIONS.map(({ title, lead, topics }) => (
@@ -63,8 +62,8 @@ export function HelpScreen() {
         </details>
         <p style={{ marginTop: 12 }}><OwnRiskLine /></p>
       </footer>
+      {/* The menu is at the top, so this is the way back to it too. */}
       <div className={styles.jumps}>
-        <button type="button" onClick={() => jumpTo(menu.current)}>☰ Menu</button>
         <button type="button" onClick={() => jumpTo(top.current)}>↑ Top</button>
       </div>
     </div>

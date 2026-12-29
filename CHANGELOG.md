@@ -1,5 +1,8 @@
 # Changes
 
+## 0.18.1
+- **Help has one button at the bottom, ↑ Top.** The menu is at the top, so the separate Menu button is gone.
+
 ## 0.18.0
 - **Your other assets.** Add a home, a car or anything else you value yourself. Each has its own graph and a list of dated valuations, newest first, with the change each time and room for a comment. Rename them, delete them, or drag them into order.
 - **Total assets** always shows on Home once you add one: your portfolio plus your other assets. Graph has a button each for Portfolio, Assets and Total. Adding an asset never looks like a gain.
