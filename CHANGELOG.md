@@ -1,5 +1,8 @@
 # Changes
 
+## 0.20.1
+- Insights shows the % and the $ change side by side, with no dot between them.
+
 ## 0.20.0
 - **New Insights now.** On Insights, it opens your task in Claude, where you tap Run now. The Insights button is yellow while the app waits, then green, and a message pops up if you’re still in the app. It works at any time, weekends too.
 - **Insights covers your watchlist.** The biggest moves in what you hold and what you watch are together at the top, and your whole watchlist has a section of its own.

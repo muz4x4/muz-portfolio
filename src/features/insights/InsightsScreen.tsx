@@ -129,7 +129,7 @@ function Page({ insights }: { insights: Insights }) {
           <h2>Watching</h2>
           <More title={watching.length === 1 ? 'The one you follow' : `The ${watching.length} you follow`}>
             <ul className={styles.others}>{watching.map(({ symbol, percent, price }) => (
-              <li key={symbol}><span>{symbol}</span><span><Amounts>{price}</Amounts> · <Move direction={moveColour(percent)}>{formatPercent(percent)}</Move></span></li>
+              <li key={symbol}><span>{symbol}</span><span className={styles.pair}><span><Amounts>{price}</Amounts></span><Move direction={moveColour(percent)}>{formatPercent(percent)}</Move></span></li>
             ))}</ul>
           </More>
         </section>
@@ -158,8 +158,8 @@ function Mover({ mover, isHidden }: { mover: InsightMover; isHidden: boolean }) 
 }
 
 function Moved({ move: { percent, change }, isHidden }: { move: Pick<InsightMover, 'percent' | 'change'>; isHidden: boolean }) {
-  if (change === null) return <span><Move direction={moveColour(percent)}>{formatPercent(percent)}</Move> <span className={styles.quiet}>· Watching</span></span>;
-  return <Move direction={moveColour(change)}>{formatPercent(percent)} · {formatMove(change, { isHidden })}</Move>;
+  if (change === null) return <span className={styles.pair}><Move direction={moveColour(percent)}>{formatPercent(percent)}</Move><span className={styles.quiet}>Watching</span></span>;
+  return <Move direction={moveColour(change)}><span className={styles.pair}><span>{formatPercent(percent)}</span><span>{formatMove(change, { isHidden })}</span></span></Move>;
 }
 
 function Stories({ title, stories }: { title: string; stories: readonly InsightStory[] }) {
