@@ -53,8 +53,19 @@ export function StockChart({ instrument, range, state, isTicker = false }: Stock
   }, [points, extendedPoints, day, colour]);
 
   const show = (price: number) => showPrice(instrument, price);
+  const tools = !isTicker && <div className={styles.tools}><ChartTools chart={handle} offered={OFFERED} onReset={() => setResets(resets + 1)} /></div>;
+  // Beside the user's own figures these lines keep their place while empty, so nothing below them jumps from one stock to the next.
+  const hasSessions = isTicker ? sessions !== null : range === '1D' && instrument.kind === 'stock';
+  const hasReference = options.reference && (!isTicker || reference !== null);
   if (points.length + extendedPoints.length < 2) {
-    return <div className={styles.chart}><div className={styles.chartEmpty}><EmptyReason instrument={instrument} isLoading={isLoading} range={range} /></div></div>;
+    return (
+      <>
+        <div className={styles.chart}><div className={styles.chartEmpty}><EmptyReason instrument={instrument} isLoading={isLoading} range={range} /></div></div>
+        {!isTicker && hasSessions && <div className={styles.sessions} />}
+        {!isTicker && hasReference && <div className={styles.reference} />}
+        {tools}
+      </>
+    );
   }
   return (
     <>
@@ -68,14 +79,10 @@ export function StockChart({ instrument, range, state, isTicker = false }: Stock
           />
         </Suspense>
       </div>
-      {sessions && <div className={styles.sessions}>{sessions.map(({ name, share }) => <span key={name} style={{ flexGrow: share }}>{name}</span>)}</div>}
-      {reference && options.reference && (
-        <div className={styles.reference}>
-          {REFERENCE_NAMES[reference.kind]}, {show(reference.value)}
-        </div>
-      )}
+      {hasSessions && <div className={styles.sessions}>{sessions?.map(({ name, share }) => <span key={name} style={{ flexGrow: share }}>{name}</span>)}</div>}
+      {hasReference && <div className={styles.reference}>{reference && `${REFERENCE_NAMES[reference.kind]}, ${show(reference.value)}`}</div>}
       {options.volumes && volumes.length === 0 && <div className={styles.own}>No volumes for this one.</div>}
-      {!isTicker && <div className={styles.tools}><ChartTools chart={handle} offered={OFFERED} onReset={() => setResets(resets + 1)} /></div>}
+      {tools}
     </>
   );
 }

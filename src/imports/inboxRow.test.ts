@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { readCsv } from './csv';
 import { readIgStatement } from './igStatement';
-import { INBOX_COLUMNS, toInboxRow } from './inboxRow';
+import { accountFingerprint, INBOX_COLUMNS, toInboxRow } from './inboxRow';
 import { boughtLine, dividendLine, soldLine, statementPages } from './testing';
 
 const statement = readIgStatement(statementPages({ lines: [boughtLine(), soldLine(), dividendLine()] }), 'demo.pdf');
@@ -16,6 +16,12 @@ it('holds one whole statement, with a checksum of its contents', async () => {
   expect(row.checksum).toMatch(/^sha256:[0-9a-f]{64}$/);
   expect(await toInboxRow(statement)).toEqual(row);
   expect((await toInboxRow({ ...statement, closing: 1 })).checksum).not.toBe(row.checksum);
+});
+
+it('knows an account whether or not its holder has a title', async () => {
+  const plain = await accountFingerprint('Demo Holder 1 Demo Street, account D****');
+  expect(await accountFingerprint('MR Demo  Holder 1 Demo Street, account D****')).toBe(plain);
+  expect(await accountFingerprint('Demo Holder 1 Demo Street, account E****')).not.toBe(plain);
 });
 
 it('comes back whole from the way Google Sheets writes a cell', async () => {

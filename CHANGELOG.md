@@ -1,6 +1,8 @@
 # Changes
 
 ## 0.8.4
+- On an iPad, a stock’s buttons, “My buys and sells” included, now fit above the tabs, with Add a trade beside it. The graph takes the space that’s left.
+- Stepping from one stock to the next no longer makes the graph and buttons jump.
 - IG’s daily statements can now hold sales and deposits. The app used to refuse them.
 - Fixed: a trade loaded from both a statement and the Trade history file could be added twice.
 - The app asks before it loads statements from an account it hasn’t seen, so another account’s trades can’t be mixed in by mistake.

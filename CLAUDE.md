@@ -106,6 +106,7 @@ A list on Home of about 5 items, such as Bitcoin, gold, the USD/AUD rate, or a s
 4. The space under the line is shaded. Vertical lines mark the times, with strong contrast above and below the line. The high and low are marked with an arrow and their value, placed to fit any screen shape. Pressing and holding shows an upright and a level line, with a large dot where they cross.
 5. Home and every chart share one range, remembered on the device (1D the first time). 1D includes the hours outside the main session. Free history leaves those hours out, so the app fills them with prices it saw while open.
 6. Switches for volume, highs and lows, the dashed line, time lines and cash lines are shared by all charts and remembered on the device. Reset restores them and the zoom.
+   On a tablet the chart takes whatever height is left, so the buttons under it end just above the tabs. Lines that can be empty keep their place, so nothing jumps between stocks (Muz, 29 December 2026).
 7. Keep the charts above simple. Everything more goes in the full-screen **Analysis** chart, opened from a stock:
    - Four modes, one at a time: Price, My holding, Compare (up to three others, from 0%) and Ratio.
    - It draws daily prices in the stock's own currency, and Compare and Ratio put the others in that currency too. My holding is in A$. Averages, Bollinger Bands and RSI are worked out in the app from the full history of closes.
@@ -191,7 +192,7 @@ A short form adds or corrects a position or a trade. This is the way that works 
 4. The activity file's codes can be old or differ from the ticker in use, so they are only suggestions.
 5. Yahoo can date a trade a day away from IG.
 6. Statement times are Sydney's, not UTC, and its prices are rounded to 2 decimals.
-7. A statement shows only the last 9 characters of a trade's order reference, so `001~10001` and `1001~1001` are both whole codes. It puts an extra digit in front of a cash reference: 2 for dividends and payments, 6 for deposits (one sample).
+7. A statement shows only the last 9 characters of a trade's order reference, so `001~10001` and `1001~1001` are both whole codes. It puts one more digit in front of a cash reference, and which digit says nothing. Charges can be blank.
 8. A sale's amount on a statement is already net of its charge, as in `TradeHistory`.
 9. A statement is printed early in the morning, so it covers cash only to the day before.
 

@@ -23,6 +23,10 @@ describe('a daily statement', () => {
     });
   });
 
+  it('reads a trade whose charges are blank, and a number that starts with any digit', () => {
+    expect(read({ lines: [boughtLine({ fees: '' }), paymentLine({ code: '110000002' })] })).toMatchObject({ trades: [{ totalHome: 1500 }], movements: [{ id: 'ig:10000002:-2000' }] });
+  });
+
   it('gives a deposit the id that the Transactions file would', () => {
     expect(read({ lines: [depositLine()] }).movements).toMatchObject([{ id: 'ig:10000003:500', kind: 'money-in', amount: 500, note: 'Bank Deposit', reference: '610000003' }]);
   });
@@ -72,7 +76,7 @@ describe('a statement is refused whole', () => {
     ['a sale whose total is nothing like its value', soldLine({ amount: '150.00' }), /“Sold”/],
     ['a sale with tax that isn’t a number', soldLine({ gst: 'n/a' }), /“Sold”/],
     ['a buy with its units below zero', boughtLine({ units: '-100' }), /“Bought”/],
-    ['a deposit with a payment’s number', depositLine({ code: '210000003' }), /“Cash In”/],
+    ['a deposit with a longer number', depositLine({ code: '6100000033' }), /“Cash In”/],
     ['a deposit that takes cash', depositLine({ amount: '-100.00' }), /“Cash In”/],
     ['a fee', paymentLine({ type: 'Exchange Fees', amount: '-0.50' }), /“Exchange Fees”/],
     ['a line with no type', paymentLine({ type: '' }), /“EFT Payment Sent”/],
@@ -82,7 +86,7 @@ describe('a statement is refused whole', () => {
     ['a buy whose total is nothing like its value', boughtLine({ units: '900' }), /“Bought”/],
     ['a dividend taken back', dividendLine({ amount: '-15.00' }), /“Dividend”/],
     ['a dividend with units', dividendLine({ units: '100' }), /“Dividend”/],
-    ['a payment with another sort of number', paymentLine({ code: '310000002' }), /“Cash Out”/],
+    ['a payment with a shorter number', paymentLine({ code: '10000002' }), /“Cash Out”/],
     ['an impossible day', paymentLine({ day: '31Feb26' }), /“Cash Out”/],
   ])('for %s', (_name, line, reason) => {
     expect(() => read({ lines: [line] })).toThrow(reason);

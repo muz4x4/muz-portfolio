@@ -1,4 +1,4 @@
-import { CURRENCIES, isIsoDate, pad, type IsoDate, type MovementKind, type Timestamp, fromStatementNumber, isDealCode,
+import { CURRENCIES, isIsoDate, pad, type IsoDate, type MovementKind, type Timestamp, fromStatementNumber, isDealCode, isStatementNumber,
 } from '../domain';
 import { readNumber } from './csv';
 import { isTotalLikely, tidyNote, tidyStockName } from './igFiles';
@@ -158,8 +158,8 @@ function readTrade({ when, code, details, type, isin, currency: code3, units: qu
   const units = readNumber(quantity);
   const priceEach = readNumber(price);
   const total = readNumber(amount);
-  // Tax can be left blank on a sale, but a charge never has been.
-  const hasFees = readNumber(charges) !== null && (gst === '' || readNumber(gst) !== null);
+  // Either can be blank. The running balance is what proves the amount.
+  const hasFees = [charges, gst].every((fee) => fee === '' || readNumber(fee) !== null);
   const currency = CURRENCIES.find((each) => each === code3);
   const stock = tidyStockName(details);
   if (!known || !moment || !isDealCode(code) || !stock || !isin || !currency) return null;
@@ -176,12 +176,10 @@ function readTrade({ when, code, details, type, isin, currency: code3, units: qu
   };
 }
 
-/** `code` is what the number starts with, before the reference that IG's Transactions file gives. */
-const MOVEMENT_TYPES: Record<string, { kind: MovementKind; sign: number; code: RegExp }> = {
-  Dividend: { kind: 'dividend', sign: 1, code: /^2\d{8,}$/ },
-  'Cash Out': { kind: 'money-out', sign: -1, code: /^2\d{8,}$/ },
-  // Seen on one deposit only, so the length must match it too.
-  'Cash In': { kind: 'money-in', sign: 1, code: /^6\d{8}$/ },
+const MOVEMENT_TYPES: Record<string, { kind: MovementKind; sign: number }> = {
+  Dividend: { kind: 'dividend', sign: 1 },
+  'Cash Out': { kind: 'money-out', sign: -1 },
+  'Cash In': { kind: 'money-in', sign: 1 },
 };
 
 function readMovement({ when, code, details, type, amount: money, ...others }: StatementRow): FileMovement | null {
@@ -189,7 +187,7 @@ function readMovement({ when, code, details, type, amount: money, ...others }: S
   const amount = readNumber(money);
   const known = MOVEMENT_TYPES[type];
   const { orderType, isin, currency, units, price, charges, gst, rate } = others;
-  if (!moment || !known || amount === null || Math.sign(amount) !== known.sign || !known.code.test(code)) return null;
+  if (!moment || !known || amount === null || Math.sign(amount) !== known.sign || !isStatementNumber(code)) return null;
   if ([orderType, isin, currency, units, price, charges, gst, rate].some((cell) => cell !== '')) return null;
   return {
     // The same id as IG's Transactions file gives it, so either can come first.

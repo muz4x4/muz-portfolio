@@ -16,12 +16,16 @@ export async function toInboxRow(statement: StatementFile): Promise<InboxRow> {
   return { version: VERSION, key: `ig-statement:${statement.printedOn}`, contents, checksum: await checksumOf(contents) };
 }
 
-/** Tells accounts apart without keeping the holder's name, on the device or in the inbox. */
+/**
+ * Tells accounts apart without keeping the holder's name, on the device or in the inbox.
+ * Titles come and go between one account's statements, so they don't count.
+ */
 export async function accountFingerprint(account: string): Promise<string> {
-  return account.startsWith(FINGERPRINT) ? account : checksumOf(account);
+  return account.startsWith(FINGERPRINT) ? account : checksumOf(account.toUpperCase().replace(TITLES, '').replace(/\s+/g, ' ').trim());
 }
 
 const FINGERPRINT = 'sha256:';
+const TITLES = /\b(MR|MRS|MS|MISS|MX|DR)\b\.?/g;
 
 async function checksumOf(text: string): Promise<string> {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));

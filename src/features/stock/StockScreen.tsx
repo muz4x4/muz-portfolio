@@ -32,7 +32,7 @@ export function StockScreen({ instrument, isBeside }: { instrument: Instrument; 
   const since = range === 'ALL' && !hasTrades ? 'since records start' : RANGE_NAMES[range];
 
   return (
-    <>
+    <div className={styles.page}>
       <ScreenHeader title={kind === 'stock' ? instrument.symbol : instrument.name} subtitle={isInHome ? `${instrument.name}, in ${currencySymbol(currency)}` : kind === 'stock' ? instrument.name : kind === 'crypto' ? describeCoin(instrument) : 'Exchange rate'} onBack={isBeside ? undefined : goBack}>
         <Neighbours id={id} />
       </ScreenHeader>
@@ -47,7 +47,7 @@ export function StockScreen({ instrument, isBeside }: { instrument: Instrument; 
             )}
           </Move>
         </div>
-        {kind === 'stock' && quote && <ExtendedPrice instrument={instrument} quote={quote} />}
+        {kind === 'stock' && <div className={styles.extended}>{quote && <ExtendedPrice instrument={instrument} quote={quote} />}</div>}
         <StockChart instrument={instrument} range={range} state={state} />
       </div>
       <div className={styles.ranges}><RangePicker /></div>
@@ -56,7 +56,7 @@ export function StockScreen({ instrument, isBeside }: { instrument: Instrument; 
         <button type="button" onClick={() => go({ screen: 'analyse', id })}><Icon name="graph" size={18} weight={2.5} /> Analyse</button>
       </div>
       {position.units > 0 && <PositionFacts instrument={instrument} />}
-      <Actions>
+      <div className={styles.actions}><Actions>
         {hasTrades && <Button look="plain" onClick={() => go({ screen: 'trades', id })}>My buys and sells</Button>}
         {isInHome && source && <Button look="plain" onClick={() => go({ screen: 'stock', id: source.id })}>Open {source.symbol} in {currencySymbol(source.currency)}</Button>}
         {kind !== 'currency' && !isInHome && <Button look="plain" onClick={() => go({ screen: 'trade-in', id })}>{hasTrades ? 'Add a trade' : 'I bought some, add a trade'}</Button>}
@@ -68,9 +68,9 @@ export function StockScreen({ instrument, isBeside }: { instrument: Instrument; 
             Remove from watchlist
           </Button>
         )}
-      </Actions>
+      </Actions></div>
       {quote?.delivery === 'typed' && <p className={styles.reference} style={{ padding: '0 16px 16px' }}>You typed this price on {formatDate(new Date(quote.time).toISOString().slice(0, 10))}.</p>}
-    </>
+    </div>
   );
 }
 

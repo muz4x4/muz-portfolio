@@ -33,18 +33,15 @@ export function isSameDeal(a: Deal, b: Deal, isSameStock: boolean): boolean {
   return [isSameStock, isSameMoney, isSameDay].filter(Boolean).length >= 2;
 }
 
-/** A statement puts one digit in front of the reference that IG's Transactions file gives: a 6 for a deposit, and a 2 for a payment or dividend. */
-const STATEMENT_DIGITS = ['2', '6'];
-
+/** A statement puts one more digit in front of the 8-digit reference that IG's Transactions file gives. Which digit says nothing. */
 export function fromStatementNumber(statementNumber: string): string {
   return statementNumber.slice(1);
 }
 
-/** The Transactions file's own references have only 8 digits. */
 export function isStatementNumber(reference: string | null): boolean {
-  return /^[26]\d{8}$/.test(reference ?? '');
+  return /^\d{9}$/.test(reference ?? '');
 }
 
 export function isStatementNumberOf(statementNumber: string | null, reference: string | null): boolean {
-  return reference !== null && STATEMENT_DIGITS.some((digit) => statementNumber === `${digit}${reference}`);
+  return statementNumber !== null && isStatementNumber(statementNumber) && fromStatementNumber(statementNumber) === reference;
 }
