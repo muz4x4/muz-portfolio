@@ -23,6 +23,19 @@ it('makes a Google Sheet from rows, marked as the app’s own', async () => {
   expect(contents).toBe('\r\nContent-Type: text/csv; charset=UTF-8\r\n\r\na,b\r\n');
 });
 
+it('marks a summary as text, and everything else as unreadable', async () => {
+  const fetch = pretendGoogle(() => new Response(JSON.stringify({ id: 'file-1', name: 'Demo' })));
+  const drive = createGoogleDrive(() => 'demo-pass');
+  await drive.create({ name: 'Demo.txt', role: 'summary', text: 'words' }, 'folder-1');
+  await drive.create({ name: 'Demo.backup', role: 'backup', text: 'sealed' }, 'folder-1');
+  await drive.replace('file-1', 'words', 'text/plain');
+  await drive.replace('file-1', 'sealed');
+  const calls = fetch.mock.calls.map(([, options]) => options);
+  expect(String(calls[0]?.body)).toContain('"mimeType":"text/plain"');
+  expect(String(calls[1]?.body)).toContain('"mimeType":"application/octet-stream"');
+  expect(calls.slice(2).map((options) => (options?.headers as Record<string, string>)['Content-Type'])).toEqual(['text/plain; charset=UTF-8', 'application/octet-stream']);
+});
+
 it('reads a sheet as CSV', async () => {
   const fetch = pretendGoogle(() => new Response('a,b\r\n1,2'));
   expect(await createGoogleDrive(() => 'demo-pass').readSheet('sheet-1')).toBe('a,b\r\n1,2');

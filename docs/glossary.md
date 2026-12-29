@@ -60,6 +60,7 @@ One word for one idea. Use these words in code, tests and comments. The types ar
 | **clean statement** | One in the inbox that is proved right, so it can load with nobody looking: known account and stocks, and cash that agrees to the cent. |
 | **doubt** | Why a statement in the inbox needs the user. |
 | **settled** | Said of a statement in the inbox that has been loaded or left out, so it never loads by itself again. |
+| **summary** | A plain text file the app can keep in Drive for an assistant to read. Not encrypted. Off until the user turns it on. |
 | **original** | What a broker's file gave for a trade that the user has corrected since. |
 | **removed trade** | A broker's trade that the user deleted, kept so it can be put back. |
 | **step** | One change that Undo can take back. |

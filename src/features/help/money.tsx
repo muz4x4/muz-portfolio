@@ -6,7 +6,7 @@ export const money: HelpSection = {
   topics: [
     ['Cash', (
       <Illustrated name="cash" label="The Cash screen, worked out from files">
-        <p>Tap the $ button on Home. Once you’ve loaded your broker’s Transactions file, cash works itself out from your files, plus any trades and payments you add.</p>
+        <p>Tap Cash on Home. Once you’ve loaded your broker’s Transactions file, cash works itself out from your files, plus any trades and payments you add.</p>
         <p>Without a file, type the balance. Then a trade changes it only if you tick Update cash too.</p>
       </Illustrated>
     )],

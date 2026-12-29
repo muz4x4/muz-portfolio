@@ -11,7 +11,7 @@ export function NoLongerHeld({ openId }: { openId: string | null }) {
   if (sold.length === 0) return null;
   const total = sold.reduce((sum, { profit }) => sum + profit, 0);
   return (
-    <details className={styles.sold}>
+    <details className={`${styles.panel} ${styles.sold}`}>
       <summary>
         <Icon name="next" size={18} />
         <h2>No longer held ({sold.length})</h2>

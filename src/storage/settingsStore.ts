@@ -35,7 +35,8 @@ export interface DeviceSettings {
   /** Fingerprints of the broker accounts whose statements the user has agreed to load. */
   statementAccounts: readonly string[];
   statementInbox: { isAutomatic: boolean; done: readonly string[] };
-  /** When each of those five last changed, for merging. Missing before 0.6.6. */
+  sharesSummary: boolean;
+  /** When each of those last changed, for merging. Missing before 0.6.6. */
   choiceTimes: ChoiceTimes;
   /** The last prices seen, so the app opens offline with something to show. */
   lastQuotes: [instrumentId: string, quote: Quote][];

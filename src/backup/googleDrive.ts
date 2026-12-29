@@ -5,14 +5,15 @@ const UPLOADS = 'https://www.googleapis.com/upload/drive/v3/files';
 const ABOUT = 'https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)';
 const FOLDER_TYPE = 'application/vnd.google-apps.folder';
 const SHEET_TYPE = 'application/vnd.google-apps.spreadsheet';
+const SEALED_TYPE = 'application/octet-stream';
 const FILE_FIELDS = 'id,name,md5Checksum,size,createdTime,appProperties';
 const APP = 'muz-portfolio';
 const TIMEOUT = 30_000;
 /** On top of that, for a slow connection: characters a millisecond. */
 const SLOWEST = 20;
 
-/** `device` is one device's copy for syncing, `history` the daily prices they share, `inbox` the sheet that statements arrive in, and `folder` holds the rest. */
-export type DriveFileRole = 'backup' | 'device' | 'history' | 'inbox' | 'folder';
+/** `device` is one device's copy for syncing, `history` the daily prices they share, `inbox` the sheet that statements arrive in, `summary` the text an assistant may read, and `folder` holds the rest. */
+export type DriveFileRole = 'backup' | 'device' | 'history' | 'inbox' | 'summary' | 'folder';
 
 export interface DriveFile {
   id: string;
@@ -43,13 +44,14 @@ export interface GoogleDrive {
   list(): Promise<DriveFile[]>;
   /** A known size allows a large file longer to arrive. */
   read(fileId: string, size?: number): Promise<string>;
+  /** Everything but a `summary` is encrypted, so only that is marked as text. */
   create(file: { name: string; role: Exclude<DriveFileRole, 'folder' | 'inbox'>; deviceId?: string; isAutomatic?: boolean; text: string }, folderId: string): Promise<DriveFile>;
   createFolder(name: string): Promise<DriveFile>;
   /** Makes a Google Sheet that holds the rows of a CSV file. */
   createSheet(file: { name: string; role: 'inbox'; csv: string }, folderId: string): Promise<DriveFile>;
   /** The rows of a sheet's first tab, as CSV. */
   readSheet(fileId: string): Promise<string>;
-  replace(fileId: string, text: string): Promise<DriveFile>;
+  replace(fileId: string, text: string, type?: 'text/plain'): Promise<DriveFile>;
   /** Moves it to the Drive bin, where Google keeps it for 30 days. */
   bin(fileId: string): Promise<void>;
   /** False if it was deleted or is in the Drive bin, where writing to it still works but nothing lists it. */
@@ -110,9 +112,9 @@ export function createGoogleDrive(getToken: () => string | null): GoogleDrive {
     create: ({ name, role, deviceId, isAutomatic, text }, folderId) => upload({
       name,
       parents: [folderId],
-      mimeType: 'application/octet-stream',
+      mimeType: role === 'summary' ? 'text/plain' : SEALED_TYPE,
       appProperties: { app: APP, role, ...(deviceId ? { device: deviceId } : {}), ...(isAutomatic ? { automatic: 'yes' } : {}) },
-    }, text, 'application/octet-stream'),
+    }, text, role === 'summary' ? 'text/plain; charset=UTF-8' : SEALED_TYPE),
     createSheet: ({ name, role, csv }, folderId) => upload(
       { name, parents: [folderId], mimeType: SHEET_TYPE, appProperties: { app: APP, role } }, csv, 'text/csv; charset=UTF-8',
     ),
@@ -122,8 +124,8 @@ export function createGoogleDrive(getToken: () => string | null): GoogleDrive {
       body: JSON.stringify({ name, mimeType: FOLDER_TYPE, appProperties: { app: APP, role: 'folder' } }),
       headers: { 'Content-Type': 'application/json' },
     })),
-    replace: async (fileId, text) => readFile(await send(`${UPLOADS}/${encodeURIComponent(fileId)}?uploadType=media&fields=${FILE_FIELDS}`, {
-      method: 'PATCH', body: text, headers: { 'Content-Type': 'application/octet-stream' },
+    replace: async (fileId, text, type) => readFile(await send(`${UPLOADS}/${encodeURIComponent(fileId)}?uploadType=media&fields=${FILE_FIELDS}`, {
+      method: 'PATCH', body: text, headers: { 'Content-Type': type ? `${type}; charset=UTF-8` : SEALED_TYPE },
     }, text.length)),
     async bin(fileId) {
       await send(`${FILES}/${encodeURIComponent(fileId)}?fields=id`, {

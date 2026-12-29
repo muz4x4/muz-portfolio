@@ -27,6 +27,7 @@ export * from './priceAlerts';
 export * from './quote';
 export * from './range';
 export * from './soldStocks';
+export * from './summaryText';
 export * from './syncRecord';
 export * from './tickerPeriod';
 export * from './tradeEntry';
