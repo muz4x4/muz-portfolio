@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitLabels, highAndLow, isNear, placeLabel, widenToNear } from './chartLayout';
+import { fitLabels, highAndLow, isNear, lengthOf, placeLabel, widenToNear } from './chartLayout';
 
 describe('highAndLow', () => {
   it('finds both across every line', () => {
@@ -36,7 +36,7 @@ describe('widenToNear', () => {
 describe('placeLabel', () => {
   const chart = { width: 360, height: 250 };
   const TEXT = 'Avg price US$33.55';
-  const place = (y: number, { labels = [], prices = [], size = chart }: { labels?: Parameters<typeof placeLabel>[3]; prices?: Parameters<typeof placeLabel>[4]; size?: typeof chart } = {}) => placeLabel(TEXT, y, size, labels, prices);
+  const place = (y: Parameters<typeof placeLabel>[1], { labels = [], prices = [], size = chart }: { labels?: Parameters<typeof placeLabel>[3]; prices?: Parameters<typeof placeLabel>[4]; size?: typeof chart } = {}) => placeLabel(lengthOf(TEXT), y, size, labels, prices);
   const flat = (from: number, to: number, y: number) => Array.from({ length: 50 }, (_, step) => ({ x: from + ((to - from) * step) / 49, y }));
 
   it('sits just above the line, at the left', () => expect(place(100)).toMatchObject({ left: 4, top: 76 }));
@@ -58,5 +58,8 @@ describe('placeLabel', () => {
       expect(box && box.left >= 0 && box.left + box.width <= width && box.top >= 0 && box.top + box.height <= 250).toBe(true);
     }
   });
-  it('is left off when the line is out of view', () => expect([place(-3), place(260)]).toEqual([null, null]));
+  it('sits at the edge nearest a line out of view, clear of other labels', () => {
+    expect([place('above')?.top, place('below')?.top]).toEqual([4, 226]);
+    expect(place('above', { labels: [{ left: 0, top: 0, width: 150, height: 20 }] })?.left).toBeGreaterThan(150);
+  });
 });

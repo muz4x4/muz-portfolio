@@ -201,7 +201,7 @@ export default function PriceChart(props: PriceChartProps) {
       ))}
       {!inspected && layout.high && <Mark position={layout.high} arrow="down" text={`High ${formatPrice(layout.high.price)}`} />}
       {!inspected && layout.low && <Mark position={layout.low} arrow="up" text={`Low ${formatPrice(layout.low.price)}`} />}
-      {layout.reference && <div className={styles.reference} style={{ left: layout.reference.left, top: layout.reference.top }}><Amounts>{layout.reference.text}</Amounts></div>}
+      {layout.reference && <div className={styles.reference} style={{ left: layout.reference.left, top: layout.reference.top }}><Amounts>{layout.reference.text}</Amounts>{layout.reference.beyond && <Icon name={layout.reference.beyond} size={13} weight={3.5} />}</div>}
       {inspected && <div className={styles.inspect}><Amounts>{inspected}</Amounts></div>}
     </div>
   );
@@ -219,7 +219,8 @@ interface Layout {
   high: Position | null;
   low: Position | null;
   shade: { left: number; width: number } | null;
-  reference: { text: string; left: number; top: number } | null;
+  /** `beyond` says which way the dashed line lies when it is too far off to draw. */
+  reference: { text: string; left: number; top: number; beyond: 'up' | 'down' | null } | null;
   flows: { id: string; x: number; isIn: boolean; /** Blank where there is no room. */ text: string; isOnLeft: boolean }[];
 }
 
@@ -285,11 +286,15 @@ function measure(api: IChartApi, series: ISeriesApi<'Area'>[], { lines, referenc
   const shownFlows = [...fitLabels(flows.filter((flow) => flow.isIn), width), ...fitLabels(flows.filter((flow) => !flow.isIn), width)];
 
   function nameReference(): Layout['reference'] {
-    // Only the first line has it, and only when it is near enough to be drawn.
-    const level = main?.priceLines().length && reference !== null && referenceName ? main.priceToCoordinate(reference) : null;
-    if (level === null || reference === null) return null;
+    if (reference === null || !referenceName || !main) return null;
+    const visible = lines.flatMap((line) => line.points);
+    if (visible.length === 0) return null;
     const text = `${referenceName} ${formatPrice(reference)}`;
     const height = api.paneSize().height;
+    // Only the first line has it, and only when it is near enough to be drawn. Zooming can also leave it out of view.
+    const level = main.priceLines().length > 0 ? main.priceToCoordinate(reference) : null;
+    const isAbove = level === null ? reference > Math.max(...visible.map(({ price }) => price)) : level < 0;
+    const beyond = level !== null && level >= 0 && level <= height ? null : isAbove ? 'up' : 'down';
     const labels = [
       ...(high ? [boxOf(high, 'down', `High ${formatPrice(high.price)}`)] : []),
       ...(low ? [boxOf(low, 'up', `Low ${formatPrice(low.price)}`)] : []),
@@ -297,9 +302,9 @@ function measure(api: IChartApi, series: ISeriesApi<'Area'>[], { lines, referenc
         left: flow.isOnLeft ? flow.x - lengthOf(flow.text) : flow.x, top: flow.isIn ? 0 : height - 20, width: lengthOf(flow.text), height: 20,
       })),
     ];
-    const prices = lines.flatMap((line) => line.points).flatMap((point) => place(point) ?? []);
-    const box = placeLabel(text, level, { width, height }, labels, prices);
-    return box && { text, left: box.left, top: box.top };
+    const prices = visible.flatMap((point) => place(point) ?? []);
+    const box = placeLabel(lengthOf(text) + (beyond ? MARK_ARROW : 0), beyond === 'up' ? 'above' : beyond === 'down' || level === null ? 'below' : level, { width, height }, labels, prices);
+    return box && { text, left: box.left, top: box.top, beyond };
   }
 
   return {

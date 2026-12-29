@@ -7,8 +7,8 @@ export interface ChartState {
   isLoading: boolean;
 }
 
-/** Gathers everything a chart needs and keeps it live. */
-export function useChart(instrument: Instrument, range: ChartSpan): ChartState {
+/** Gathers everything a chart needs and keeps it live. `hidesHolding` leaves out what the user paid. */
+export function useChart(instrument: Instrument, range: ChartSpan, { hidesHolding = false } = {}): ChartState {
   const { market } = useWorkspace();
   const portfolio = usePortfolio();
   const quote = useQuote(instrument.id);
@@ -17,7 +17,7 @@ export function useChart(instrument: Instrument, range: ChartSpan): ChartState {
   const now = useNow(60_000);
 
   return useMemo(() => {
-    const trades = inTradeOrder(portfolio.trades.filter((trade) => trade.instrumentId === instrument.id));
+    const trades = hidesHolding ? [] : inTradeOrder(portfolio.trades.filter((trade) => trade.instrumentId === instrument.id));
     const daily = market.view.historyOf(instrument.id);
     const chart = buildChart(
       {
@@ -37,7 +37,7 @@ export function useChart(instrument: Instrument, range: ChartSpan): ChartState {
     return { chart, isLoading: intraday.isLoading };
     // `version` stands for the history read through `market.view`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [market, portfolio, instrument, quote, intraday, range, version, now]);
+  }, [market, portfolio, instrument, quote, intraday, range, version, now, hidesHolding]);
 }
 
 const NOTHING = { points: [] as PricePoint[], isLoading: false };

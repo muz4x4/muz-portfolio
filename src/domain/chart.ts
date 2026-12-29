@@ -99,10 +99,11 @@ function lastDay(inputs: ChartInputs): PriceChart {
 
 /** Every trade counts here, in the main session or not. Changes are measured from the first price in view. */
 function lastHours({ intraday, recent, quote, now }: ChartInputs, hours: number): PriceChart {
-  const points = mergePoints(intraday, recent, livePoints(quote)).filter((point) => point.time >= now - hours * HOUR);
+  const start = now - hours * HOUR;
+  const points = mergePoints(intraday, recent, livePoints(quote)).filter((point) => point.time >= start);
   const [first, last] = [points[0], points.at(-1)];
   if (!first || !last || points.length < 2) return { ...EMPTY, points };
-  return { ...EMPTY, points, change: last.price - first.price, changeBase: first.price };
+  return { ...EMPTY, points, reference: { kind: 'range-start', value: first.price }, change: last.price - first.price, changeBase: first.price, volumes: volumesOf(intraday, start) };
 }
 
 function fiveDays(inputs: ChartInputs): PricePoint[] {

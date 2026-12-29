@@ -35,11 +35,11 @@ export const graphs: HelpSection = {
         <li>Reset puts everything back.</li>
       </ol>
     )],
-    ['The dashed line', 'Its name and price are on the graph beside it: yesterday’s close, your average price, or where the graph starts. If it’s too far from the prices to fit, it’s left off.'],
+    ['The dashed line', 'Its name and price are on the graph beside it: yesterday’s close, your average price, or where the graph starts. If it’s too far away to fit, only its name and price show, at the top or bottom, with an arrow pointing towards it.'],
     ['Ticker display', (
       <Illustrated name="ticker" label="Bitcoin filling the screen">
         <p>Open a stock, coin or rate and tap Ticker display. Its live price and graph fill the screen, which stays on until you tap Minimise.</p>
-        <p>Tap the screen to choose 1H, 4H, 1D or 1W. The buttons fade by themselves, and each ticker keeps its own choice. A stock’s 1H stays empty while its market is closed. Keeping the screen on needs iOS or iPadOS 18.4 or later, and uses more battery.</p>
+        <p>Tap the screen to choose 1H, 4H, 1D or 1W. The buttons fade by themselves, and each ticker keeps its own choice. Show or hide beside them has the same extras as the other graphs, and changes them all. A stock’s 1H stays empty while its market is closed. Keeping the screen on needs iOS or iPadOS 18.4 or later, and uses more battery.</p>
       </Illustrated>
     )],
     ['Analyse a stock', (

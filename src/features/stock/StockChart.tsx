@@ -15,21 +15,21 @@ const LATE = '#aab5ff';
 const MINUTE = 60_000;
 /** How far apart the points of a 1D chart sit. */
 const DAY_STEP = 5 * MINUTE;
-const OFFERED = ['volumes', 'extremes', 'reference', 'timeLines'] as const;
+/** What a stock's charts can show or hide. */
+export const OFFERED = ['volumes', 'extremes', 'reference', 'timeLines'] as const;
 
 interface StockChartProps {
   instrument: Instrument;
   range: ChartSpan;
   state: ChartState;
-  /** On the ticker display: the chart alone, without buttons, volumes or what the user paid. */
+  /** On the ticker display: the chart alone, because that screen has buttons of its own. */
   isTicker?: boolean;
 }
 
 export function StockChart({ instrument, range, state, isTicker = false }: StockChartProps) {
   const { chart, isLoading } = state;
   const { points, extendedPoints, day, reference, volumes } = chart;
-  const chosen = useStore(useApp().chartOptions);
-  const options = isTicker ? { ...chosen, volumes: false, reference: chosen.reference && (reference?.kind === 'previous-close' || reference?.kind === 'day-ago') } : chosen;
+  const options = useStore(useApp().chartOptions);
   const handle = useRef<ChartHandle>(null);
   const [resets, setResets] = useState(0);
   const colour = (chart.change ?? 0) < 0 ? DOWN : UP;
