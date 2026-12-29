@@ -53,7 +53,7 @@ describe('every screen opens', () => {
     [{ screen: 'statement-inbox' }, /Statement inbox/],
     [{ screen: 'ig-check' }, /IG check/],
     [{ screen: 'stock', id: stock }, /Ticker display/],
-    [{ screen: 'stock', id: coin }, /In US\$/],
+    [{ screen: 'stock', id: coin }, /^In \$/],
     [{ screen: 'analyse', id: stock }, /Close/],
     [{ screen: 'ticker', id: coin }, /Minimise/],
     [{ screen: 'trades', id: stock }, /buys and sells/],
@@ -89,6 +89,21 @@ it('folds the profit split away, and remembers when it is opened', async () => {
   cleanup();
   await open({ screen: 'home' });
   expect(screen.getByText('Still held')).toBeTruthy();
+});
+
+it('folds a list on Home away, and remembers it', async () => {
+  const user = userEvent.setup();
+  await open({ screen: 'home' });
+  expect(screen.getByText('Largest first')).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'My holdings' }));
+  await user.click(screen.getByRole('button', { name: 'Watching' }));
+  cleanup();
+  await open({ screen: 'home' });
+  expect(screen.queryByText('Largest first')).toBeNull();
+  expect(screen.queryByRole('button', { name: /^DEMO3/ })).toBeNull();
+  await user.click(screen.getByRole('button', { name: /^My holdings \(15\)/ }));
+  await user.click(screen.getByRole('button', { name: /^Watching \(/ }));
+  expect(screen.getByRole('button', { name: /^DEMO3/ })).toBeTruthy();
 });
 
 it('has a way back on every screen but Home', async () => {

@@ -1,5 +1,5 @@
 import type { AlertNotice } from '../../services';
-import { formatTime, Icon, IconButton } from '../../ui';
+import { Amounts, formatTime, Icon, IconButton } from '../../ui';
 import { usePortfolio, useRouteScreen, useStore, useWorkspace } from '../hooks';
 import { go, goInstead } from '../router';
 import { showPrice } from '../showPrice';
@@ -27,7 +27,7 @@ function Notice({ notice: { instrumentId, alertPrice, price, isAbove, at }, onDi
     <div className={styles.notice}>
       <button type="button" className={styles.noticeText} onClick={open}>
         <Icon name="bell" />
-        <span><strong>{tickerLabel(instrument)} went {isAbove ? 'above' : 'below'} {showPrice(instrument, alertPrice)}</strong>{showPrice(instrument, price)} at {formatTime(at)}</span>
+        <span><strong><Amounts>{`${tickerLabel(instrument)} went ${isAbove ? 'above' : 'below'} ${showPrice(instrument, alertPrice)}`}</Amounts></strong><Amounts>{showPrice(instrument, price)}</Amounts> at {formatTime(at)}</span>
       </button>
       <IconButton icon="close" label="Dismiss" onClick={onDismiss} />
     </div>

@@ -3,7 +3,7 @@ import {
   ANALYSIS_RANGES, buildPosition, closeOn, DEFAULT_ANALYSIS_SWITCHES, HOME_CURRENCY, MOST_COMPARED, RANGE_NAMES, rangeStart, type AnalysisMode, type AnalysisOptions,
   type Instrument, type Range, type Trade,
 } from '../../domain';
-import { formatPercent, Move, moveColour, Segments } from '../../ui';
+import { Amounts, formatPercent, Move, moveColour, Segments } from '../../ui';
 import type { ChartHandle } from '../../ui/chartSetup';
 import { useApp, usePortfolio, useStore, useToday, useWorkspace } from '../hooks';
 import { RangePicker } from '../RangePicker';
@@ -181,7 +181,7 @@ function RatioChartArea({ chart, top, bottom, prices, from, view }: Pick<ModePro
   if (!drawing) return <div className={styles.empty}>There aren’t enough days with a price for both yet.</div>;
   return (
     <ChartArea chart={chart} instrument={top} drawing={drawing} label={`${top.symbol} divided by ${bottom?.symbol ?? ''}`} view={view} days={prices[0]?.days ?? []}>
-      <p className={styles.summary}>{drawing.summary}</p>
+      <p className={styles.summary}><Amounts>{drawing.summary}</Amounts></p>
     </ChartArea>
   );
 }
@@ -194,7 +194,7 @@ function PriceNow({ instrument, prices, from, since }: { instrument: Instrument;
   const change = before === null ? null : (price / before - 1) * 100;
   return (
     <p className={styles.now}>
-      <strong>{showPrice(instrument, price)}</strong>
+      <strong><Amounts>{showPrice(instrument, price)}</Amounts></strong>
       <Move direction={moveColour(change)}>{formatPercent(change)} <span>{since}</span></Move>
     </p>
   );

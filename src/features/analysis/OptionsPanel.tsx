@@ -3,6 +3,7 @@ import { MOST_COMPARED, type AnalysisOptions, type AnalysisSwitches, type Instru
 import { useApp, useStore } from '../hooks';
 import { tickerLabel } from '../tickerLabel';
 import { AlertEditor } from './AlertEditor';
+import { Amounts } from '../../ui';
 import styles from './analysis.module.css';
 
 interface Choice {
@@ -64,7 +65,7 @@ function Others({ candidates, options, onChange }: { candidates: readonly Instru
         {candidates.map((instrument) => {
           const { id } = instrument;
           return (
-          <button key={id} type="button" aria-pressed={chosen.includes(id)} disabled={!isRatio && count >= MOST_COMPARED && !chosen.includes(id)} onClick={() => toggle(id)}>{tickerLabel(instrument)}</button>
+          <button key={id} type="button" aria-pressed={chosen.includes(id)} disabled={!isRatio && count >= MOST_COMPARED && !chosen.includes(id)} onClick={() => toggle(id)}><Amounts>{tickerLabel(instrument)}</Amounts></button>
           );
         })}
       </div>

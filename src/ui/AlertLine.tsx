@@ -1,4 +1,5 @@
 import { useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { Amounts } from './Amounts';
 import styles from './AnalysisChart.module.css';
 import { Icon } from './Icon';
 
@@ -58,7 +59,7 @@ export function AlertLine({ price, y, height, right, formatPrice, priceAt, onMov
           className={styles.alertGrip} onPointerDown={begin} onPointerMove={follow} onPointerUp={finish} onPointerCancel={() => setDrag(null)} onKeyDown={nudge}
         >
           <Icon name={isOff && !drag ? (isAbove ? 'up' : 'down') : 'bell'} size={16} weight={2.5} />
-          <span>{formatPrice(shownPrice)}</span>
+          <span><Amounts>{formatPrice(shownPrice)}</Amounts></span>
         </button>
         <button type="button" className={styles.alertRemove} aria-label={`Remove the alert at ${formatPrice(price)}`} onClick={onRemove}><Icon name="close" size={16} weight={2.5} /></button>
       </div>

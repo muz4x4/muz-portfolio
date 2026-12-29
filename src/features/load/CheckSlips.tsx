@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { readTradeEntry, type EntryProblems, type TradeEntry } from '../../domain';
 import { tradeFromSlip, type FileTrade, type SlipPicture } from '../../services';
-import { Actions, Button, Card, Field, formatCash, formatDate, MainAction, Message, SectionTitle, Segments, Stack } from '../../ui';
+import { Actions, Amounts, Button, Card, Field, formatCash, formatDate, MainAction, Message, SectionTitle, Segments, Stack } from '../../ui';
 import { useToday } from '../hooks';
 import { RateCheck } from '../trade/RateCheck';
 import styles from './load.module.css';
@@ -92,7 +92,7 @@ function CheckSlip({ read: { slip, picture }, note, onNext, onCancel }: { read: 
         <div className={styles.slipFacts}>
           <Card>
             <h3>{entry.side === 'sell' ? 'Sell' : 'Buy'} {entry.units} {stock}</h3>
-            <dl>{facts.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+            <dl>{facts.map(([name, value]) => <div key={name}><dt>{name}</dt><dd><Amounts>{value}</Amounts></dd></div>)}</dl>
           </Card>
         </div>
       )}

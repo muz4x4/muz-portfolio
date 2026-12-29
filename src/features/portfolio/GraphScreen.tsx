@@ -90,7 +90,8 @@ function History({ graph, range, history, base, isDown, isHidden }: HistoryProps
         <Suspense fallback={<div className={styles.empty}>Opening the chart…</div>}>
           <PriceChart
             ref={handle} view={`${graph} ${range} ${resets}`} label={`${TITLES[graph]} over time`} lines={lines}
-            reference={options.reference ? reference : null} hasExtremes={options.extremes} hasTimeLines={options.timeLines}
+            reference={options.reference ? reference : null} referenceName={graph === 'profit' && range !== '1D' ? 'Break even' : 'Prev close'}
+            hasExtremes={options.extremes} hasTimeLines={options.timeLines}
             flowsFor={options.flows ? flowsFor : undefined} step={range === '1D' ? 5 * MINUTE : range === '5D' ? 15 * MINUTE : 'days'}
             shade={null} formatPrice={(amount) => formatMoney(amount, { symbol: '$', decimals: decimalsOf(graph), isHidden })}
           />

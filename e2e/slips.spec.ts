@@ -45,7 +45,7 @@ test('several IG screenshots are read on the device, checked one by one, and sav
   await expect(page.getByText('$1,500.00', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Yes, it’s right' }).click();
   await expect(page.getByRole('heading', { name: 'Sell 40 Demo Company One' })).toBeVisible();
-  await expect(page.getByText('US$12.5', { exact: true })).toBeVisible();
+  await expect(page.locator('dd', { hasText: /^US\$12\.5$/ })).toBeVisible();
   await page.getByRole('button', { name: 'Yes, it’s right' }).click();
   await expect(page.getByText(/don’t multiply/)).toBeVisible();
   await page.getByRole('button', { name: 'Leave this one out' }).click();

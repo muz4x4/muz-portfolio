@@ -32,8 +32,9 @@ Agreed with Muz on 27 December 2026. Sections below describe the whole app, so c
 8. **0.10.0:** safer trade edits (Muz, 29 December 2026; section 2).
 9. **0.11.0:** IG screenshots loaded several at a time (Muz, 29 December 2026; section 4).
 10. **0.12.0:** steps for loading statements from email, in setup and Settings (Muz, 29 December 2026).
-11. **Next:** an export for an assistant to read, and assets and net worth.
-12. **Later:** help with raising cash, and pairs trading.
+11. **0.13.0:** a small US beside a full-size $, graph labels on the graph, and lists on Home that fold away (Muz, 29 December 2026).
+12. **Next:** an export for an assistant to read, and assets and net worth.
+13. **Later:** help with raising cash, and pairs trading.
 
 ## 2. Screens
 
@@ -41,7 +42,7 @@ Agreed with Muz on 27 December 2026. Sections below describe the whole app, so c
 This is the main screen, because stocks change the most. Muz agreed the designs on 27 December 2026.
 
 1. **Total** at the top: the whole portfolio, with its change in $ and %. Green for up, red for down. The range buttons change it and every row together. The last choice is remembered on the device; 1D is the first-time default.
-2. **Holdings,** largest value first. Each row: ticker with the company name under it, value with the price and its age under it, and change in % and $ (Muz, 29 December 2026).
+2. **Holdings,** largest value first. Each row: ticker with the company name under it, value with the price and its age under it, and change in % and $ (Muz, 29 December 2026). Holdings and the watchlist start open, fold away under their headings, and stay as the user left them on that device (`foldedLists`; Muz, 29 December 2026).
 3. **Cash,** then the **watchlist** in the user's own order. Watched items never count towards a total.
 4. **No longer held,** folded away under Cash: each stock sold completely, with its final profit in A$ (`listSold`). It opens the same screen as a holding, with what it cost and sold for in place of what is held. Its live price is asked for only while it is open (Muz, 29 December 2026).
 5. **Top line:** the version, which changes colour when a new one is ready; a small backup light; the demo button; an eye that hides dollar amounts; and a large settings gear.
@@ -117,7 +118,7 @@ A list on Home of about 5 items, such as Bitcoin, gold, the USD/AUD rate, or a s
 3. **Stock:** hours without prices take no room, so the line always fills the width (Muz, 29 December 2026). Previous close line, left off when it would squash the prices, high, low, volume, after-hours, and a "My holdings" box.
 4. The space under the line is shaded. Vertical lines mark the times, with strong contrast above and below the line. The high and low are marked with an arrow and their value, placed to fit any screen shape. Pressing and holding shows an upright and a level line, with a large dot where they cross.
 5. Home and every chart share one range, remembered on the device (1D the first time). 1D includes the hours outside the main session. Free history leaves those hours out, so the app fills them with prices it saw while open.
-6. The dashed line is the previous close (1D), the user's average price, or for something not held, the price at the start of the range. Switches for volume, highs and lows, the dashed line, time lines and cash lines are shared by all charts and remembered on the device. Reset restores them and the zoom.
+6. The dashed line is the previous close (1D), the user's average price, or for something not held, the price at the start of the range. Its name and price sit on the graph beside it, such as "Avg price US$33.55", with no words under the graph (`placeLabel`, which keeps clear of the other labels; Muz, 29 December 2026). When it is too far from the prices to draw, nothing is said. Switches for volume, highs and lows, the dashed line, time lines and cash lines are shared by all charts and remembered on the device. Reset restores them and the zoom.
    On a phone or tablet held upright, the chart takes whatever height is left, so the buttons under it end at the bottom of the screen. Lines that can be empty keep their place, so nothing jumps between stocks (Muz, 29 December 2026).
 7. Keep the charts above simple. Everything more goes in the full-screen **Analysis** chart, opened from a stock:
    - Four modes, one at a time: Price, My holding, Compare (up to three others, from 0%) and Ratio.
@@ -153,7 +154,7 @@ Rules:
 1. Dark theme.
 2. iPhone portrait first. iPhone landscape and iPad in both directions must also work.
 3. Runs as a Home Screen web app. No in-app lock: the device's own Face ID or passcode is enough.
-4. Prices show in the stock's own currency (US$, C$ or $), on Home, its page, its charts and its alerts. Values, gains, costs and totals are in Australian dollars, shown everywhere in the app as plain $, and only other currencies are marked (`currencySymbol`; Muz, 29 December 2026). This brief writes A$ to be clear. So a stock's chart can show a different % from its row on Home, which includes the exchange rate (Muz, 29 December 2026).
+4. Prices show in the stock's own currency (US$, C$ or $), on Home, its page, its charts and its alerts. Values, gains, costs and totals are in Australian dollars, shown everywhere in the app as plain $, and only other currencies are marked (`currencySymbol`; Muz, 29 December 2026). The US of US$ is small and its $ is as large as the figure (`Amounts`; Muz, 29 December 2026), except on the Analysis chart's price scale, which can't mix sizes. This brief writes A$ to be clear. So a stock's chart can show a different % from its row on Home, which includes the exchange rate (Muz, 29 December 2026).
 5. Times in the device's own time zone. Dates and times are stored in one standard form and shown in the device's own style. Australian English, and numbers in the Australian style, because the forms read typed amounts that way.
 6. Undo is in the bar that follows a change, and in Settings, Changes (section 2). The steps last until the app closes, and a restore clears them.
 7. Keep the home currency (AUD) in one setting in the code, not scattered through it, so another could be offered later. AUD is the only choice for now.

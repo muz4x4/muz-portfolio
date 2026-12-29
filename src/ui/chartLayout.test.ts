@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitLabels, highAndLow, isNear, widenToNear } from './chartLayout';
+import { fitLabels, highAndLow, isNear, placeLabel, widenToNear } from './chartLayout';
 
 describe('highAndLow', () => {
   it('finds both across every line', () => {
@@ -31,4 +31,32 @@ describe('widenToNear', () => {
     expect(widenToNear({ minValue: 100, maxValue: 120 }, [85, 125, 79, 141])).toEqual({ minValue: 85, maxValue: 125 });
   });
   it('changes nothing with nothing to add', () => expect(widenToNear({ minValue: 1, maxValue: 2 }, [])).toEqual({ minValue: 1, maxValue: 2 }));
+});
+
+describe('placeLabel', () => {
+  const chart = { width: 360, height: 250 };
+  const TEXT = 'Avg price US$33.55';
+  const place = (y: number, { labels = [], prices = [], size = chart }: { labels?: Parameters<typeof placeLabel>[3]; prices?: Parameters<typeof placeLabel>[4]; size?: typeof chart } = {}) => placeLabel(TEXT, y, size, labels, prices);
+  const flat = (from: number, to: number, y: number) => Array.from({ length: 50 }, (_, step) => ({ x: from + ((to - from) * step) / 49, y }));
+
+  it('sits just above the line, at the left', () => expect(place(100)).toMatchObject({ left: 4, top: 76 }));
+  it('goes below a line at the top of the chart, and above one at the bottom', () => {
+    expect(place(5)?.top).toBe(9);
+    expect(place(245)?.top).toBe(221);
+  });
+  it('keeps clear of the prices', () => {
+    expect(place(100, { prices: flat(0, 360, 90) })?.top).toBe(104);
+    expect(place(100, { prices: [...flat(0, 180, 90), ...flat(0, 180, 110)] })?.left).toBeGreaterThan(180);
+  });
+  it('would rather cover prices than another label', () => {
+    const labels = [{ left: 0, top: 70, width: 360, height: 20 }];
+    expect(place(100, { labels, prices: flat(0, 360, 110) })?.top).toBe(104);
+  });
+  it.each([280, 320, 390, 744, 1180])('stays inside a chart %d wide', (width) => {
+    for (const y of [0, 40, 125, 250]) {
+      const box = place(y, { size: { width, height: 250 }, prices: flat(0, width, y) });
+      expect(box && box.left >= 0 && box.left + box.width <= width && box.top >= 0 && box.top + box.height <= 250).toBe(true);
+    }
+  });
+  it('is left off when the line is out of view', () => expect([place(-3), place(260)]).toEqual([null, null]));
 });

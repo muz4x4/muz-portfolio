@@ -3,7 +3,8 @@ import {
   type AutoscaleInfo, type Time, type UTCTimestamp,
 } from 'lightweight-charts';
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
-import { fitLabels, highAndLow, isNear } from './chartLayout';
+import { Amounts } from './Amounts';
+import { fitLabels, highAndLow, isNear, lengthOf, placeLabel, type Box } from './chartLayout';
 import { CHART_LOOK, DOT, VOLUME_COLOUR, zoomChart, type ChartHandle } from './chartSetup';
 import { formatCount } from './format';
 import { Icon } from './Icon';
@@ -37,6 +38,8 @@ export interface PriceChartProps {
   lines: ChartLine[];
   /** A dashed line across the chart, such as the previous close. */
   reference: number | null;
+  /** What the dashed line is, such as `Avg price`. Shown beside it with its price. */
+  referenceName?: string | undefined;
   hasExtremes: boolean;
   hasTimeLines: boolean;
   volumes?: { time: number; volume: number }[] | undefined;
@@ -53,6 +56,8 @@ export interface PriceChartProps {
 }
 
 const LINE_WIDTH = 3;
+/** The room its arrow takes in a high or low label. */
+const MARK_ARROW = 16;
 const DAY = 86_400_000;
 const AREA = { hasVolumes: { top: 0.13, bottom: 0.26 }, plain: { top: 0.13, bottom: 0.13 }, /* Room for the amounts beyond the high and low. */ hasFlows: { top: 0.2, bottom: 0.2 } };
 
@@ -61,7 +66,7 @@ const AREA = { hasVolumes: { top: 0.13, bottom: 0.26 }, plain: { top: 0.13, bott
  * highest and lowest points. Loaded only when a chart is first opened, as the library is large.
  */
 export default function PriceChart(props: PriceChartProps) {
-  const { ref, lines, reference, hasExtremes, hasTimeLines, volumes, flowsFor, view, step, shade, formatPrice, label } = props;
+  const { ref, lines, reference, referenceName, hasExtremes, hasTimeLines, volumes, flowsFor, view, step, shade, formatPrice, label } = props;
   const holder = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
   const series = useRef<ISeriesApi<'Area'>[]>([]);
@@ -185,7 +190,7 @@ export default function PriceChart(props: PriceChartProps) {
     shownView.current = view;
     const place = requestAnimationFrame(() => setLayout(measure(api, series.current, latest.current)));
     return () => cancelAnimationFrame(place);
-  }, [lines, reference, step, shade, view, volumes, flowsFor, hasExtremes, hasTimeLines]);
+  }, [lines, reference, referenceName, step, shade, view, volumes, flowsFor, hasExtremes, hasTimeLines]);
 
   return (
     <div className={styles.frame} role="img" aria-label={label}>
@@ -196,7 +201,8 @@ export default function PriceChart(props: PriceChartProps) {
       ))}
       {!inspected && layout.high && <Mark position={layout.high} arrow="down" text={`High ${formatPrice(layout.high.price)}`} />}
       {!inspected && layout.low && <Mark position={layout.low} arrow="up" text={`Low ${formatPrice(layout.low.price)}`} />}
-      {inspected && <div className={styles.inspect}>{inspected}</div>}
+      {layout.reference && <div className={styles.reference} style={{ left: layout.reference.left, top: layout.reference.top }}><Amounts>{layout.reference.text}</Amounts></div>}
+      {inspected && <div className={styles.inspect}><Amounts>{inspected}</Amounts></div>}
     </div>
   );
 }
@@ -213,10 +219,11 @@ interface Layout {
   high: Position | null;
   low: Position | null;
   shade: { left: number; width: number } | null;
+  reference: { text: string; left: number; top: number } | null;
   flows: { id: string; x: number; isIn: boolean; /** Blank where there is no room. */ text: string; isOnLeft: boolean }[];
 }
 
-const EMPTY_LAYOUT: Layout = { high: null, low: null, shade: null, flows: [] };
+const EMPTY_LAYOUT: Layout = { high: null, low: null, shade: null, reference: null, flows: [] };
 
 function Mark({ position, arrow, text }: { position: Position; arrow: 'up' | 'down'; text: string }) {
   const { x, y, isOnLeft } = position;
@@ -231,12 +238,18 @@ function Mark({ position, arrow, text }: { position: Position; arrow: 'up' | 'do
       }}
     >
       <Icon name={arrow} size={13} weight={3.5} />
-      <span>{text}</span>
+      <span><Amounts>{text}</Amounts></span>
     </div>
   );
 }
 
-function measure(api: IChartApi, series: ISeriesApi<'Area'>[], { lines, hasExtremes, flowsFor, shade, step }: PriceChartProps): Layout {
+/** Where a high or low is drawn, so other labels can keep clear of it. */
+function boxOf({ x, y, isOnLeft }: Position, arrow: 'up' | 'down', text: string): Box {
+  const width = lengthOf(text) + MARK_ARROW;
+  return { left: isOnLeft ? x + 10 - width : x - 10, top: arrow === 'down' ? y - 25 : y + 6, width, height: 20 };
+}
+
+function measure(api: IChartApi, series: ISeriesApi<'Area'>[], { lines, reference, referenceName, hasExtremes, flowsFor, shade, step, formatPrice }: PriceChartProps): Layout {
   const scale = api.timeScale();
   const main = series[0];
   const width = scale.width();
@@ -267,11 +280,34 @@ function measure(api: IChartApi, series: ISeriesApi<'Area'>[], { lines, hasExtre
 
   const left = shade && nearest(shade.start);
   const right = shade && nearest(shade.end);
+  const high = extremes && place(extremes.high);
+  const low = extremes && place(extremes.low);
+  const shownFlows = [...fitLabels(flows.filter((flow) => flow.isIn), width), ...fitLabels(flows.filter((flow) => !flow.isIn), width)];
+
+  function nameReference(): Layout['reference'] {
+    // Only the first line has it, and only when it is near enough to be drawn.
+    const level = main?.priceLines().length && reference !== null && referenceName ? main.priceToCoordinate(reference) : null;
+    if (level === null || reference === null) return null;
+    const text = `${referenceName} ${formatPrice(reference)}`;
+    const height = api.paneSize().height;
+    const labels = [
+      ...(high ? [boxOf(high, 'down', `High ${formatPrice(high.price)}`)] : []),
+      ...(low ? [boxOf(low, 'up', `Low ${formatPrice(low.price)}`)] : []),
+      ...shownFlows.filter((flow) => flow.text).map((flow): Box => ({
+        left: flow.isOnLeft ? flow.x - lengthOf(flow.text) : flow.x, top: flow.isIn ? 0 : height - 20, width: lengthOf(flow.text), height: 20,
+      })),
+    ];
+    const prices = lines.flatMap((line) => line.points).flatMap((point) => place(point) ?? []);
+    const box = placeLabel(text, level, { width, height }, labels, prices);
+    return box && { text, left: box.left, top: box.top };
+  }
+
   return {
-    high: extremes && place(extremes.high),
-    low: extremes && place(extremes.low),
+    high,
+    low,
+    reference: nameReference(),
     shade: typeof left === 'number' && typeof right === 'number' && right > left ? { left: Math.max(left, 0), width: Math.min(right, width) - Math.max(left, 0) } : null,
-    flows: [...fitLabels(flows.filter((flow) => flow.isIn), width), ...fitLabels(flows.filter((flow) => !flow.isIn), width)],
+    flows: shownFlows,
   };
 }
 

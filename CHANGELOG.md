@@ -1,5 +1,11 @@
 # Changes
 
+## 0.13.0
+- The US in US$ is now small, and the $ is as large as the figure beside it.
+- The dashed line on a graph is named on the graph itself, right beside the line, such as Avg price US$33.55. The words under the graph are gone.
+- My holdings and Watching on Home fold away when you tap their headings, and stay as you left them. Folded, My holdings shows what your stocks are worth.
+- The values in My holdings now have a heading.
+
 ## 0.12.0
 - **Load statements from email automatically.** An optional last step in setup shows how to have your own Claude pass IG’s emailed statements to the app each morning. The same steps are in Settings, Google Drive, Statement inbox, for later. It needs a paid Claude account, and reads IG Australia’s share trading statements only.
 

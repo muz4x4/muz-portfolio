@@ -1,5 +1,5 @@
 import type { Instrument, TradeDay, TradeDetail } from '../../domain';
-import { formatDate, formatMoney, formatMove, formatPercent, formatUnits, IconButton, MASK, Move, moveColour } from '../../ui';
+import { Amounts, formatDate, formatMoney, formatMove, formatPercent, formatUnits, IconButton, MASK, Move, moveColour } from '../../ui';
 import { useApp, useStore } from '../hooks';
 import { tradePrice } from '../tradePrice';
 import styles from './analysis.module.css';
@@ -32,7 +32,7 @@ function TradeFacts({ detail: { trade, unitsAfter, profit, profitPercent }, inst
       <h2><span className={styles.side} data-side={side}>{SIDE_NAMES[side]}</span> {formatDate(date)}</h2>
       <dl>
         <div><dt>Units</dt><dd>{isHidden ? MASK : formatUnits(units)}</dd></div>
-        <div><dt>Price each</dt><dd>{isHidden ? MASK : tradePrice(trade, instrument)}</dd></div>
+        <div><dt>Price each</dt><dd><Amounts>{isHidden ? MASK : tradePrice(trade, instrument)}</Amounts></dd></div>
         <div><dt>Total</dt><dd>{formatMoney(totalHome, { isHidden })}</dd></div>
         <div><dt>Units held after</dt><dd>{isHidden ? MASK : formatUnits(Number(unitsAfter.toFixed(8)))}</dd></div>
         {profit !== null && (

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useMemo, useState, type ReactNode, type RefObject } from 'react';
 import { tradeDays, type DailyClose, type Instrument, type PriceAlert, type Trade } from '../../domain';
-import { formatDate } from '../../ui';
+import { Amounts, formatDate } from '../../ui';
 import type { AnalysisChartProps, ChartMarkLook } from '../../ui/AnalysisChart';
 import type { ChartHandle } from '../../ui/chartSetup';
 import { useWorkspace } from '../hooks';
@@ -49,7 +49,7 @@ export function ChartArea({ chart, instrument, drawing, label, view, days, trade
       <dl className={styles.readout} aria-live="off">
         <div><dt>{inspected ? 'On' : 'Latest'}</dt><dd>{day ? formatDate(day) : '–'}</dd></div>
         {drawing.readout(inspected).map(({ name, value, colour }) => (
-          <div key={name}><dt>{colour && <i style={{ background: colour }} />}{name}</dt><dd>{value}</dd></div>
+          <div key={name}><dt>{colour && <i style={{ background: colour }} />}<Amounts>{name}</Amounts></dt><dd><Amounts>{value}</Amounts></dd></div>
         ))}
       </dl>
       <div className={styles.split}>
