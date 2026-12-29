@@ -40,6 +40,8 @@ export function SettingsScreen() {
 function VersionCard({ isBackupNeeded }: { isBackupNeeded: boolean }) {
   const { updates } = useApp();
   const update = useStore(updates.state);
+  const { past, undone } = useStore(useWorkspace().portfolio.steps);
+  const canUndo = past.length + undone.length > 0;
   return (
     <Card>
       <h2 style={{ fontSize: 20 }}>Muz Portfolio</h2>
@@ -47,7 +49,7 @@ function VersionCard({ isBackupNeeded }: { isBackupNeeded: boolean }) {
       <p style={{ color: 'var(--muted)', margin: '4px 0 12px' }}>
         {update.stage === 'current' && 'Up to date, as far as it knows. New versions arrive by themselves.'}
         {update.stage === 'downloading' && 'Getting a new version…'}
-        {update.stage === 'ready' && `${update.version ? `Version ${update.version}` : 'A new version'} has downloaded. The app switches to it by itself when you next open or come back to it, and your data stays.`}
+        {update.stage === 'ready' && `${update.version ? `Version ${update.version}` : 'A new version'} has downloaded. ${canUndo ? 'It’s waiting because you can still undo your last change. It switches by itself when you next close and open the app.' : 'It switches by itself in a few seconds, once you stop touching the screen.'} Your data stays.`}
       </p>
       {update.stage === 'ready' && (
         <>
@@ -59,7 +61,7 @@ function VersionCard({ isBackupNeeded }: { isBackupNeeded: boolean }) {
               <div style={{ height: 8 }} />
             </>
           )}
-          <Button look={isBackupNeeded ? 'raised' : 'primary'} onClick={updates.switchNow}>Switch now</Button>
+          <Button look="raised" onClick={updates.switchNow}>Switch now</Button>
         </>
       )}
       {update.stage === 'current' && <Button look="raised" onClick={() => void updates.check()}>Check for a new version</Button>}

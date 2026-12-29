@@ -36,8 +36,8 @@ export async function switchBeforeStart(): Promise<boolean> {
 }
 
 /**
- * New versions download by themselves in the background. The app switches when it next opens or comes back,
- * if `mayReopen` says nothing is half done. The user can also switch at once.
+ * New versions download by themselves in the background, and the app switches at the first quiet moment
+ * when `mayReopen` says nothing is half done. The user can also switch at once.
  */
 export function createUpdates(version: string, mayReopen: () => boolean): Updates {
   const state = createStore<UpdateState>({ stage: 'current' });
@@ -84,11 +84,13 @@ export function createUpdates(version: string, mayReopen: () => boolean): Update
     });
     setInterval(() => void check(), CHECK_EVERY);
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) return quietMoment.stop();
+      if (document.hidden) return;
       void check();
-      quietMoment.start();
+      quietMoment.cameBack();
     });
-    for (const event of ['pointerdown', 'keydown', 'wheel']) window.addEventListener(event, quietMoment.stop, { passive: true });
+    // A finger resting on a chart still moves a little.
+    for (const event of ['pointerdown', 'pointermove', 'touchmove', 'keydown', 'wheel']) window.addEventListener(event, quietMoment.touched, { passive: true });
+    quietMoment.start();
   }
 
   async function check(): Promise<void> {
