@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { buildPosition, latestCash, totalAmount, type Movement, type MovementKind, type Portfolio } from '../../domain';
 import type { ImportPlan, OpenedFiles } from '../../services';
-import { Actions, Button, formatDate, formatMoney, formatMove, formatUnits, MASK, Message, Note, Row, SectionTitle } from '../../ui';
+import { Actions, Button, formatDate, formatMoney, formatMove, formatUnits, MASK, MainAction, Message, Note, Row, SectionTitle } from '../../ui';
 import { useApp, useStore } from '../hooks';
 import { ImportQuestionCard } from './ImportQuestionCard';
 import styles from './load.module.css';
@@ -115,12 +115,14 @@ export function CheckImport({ contents, saved, planFor, onSave, onTickers, onCan
       )}
       {isNothingNew && unanswered === 0 && <div className={styles.message}><Message tone="good">Nothing new in there. You’re up to date.</Message></div>}
       <Actions>
-        <Button disabled={isSaving || unanswered > 0 || problems.length > 0 || isNothingNew} onClick={() => void save()}>
-          {isSaving ? 'Saving…' : unanswered > 0 ? 'Answer the questions first' : 'Save'}
-        </Button>
         {(isYahoo ? 0 : contents.trades.length) + (contents.statements?.trades.length ?? 0) > 0 && <Button look="raised" disabled={isSaving} onClick={onTickers}>Check the tickers again</Button>}
         <Button look="link" disabled={isSaving} onClick={onCancel}>Cancel</Button>
       </Actions>
+      <MainAction>
+        <Button disabled={isSaving || unanswered > 0 || problems.length > 0 || isNothingNew} onClick={() => void save()}>
+          {isSaving ? 'Saving…' : unanswered > 0 ? 'Answer the questions first' : 'Save'}
+        </Button>
+      </MainAction>
     </>
   );
 }

@@ -145,6 +145,8 @@ export function ProgressBar({ label, fraction }: { label: string; fraction: numb
 }
 
 export const Stack = ({ children }: { children: ReactNode }) => <div className={styles.stack}>{children}</div>;
+/** Keeps the main button in view while a long screen scrolls behind it. Goes last in what it belongs to. */
+export const MainAction = ({ children }: { children: ReactNode }) => <div className={styles.mainAction}>{children}</div>;
 export const Actions = ({ children }: { children: ReactNode }) => <div className={styles.actions}>{children}</div>;
 export const Note = ({ children }: { children: ReactNode }) => <p className={styles.note}>{children}</p>;
 

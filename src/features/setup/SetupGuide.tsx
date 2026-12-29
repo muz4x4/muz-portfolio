@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Actions, Button, Icon, Message, Note, Row, ScreenHeader, SectionTitle, Stack } from '../../ui';
+import { Actions, Button, Icon, MainAction, Message, Note, Row, ScreenHeader, SectionTitle, Stack } from '../../ui';
 import { BackupSteps } from '../backups/BackupScreen';
 import { PassphraseForm } from '../backups/PassphraseForm';
 import { RestoreSteps } from '../backups/RestoreScreen';
@@ -16,7 +16,7 @@ import { StocksStep } from './StocksStep';
 export interface StepProps {
   next(): void;
   /**
-   * True while the step is part-way through a longer task, such as loading files. The guide's own
+   * True while the step is part-way through a longer task, such as loading files or adding a stock. The guide's own
    * buttons are hidden then, so Next can't be mistaken for the button that saves the task.
    */
   isInTask: boolean;
@@ -173,14 +173,14 @@ function StepScreen({ step, position, onMove, onFinish, onOverview }: { step: St
       {isDone && !isInTask && !saysWhenDone && <div style={{ padding: '0 16px 8px' }}><Message tone="good">Done. You can change it here or go on.</Message></div>}
       <Body next={next} isInTask={isInTask} setIsInTask={setIsInTask} />
       {!isInTask && <Actions>
-        <div className={styles.moves}>
-          {back && <Button look="raised" onClick={back}>Back</Button>}
-          <Button look={isNextMain ? 'primary' : 'raised'} onClick={next}>{isNextMain ? (isLast ? 'Finish' : 'Next') : nextUntilDone}</Button>
-        </div>
         <Button look="link" onClick={onOverview}>See all the steps</Button>
         {!isLast && <Button look="link" onClick={onFinish}>Do the rest later, from Settings</Button>}
       </Actions>}
       {position === 0 && <Note><OwnRiskLine /></Note>}
+      {!isInTask && <MainAction>
+        {back && <Button look="raised" onClick={back}>Back</Button>}
+        <Button look={isNextMain ? 'primary' : 'raised'} onClick={next}>{isNextMain ? (isLast ? 'Finish' : 'Next') : nextUntilDone}</Button>
+      </MainAction>}
     </>
   );
 }

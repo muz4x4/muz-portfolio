@@ -107,6 +107,7 @@ A step-by-step guide opens on first use, for every user. One step per screen, in
 
 Rules:
 - Start with an overview of every step: what it is for and how long it takes. It can be opened again from any step.
+- The main button of a long screen stays in view (`MainAction`), and a long list folds away, so nobody has to guess that there is more below (Muz, 29 December 2026).
 - A step never moves on by itself after a success. It says so and waits for Next.
 - Show the chosen passphrase in plain view, then have it typed or pasted once more in `PassphraseField`: a password box with a hidden username of "Muz Portfolio", so the device's password manager files it under the app's name and Face ID can fill it in (Muz, 29 December 2026, as in Spend Analyser). UNVERIFIED on a real iPhone or iPad.
 - Every step can be skipped and finished later from Settings. The passphrase step is passed over after a restore, which already sets it. Closing the app loses nothing.
