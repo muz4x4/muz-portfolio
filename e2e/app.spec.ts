@@ -1,4 +1,4 @@
-import { expect, test as base, type Page } from '@playwright/test';
+import { expect, test as base, type Locator, type Page } from '@playwright/test';
 
 /** Fails on any error in the page, and keeps every test off the network. */
 const test = base.extend<{ app: Page }>({
@@ -108,11 +108,17 @@ test('an asset’s value over time is saved, graphed and counted, and totals ove
   await expect(total).toContainText('$2,684,568');
   for (const width of [390, 320]) {
     await app.setViewportSize({ width, height: 800 });
-    const card = await app.locator('[class*="_hero_"]').first().boundingBox();
-    for (const part of [total, app.getByRole('button', { name: 'Graph', exact: true })]) {
-      const box = await part.boundingBox();
-      expect((box?.x ?? 0) + (box?.width ?? 0), `${width} wide`).toBeLessThanOrEqual((card?.x ?? 0) + (card?.width ?? 0));
-    }
+    // A new width can draw Home again, so for a moment there may be nothing to measure.
+    await expect(async () => {
+      const edge = async (part: Locator) => {
+        const box = await part.boundingBox({ timeout: 1000 });
+        if (!box) throw new Error('Not on the screen.');
+        return box.x + box.width;
+      };
+      const card = await edge(app.locator('[class*="_hero_"]').first());
+      expect(card, `${width} wide`).toBeLessThanOrEqual(width);
+      for (const part of [total, app.getByRole('button', { name: 'Graph', exact: true })]) expect(await edge(part), `${width} wide`).toBeLessThanOrEqual(card);
+    }).toPass({ timeout: 5000 });
   }
 });
 
