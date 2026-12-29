@@ -1,5 +1,11 @@
 # Changes
 
+## 0.11.0
+- **Load IG screenshots the day you trade.** Open each trade in IG so all its details show, take a screenshot, then choose them all at once in Load files. Your device reads them, and the pictures are never saved or sent anywhere.
+- You check each trade beside its screenshot. Anything that doesn’t add up is pointed out, and you can fix it or leave it out.
+- Cash moves with them, and IG’s next statement or file replaces them with its own record, so nothing counts twice.
+- The first time needs the internet, to fetch the part that reads pictures (about 7 MB). After that it works offline.
+
 ## 0.10.2
 - When Google wants you to sign in again, every screen that uses Google Drive now has a Sign in to Google button: Statement inbox, Restore, and the message when connecting, backing up or restoring stops for it.
 - Restore used to say only that a backup or the list couldn’t be opened. It now says when the sign-in is the reason.

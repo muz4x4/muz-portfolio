@@ -1,19 +1,18 @@
 import { useState, type FormEvent } from 'react';
 import {
-  buildPosition, localDate, parseAmount, readTradeEntry, type EntryProblems, type Instrument, type TradeEntry, type TradeSide, type TradeValues,
+  buildPosition, localDate, readTradeEntry, type EntryProblems, type Instrument, type TradeEntry, type TradeSide, type TradeValues,
 } from '../../domain';
-import { Button, Field, formatPrice, formatUnits, MainAction, Message, Row, Segments, Stack } from '../../ui';
+import { Button, Field, formatUnits, MainAction, Row, Segments, Stack } from '../../ui';
 import { currencySymbol } from '../currencySymbol';
-import { usePortfolio, useToday, useWorkspace } from '../hooks';
+import { usePortfolio, useToday } from '../hooks';
 import { InstrumentPicker } from '../InstrumentPicker';
+import { RateCheck } from './RateCheck';
 
 const SIDES: { value: TradeSide; text: string }[] = [
   { value: 'buy', text: 'Buy' },
   { value: 'sell', text: 'Sell' },
   { value: 'opening', text: 'Already hold' },
 ];
-/** A bigger gap than this between the typed total and today's rate is more likely a slip than a real price. */
-const SUSPICIOUS_GAP = 0.1;
 
 interface TradeFormProps {
   instrument: Instrument | null;
@@ -76,7 +75,7 @@ export function TradeForm({ instrument: initial, canChangeInstrument, entry: ini
           label={entry.side === 'sell' ? 'Total received, $' : 'Total cost, $'} inputMode="decimal" value={entry.totalHome} onChange={edit('totalHome')}
           problem={problems.totalHome} hint={instrument.currency === 'AUD' ? undefined : 'Use the total in Australian dollars from your broker, not a market rate'}
         />
-        <RateCheck instrument={instrument} entry={entry} />
+        <RateCheck currency={instrument.currency} entry={entry} />
         <Field
           label={isOpening ? 'Count it from' : 'Trade date'} type="date" value={entry.date} onChange={edit('date')} problem={problems.date}
           max={today} hint={isOpening ? 'Charts and gains over time start here' : undefined}
@@ -91,17 +90,4 @@ export function TradeForm({ instrument: initial, canChangeInstrument, entry: ini
       </MainAction>
     </form>
   );
-}
-
-/** Points out a total that doesn't fit the price and today's exchange rate, such as a missing zero. */
-function RateCheck({ instrument, entry }: { instrument: Instrument; entry: TradeEntry }) {
-  const { market } = useWorkspace();
-  const rate = market.view.rateOf(instrument.currency);
-  const units = parseAmount(entry.units);
-  const priceEach = parseAmount(entry.priceEach);
-  const total = parseAmount(entry.totalHome);
-  if (entry.side === 'opening' || !units || !priceEach || !total || rate === null) return null;
-  const expected = units * priceEach * rate;
-  if (Math.abs(total / expected - 1) <= SUSPICIOUS_GAP) return null;
-  return <Message tone="warning">At today’s rate that would be about {formatPrice(expected)}. Check the units, price and total.</Message>;
 }

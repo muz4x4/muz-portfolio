@@ -28,7 +28,7 @@ export function readImportFile(text: string, file: FileFacts): ImportFile {
   const { columns, rows } = readCsv(text);
   const format = FORMATS.find((candidate) => candidate.columns.every((column) => columns.includes(column)));
   if (!format) {
-    throw new ImportError(`${name} isn’t a file this app knows. It reads IG’s history files and Yahoo’s portfolio file, all ending in .csv, and IG’s daily statements, ending in .pdf.`);
+    throw new ImportError(`${name} isn’t a file this app knows. It reads IG’s history files and Yahoo’s portfolio file, all ending in .csv, IG’s daily statements, ending in .pdf, and screenshots of IG trades.`);
   }
   return format.read(rows, file);
 }

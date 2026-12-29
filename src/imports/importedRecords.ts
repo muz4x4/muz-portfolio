@@ -63,6 +63,8 @@ export type ImportFile =
   /** `tradeCash` is what each trade did to cash, by the trade's reference. */
   | { kind: 'broker-cash'; movements: FileMovement[]; tradeCash: Map<string, number>; leftOut: string[]; covers: DateSpan }
   | StatementFile
+  /** One trade from a screenshot, once the user has approved it. */
+  | { kind: 'broker-slip'; trade: FileTrade }
   /** Only worth its hints about tickers. */
   | { kind: 'broker-activity'; tickers: Map<string, string> }
   | { kind: 'yahoo'; trades: FileTrade[]; movements: FileMovement[]; watched: string[]; leftOut: string[] };

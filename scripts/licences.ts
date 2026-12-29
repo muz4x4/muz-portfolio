@@ -10,8 +10,12 @@ interface PackageFile {
 }
 
 /** Bundled into the service worker by the build, so not listed under `dependencies`. */
-const BUILT_IN = ['workbox-core', 'workbox-precaching', 'workbox-routing'];
-const TRADINGVIEW_NOTICE = 'TradingView Lightweight Charts™\nCopyright (с) 2025 TradingView, Inc. https://www.tradingview.com/';
+const BUILT_IN = ['workbox-core', 'workbox-expiration', 'workbox-precaching', 'workbox-routing', 'workbox-strategies'];
+/** What a library asks to have said besides its licence. */
+const NOTICES: Partial<Record<string, string>> = {
+  'lightweight-charts': 'TradingView Lightweight Charts™\nCopyright (с) 2025 TradingView, Inc. https://www.tradingview.com/',
+  '@tesseract.js-data/eng': 'Trained data from the Tesseract project, under the Apache License 2.0. https://github.com/tesseract-ocr/tessdata_best',
+};
 
 /** Inside the PDF library's build for older browsers, which doesn't list it. */
 const CORE_JS_NOTICE = `core-js (inside pdfjs-dist)
@@ -38,7 +42,7 @@ export function collectLicences(root: string): string {
     waiting.push(...Object.keys(details.dependencies ?? {}));
     const file = readdirSync(folder).find((entry) => /^licen[cs]e/i.test(entry));
     const text = file ? readFileSync(join(folder, file), 'utf8').trim() : `Licence: ${details.license ?? 'not stated'}`;
-    const notice = name === 'lightweight-charts' ? `${TRADINGVIEW_NOTICE}\n\n` : '';
+    const notice = NOTICES[name] ? `${NOTICES[name]}\n\n` : '';
     parts.push(`${details.name} ${details.version}\n\n${notice}${text}`);
   }
   parts.push(CORE_JS_NOTICE, WORD_LIST_NOTICE);

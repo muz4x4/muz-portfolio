@@ -5,7 +5,9 @@ import type { ImportContents } from './importContents';
 import type { FileMovement, FileTrade } from './importedRecords';
 import { isYahoos, type ImportQuestion, type Merged } from './importMatching';
 import { mergeMovements } from './mergeMovements';
+import { mergeSlips } from './mergeSlips';
 import { mergeTrades } from './mergeTrades';
+import { FROM_SLIP } from './slip';
 import { checkStatement, IMPORTED_CASH, toCents, type StatementCash } from './statements';
 
 export interface ImportChoices {
@@ -44,6 +46,8 @@ export interface ImportedCash {
   statementOutBy: number;
   /** Cash follows the records by itself, so there is nothing to set. */
   isWorkedOut: boolean;
+  /** The typed balance with a slip's trades added, not a figure from the broker. */
+  isFromTyped: boolean;
   /** Safe to set unless the user says otherwise. */
   isSuggested: boolean;
 }
@@ -58,16 +62,18 @@ export function planImport(portfolio: Portfolio, contents: ImportContents, choic
   };
 
   const instruments = { ...portfolio.instruments };
-  const toTrades = (files: readonly FileTrade[]) => files.flatMap((trade) => {
+  const toTrades = (files: readonly FileTrade[], source: Trade['source'] = 'file') => files.flatMap((trade) => {
     const instrument = choices.stocks[trade.stock];
     if (!instrument) return [];
     instruments[instrument.id] ??= instrument;
-    return [toTrade(trade, instruments[instrument.id] ?? instrument)];
+    return [toTrade(trade, instruments[instrument.id] ?? instrument, source)];
   });
   const { statements } = contents;
-  // Statements go last, so whatever the other files settled stays settled.
+  // Statements go after the other files, so whatever those settled stays settled, and slips give way to both.
+  // A slip counts as typed, so the next file or statement replaces it without a question.
   const trades = mergeInTurn(portfolio.trades, (saved) => mergeTrades(saved, toTrades(contents.trades), contents.source, ask),
-    (saved) => mergeTrades(saved, toTrades(statements?.trades ?? []), 'statement', ask));
+    (saved) => mergeTrades(saved, toTrades(statements?.trades ?? []), 'statement', ask),
+    (saved) => mergeSlips(saved, toTrades(contents.slips, 'typed'), ask));
   const movements = mergeInTurn(portfolio.movements, (saved) => mergeMovements(saved, choices.withMovements ? contents.movements.map(toMovement) : [], ask),
     (saved) => mergeMovements(saved, (statements?.movements ?? []).map(toMovement), ask));
   const fromYahoo = {
@@ -80,7 +86,7 @@ export function planImport(portfolio: Portfolio, contents: ImportContents, choic
     movements.records = movements.records.filter((movement) => !fromYahoo.movements.includes(movement));
   }
 
-  const brokerTrades = [...(contents.source === 'broker' ? contents.trades : []), ...(statements?.trades ?? [])];
+  const brokerTrades = [...(contents.source === 'broker' ? contents.trades : []), ...(statements?.trades ?? []), ...contents.slips];
   const names = Object.entries(choices.stocks).filter(([name]) => brokerTrades.some((trade) => trade.stock === name));
   let result: Portfolio = {
     ...portfolio,
@@ -101,9 +107,9 @@ export function planImport(portfolio: Portfolio, contents: ImportContents, choic
 
   const statementCash = statements && checkStatement(result, statements);
   if (statementCash) result = { ...result, cashFileOn: statementCash.cashFileOn };
-  const cash = cashFrom(contents, result, statementCash);
+  const cash = cashFrom(contents, result, statementCash) ?? cashAfterSlips(result, trades.added.filter(({ id }) => id.startsWith(FROM_SLIP)));
   if (cash && !cash.isWorkedOut && choices.withCash && cash.balance >= 0 && cash.balance !== latestCash(result)?.balance) {
-    result = setCash(result, { id: `${IMPORTED_CASH}${now}`, balance: cash.balance, enteredAt: now, note: cash.statementOn ? 'From your broker’s statement' : 'From your broker’s files' });
+    result = setCash(result, { id: `${IMPORTED_CASH}${now}`, balance: cash.balance, enteredAt: now, note: cash.statementOn ? 'From your broker’s statement' : cash.isFromTyped ? 'After trades from a screenshot' : 'From your broker’s files' });
   }
 
   const isSame = trades.added.length + trades.replaced.length + movements.added.length + movements.replaced.length === 0
@@ -130,10 +136,22 @@ function cashFrom(contents: ImportContents, portfolio: Portfolio, statementCash:
   if (contents.statements && statementCash) {
     const { closing, printedOn } = contents.statements;
     return {
-      balance: closing, shortOn, statementOn: printedOn, statementOutBy: portfolio.cashFileOn === null ? 0 : statementCash.outBy, isWorkedOut, isSuggested: !statementCash.isTypedSince,
+      balance: closing, shortOn, statementOn: printedOn, statementOutBy: portfolio.cashFileOn === null ? 0 : statementCash.outBy, isWorkedOut, isFromTyped: false, isSuggested: !statementCash.isTypedSince,
     };
   }
-  return record && { balance: toCents(record.balance), shortOn, statementOn: null, statementOutBy: 0, isWorkedOut, isSuggested: shortOn === null };
+  return record && { balance: toCents(record.balance), shortOn, statementOn: null, statementOutBy: 0, isWorkedOut, isFromTyped: false, isSuggested: shortOn === null };
+}
+
+/** A slip's trade moves cash that is worked out from the records. A typed balance needs the user's word. */
+function cashAfterSlips(portfolio: Portfolio, added: readonly Trade[]): ImportedCash | null {
+  const typed = latestCash(portfolio);
+  if (added.length === 0) return null;
+  const about = { shortOn: null, statementOn: null, statementOutBy: 0 };
+  if (isCashWorkedOut(portfolio)) return { ...about, balance: toCents(cashRecord(portfolio).balance), isWorkedOut: true, isFromTyped: false, isSuggested: true };
+  if (!typed) return null;
+  const change = added.reduce((sum, { side, totalHome }) => sum + (side === 'sell' ? totalHome : -totalHome), 0);
+  // A balance typed after a trade probably counts it already.
+  return { ...about, balance: toCents(typed.balance + change), isWorkedOut: false, isFromTyped: true, isSuggested: added.every(({ enteredAt }) => enteredAt > typed.enteredAt) };
 }
 
 interface Changes<T> extends Merged<T> {
@@ -141,29 +159,34 @@ interface Changes<T> extends Merged<T> {
   replaced: { saved: T; now: T }[];
 }
 
-/** Merges two lots, one after the other, and compares the result with what was saved before either. */
-function mergeInTurn<T extends { id: string }>(saved: readonly T[], first: (saved: readonly T[]) => Merged<T>, second: (saved: readonly T[]) => Merged<T>): Changes<T> {
-  const one = first(saved);
-  const two = second(one.records);
+/** Merges each lot in turn, and compares the result with what was saved before any of them. */
+function mergeInTurn<T extends { id: string }>(saved: readonly T[], ...merges: ((saved: readonly T[]) => Merged<T>)[]): Changes<T> {
+  let records = saved;
+  const alike: string[] = [];
+  for (const merge of merges) {
+    const merged = merge(records);
+    records = merged.records;
+    alike.push(...merged.unchanged);
+  }
   const before = new Map(saved.map((record) => [record.id, record]));
-  const replaced = two.records.flatMap((now) => {
+  const replaced = records.flatMap((now) => {
     const old = before.get(now.id);
     return old && old !== now ? [{ saved: old, now }] : [];
   });
   const settled = new Set(replaced.map(({ now }) => now.id));
   return {
-    records: two.records,
-    added: two.records.filter(({ id }) => !before.has(id)),
+    records: [...records],
+    added: records.filter(({ id }) => !before.has(id)),
     replaced,
-    unchanged: new Set([...one.unchanged, ...two.unchanged].filter((id) => before.has(id) && !settled.has(id))),
+    unchanged: new Set(alike.filter((id) => before.has(id) && !settled.has(id))),
   };
 }
 
-function toTrade(trade: FileTrade, instrument: Instrument): Trade {
+function toTrade(trade: FileTrade, instrument: Instrument, source: Trade['source']): Trade {
   const { id, side, units, date, time, reference, totalHome } = trade;
   if (totalHome === null) throw new Error('Work out the A$ totals first, with addHomeTotals.');
   return {
-    id, instrumentId: instrument.id, side, units, totalHome, date, reference, source: 'file', enteredAt: time,
+    id, instrumentId: instrument.id, side, units, totalHome, date, reference, source, enteredAt: time,
     // A price in another currency would be read as this one's, so leave it unknown.
     priceEach: trade.currency === instrument.currency ? trade.priceEach : null,
   };

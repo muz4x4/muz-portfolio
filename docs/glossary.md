@@ -22,6 +22,7 @@ One word for one idea. Use these words in code, tests and comments. The types ar
 | **statement** | IG's daily PDF: the trades, payments, cash and holdings of one day. |
 | **sold stock** | A stock once held and since sold completely. Listed on Home as No longer held. |
 | **deal code** | The short trade reference on a statement, which is the last 9 characters of the full one. |
+| **slip** | A broker's page for one trade, read from a screenshot. Its trade counts as typed until the broker's own record replaces it. |
 | **accepted account** | A broker account whose statements the user has said belong here. Kept as a fingerprint, never a name. |
 | **freshness** | How recent that file is: fresh, ageing or old. On screen it is the colour of a number. |
 | **money summary** | What went in, came out and was made, set against what there is now. |
