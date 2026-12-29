@@ -1,5 +1,8 @@
 # Changes
 
+## 0.15.6
+- **The ticker display’s price** now shows cents. When it changes, the digits that changed turn green if it rose or red if it fell.
+
 ## 0.15.5
 - The Google Drive screen now says to ask Muz to add your Google account first, and which addresses count as one.
 - Tidier code behind syncing and saved data. Nothing works differently.

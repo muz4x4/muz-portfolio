@@ -13,10 +13,10 @@
 .demo { padding: 5px 10px; border-radius: 12px; background: #ff9f45; color: var(--ink-dark); font-size: 13px; font-weight: 700; }
 .minimise { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--card); font-weight: 700; }
 
-/* A figure is a little over half as wide as it is tall. */
+/* A figure is a little over half as wide as it is tall. A short price stays smaller than the code above it. */
 .price {
   flex: none; margin-top: 10px; white-space: nowrap; font-family: var(--heading); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
-  font-size: min(calc((100vw - 48px) / (var(--letters) * 0.9)), 11vh, 100px);
+  font-size: min(calc((100vw - 48px) / (var(--letters) * 0.72)), calc((100vw - 48px) / 6.3), 11vh, 100px);
 }
 .change { flex: none; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; margin-top: 8px; font-size: clamp(17px, 2.4vw, 26px); font-weight: 700; }
 .age { color: var(--muted); font-weight: 600; }

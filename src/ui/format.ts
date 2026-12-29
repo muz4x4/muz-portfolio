@@ -30,9 +30,9 @@ export function formatCash(value: number, options: Omit<MoneyOptions, 'decimals'
   return formatMoney(value, { ...options, decimals: 2 });
 }
 
-/** A price of one unit. Cheap things get more decimals, and dear ones none. */
-export function formatPrice(price: number, symbol = '$'): string {
-  const decimals = price >= 10_000 ? 0 : price >= 1 ? 2 : 4;
+/** A price of one unit. Cheap things get more decimals, and dear ones none unless asked for. */
+export function formatPrice(price: number, symbol = '$', { hasCents = false } = {}): string {
+  const decimals = price >= 10_000 && !hasCents ? 0 : price >= 1 ? 2 : 4;
   return `${symbol}${digits(price, decimals)}`;
 }
 
