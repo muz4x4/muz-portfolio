@@ -49,7 +49,7 @@ This is the main screen, because stocks change the most. Muz agreed the designs 
 5. **Top line:** the version, which changes colour when a new one is ready; a small backup light; the demo button; an eye that hides dollar amounts; and a large settings gear.
 6. When a backup is overdue, the small light becomes a large red bar, and a pop-up must be answered once a day.
 7. **Profit so far,** once anything has been sold: on sales, on what is still held, and the total, whatever the range (Muz, 29 December 2026). It is folded away under an arrow on the portfolio card, and the device remembers if it was left open. The total is the profit graph's latest figure, and the split uses average cost.
-8. No bar of tabs (Muz, 29 December 2026). Everything opens from Home, and every other screen has a Back button in a header that stays in view. Cash is the $ button on the portfolio card, and the Cash row. Adding a trade is in Settings only, because most trades come from the broker's files.
+8. No bar of tabs (Muz, 29 December 2026). Everything opens from Home, and every other screen has a Back button in a header that stays in view. Cash is the Cash button, with a small dollar sign, on the portfolio card, and the Cash row (Muz, 29 December 2026). Adding a trade is in Settings only, because most trades come from the broker's files.
 9. A wide screen shows Home and the open screen side by side. Only one set of range buttons ever shows: when a stock's chart is beside Home, the buttons under the chart change both.
 
 ### Ticker display

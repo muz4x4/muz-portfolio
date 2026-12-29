@@ -99,7 +99,7 @@ function Hero({ summary, range, isHidden }: { summary: PortfolioSummary; range: 
     <section className={styles.hero}>
       <header>
         <h1>Portfolio</h1>
-        <button type="button" className={styles.cash} aria-label="Cash" onClick={() => go({ screen: 'cash' })}><Icon name="dollar" size={26} weight={2.4} /></button>
+        <button type="button" onClick={() => go({ screen: 'cash' })}><Icon name="dollar" size={18} weight={2.4} />Cash</button>
         <button type="button" onClick={() => go({ screen: 'graph', id: 'value' })}><Icon name="graph" size={20} />Graph</button>
       </header>
       <div className={styles.total}>{formatMoney(total, { isHidden })}</div>
