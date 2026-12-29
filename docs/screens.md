@@ -31,6 +31,11 @@ Opened from the stock. Newest first, each with its own profit in $ and %, below 
 
 A trade from a broker's file opens to read. "Correct this trade" in the small print is the only way to change or delete it (owner, 29 December 2026).
 
+## Share splits
+"Add a share split" is under a stock's trades (owner, 29 December 2026). It takes the new units, the old units and the first day at the new price, and shows the units and average price before and after. The split then shows among the trades, and tapping it offers Delete. An older trade shows its units as made, with the number since the split.
+
+When old trades don't fit the daily prices, Home asks about it above the holdings and the form is filled in except for the date. "It didn't split" stops the question on that device. If a split that was added is what doesn't fit, Home points to that one instead of offering another. It can't notice one for a position entered as Already hold.
+
 ## Changes
 In Settings (owner, 29 December 2026). After a change, `ChangeNotice` shows a bar at the bottom with Undo for 8 seconds, on any screen. It can be swiped away, and the first three say where this list is. Home has no Undo or Redo buttons.
 

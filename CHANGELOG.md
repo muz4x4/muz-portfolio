@@ -1,5 +1,10 @@
 # Changes
 
+## 0.16.0
+- **Share splits and reverse splits.** Add one under a stock's buys and sells, and its units, average price, profit and graphs come out right. Your trades stay as your broker gave them.
+- Home asks when your older buys look like they were made before a split.
+- Update all your devices. One on an older version can't read the new data until it updates, and says so.
+
 ## 0.15.7
 - **An update that gets stuck** no longer needs you to close the app. It opens itself again, once you stop touching the screen. Settings also has a button to do it straight away.
 - Tapping Update or Switch now shows at once that it’s working.

@@ -1,7 +1,7 @@
 import { latestCash } from './portfolio';
 import { checkTrades } from './position';
 import type { Clash, SetAsideTrade, UserData } from './syncRecord';
-import type { CashEntry, Instrument, IsoDate, Movement, Portfolio, Timestamp, Trade, TradeVersion, TypedPrice } from './types';
+import type { CashEntry, Instrument, IsoDate, Movement, Portfolio, StockSplit, Timestamp, Trade, TradeVersion, TypedPrice } from './types';
 import type { Noted, Single, Versions } from './versions';
 
 /**
@@ -15,6 +15,7 @@ import type { Noted, Single, Versions } from './versions';
 export interface Parts {
   trades: Versions<TradeVersion>;
   movements: Versions<Movement>;
+  splits: Versions<StockSplit>;
   cash: Noted<CashEntry>;
   prices: Noted<TypedPrice>;
   names: Noted<string>;
@@ -37,16 +38,10 @@ export function takeApart({ portfolio, sync }: UserData): Parts {
   }
   for (const { trade, instrument, changedAt } of sync.setAside) addTrade(trade.id, changedAt, { trade, instrument });
 
-  const movements: Versions<Movement> = new Map();
-  const addMovement = (id: string, changedAt: Timestamp, current: Movement | null) => {
-    movements.set(id, { changedAt, current, earlier: sync.earlier.movements[id] ?? [] });
-  };
-  for (const [id, time] of Object.entries(changes.deletedMovements)) addMovement(id, time, null);
-  for (const movement of portfolio.movements) addMovement(movement.id, changes.movements[movement.id] ?? movement.enteredAt, movement);
-
   return {
     trades,
-    movements,
+    movements: toVersions(portfolio.movements, changes.movements, changes.deletedMovements, sync.earlier.movements),
+    splits: toVersions(portfolio.splits, changes.splits, changes.deletedSplits, sync.earlier.splits),
     cash: { items: byId(portfolio.cashEntries), times: sync.noted.cash },
     prices: { items: portfolio.typedPrices, times: sync.noted.prices },
     names: { items: portfolio.brokerNames, times: sync.noted.names },
@@ -58,8 +53,18 @@ export function takeApart({ portfolio, sync }: UserData): Parts {
   };
 }
 
+function toVersions<T extends { id: string; enteredAt: Timestamp }>(
+  records: readonly T[], changed: Record<string, Timestamp>, deleted: Record<string, Timestamp>, earlier: Record<string, Timestamp[]>,
+): Versions<T> {
+  const versions: Versions<T> = new Map();
+  for (const [id, changedAt] of Object.entries(deleted)) versions.set(id, { changedAt, current: null, earlier: earlier[id] ?? [] });
+  for (const record of records) versions.set(record.id, { changedAt: changed[record.id] ?? record.enteredAt, current: record, earlier: earlier[record.id] ?? [] });
+  return versions;
+}
+
 export function putTogether(parts: Parts, clashes: readonly Clash[]): UserData {
-  const aside = setAsideOversold(parts.trades);
+  const splits = list(parts.splits);
+  const aside = setAsideOversold(parts.trades, splits.current);
   const setAside: SetAsideTrade[] = [];
   const trades = list(parts.trades, (version, changedAt) => {
     if (!aside.has(version.trade.id)) return true;
@@ -77,6 +82,7 @@ export function putTogether(parts: Parts, clashes: readonly Clash[]): UserData {
     instruments: keepUsed(known),
     trades: trades.current.map(({ trade }) => trade),
     movements: movements.current,
+    splits: splits.current,
     cashEntries: byTime(Object.values(parts.cash.items)),
     watchlist: parts.watchlist.value,
     typedPrices: keepUsed(parts.prices.items),
@@ -85,14 +91,15 @@ export function putTogether(parts: Parts, clashes: readonly Clash[]): UserData {
     // One that is back in the list is no longer removed.
     removedTrades: Object.fromEntries(Object.entries(parts.removed).filter(([id]) => !Object.hasOwn(trades.changed, id))),
     changes: {
-      trades: trades.changed, deletedTrades: trades.deleted, movements: movements.changed, deletedMovements: movements.deleted, watchlist: parts.watchlist.changedAt,
+      trades: trades.changed, deletedTrades: trades.deleted, movements: movements.changed, deletedMovements: movements.deleted,
+      splits: splits.changed, deletedSplits: splits.deleted, watchlist: parts.watchlist.changedAt,
     },
   };
   const open = new Map(clashes.filter((clash) => isOpen(clash, portfolio, parts)).map((clash) => [clashKey(clash), clash]));
   return {
     portfolio,
     sync: {
-      earlier: { trades: trades.earlier, movements: movements.earlier, watchlist: parts.watchlist.earlier, cashFile: parts.cashFile.earlier },
+      earlier: { trades: trades.earlier, movements: movements.earlier, splits: splits.earlier, watchlist: parts.watchlist.earlier, cashFile: parts.cashFile.earlier },
       noted: { cash: parts.cash.times, prices: parts.prices.times, names: parts.names.times, cashFile: parts.cashFile.changedAt },
       setAside,
       clashes: [...open].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, clash]) => clash),
@@ -119,11 +126,11 @@ function list<T>(versions: Versions<T>, isKept: (current: T, changedAt: Timestam
 }
 
 /** Any later change to the same thing answers the question. */
-export function isOpen(clash: Clash, portfolio: Portfolio, { trades, movements }: Parts): boolean {
+export function isOpen(clash: Clash, portfolio: Portfolio, parts: Parts): boolean {
   if (clash.kind === 'cash') {
     return latestCash(portfolio)?.id === clash.keptId && portfolio.cashEntries.some(({ id }) => id === clash.otherId);
   }
-  return (clash.kind === 'trade' ? trades : movements).get(clash.recordId)?.changedAt === clash.keptAt;
+  return { trade: parts.trades, movement: parts.movements, split: parts.splits }[clash.kind].get(clash.recordId)?.changedAt === clash.keptAt;
 }
 
 export function clashKey(clash: Clash): string {
@@ -131,7 +138,7 @@ export function clashKey(clash: Clash): string {
 }
 
 /** Sets aside the latest sales until none is larger than what was held. */
-function setAsideOversold(versions: Versions<TradeVersion>): Set<string> {
+function setAsideOversold(versions: Versions<TradeVersion>, splits: readonly StockSplit[]): Set<string> {
   const aside = new Set<string>();
   const byInstrument = new Map<string, Trade[]>();
   for (const { current } of versions.values()) {
@@ -140,7 +147,7 @@ function setAsideOversold(versions: Versions<TradeVersion>): Set<string> {
   const changedAt = (trade: Trade) => versions.get(trade.id)?.changedAt ?? 0;
   for (let trades of byInstrument.values()) {
     trades = inIdOrder(trades);
-    for (let problem = checkTrades(trades); problem; problem = checkTrades(trades)) {
+    for (let problem = checkTrades(trades, splits); problem; problem = checkTrades(trades, splits)) {
       const { date } = problem;
       const latest = trades
         .filter((trade) => trade.side === 'sell' && trade.date <= date)

@@ -1,21 +1,25 @@
-import { isOverride, type Portfolio, type Trade } from '../domain';
+import { isOverride, type Portfolio, type StockSplit, type Trade } from '../domain';
 import { formatCash, formatMoney, formatUnits, MASK } from '../ui';
+import { describeSplit } from './describeSplit';
 
 const MOST_LINES = 3;
 const DONE = { buy: 'Bought', sell: 'Sold', opening: 'Already held' };
 
 /** One change in plain words, worked out from the data just before and just after it. */
 export function describeStep(before: Portfolio, after: Portfolio, isHidden: boolean): string {
-  const symbolOf = ({ instrumentId }: Trade) => (after.instruments[instrumentId] ?? before.instruments[instrumentId])?.symbol ?? '';
+  const symbolOf = ({ instrumentId }: Trade | StockSplit) => (after.instruments[instrumentId] ?? before.instruments[instrumentId])?.symbol ?? '';
   const units = (trade: Trade) => (isHidden ? MASK : formatUnits(trade.units));
   const name = (trade: Trade) => `${DONE[trade.side]} ${units(trade)} ${symbolOf(trade)}`;
   const trades = compare(before.trades, after.trades);
+  const splits = compare(before.splits, after.splits);
   const movements = compare(before.movements, after.movements);
 
   const lines = [
     ...several(trades.added, 'trades added', (trade) => `Added: ${name(trade)}`),
     ...several(trades.changed, 'trades changed', ([was, now]) => (was.units === now.units ? `Changed: ${name(now)}` : `Changed: ${name(was)}, now ${units(now)}`)),
     ...several(trades.removed, 'trades deleted', (trade) => `Deleted: ${name(trade)}`),
+    ...several(splits.added, 'splits added', (split) => `Added: ${symbolOf(split)} ${describeSplit(split)}`),
+    ...several(splits.removed, 'splits deleted', (split) => `Deleted: ${symbolOf(split)} ${describeSplit(split)}`),
     ...several(movements.added, 'cash lines added', ({ amount }) => `Added money in or out: ${formatMoney(amount, { decimals: 2, isHidden })}`),
     ...several(movements.changed, 'cash lines changed', ([, { amount }]) => `Changed money in or out: ${formatMoney(amount, { decimals: 2, isHidden })}`),
     ...several(movements.removed, 'cash lines deleted', ({ amount }) => `Deleted money in or out: ${formatMoney(amount, { decimals: 2, isHidden })}`),

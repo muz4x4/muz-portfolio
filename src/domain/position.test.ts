@@ -68,13 +68,13 @@ describe('buildPosition', () => {
 
 describe('checkTrades', () => {
   it('accepts selling the whole position', () => {
-    expect(checkTrades([trade('buy', 10, 100, '2026-01-01'), trade('sell', 10, 100, '2026-01-02')])).toBeNull();
+    expect(checkTrades([trade('buy', 10, 100, '2026-01-01'), trade('sell', 10, 100, '2026-01-02')], [])).toBeNull();
   });
 
   it('rejects a sale larger than the position on that date, even if a later buy covers it', () => {
     const problem = checkTrades([
       trade('buy', 10, 100, '2026-01-01'), trade('sell', 11, 100, '2026-01-02'), trade('buy', 10, 100, '2026-01-03'),
-    ]);
+    ], []);
     expect(problem).toEqual({ kind: 'oversold', date: '2026-01-02', held: 10, sold: 11 });
   });
 });

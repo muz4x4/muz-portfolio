@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import { convertSeries, crossRate, exchangeDate, localDate, withLivePrice, type CurrencyCode, type DailyClose, type Instrument, type MarketView } from '../../domain';
-import { useWorkspace } from '../hooks';
+import { usePortfolio, useWorkspace } from '../hooks';
 
 export interface DailyPrices {
   /** Every daily close, in one currency at each day's own rate. Changes about once a day. */
@@ -15,6 +15,7 @@ const NONE: readonly DailyClose[] = [];
 export function useDailyPrices(instruments: readonly Instrument[], currency: CurrencyCode): DailyPrices[] {
   const { market } = useWorkspace();
   const { quotes, rates, history, view } = market;
+  const { splits } = usePortfolio();
 
   const subscribe = useCallback(
     (listener: () => void) => {
@@ -33,9 +34,9 @@ export function useDailyPrices(instruments: readonly Instrument[], currency: Cur
       // An exchange rate is shown as itself.
       return kind === 'currency' ? series.closes : convertSeries(series, currency, (date) => crossRate(series.currency, currency, (each) => view.rateOn(each, date))).closes;
     }),
-    // `historyVersion` stands for the closes and rates read through `view`.
+    // `historyVersion` and `splits` stand for the closes and rates read through `view`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [instruments, currency, view, historyVersion],
+    [instruments, currency, view, historyVersion, splits],
   );
 
   return useMemo(
@@ -48,7 +49,7 @@ export function useDailyPrices(instruments: readonly Instrument[], currency: Cur
     }),
     // `prices` stands for the quotes and rates read through `view`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [instruments, currency, view, histories, prices],
+    [instruments, currency, view, histories, prices, splits],
   );
 }
 

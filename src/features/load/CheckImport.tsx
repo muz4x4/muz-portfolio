@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { buildPosition, cashNow, totalAmount, type Movement, type MovementKind, type Portfolio } from '../../domain';
+import { cashNow, positionOf, totalAmount, type Movement, type MovementKind, type Portfolio } from '../../domain';
 import type { ImportPlan, OpenedFiles } from '../../services';
 import { Actions, Button, formatDate, formatMoney, formatMove, formatUnits, MASK, MainAction, Message, Note, Row, SectionTitle } from '../../ui';
 import { useApp, useStore } from '../hooks';
@@ -154,7 +154,7 @@ function NewMovements({ movements, isHidden }: { movements: Movement[]; isHidden
 /** The quickest check of all: do these match the broker's own list? */
 function HoldingsAfter({ portfolio, isHidden }: { portfolio: Portfolio; isHidden: boolean }) {
   const held = useMemo(() => Object.values(portfolio.instruments)
-    .map((instrument) => ({ instrument, units: buildPosition(portfolio.trades.filter((trade) => trade.instrumentId === instrument.id)).units }))
+    .map((instrument) => ({ instrument, units: positionOf(portfolio, instrument.id).units }))
     .filter(({ units }) => units > 0)
     .sort((a, b) => a.instrument.symbol.localeCompare(b.instrument.symbol)), [portfolio]);
   if (held.length === 0) return null;

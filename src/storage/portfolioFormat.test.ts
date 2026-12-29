@@ -30,6 +30,9 @@ const FORMAT_2 = {
 /** Version 0.4.0 added the date of the broker's cash file. */
 const FORMAT_3 = { ...FORMAT_2, cashFileOn: '2026-01-08' };
 
+/** What every upgrade to format 5 adds. */
+const withSplits = <T extends { changes: object }>(older: T) => ({ ...older, splits: [], changes: { ...older.changes, splits: {}, deletedSplits: {} } });
+
 const changed = (change: (copy: typeof FORMAT_2) => void) => {
   const copy = structuredClone(FORMAT_2);
   change(copy);
@@ -39,13 +42,13 @@ const first = <T>(list: T[]): T => list[0] as T;
 
 describe('readPortfolio', () => {
   it('opens data saved by version 0.1.0', () => {
-    expect(readPortfolio(1, FORMAT_1)).toEqual({
+    expect(readPortfolio(1, FORMAT_1)).toEqual(withSplits({
       ...FORMAT_2, movements: [], brokerNames: {}, cashFileOn: null, removedTrades: {}, changes: { ...FORMAT_1.changes, movements: {}, deletedMovements: {} },
-    });
+    }));
   });
 
   it('opens data saved by version 0.3.0', () => {
-    expect(readPortfolio(2, FORMAT_2)).toEqual({ ...FORMAT_2, cashFileOn: null, removedTrades: {} });
+    expect(readPortfolio(2, FORMAT_2)).toEqual(withSplits({ ...FORMAT_2, cashFileOn: null, removedTrades: {} }));
   });
 
   it('dates an earlier cash file by its newest line, and ignores lines from Yahoo', () => {
@@ -55,7 +58,7 @@ describe('readPortfolio', () => {
   });
 
   it('opens data saved by version 0.4.0', () => {
-    expect(readPortfolio(3, FORMAT_3)).toEqual({ ...FORMAT_3, removedTrades: {} });
+    expect(readPortfolio(3, FORMAT_3)).toEqual(withSplits({ ...FORMAT_3, removedTrades: {} }));
     expect(() => readPortfolio(3, FORMAT_2)).toThrow(UnreadableDataError);
   });
 
@@ -63,9 +66,22 @@ describe('readPortfolio', () => {
     const [opening, sale] = [first(FORMAT_3.trades), FORMAT_3.trades[1]];
     const original = { side: 'opening', units: 90, priceEach: 9, totalHome: 900, date: '2026-01-04', reference: 'DEMO-9' };
     const format4 = { ...FORMAT_3, trades: [{ ...opening, source: 'file', original }, sale], removedTrades: { gone: { trade: { ...sale, id: 'gone' }, instrument: FORMAT_3.instruments['stock:DEMO1'] } } };
-    expect(readPortfolio(4, format4)).toEqual(format4);
+    expect(readPortfolio(4, format4)).toEqual(withSplits(format4));
     expect(() => readPortfolio(4, FORMAT_3)).toThrow(UnreadableDataError);
     expect(() => readPortfolio(4, { ...format4, trades: [{ ...opening, original: { ...original, units: 0 } }, sale] })).toThrow(UnreadableDataError);
+  });
+
+  it('keeps splits, checks sales against them, and refuses a damaged one', () => {
+    const split = { id: 'split:stock:DEMO1:2026-01-06', instrumentId: 'stock:DEMO1', date: '2026-01-06', newUnits: 10, oldUnits: 1, enteredAt: 9 };
+    const [opening, sale] = FORMAT_3.trades;
+    const format5 = withSplits({ ...FORMAT_3, removedTrades: {}, trades: [opening, { ...sale, units: 900 }] });
+    const saved = { ...format5, splits: [split], changes: { ...format5.changes, splits: { [split.id]: 9 } } };
+    expect(readPortfolio(5, saved)).toEqual(saved);
+    expect(() => readPortfolio(5, format5)).toThrow(/larger than the holding/);
+    for (const wrong of [{ newUnits: 0 }, { oldUnits: 0 }, { newUnits: -1 }, { date: 'soon' }]) {
+      expect(() => readPortfolio(5, { ...saved, splits: [{ ...split, ...wrong }] })).toThrow(UnreadableDataError);
+    }
+    expect(() => readPortfolio(5, { ...FORMAT_3, removedTrades: {} })).toThrow(UnreadableDataError);
   });
 
   it('says so when a newer version of the app saved the data', () => {

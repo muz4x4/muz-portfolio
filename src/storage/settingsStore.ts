@@ -20,6 +20,8 @@ export interface DeviceSettings {
   showProfitSplit: boolean;
   /** Lists on Home that the user has folded away. */
   foldedLists: readonly HomeList[];
+  /** Splits the app asked about that the user said never happened, such as `stock:DEMO1 10:1`. */
+  declinedSplits: readonly string[];
   /** How many times the user has been told where the list of changes is. */
   undoHints: number;
   /** The time range last chosen, for Home and the charts. */

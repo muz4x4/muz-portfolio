@@ -77,6 +77,20 @@ export interface Movement {
   enteredAt: Timestamp;
 }
 
+/**
+ * One old unit became `newUnits` ÷ `oldUnits`: 10 and 1 for a 10-for-1 split, 1 and 10 for a reverse split.
+ * It is a fact about the stock, so it stays even when the stock is sold or its trades are deleted.
+ */
+export interface StockSplit {
+  id: string;
+  instrumentId: string;
+  /** The first day of trading in the new units, in New York for a US stock. */
+  date: IsoDate;
+  newUnits: number;
+  oldUnits: number;
+  enteredAt: Timestamp;
+}
+
 export interface CashEntry {
   id: string;
   /** The new balance in the home currency, not the change. */
@@ -96,6 +110,7 @@ export interface Portfolio {
   trades: Trade[];
   cashEntries: CashEntry[];
   movements: Movement[];
+  splits: StockSplit[];
   /** Instrument ids, in the order the user chose. */
   watchlist: string[];
   typedPrices: Record<string, TypedPrice>;
@@ -114,9 +129,11 @@ export interface ChangeLog {
   trades: Record<string, Timestamp>;
   /** Trades deleted here, by id. Without this, another device would bring them back. */
   deletedTrades: Record<string, Timestamp>;
-  /** The same two for movements. */
+  /** The same two for movements, and for splits. */
   movements: Record<string, Timestamp>;
   deletedMovements: Record<string, Timestamp>;
+  splits: Record<string, Timestamp>;
+  deletedSplits: Record<string, Timestamp>;
   watchlist: Timestamp | null;
 }
 

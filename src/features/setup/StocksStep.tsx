@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { buildPosition } from '../../domain';
+import { positionOf } from '../../domain';
 import { Actions, Button, formatUnits, Icon, Message, Row, SectionTitle } from '../../ui';
 import { usePortfolio, useWorkspace } from '../hooks';
 import { LoadFilesSteps } from '../load/LoadFilesSteps';
@@ -18,7 +18,7 @@ export function StocksStep({ isInTask, setIsInTask }: StepProps) {
   const [isListOpen, setIsListOpen] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const held = Object.values(portfolio.instruments).flatMap((instrument) => {
-    const { units } = buildPosition(portfolio.trades.filter((trade) => trade.instrumentId === instrument.id));
+    const { units } = positionOf(portfolio, instrument.id);
     return units > 0 ? [{ instrument, units }] : [];
   });
 

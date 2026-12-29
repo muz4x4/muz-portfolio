@@ -1,6 +1,6 @@
 import {
-  convertSeries, crossRate, localDate, isStockInHome, pairPrice, pricedFrom, typedQuote, type CurrencyCode, type DailySeries, type Instrument, type IntradaySpan,
-  type MarketView, type Portfolio, type PricePoint, type Quote, type TypedPrice,
+  convertSeries, crossRate, localDate, isStockInHome, pairPrice, pricedFrom, restateCloses, restatePoints, restateQuote, splitsOf, typedQuote, type CurrencyCode, type DailySeries, type Instrument, type IntradaySpan,
+  type MarketView, type Portfolio, type PricePoint, type Quote, type StockSplit,
 } from '../domain';
 import type { ProviderFailure, ProviderSet, SymbolSearch } from '../providers';
 import type { HistoryCache, SettingsStore } from '../storage';
@@ -16,8 +16,12 @@ const SCREEN_GAP = 250;
 const RATE_REFRESH = 5 * 60_000;
 const SAVE_GAP = 60_000;
 
-/** Everything about prices: live quotes, exchange rates and history. The only way screens get a price. */
+/**
+ * Everything about prices: live quotes, exchange rates and history. The only way screens get a price.
+ * All but `quotes` and `history` are in today's units, whatever splits there have been.
+ */
 export interface MarketData {
+  /** Just as the feeds gave them. Follow this for changes, and read the price from `view`. */
   quotes: KeyedStore<Quote>;
   rates: ExchangeRates;
   history: KeyedStore<DailySeries>;
@@ -54,7 +58,6 @@ export function createMarketData(providers: ProviderSet, cache: HistoryCache, se
   const samples = createPriceSamples(cache);
 
   let instruments: Instrument[] = [];
-  let typedPrices: Record<string, TypedPrice> = {};
   let held: Portfolio | null = null;
   let openId: string | null = null;
   let timers: ReturnType<typeof setInterval>[] = [];
@@ -69,6 +72,37 @@ export function createMarketData(providers: ProviderSet, cache: HistoryCache, se
   rates.latest.subscribeAll(quoteStocksInHome);
   rates.latest.subscribeAll(quoteCurrencies);
   rates.history.subscribeAll(quoteCurrencies);
+
+  const splitsById = new Map<string, StockSplit[]>();
+  /** The splits of the stock that prices this item, oldest first. The same list until the user's data changes. */
+  function splitsFor(id: string): StockSplit[] {
+    const known = splitsById.get(id);
+    if (known) return known;
+    const instrument = instruments.find((candidate) => candidate.id === id);
+    const own = splitsOf(held?.splits ?? [], instrument ? pricedFrom(instrument).id : id);
+    splitsById.set(id, own);
+    return own;
+  }
+
+  /** Screens compare quotes to see whether anything changed, so each is restated only once. */
+  const restatedQuotes = new WeakMap<Quote, { splits: StockSplit[]; quote: Quote }>();
+
+  function quoteOf(id: string): Quote | undefined {
+    const typed = held?.typedPrices[id];
+    const quote = quotes.get(id) ?? (typed ? typedQuote(typed) : undefined);
+    const splits = splitsFor(id);
+    if (!quote || splits.length === 0) return quote;
+    const known = restatedQuotes.get(quote);
+    if (known?.splits === splits) return known.quote;
+    const restated = restateQuote(quote, splits);
+    restatedQuotes.set(quote, { splits, quote: restated });
+    return restated;
+  }
+
+  function pointsInUnitsNow(id: string, points: readonly PricePoint[]): readonly PricePoint[] {
+    const splits = splitsFor(id);
+    return splits.length === 0 ? points : restatePoints(points, splits, quoteOf(id)?.price ?? null);
+  }
 
   /** What each converted price was last worked out from, so nothing is told twice. */
   const convertedFrom = new Map<string, { quote: Quote; rate: number }>();
@@ -113,8 +147,8 @@ export function createMarketData(providers: ProviderSet, cache: HistoryCache, se
   function adopt(portfolio: Portfolio): void {
     const before = new Set(currenciesInUse());
     instruments = Object.values(portfolio.instruments);
-    typedPrices = portfolio.typedPrices;
     held = portfolio;
+    splitsById.clear();
     live.setInstruments(stillFollowed(portfolio, openId));
     history.request(instruments.map(pricedFrom));
     if (timers.length > 0 && currenciesInUse().some((currency) => !before.has(currency))) void rates.refresh(currenciesInUse());
@@ -125,7 +159,22 @@ export function createMarketData(providers: ProviderSet, cache: HistoryCache, se
   // Converting years of closes is slow, so keep the result until the prices or rates change.
   const converted = new Map<string, { from: DailySeries; rates: DailySeries | undefined; to: DailySeries }>();
 
+  const restatedSeries = new Map<string, { from: DailySeries; splits: StockSplit[]; to: DailySeries }>();
+
   function historyOf(id: string): DailySeries | null {
+    const series = downloadedHistory(id);
+    const splits = splitsFor(id);
+    const newest = splits.at(-1);
+    if (!series || !newest) return series;
+    const known = restatedSeries.get(id);
+    if (known?.from === series && known.splits === splits) return known.to;
+    const to = { ...series, closes: [...restateCloses(series.closes, splits, quoteOf(id)?.price ?? null)] };
+    // Until a close from after the split arrives, the answer rests on the price now.
+    if ((series.closes.at(-1)?.date ?? '') >= newest.date) restatedSeries.set(id, { from: series, splits, to });
+    return to;
+  }
+
+  function downloadedHistory(id: string): DailySeries | null {
     const instrument = instruments.find((candidate) => candidate.id === id);
     if (instrument?.kind === 'currency') return pairHistory(instrument, rates.history.get(instrument.currency));
     const series = instrument && history.series.get(pricedFrom(instrument).id);
@@ -157,10 +206,7 @@ export function createMarketData(providers: ProviderSet, cache: HistoryCache, se
     hasStockFeed: providers.stockQuotes.length > 0,
     hasHistory: providers.history !== null,
     view: {
-      quoteOf(id) {
-        const typed = typedPrices[id];
-        return quotes.get(id) ?? (typed ? typedQuote(typed) : undefined);
-      },
+      quoteOf,
       rateOf: rates.rateOf,
       rateOn: rates.rateOn,
       historyOf,
@@ -195,12 +241,12 @@ export function createMarketData(providers: ProviderSet, cache: HistoryCache, se
       live.stop();
       await saveLatest();
     },
-    samplesOf: samples.of,
-    recentOf: samples.recent,
+    samplesOf: (id) => pointsInUnitsNow(id, samples.of(id)),
+    recentOf: (id) => pointsInUnitsNow(id, samples.recent(id)),
     async intraday(instrument, span, freshFor) {
       const { currency, points } = await history.intraday(pricedFrom(instrument), span, freshFor);
       const rate = crossRate(currency, instrument.currency, rates.rateOf);
-      return rate === null ? [] : points.map((point) => ({ time: point.time, price: point.price * rate }));
+      return rate === null ? [] : [...pointsInUnitsNow(instrument.id, points.map((point) => ({ time: point.time, price: point.price * rate })))];
     },
   };
 }

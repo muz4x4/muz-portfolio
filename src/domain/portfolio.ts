@@ -1,6 +1,7 @@
 import { timeAfter } from './changeLog';
 import { checkTrades, isDuplicateReference } from './position';
-import type { BrokerValues, CashEntry, Instrument, Movement, Portfolio, Trade, TypedPrice } from './types';
+import { isNearSplit } from './splits';
+import type { BrokerValues, CashEntry, Instrument, Movement, Portfolio, StockSplit, Trade, TypedPrice } from './types';
 import { plainText } from './versions';
 
 /**
@@ -13,12 +14,13 @@ export const EMPTY_PORTFOLIO: Portfolio = {
   trades: [],
   cashEntries: [],
   movements: [],
+  splits: [],
   watchlist: [],
   typedPrices: {},
   brokerNames: {},
   cashFileOn: null,
   removedTrades: {},
-  changes: { trades: {}, deletedTrades: {}, movements: {}, deletedMovements: {}, watchlist: null },
+  changes: { trades: {}, deletedTrades: {}, movements: {}, deletedMovements: {}, splits: {}, deletedSplits: {}, watchlist: null },
 };
 
 export type EditResult = { ok: true; portfolio: Portfolio } | { ok: false; problem: string };
@@ -66,11 +68,29 @@ function brokerValues({ side, units, priceEach, totalHome, date, reference }: Tr
 }
 
 function withTrades(portfolio: Portfolio, trades: Trade[], instrumentId: string): EditResult {
-  const problem = checkTrades(trades.filter((trade) => trade.instrumentId === instrumentId));
+  return checkSales({ ...portfolio, trades }, instrumentId);
+}
+
+function checkSales(portfolio: Portfolio, instrumentId: string): EditResult {
+  const problem = checkTrades(portfolio.trades.filter((trade) => trade.instrumentId === instrumentId), portfolio.splits);
   if (problem) {
     return { ok: false, problem: `That would sell ${problem.sold} units on ${problem.date}, when only ${problem.held} were held.` };
   }
-  return { ok: true, portfolio: { ...portfolio, trades } };
+  return { ok: true, portfolio };
+}
+
+/** Adds a split. Refused beside another of the same stock, because counting one twice would be badly wrong. */
+export function saveSplit(portfolio: Portfolio, split: StockSplit): EditResult {
+  const near = portfolio.splits.find((other) => isNearSplit(split, other));
+  if (near) return { ok: false, problem: `A split on ${near.date} was already added. Delete that one first if it’s wrong.` };
+  return checkSales({ ...portfolio, splits: [...portfolio.splits, split] }, split.instrumentId);
+}
+
+/** Refused if sales made since then only fit because of it. */
+export function deleteSplit(portfolio: Portfolio, splitId: string): EditResult {
+  const split = portfolio.splits.find(({ id }) => id === splitId);
+  if (!split) return { ok: true, portfolio };
+  return checkSales({ ...portfolio, splits: portfolio.splits.filter((other) => other !== split) }, split.instrumentId);
 }
 
 /** The new balance always counts as the latest, even if another device with a fast clock set the last one. */

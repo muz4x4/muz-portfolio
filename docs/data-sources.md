@@ -49,11 +49,12 @@ The owner may change sources later, Kraken included. No screen or calculation ma
 - Errors arrive as HTTP 200 with `{"status":"error","message":...}`, so check the body.
 - The `/quote` `timestamp` looks like the start of the daily bar, not the age of the price.
 - 12 stocks take about 2 minutes to load the first time. Cache history on the device and fetch only what is new.
-- UNVERIFIED: `outputsize=5000`, how far back ALL goes, split adjustment, and intraday bars for the 1D and 5D charts.
+- UNVERIFIED: `outputsize=5000`, how far back ALL goes, and intraday bars for the 1D and 5D charts.
 
 - Reported by the owner: Google refuses to create a new Twelve Data account from inside the Home Screen app, so setup says to use Chrome or Safari.
 - Daily prices keep the volume and the day's open, high and low. Closes saved before 0.4.0 are downloaded once more to add them.
-- **Limit:** past value multiplies units by closes that may be restated after a share split, so it can be wrong before one. UNVERIFIED how Twelve Data restates them.
+- DOCUMENTED (29 December 2026): daily prices are restated after a share split, and intraday prices aren't. The app relies on neither. `restateCloses`, `restatePoints` and `restateQuote` compare the prices on each side of a split the user entered, and restate only what still needs it. They run when prices are read, so what is stored stays as the provider gave it. UNVERIFIED with a real split.
+- **Limit:** a split too small to tell from a day's normal move, such as 21-for-20, can be judged wrongly.
 
 ## Frankfurter (daily exchange rates)
 - VERIFIED: `https://api.frankfurter.dev/v1/latest?base=USD&symbols=AUD,CAD`, and date ranges such as `/v1/2025-12-01..2025-12-12?base=USD&symbols=AUD`. No key.

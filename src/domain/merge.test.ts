@@ -4,11 +4,13 @@ import { cashNow, dropOverride, typeCash } from './cashRecord';
 import { createInstrument } from './instrument';
 import { answerClash, countQuestions, dropSetAside, isSamePortfolio, mergeCopies, recordEdit, restoreEverywhere } from './merge';
 import {
-  addToWatchlist, deleteTrade, EMPTY_PORTFOLIO, latestCash, moveInWatchlist, removeFromWatchlist, saveMovement, deleteMovement, saveTrade, setCash, setTypedPrice,
+  addToWatchlist, deleteSplit, deleteTrade, EMPTY_PORTFOLIO, latestCash, moveInWatchlist, removeFromWatchlist, saveMovement, deleteMovement, saveSplit, saveTrade, setCash, setTypedPrice,
 } from './portfolio';
+import { positionOf } from './portfolioSummary';
 import { checkTrades } from './position';
+import { splitId } from './splits';
 import { EMPTY_SYNC_RECORD, type UserData } from './syncRecord';
-import type { Movement, Portfolio, Trade } from './types';
+import type { Movement, Portfolio, StockSplit, Trade } from './types';
 
 const demo = createInstrument('stock', 'DEMO1', 'Demo Company 1', 'USD');
 const other = createInstrument('stock', 'DEMO2', 'Demo Company 2', 'USD');
@@ -312,6 +314,52 @@ describe('things taken back with Undo', () => {
   });
 });
 
+describe('a share split', () => {
+  const split = (data: UserData, at: number, date: string, newUnits: number, oldUnits = 1) => edit(data, at, (p) => {
+    const item: StockSplit = { id: splitId(demo.id, date), instrumentId: demo.id, date, newUnits, oldUnits, enteredAt: at };
+    const result = saveSplit(p, item);
+    if (!result.ok) throw new Error(result.problem);
+    return result.portfolio;
+  });
+  const start = save(NOTHING, 10, trade('a'));
+  const held = ({ portfolio }: UserData) => positionOf(portfolio, demo.id).units;
+
+  it('entered on both devices counts once, without a question', () => {
+    const merged = meet(split(start, 20, '2026-02-02', 10), split(start, 21, '2026-02-02', 10));
+    expect([held(merged), countQuestions(merged.sync)]).toEqual([100, 0]);
+  });
+  it('entered a day apart on two devices counts once too', () => {
+    const merged = meet(split(start, 20, '2026-02-02', 10), split(start, 21, '2026-02-03', 10));
+    expect([held(merged), countQuestions(merged.sync)]).toEqual([100, 0]);
+  });
+  it.each(['2026-02-02', '2026-02-03'])('of two different sizes is a question, and either answer works: %s', (date) => {
+    const asked = meet(split(start, 20, '2026-02-02', 10), split(start, 21, date, 1, 2));
+    expect(held(asked)).toBe(5);
+    const [clash] = asked.sync.clashes;
+    if (clash?.kind !== 'split') throw new Error('Two sizes should be a question.');
+    expect(held(meet(answerClash(asked, clash, 'kept', 30, 'x'), asked))).toBe(5);
+    const other = meet(answerClash(asked, clash, 'other', 30, 'x'), asked);
+    expect([held(other), countQuestions(other.sync)]).toEqual([100, 0]);
+  });
+  it('deleted on one device is deleted on both, and a sale that needed it is set aside, not lost', () => {
+    const after = split(start, 20, '2026-02-02', 10);
+    const deleted = edit(after, 30, (p) => {
+      const result = deleteSplit(p, splitId(demo.id, '2026-02-02'));
+      return result.ok ? result.portfolio : p;
+    });
+    expect(held(meet(after, deleted))).toBe(10);
+    const sold = save(after, 31, trade('b', { side: 'sell', units: 60, date: '2026-02-10' }));
+    const merged = meet(deleted, sold);
+    expect(merged.sync.setAside.map((item) => item.trade.id)).toEqual(['b']);
+    expect(held(meet(split(merged, 40, '2026-02-02', 10), merged))).toBe(40);
+  });
+  it('comes back with a backup restored everywhere', () => {
+    const after = split(start, 20, '2026-02-02', 10);
+    expect(held(meet(restoreEverywhere(after, start.portfolio, 30), after))).toBe(10);
+    expect(held(meet(restoreEverywhere(start, after.portfolio, 30), start))).toBe(100);
+  });
+});
+
 describe('what a broker’s file gave', () => {
   const start = save(NOTHING, 10, trade('a', { source: 'file' }));
   const back = (data: UserData, at: number) => edit(data, at, (p) => {
@@ -378,7 +426,7 @@ describe('any order of edits and meetings', () => {
       const data = devices[index] ?? NOTHING;
       const known = data.portfolio.trades[pick(Math.max(1, data.portfolio.trades.length))];
       const instrument = [demo, other][pick(2)] ?? demo;
-      const action = pick(13);
+      const action = pick(15);
       devices[index] = edit(data, at, (portfolio) => {
         if (action <= 2) {
           const item = trade(`t${step}`, { instrumentId: instrument.id, side: pick(2) ? 'buy' : 'sell', units: 1 + pick(9), date: `2026-01-0${1 + pick(9)}`, enteredAt: step, reference: pick(3) ? null : `R${pick(4)}`, source: pick(3) ? 'typed' : 'file' });
@@ -400,12 +448,22 @@ describe('any order of edits and meetings', () => {
         if (action === 6) return pick(2) ? addToWatchlist(portfolio, third) : removeFromWatchlist(portfolio, third.id);
         if (action === 9) return saveMovement(portfolio, { id: pick(2) ? `m${pick(4)}` : `ig:${step}`, kind: pick(2) ? 'money-in' : 'other', amount: pick(3), date: '2026-01-01', note: null, reference: pick(2) ? `r${pick(3)}` : null, source: 'typed', enteredAt: step });
         if (action === 10) return pick(2) ? setTypedPrice(portfolio, other.id, { price: pick(5), enteredAt: at }) : { ...portfolio, cashFileOn: `2026-01-0${1 + pick(5)}`, brokerNames: { name: [demo, other][pick(2)]?.id ?? '' } };
+        if (action === 13) {
+          const date = `2026-01-${String(1 + pick(28)).padStart(2, '0')}`;
+          const size = 1 + pick(3);
+          const result = saveSplit(portfolio, { id: splitId(instrument.id, date), instrumentId: instrument.id, date, newUnits: pick(2) ? size + 1 : 1, oldUnits: size, enteredAt: at });
+          return result.ok ? result.portfolio : portfolio;
+        }
+        if (action === 14) {
+          const result = deleteSplit(portfolio, portfolio.splits[pick(Math.max(1, portfolio.splits.length))]?.id ?? '');
+          return result.ok ? result.portfolio : portfolio;
+        }
         if (action === 11) return undoTo[index]?.portfolio ?? portfolio;
         return portfolio;
       });
       undoTo[index] = action >= 7 && action <= 8 ? undefined : data;
       if (action >= 7 && action <= 8) devices[index] = mergeCopies(devices[index] ?? NOTHING, devices[pick(3)] ?? NOTHING);
-      expect(checkTrades((devices[index]?.portfolio.trades ?? []).filter(({ instrumentId }) => instrumentId === demo.id))).toBeNull();
+      expect(checkTrades((devices[index]?.portfolio.trades ?? []).filter(({ instrumentId }) => instrumentId === demo.id), devices[index]?.portfolio.splits ?? [])).toBeNull();
     }
 
     for (let round = 0; round < 4; round += 1) {

@@ -1,5 +1,5 @@
 import type { Clash, SyncRecord, Timestamp } from '../domain';
-import { readMovement, readVersion } from './portfolioFormat';
+import { readMovement, readSplit, readVersion } from './portfolioFormat';
 import { amount, list, oneOf, record, text } from './savedFields';
 
 /** Reads the part of the saved data that only merging uses. Fails like `readPortfolio`, because it can hold trades. */
@@ -11,6 +11,8 @@ export function readSyncRecord(value: unknown): SyncRecord {
     earlier: {
       trades: readEach(earlier['trades'], readTimes),
       movements: readEach(earlier['movements'], readTimes),
+      // Missing before 0.16.0.
+      splits: earlier['splits'] === undefined ? {} : readEach(earlier['splits'], readTimes),
       watchlist: readTimes(earlier['watchlist']),
       cashFile: readTimes(earlier['cashFile']),
     },
@@ -29,11 +31,12 @@ export function readSyncRecord(value: unknown): SyncRecord {
 
 function readClash(value: unknown): Clash {
   const clash = record(value, 'clash');
-  const kind = oneOf(clash['kind'], ['trade', 'movement', 'cash'], 'clash kind');
+  const kind = oneOf(clash['kind'], ['trade', 'movement', 'split', 'cash'], 'clash kind');
   if (kind === 'cash') return { kind, keptId: text(clash['keptId'], 'keptId'), otherId: text(clash['otherId'], 'otherId') };
   const shared = { recordId: text(clash['recordId'], 'recordId'), keptAt: readTime(clash['keptAt']), otherAt: readTime(clash['otherAt']) };
   const other = clash['other'];
   if (kind === 'trade') return { kind, ...shared, other: other === null ? null : readVersion(other) };
+  if (kind === 'split') return { kind, ...shared, other: other === null ? null : readSplit(other) };
   return { kind, ...shared, other: other === null ? null : readMovement(other) };
 }
 
