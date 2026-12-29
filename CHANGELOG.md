@@ -1,6 +1,6 @@
 # Changes
 
-## 0.14.1
+## 0.14.2
 - **Finish setup.** If you leave the setup guide part way, Home has a button to go back to where you were, until it’s done.
 - The settings gear is now at the top of every screen, in the same place.
 - You can select several trades you typed and delete them together. Trades from your broker’s files still open one at a time, so they stay safe from slips.

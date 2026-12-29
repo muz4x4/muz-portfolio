@@ -13,7 +13,7 @@ export interface DeviceSettings {
   unfinishedBackup: UnfinishedBackup;
   /** The setup guide's step to return to, or `done`. */
   setupStep: number | 'done';
-  /** The step the user left the guide on, so Home can offer to finish it, or `finished`. Missing during the first run, and before 0.14.1. */
+  /** The step the user left the guide on, so Home can offer to finish it, or `finished`. Missing during the first run, and before 0.14.2. */
   setupLeftAt: number | 'finished';
   hideAmounts: boolean;
   /** Whether Home shows the profit split under the total. */

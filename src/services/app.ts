@@ -111,7 +111,7 @@ export async function startApp(version: string): Promise<AppServices> {
   const workspace = createStore(real);
   const keys = createStore(whichKeys(providerKeys));
   const setupStep = createStore((await settings.get('setupStep')) ?? 0);
-  // Someone who closed the guide before 0.14.1 may well have finished it, so they aren't asked again.
+  // Someone who closed the guide before 0.14.2 may well have finished it, so they aren't asked again.
   const setupLeft = createStore((await settings.get('setupLeftAt')) ?? (setupStep.get() === 'done' ? 'finished' : null));
   const areAmountsHidden = createStore((await settings.get('hideAmounts')) ?? false);
   let undoHints = (await settings.get('undoHints')) ?? 0;
