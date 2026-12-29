@@ -7,6 +7,7 @@ import { InsightsButton } from '../insights/InsightsButton';
 import { go } from '../router';
 import styles from './home.module.css';
 import { UpdatePrompt } from './UpdatePrompt';
+import { UpdateWaiting } from './UpdateWaiting';
 
 /** The top line of Home: version, backup light, Insights, hide amounts, help and settings. */
 export function StatusBar() {
@@ -40,6 +41,7 @@ export function StatusBar() {
           <IconButton isLarge icon="settings" label="Settings" onClick={() => go({ screen: 'settings' })} />
         </div>
       </div>
+      {!isAsking && <UpdateWaiting onAsk={() => setIsAsking(true)} />}
       {/* Outside, because in some browsers a window can't grow past an element that measures its room. */}
       {isAsking && <AskToUpdate onLater={() => setIsAsking(false)} />}
     </>

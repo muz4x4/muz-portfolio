@@ -73,7 +73,7 @@ function Box({ read, save, isDemo = false }: Props) {
 
   const isChanged = saved !== null && text.trim() !== saved;
   return (
-    <form className={styles.wishes} onSubmit={(event: FormEvent) => { event.preventDefault(); void keep(text); }}>
+    <form className={styles.wishes} aria-busy={work === 'saving'} onSubmit={(event: FormEvent) => { event.preventDefault(); void keep(text); }}>
       <label htmlFor={id}>Tell Claude what you want to read. Say what to cover, what to skip, and how long to make it. Leave it empty for the standard version.</label>
       <textarea
         id={id} rows={5} maxLength={MOST_WISHES} value={text} disabled={saved === null || work === 'saving'}

@@ -119,3 +119,25 @@ test('a new version that the browser never brings is loaded from the start, and 
     site.close();
   }
 });
+
+test('a new version takes over while Set up Insights is left open beside Home', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 1024 });
+  await page.context().route((url) => url.hostname !== 'localhost', (route) => route.abort());
+  const site = await openSite(AFTER);
+  try {
+    await page.goto(site.address);
+    await page.getByRole('button', { name: /Do it later/ }).click();
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await page.evaluate(() => { location.hash = '#/insights-setup'; });
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Set up Insights' })).toBeVisible();
+    site.release();
+    const opened = page.waitForEvent('load', { timeout: 25_000 });
+    await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())?.update(); });
+    await opened;
+    await expect(page.getByRole('heading', { name: 'Set up Insights' })).toBeVisible();
+    expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting ?? null)).toBeNull();
+  } finally {
+    site.close();
+  }
+});

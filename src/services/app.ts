@@ -11,7 +11,7 @@ import { openDeviceSettings } from './deviceSettings';
 import { scheduleDriveSync } from './driveSchedule';
 import { createDriveSync } from './driveSync';
 import { openGoogleSignIn } from './googleSignIn';
-import { isResting } from './resting';
+import { watchTyping, whatHolds } from './resting';
 import { createInsightsFeed } from './insightsFeed';
 import { createSharedHistory } from './sharedHistory';
 import { createSharedSummary } from './sharedSummary';
@@ -70,7 +70,9 @@ export async function startApp(version: string): Promise<AppServices> {
   });
   const unfinishedBackups = await createUnfinishedBackups(settings);
   const ownPortfolio = real.portfolio;
-  const isAppResting = () => isResting(workspace, ownPortfolio, deviceSettings.setupStep);
+  watchTyping();
+  const holdNow = () => whatHolds(workspace, ownPortfolio, deviceSettings.setupStep);
+  const isAppResting = () => holdNow() === null;
   const updates = createUpdates(version, () => isAppResting() && !drive.isWorking() && drive.state.get().stage !== 'joining');
   let lastStatus = drive.state.get().status;
   drive.state.subscribe(() => {
@@ -96,6 +98,7 @@ export async function startApp(version: string): Promise<AppServices> {
 
   return {
     workspace,
+    whatHolds: holdNow,
     damage,
     endRecovery: () => damage.set(null),
     async enterDemo() {

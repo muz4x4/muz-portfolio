@@ -76,3 +76,13 @@ it('opens Settings when there is nothing to update to', async () => {
   await userEvent.click(button(/^Version/));
   expect(location.hash).toBe('#/settings');
 });
+
+it('says on Home why a new version is waiting, and leads to the update', async () => {
+  const user = userEvent.setup();
+  await open(READY);
+  expect(screen.queryByText(/is waiting because/)).toBeNull();
+  await act(async () => { await real.workspace.get().portfolio.edit((data) => setCash(data, { id: 'c', balance: 5, enteredAt: 1, note: null })); });
+  expect(await screen.findByText('The new version is waiting because you can still undo your last change.', {}, { timeout: 2_000 })).toBeTruthy();
+  await user.click(button('Update now'));
+  expect(screen.getByRole('alertdialog', { name: 'Update to 1.1.0 now?' })).toBeTruthy();
+});

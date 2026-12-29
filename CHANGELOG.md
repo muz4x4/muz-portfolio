@@ -1,5 +1,9 @@
 # Changes
 
+## 0.22.1
+- **Fixed: a new version could wait for ever** while some screens were open, such as Set up Insights or Help. It now switches from any screen, unless you’re part way through something there.
+- When a new version is waiting for you, Home says why, with a button to update.
+
 ## 0.22.0
 - **Choose when your Insights are written.** The setup suggests two times that suit where you live, and you can change them or keep only one. Help says how to change them later.
 - **Insights use less of your Claude allowance.** A script now gets the prices, sums and headlines, so Claude has less to read and write. If you set yours up before this version, set up the task again to get it, and delete the old one in Claude.
