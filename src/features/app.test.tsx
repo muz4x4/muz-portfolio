@@ -107,7 +107,7 @@ it('folds a list on Home away, and remembers it', async () => {
 });
 
 it('has a way back on every screen but Home', async () => {
-  for (const name of ['trade', 'cash', 'money', 'add-movement', 'load-files', 'watchlist', 'backup', 'restore', 'settings', 'keys', 'help', 'drive', 'statement-inbox', 'ig-check', 'changes'] as const) {
+  for (const name of ['trade', 'cash', 'money', 'add-movement', 'load-files', 'watchlist', 'backup', 'restore', 'settings', 'keys', 'help', 'drive', 'statement-inbox', 'assistant-summary', 'ig-check', 'changes'] as const) {
     await open({ screen: name });
     expect(screen.getByRole('button', { name: 'Back' }), name).toBeTruthy();
     cleanup();

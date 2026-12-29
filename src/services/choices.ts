@@ -27,6 +27,7 @@ export async function createChoices(settings: SettingsStore, now: () => Timestam
     accounts: (await settings.get('statementAccounts')) ?? [],
     loadsStatements: inbox?.isAutomatic ?? false,
     doneStatements: inbox?.done ?? [],
+    sharesSummary: (await settings.get('sharesSummary')) ?? false,
   });
   let times: ChoiceTimes = (await settings.get('choiceTimes')) ?? {};
 
@@ -37,6 +38,7 @@ export async function createChoices(settings: SettingsStore, now: () => Timestam
       settings.set('chartOptions', next.chart), settings.set('analysisOptions', next.analysis), settings.set('priceAlerts', next.alerts),
       settings.set('statementAccounts', next.accounts),
       settings.set('statementInbox', { isAutomatic: next.loadsStatements, done: next.doneStatements }), settings.set('choiceTimes', times),
+      settings.set('sharesSummary', next.sharesSummary),
     ]);
   }
 
@@ -57,6 +59,7 @@ export async function createChoices(settings: SettingsStore, now: () => Timestam
       if (Object.keys(merged).some((key) => merged[key] !== mine[key])) await adopt(merged);
     },
     replaceWith: adopt,
-    restore: (theirs) => change(withWaiting(toChoices(theirs))),
+    // An old backup must never start sharing something that isn't encrypted, or stop it unasked.
+    restore: (theirs) => change({ ...withWaiting(toChoices(theirs)), sharesSummary: store.get().sharesSummary }),
   };
 }

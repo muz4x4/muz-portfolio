@@ -128,6 +128,7 @@ function Join({ isInGuide, onStart }: { isInGuide: boolean; onStart(work: DriveJ
 function Connected() {
   const { drive } = useApp();
   const state = useStore(drive.state);
+  const { sharesSummary } = useStore(useWorkspace().choices);
   const now = useNow(15_000);
   const [isLeaving, setIsLeaving] = useState(false);
   const isBusy = state.status === 'saving' || state.status === 'syncing';
@@ -146,11 +147,12 @@ function Connected() {
       {state.status !== 'sign-in' && <BackUpToDrive />}
       <Row icon="file" title="Restore a backup" detail="Pick from the list in your Drive" onClick={() => go({ screen: 'restore' })} />
       <Row icon="file" title="Statement inbox" detail="IG statements an assistant adds for you" onClick={() => go({ screen: 'statement-inbox' })} />
+      <Row icon="file" title="Summary for Claude" detail={sharesSummary ? 'On. Not locked, so an assistant can read it' : 'Off. Lets an assistant read your holdings'} onClick={() => go({ screen: 'assistant-summary' })} />
       <Actions>
         {state.status !== 'sign-in' && state.status !== 'old-version' && <Button look="raised" disabled={isBusy} onClick={() => void drive.sync()}>{isBusy ? 'Syncing…' : 'Sync now'}</Button>}
         {isLeaving ? (
           <>
-            <Message tone="warning">This device stops syncing and backing up. Your data stays here, and what’s in Drive stays there.</Message>
+            <Message tone="warning">This device stops syncing and backing up. Your data stays here, and what’s in Drive stays there.{sharesSummary && ' That includes the summary for Claude, which isn’t locked. Turn it off first to remove it.'}</Message>
             <Button look="danger" onClick={() => void drive.disconnect()}>Disconnect</Button>
             <Button look="link" onClick={() => setIsLeaving(false)}>Stay connected</Button>
           </>

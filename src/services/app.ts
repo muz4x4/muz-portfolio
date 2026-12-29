@@ -1,4 +1,4 @@
-import { homeStockId, readRange, type AnalysisOptions, type ChartOptions, type Range, type TickerPeriod } from '../domain';
+import { homeStockId, localDate, readRange, summarise, writeSummary, type AnalysisOptions, type ChartOptions, type Range, type TickerPeriod } from '../domain';
 import type { ProviderKeys } from '../providers';
 import { testFinnhubKey, testTwelveDataKey } from '../providers';
 import {
@@ -13,6 +13,7 @@ import { createDriveSync } from './driveSync';
 import { openGoogleSignIn } from './googleSignIn';
 import { isResting } from './resting';
 import { createSharedHistory } from './sharedHistory';
+import { createSharedSummary, type SharedSummary } from './sharedSummary';
 import { createStatementLoader, type StatementLoader } from './statementLoader';
 import { createStore, type Store, type WritableStore } from './store';
 import { createUnfinishedBackups, type UnfinishedBackups } from './unfinishedBackup';
@@ -67,6 +68,8 @@ export interface AppServices {
   drive: DriveSync;
   /** The statement inbox. Always the user's own data too. */
   statements: StatementLoader;
+  /** The summary an assistant may read. Always the user's own data too. */
+  summary: SharedSummary;
   updates: Updates;
   /** A choice, such as the range, is in use but couldn't be saved. */
   isSettingUnsaved: Store<boolean>;
@@ -111,6 +114,13 @@ export async function startApp(version: string): Promise<AppServices> {
   const backups = await createBackups(settings, version, choices, history);
   const drive = await createDriveSync({ settings, portfolio: real.portfolio, backups, choices, history, signIn, signInProblem, justSignedIn, appVersion: version });
   const statements = createStatementLoader({ inbox: drive.inbox, driveState: drive.state, portfolio: real.portfolio, choices });
+  const summary = createSharedSummary({
+    file: drive.summaryFile, driveState: drive.state, portfolio: real.portfolio, choices,
+    write() {
+      const [data, view, today] = [real.portfolio.get().portfolio, real.market.view, localDate(Date.now())];
+      return { text: writeSummary(data, view, today, Date.now()), isComplete: summarise(data, view, '1D', today).missingPrices === 0 };
+    },
+  });
   const unfinishedBackups = await createUnfinishedBackups(settings);
   const ownPortfolio = real.portfolio;
   const isAppResting = () => isResting(workspace, ownPortfolio, setupStep);
@@ -198,6 +208,7 @@ export async function startApp(version: string): Promise<AppServices> {
     unfinishedBackups,
     drive,
     statements,
+    summary,
     updates,
     isSettingUnsaved,
     dismissUnsavedSetting: () => isSettingUnsaved.set(false),

@@ -55,7 +55,7 @@ function pretendDrive() {
     createFolder: async (name) => add({ name, role: 'folder' }),
     createSheet: async ({ csv, ...file }) => add(file, csv),
     readSheet: async (id) => get(id).text,
-    async replace(id, text) {
+    async replace(id: string, text: string) {
       const saved = { ...get(id), text, checksum: `sum-${(writes += 1)}` };
       (files.has(id) ? files : binned).set(id, saved);
       return saved;
@@ -571,5 +571,22 @@ it('finds an inbox that a list of files doesn’t show yet, and keeps sync out o
   expect(phone.sync.state.get()).toMatchObject({ status: 'synced', problem: null });
   fault = 'signed-out';
   await expect(phone.sync.inbox.look()).rejects.toThrow('Sign in to Google again');
+  expect(phone.sync.state.get().status).toBe('sign-in');
+});
+
+it('keeps one summary for every device, and removes it for them all', async () => {
+  const { cloud, phone, pad } = await pair();
+  const summaries = () => [...cloud.files.values()].filter(({ role }) => role === 'summary');
+  await phone.sync.summaryFile.write('from the phone');
+  await pad.sync.summaryFile.write('from the pad');
+  expect(summaries()).toMatchObject([{ name: 'Portfolio summary.txt', text: 'from the pad' }]);
+  await phone.syncAll();
+  expect(phone.sync.state.get().status).toBe('synced');
+  await phone.sync.summaryFile.remove();
+  expect(summaries()).toHaveLength(0);
+  expect(cloud.files.size).toBeGreaterThan(0);
+
+  phone.setToken(null);
+  await expect(phone.sync.summaryFile.write('x')).rejects.toThrow('Sign in to Google again');
   expect(phone.sync.state.get().status).toBe('sign-in');
 });

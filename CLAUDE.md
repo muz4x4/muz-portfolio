@@ -33,8 +33,9 @@ Agreed with Muz on 27 December 2026. Sections below describe the whole app, so c
 9. **0.11.0:** IG screenshots loaded several at a time (Muz, 29 December 2026; section 4).
 10. **0.12.0:** steps for loading statements from email, in setup and Settings (Muz, 29 December 2026).
 11. **0.13.0:** a small US beside a full-size $, graph labels on the graph, and lists on Home that fold away (Muz, 29 December 2026).
-12. **Next:** an export for an assistant to read, and assets and net worth.
-13. **Later:** help with raising cash, and pairs trading.
+12. **0.15.0:** a summary an assistant can read (Muz, 29 December 2026; section 5).
+13. **Next:** assets and net worth.
+14. **Later:** help with raising cash, and pairs trading.
 
 ## 2. Screens
 
@@ -250,7 +251,8 @@ No company should need to know more about a user than a phone number and email a
 1. Prefer data sources that need no account. Next best is an account needing only an email. Do not add a source that wants more without Muz's yes.
 2. No analytics, trackers, ads, or scripts, fonts or images from other sites. Enforce it with a Content Security Policy that lists only the data hosts in use.
 3. Price requests carry ticker symbols only. A search sends what the user types, or one company name from a file, and nothing else. Never send units, values, costs, names or any identity.
-4. All data stays on the device, except the encrypted backup. **One agreed exception** (Muz, 29 December 2026): the statement inbox, a Google Sheet that isn't encrypted, made only if the user asks for it, with a warning on its screen. Only the user can turn on loading from it (section 4). VERIFIED 29 December 2026: an assistant's Google connection can add rows to it, and the app reads them.
+4. All data stays on the device, except the encrypted backup. **Two agreed exceptions** (Muz, 29 December 2026), both off until the user turns them on. The first is the statement inbox, a Google Sheet that isn't encrypted, made only if the user asks for it, with a warning on its screen. Only the user can turn on loading from it (section 4). VERIFIED 29 December 2026: an assistant's Google connection can add rows to it, and the app reads them.
+   The second is the summary for an assistant: `Portfolio summary.txt` in the app's Drive folder, with what is held, cash and profit in plain words (`summaryText.ts`). It never holds trades, notes, broker references, keys or the passphrase, and a test checks that. `sharedSummary.ts` writes it after a sync, when the data has changed or an hour has passed, and bins it when turned off. The choice goes to the user's other devices, but restoring a backup never turns it on. UNVERIFIED: an assistant reading it in real Drive.
 5. API keys are typed into Settings on each device. They are never in the repo, the logs, an import file or a backup.
 
 What this cannot hide:
