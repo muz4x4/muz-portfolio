@@ -4,6 +4,7 @@ import { Button, Card, Message, Row, ScreenHeader } from '../../ui';
 import { describeSync } from '../drive/syncText';
 import { useApp, useNow, usePortfolio, useStore, useWorkspace } from '../hooks';
 import { go, goBack } from '../router';
+import { useUpdateCheck } from '../useUpdateCheck';
 
 export function SettingsScreen() {
   const app = useApp();
@@ -48,6 +49,9 @@ function VersionCard({ isBackupNeeded }: { isBackupNeeded: boolean }) {
   const { past, undone } = useStore(useWorkspace().portfolio.steps);
   const canUndo = past.length + undone.length > 0;
   const [isSwitching, setIsSwitching] = useState(false);
+  const { looking, look } = useUpdateCheck();
+  // The switch couldn't be made, for example offline, so it can be tried again later.
+  if (isSwitching && update.stage === 'current') setIsSwitching(false);
 
   function switchNow(): void {
     setIsSwitching(true);
@@ -59,9 +63,15 @@ function VersionCard({ isBackupNeeded }: { isBackupNeeded: boolean }) {
       <h2 style={{ fontSize: 20 }}>Muz Portfolio</h2>
       <p style={{ fontWeight: 600, marginTop: 2 }}>Version {updates.version}</p>
       <p style={{ color: 'var(--muted)', margin: '4px 0 12px' }}>
-        {update.stage === 'current' && 'Up to date, as far as it knows. New versions arrive by themselves.'}
-        {update.stage === 'downloading' && (update.isSlow ? 'The new version is taking longer than usual. The app will try opening again by itself, once you stop touching the screen. If this is still here in a few minutes, close the app fully and open it again. Your data stays.' : 'Getting a new version…')}
-        {update.stage === 'ready' && `${update.version ? `Version ${update.version}` : 'A new version'} has downloaded. ${canUndo ? 'It’s waiting because you can still undo your last change. It switches by itself when you next close and open the app.' : 'It switches by itself in a few seconds, once you stop touching the screen.'} Your data stays.`}
+        {update.stage === 'current' && {
+          no: 'Up to date, as far as it knows. New versions arrive by themselves.',
+          yes: 'Looking for a new version…',
+          found: 'Up to date, as far as it knows. New versions arrive by themselves.',
+          newest: 'This is the newest version.',
+          failed: 'Couldn’t check or get a new version. Check that you’re online, then try again in a minute.',
+        }[looking]}
+        {update.stage === 'downloading' && (update.isSlow ? 'The new version is taking longer than usual. The app will try opening again by itself, once you stop touching the screen. If this is still here in a few minutes, close the app fully and open it again. Your data stays.' : 'Getting a new version. This can take a minute, and you can keep using the app.')}
+        {update.stage === 'ready' && `${update.version ? `Version ${update.version}` : 'A new version'} is ready. ${canUndo ? 'It’s waiting because you can still undo your last change. It switches by itself when you next close and open the app.' : 'It switches by itself in a few seconds, once you stop touching the screen.'} Your data stays.`}
       </p>
       {update.stage === 'ready' && (
         <>
@@ -77,7 +87,7 @@ function VersionCard({ isBackupNeeded }: { isBackupNeeded: boolean }) {
         </>
       )}
       {update.stage === 'downloading' && update.isSlow && <Button look="raised" onClick={updates.reopen}>Open the app again now</Button>}
-      {update.stage === 'current' && <Button look="raised" onClick={() => void updates.check()}>Check for a new version</Button>}
+      {update.stage === 'current' && <Button look="raised" disabled={looking === 'yes'} onClick={() => void look()}>{looking === 'yes' ? 'Checking…' : 'Check for a new version'}</Button>}
     </Card>
   );
 }

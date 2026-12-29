@@ -7,7 +7,7 @@ import { go } from '../router';
 /** How often it looks whether a sync or backup has finished. */
 const LOOK_EVERY = 500;
 
-/** Asks before switching to a version that has downloaded, and says what switching now would interrupt. */
+/** Asks before switching to a new version, and says what switching now would interrupt. */
 export function UpdatePrompt({ version, onLater }: { version: string | null; onLater(): void }) {
   const { updates, drive } = useApp();
   const { mode, portfolio } = useWorkspace();
