@@ -1,7 +1,6 @@
 import { Activity, useEffect, useRef, type ReactNode } from 'react';
 import type { AppServices } from '../services';
 import { Button, Dialog, ScreenHeader } from '../ui';
-import { AlertNotices } from './analysis/AlertNotices';
 import { AnalysisScreen } from './analysis/AnalysisScreen';
 import styles from './App.module.css';
 import { BackupReminder } from './backups/BackupReminder';
@@ -17,6 +16,7 @@ import { LoadFilesScreen } from './load/LoadFilesScreen';
 import { AppContext, useApp, useMediaQuery, usePortfolio, useStore, useSummary, useWorkspace } from './hooks';
 import { AddMovementScreen, EditMovementScreen } from './money/MovementScreens';
 import { MoneyScreen } from './money/MoneyScreen';
+import { Notices } from './Notices';
 import { GraphScreen } from './portfolio/GraphScreen';
 import { go, goBack, routeAddress, useRoute, type Route } from './router';
 import { HelpScreen } from './settings/HelpScreen';
@@ -62,7 +62,7 @@ function Shell() {
           // A new key means every screen starts afresh when switching to or from the demo.
           : <Screens key={workspace.mode} />}
       </Activity>
-      {!isSettingUp && <AlertNotices />}
+      {!isSettingUp && <Notices />}
       {!isSettingUp && <BackupReminder />}
       {!isSettingUp && <ResumeBackup />}
       <SaveProblem />

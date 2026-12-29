@@ -492,8 +492,8 @@ it('stays synced when price history can’t be sent, and leaves it a while', asy
 it('makes one statement inbox for every device, and reads its rows', async () => {
   const { cloud, phone, pad } = await pair();
   expect(await phone.sync.inbox.look()).toBeNull();
-  expect(await phone.sync.inbox.create()).toEqual({ rowCount: 0, newestKey: null });
-  expect(await pad.sync.inbox.create()).toEqual({ rowCount: 0, newestKey: null });
+  expect(await phone.sync.inbox.create()).toEqual({ statements: [], unreadable: [] });
+  expect(await pad.sync.inbox.create()).toEqual({ statements: [], unreadable: [] });
   const sheets = [...cloud.files.values()].filter(({ role }) => role === 'inbox');
   expect(sheets).toHaveLength(1);
   const [sheet] = sheets;
@@ -501,7 +501,7 @@ it('makes one statement inbox for every device, and reads its rows', async () =>
   expect(sheet.text).toBe('version,key,contents,checksum');
 
   cloud.files.set(sheet.id, { ...sheet, text: `${sheet.text}\r\n1,demo-1,"{""cash"":1}",sha256:00\r\n1,demo-2,{},sha256:01\r\n` });
-  expect(await pad.sync.inbox.look()).toEqual({ rowCount: 2, newestKey: 'demo-2' });
+  expect(await pad.sync.inbox.look()).toEqual({ statements: [], unreadable: ['demo-1', 'demo-2'] });
   await phone.syncAll();
   expect(phone.sync.state.get().status).toBe('synced');
 

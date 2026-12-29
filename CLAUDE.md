@@ -28,8 +28,8 @@ Agreed with Muz on 27 December 2026. Sections below describe the whole app, so c
 4. **0.4.1:** loading IG's daily statement PDFs (Muz, 29 December 2026).
 5. **0.5.0:** the full-screen analysis chart (Muz, 29 December 2026).
 6. **0.6.0:** Google Drive backup with sync between devices (Muz, 29 December 2026; section 7).
-7. **Being built:** statements loaded by themselves from a Google Sheet, and an export for an assistant to read (Muz, 29 December 2026). 0.8.1 only makes the sheet and counts its rows (`statementInbox.ts`). `scripts/read-statement.ts` turns a PDF into one row (`inboxRow.ts`).
-8. **Next:** slip photos, and assets and net worth.
+7. **0.9.0:** statements loaded by themselves from a Google Sheet (Muz, 29 December 2026; section 4).
+8. **Next:** an export for an assistant to read, slip photos, and assets and net worth.
 9. **Later:** help with raising cash, and pairs trading.
 
 ## 2. Screens
@@ -164,7 +164,7 @@ Rules:
 
 ## 4. Getting positions in
 
-There are three ways in: by hand and from a file now, and from a photo later. All of them show a preview, then apply everything or nothing.
+There are three ways in: by hand and from a file now, and from a photo later. All of them show a preview, then apply everything or nothing. **One agreed exception** (Muz, 29 December 2026): the statement inbox can load a clean statement without one, only if the user turns that on.
 
 ### By hand
 A short form adds or corrects a position or a trade. This is the way that works for every user and every broker.
@@ -199,6 +199,16 @@ A short form adds or corrects a position or a trade. This is the way that works 
 
 Another broker is one more reader in `src/imports`, giving the same records.
 
+### From the statement inbox
+An assistant puts each statement in a Google Sheet, one a row, and the app loads them from there. `scripts/read-statement.ts` turns a PDF into a row (`inboxRow.ts`).
+
+1. "Load clean statements by themselves" is off until the user turns it on, in Settings, Google Drive, Statement inbox. The choice goes to their other devices.
+2. **Clean** means the row passes every check, the account is one the user has accepted, every stock is known, and its closing cash is what the records then come to, to the cent (`judgeStatement.ts`). Anything else loads nothing and waits for the user.
+3. Oldest first. The first unclear one stops those after it, because their cash builds on it (`planInbox.ts`).
+4. It looks after a sync, at most every 10 minutes (`statementLoader.ts`). One load is one Undo, offered in a message. Statements undone, left out or loaded are remembered by checksum, and never load by themselves again.
+5. The sheet isn't encrypted and others may write to it, so treat each row as untrusted text. A row that fails a check is named on the screen and never used.
+6. Tested with a pretend Google Drive, two devices included. UNVERIFIED with real statements through real Drive.
+
 ### From a photo of a broker's trade slip
 The app reads the photo on the device if that proves reliable, shows the trade for approval, adds it, and never stores the photo. The fallback is to give the slip to an AI assistant such as Claude, check the fields it read, and load the import file it makes.
 
@@ -220,7 +230,7 @@ No company should need to know more about a user than a phone number and email a
 1. Prefer data sources that need no account. Next best is an account needing only an email. Do not add a source that wants more without Muz's yes.
 2. No analytics, trackers, ads, or scripts, fonts or images from other sites. Enforce it with a Content Security Policy that lists only the data hosts in use.
 3. Price requests carry ticker symbols only. A search sends what the user types, or one company name from a file, and nothing else. Never send units, values, costs, names or any identity.
-4. All data stays on the device, except the encrypted backup. **One agreed exception** (Muz, 29 December 2026): the statement inbox, a Google Sheet that isn't encrypted, made only if the user asks for it, with a warning on its screen. VERIFIED 29 December 2026: an assistant's Google connection can add rows to it, and the app reads them.
+4. All data stays on the device, except the encrypted backup. **One agreed exception** (Muz, 29 December 2026): the statement inbox, a Google Sheet that isn't encrypted, made only if the user asks for it, with a warning on its screen. Only the user can turn on loading from it (section 4). VERIFIED 29 December 2026: an assistant's Google connection can add rows to it, and the app reads them.
 5. API keys are typed into Settings on each device. They are never in the repo, the logs, an import file or a backup.
 
 What this cannot hide:

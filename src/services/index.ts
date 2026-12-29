@@ -1,7 +1,8 @@
 export * from './app';
 export type { Backups, OpenedBackup, PreparedBackup } from './backups';
 export type { DriveBackup, DriveState, DriveStatus, DriveSync, FoundInDrive, OnStep } from './driveState';
-export type { InboxContents, StatementInbox } from './statementInbox';
+export type { InboxContents } from './statementInbox';
+export type { InboxNotice, StatementLoader } from './statementLoader';
 export type { ExchangeRate } from './exchangeRates';
 export type { Connection } from './liveQuotes';
 export type { MarketData } from './marketData';
@@ -18,5 +19,5 @@ export { UnreadableDataError } from '../storage';
 export { openFiles, type AccountQuestion, type KnownAccounts, type OpenedFiles } from './fileImport';
 export { lookUpTickers } from './tickerLookup';
 export {
-  ImportError, instrumentFromYahoo, planImport, type ImportChoices, type ImportPlan, type ImportQuestion, type StockName,
+  ImportError, instrumentFromYahoo, openStatement, planImport, planInbox, type Doubt, type ImportChoices, type InboxItem, type ImportPlan, type ImportQuestion, type StockName,
 } from '../imports';

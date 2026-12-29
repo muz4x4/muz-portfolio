@@ -4,7 +4,7 @@ import {
 import type { SettingsStore } from '../storage';
 import { createStore, type Store } from './store';
 
-/** The user's chart options, price alerts and accepted accounts, saved on the device and shared with their backups and other devices. */
+/** The user's chart options, price alerts, and what they chose about statements, saved on the device and shared with their backups and other devices. */
 export interface ChoiceStore extends Store<Choices> {
   change(change: Partial<Choices>): void;
   /** Each choice with the time it changed, for a backup or another device. */
@@ -19,11 +19,14 @@ export interface ChoiceStore extends Store<Choices> {
 
 /** `onUnsaved` is told when a choice made here couldn't be saved. A merge or restore reports its own failure. */
 export async function createChoices(settings: SettingsStore, now: () => Timestamp = Date.now, onUnsaved: () => void = () => undefined): Promise<ChoiceStore> {
+  const inbox = await settings.get('statementInbox');
   const store = createStore<Choices>({
     chart: { ...DEFAULT_CHOICES.chart, ...(await settings.get('chartOptions')) },
     analysis: { ...DEFAULT_CHOICES.analysis, ...(await settings.get('analysisOptions')) },
     alerts: (await settings.get('priceAlerts')) ?? [],
     accounts: (await settings.get('statementAccounts')) ?? [],
+    loadsStatements: inbox?.isAutomatic ?? false,
+    doneStatements: inbox?.done ?? [],
   });
   let times: ChoiceTimes = (await settings.get('choiceTimes')) ?? {};
 
@@ -32,7 +35,8 @@ export async function createChoices(settings: SettingsStore, now: () => Timestam
     store.set(next);
     await Promise.all([
       settings.set('chartOptions', next.chart), settings.set('analysisOptions', next.analysis), settings.set('priceAlerts', next.alerts),
-      settings.set('statementAccounts', next.accounts), settings.set('choiceTimes', times),
+      settings.set('statementAccounts', next.accounts),
+      settings.set('statementInbox', { isAutomatic: next.loadsStatements, done: next.doneStatements }), settings.set('choiceTimes', times),
     ]);
   }
 

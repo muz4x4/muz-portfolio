@@ -56,6 +56,9 @@ One word for one idea. Use these words in code, tests and comments. The types ar
 | **lock** | The key made from the backup passphrase. |
 | **device file** | One device's own encrypted copy in Google Drive. Only that device writes it, and the others merge it in. |
 | **statement inbox** | A Google Sheet the app makes in Drive, so an assistant can pass it broker statements, one a row. Not encrypted. |
+| **clean statement** | One in the inbox that is proved right, so it can load with nobody looking: known account and stocks, and cash that agrees to the cent. |
+| **doubt** | Why a statement in the inbox needs the user. |
+| **settled** | Said of a statement in the inbox that has been loaded or left out, so it never loads by itself again. |
 | **choice** | Something the user has chosen that isn't money: a chart option or a price alert. Backed up and synced one by one. |
 | **shared history** | The daily prices that devices and file backups pass on, so they aren't all downloaded again. |
 | **unfinished backup** | One that began and hasn't ended, because the app was left or closed part way. |

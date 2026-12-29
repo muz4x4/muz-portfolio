@@ -27,6 +27,8 @@ export interface PortfolioStore extends Store<PortfolioState> {
   steps: Store<Steps>;
   undo(): Promise<string | null>;
   redo(): Promise<string | null>;
+  /** Gives up Undo, once the user is happy. The app updates and renews its sign-in by itself only when nothing could be undone. */
+  forgetSteps(): void;
   edit(change: (portfolio: Portfolio) => Portfolio): Promise<string | null>;
   /** The new cash balance is saved with the trade, or not at all. */
   saveTrade(instrument: Instrument, trade: Trade, cash?: CashEntry): Promise<string | null>;
@@ -137,6 +139,7 @@ export function createPortfolioStore(
       const { past, undone } = steps.get();
       return { past: [...past, before], undone: undone.slice(0, -1) };
     }),
+    forgetSteps: () => steps.set(NO_STEPS),
     edit: editPortfolio,
     saveTrade: (instrument, trade, cash) =>
       tryEdit((portfolio) => {

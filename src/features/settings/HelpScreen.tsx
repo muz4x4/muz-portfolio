@@ -28,6 +28,7 @@ const SECTIONS: Section[] = [
       ['From IG or Yahoo', <>Download your history from their website, then in this app tap the gear at the top of Home, and Load files. Choose all the files at once, tap Process, check what it found, and save.<div className={styles.guides}><DataGuides /></div></>],
       ['Keeping up to date', <KeepUpToDate key="routine" />],
       ['If a statement won’t paste', 'Some phones and tablets don’t let a web app take a pasted file. In Mail, press and hold the attachment, save it to Files, then tap Choose files.'],
+      ['Statements that load themselves', 'An assistant such as Claude can read IG’s emailed statements and add them to the Statement inbox, a sheet in your Google Drive that isn’t locked. To load them when you open the app, tap the gear, Google Drive, Statement inbox, and turn on Load clean statements by themselves. You get a message with Undo. A statement with a new stock, a new account or cash that doesn’t agree to the cent waits for you there.'],
       ['Loading again later', 'Load any file or statement again, in any order. Trades you already have are skipped, and only new ones are added.'],
       ['When a file and a typed trade differ', 'The file has the final word and replaces what you typed. If the app isn’t sure they’re the same trade, it asks you.'],
     ],

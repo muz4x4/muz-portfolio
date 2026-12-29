@@ -1,5 +1,9 @@
 # Changes
 
+## 0.9.0
+- **Statements can load by themselves.** If an assistant such as Claude adds your IG statements to the Statement inbox, the app can load them when you open it, with a message and Undo. It’s off until you turn it on, in Settings, Google Drive, Statement inbox.
+- It loads a statement only when it knows every stock on it and the account, and the cash agrees to the cent. Anything else waits for you, and nothing on it is loaded until you say.
+
 ## 0.8.5
 - **No longer held** on Home lists the stocks you’ve sold completely, each with its final profit or loss. Tap one for its graph, ticker display, analysis, and buys and sells, as for a holding.
 - The bar at the bottom is gone, which leaves more room for every screen. Everything opens from Home, and Back stays in view at the top of every other screen.
