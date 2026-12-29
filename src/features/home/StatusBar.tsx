@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { backupStatus } from '../../domain';
 import { Icon, IconButton } from '../../ui';
 import { SyncStatus } from '../drive/SyncStatus';
 import { useApp, useNow, useStore, useWorkspace } from '../hooks';
 import { go } from '../router';
 import styles from './home.module.css';
+import { UpdatePrompt } from './UpdatePrompt';
 
 /** The top line of Home: version, backup light, demo, hide amounts and settings. */
 export function StatusBar() {
@@ -35,28 +37,22 @@ export function StatusBar() {
 function VersionButton() {
   const { updates } = useApp();
   const update = useStore(updates.state);
+  const [isAsking, setIsAsking] = useState(false);
   const text = {
     current: `v${updates.version}`,
     downloading: 'Getting update',
     ready: update.stage === 'ready' && update.version ? `v${update.version} ready` : 'Update ready',
   }[update.stage];
   return (
-    <button type="button" className={styles.version} data-stage={update.stage} aria-label={`Version. ${text}`} onClick={() => go({ screen: 'settings' })}>
-      <span>{text}</span>
-    </button>
-  );
-}
-
-/** Takes back the last change made on any screen. Shown only once there is one. */
-export function UndoBar() {
-  const { portfolio } = useWorkspace();
-  const { past, undone } = useStore(portfolio.steps);
-  if (past.length + undone.length === 0) return null;
-  return (
-    <div className={styles.undo}>
-      <button type="button" disabled={past.length === 0} onClick={() => void portfolio.undo()}><Icon name="undo" size={20} />Undo</button>
-      <button type="button" disabled={undone.length === 0} onClick={() => void portfolio.redo()}><Icon name="redo" size={20} />Redo</button>
-    </div>
+    <>
+      <button
+        type="button" className={styles.version} data-stage={update.stage} aria-label={`Version. ${text}`}
+        onClick={() => (update.stage === 'ready' ? setIsAsking(true) : go({ screen: 'settings' }))}
+      >
+        <span>{text}</span>
+      </button>
+      {isAsking && update.stage === 'ready' && <UpdatePrompt version={update.version} onLater={() => setIsAsking(false)} />}
+    </>
   );
 }
 

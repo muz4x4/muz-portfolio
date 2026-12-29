@@ -29,8 +29,9 @@ Agreed with Muz on 27 December 2026. Sections below describe the whole app, so c
 5. **0.5.0:** the full-screen analysis chart (Muz, 29 December 2026).
 6. **0.6.0:** Google Drive backup with sync between devices (Muz, 29 December 2026; section 7).
 7. **0.9.0:** statements loaded by themselves from a Google Sheet (Muz, 29 December 2026; section 4).
-8. **Next:** an export for an assistant to read, slip photos, and assets and net worth.
-9. **Later:** help with raising cash, and pairs trading.
+8. **0.10.0:** safer trade edits (Muz, 29 December 2026; section 2).
+9. **Next:** IG screenshots loaded several at a time (Muz, 29 December 2026), an export for an assistant to read, and assets and net worth.
+10. **Later:** help with raising cash, and pairs trading.
 
 ## 2. Screens
 
@@ -58,6 +59,14 @@ Its own buttons choose 1H, 4H, 1D or 1W, apart from the range that the rest of t
 
 ### Trades of one stock
 Opened from the stock. Newest first, each with its own profit in $ and %, below a summary of the holding. A new trade is always shown for checking before it is added.
+
+A trade from a broker's file opens to read. "Correct this trade" in the small print is the only way to change or delete it (Muz, 29 December 2026).
+
+### Changes
+In Settings (Muz, 29 December 2026). After a change, `ChangeNotice` shows a bar at the bottom with Undo for 8 seconds, on any screen. It can be swiped away, and the first three say where this list is. Home has no Undo or Redo buttons.
+
+1. **Recent changes:** the same steps that Undo takes back, in words, with their times. Going back to one takes back every change after it, and all of them can be brought back. Kept only while the app is open.
+2. **Broker's trades the user changed:** the broker's figures beside the user's, and "Put back", which is itself a change that Undo can take back. A corrected trade holds the broker's figures in `original`. A deleted one is in `removedTrades`. Both are saved, backed up and synced (`brokerTrades.ts`), since saved format 4. Trades changed before 0.10.0 have neither.
 
 ### Demo
 Fifteen invented companies with moving prices, for trying the app or showing someone. It uses no network and never touches real data. An orange bar and purple cards make it obvious, and buttons in the bar reset it or go back.
@@ -143,7 +152,7 @@ Rules:
 3. Runs as a Home Screen web app. No in-app lock: the device's own Face ID or passcode is enough.
 4. Prices show in the stock's own currency (US$, C$ or $), on Home, its page, its charts and its alerts. Values, gains, costs and totals are in Australian dollars, shown everywhere in the app as plain $, and only other currencies are marked (`currencySymbol`; Muz, 29 December 2026). This brief writes A$ to be clear. So a stock's chart can show a different % from its row on Home, which includes the exchange rate (Muz, 29 December 2026).
 5. Times in the device's own time zone. Dates and times are stored in one standard form and shown in the device's own style. Australian English, and numbers in the Australian style, because the forms read typed amounts that way.
-6. Undo and Redo sit at the top of Home once something has changed. The steps last until the app closes, and a restore clears them.
+6. Undo is in the bar that follows a change, and in Settings, Changes (section 2). The steps last until the app closes, and a restore clears them.
 7. Keep the home currency (AUD) in one setting in the code, not scattered through it, so another could be offered later. AUD is the only choice for now.
 
 ## 3. Calculation rules
@@ -396,7 +405,7 @@ How it works:
 
 ### Version and update
 1. Show the version number. Keep it in one place.
-2. New versions download by themselves. The app then switches by itself, with no tap: when it is opened, comes back from the background, or hasn't been touched for 10 seconds, but never while anything is saving, syncing, backing up, typed, or could still be undone (Muz, 29 December 2026; `isResting`). The version on Home changes colour when one is ready, for switching at once. That way suggests a backup first unless the light is green. A stalled download is dropped and tried again (`public/worker-fetch.js`), because one that hangs would hold up every later version.
+2. New versions download by themselves. The app then switches by itself, with no tap: when it is opened, comes back from the background, or hasn't been touched for 10 seconds, but never while anything is saving, syncing, backing up, typed, or could still be undone (Muz, 29 December 2026; `isResting`). The version on Home changes colour when one is ready. Tapping it asks there, Update or Later, and says if a sync is running or something could still be undone (`UpdatePrompt`; Muz, 29 December 2026). It suggests a backup first unless the light is green. A stalled download is dropped and tried again (`public/worker-fetch.js`), because one that hangs would hold up every later version.
 3. An update never loses data. Test it with data saved by the previous version.
 
 ## 8. Architecture and code

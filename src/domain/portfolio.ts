@@ -1,6 +1,7 @@
 import { timeAfter } from './changeLog';
 import { checkTrades, isDuplicateReference } from './position';
-import type { CashEntry, Instrument, Movement, Portfolio, Trade, TypedPrice } from './types';
+import type { BrokerValues, CashEntry, Instrument, Movement, Portfolio, Trade, TypedPrice } from './types';
+import { plainText } from './versions';
 
 /**
  * Every change a user can make to their data. Each function returns a new portfolio and
@@ -16,17 +17,19 @@ export const EMPTY_PORTFOLIO: Portfolio = {
   typedPrices: {},
   brokerNames: {},
   cashFileOn: null,
+  removedTrades: {},
   changes: { trades: {}, deletedTrades: {}, movements: {}, deletedMovements: {}, watchlist: null },
 };
 
 export type EditResult = { ok: true; portfolio: Portfolio } | { ok: false; problem: string };
 
-/** Adds a trade, or replaces the one with the same id. */
+/** Adds a trade, or replaces the one with the same id. One from a broker's file keeps what the file gave. */
 export function saveTrade(portfolio: Portfolio, instrument: Instrument, trade: Trade): EditResult {
   if (isDuplicateReference(portfolio.trades, trade)) {
     return { ok: false, problem: `A trade with reference ${trade.reference} was already added.` };
   }
-  const trades = [...portfolio.trades.filter((existing) => existing.id !== trade.id), trade];
+  const existing = portfolio.trades.find(({ id }) => id === trade.id);
+  const trades = [...portfolio.trades.filter(({ id }) => id !== trade.id), withOriginal(trade, existing)];
   const result = withTrades(portfolio, trades, trade.instrumentId);
   if (!result.ok) return result;
   const instruments = { ...result.portfolio.instruments, [instrument.id]: instrument };
@@ -37,7 +40,22 @@ export function deleteTrade(portfolio: Portfolio, tradeId: string): EditResult {
   const trade = portfolio.trades.find((existing) => existing.id === tradeId);
   if (!trade) return { ok: true, portfolio };
   const result = withTrades(portfolio, portfolio.trades.filter((existing) => existing.id !== tradeId), trade.instrumentId);
-  return result.ok ? { ok: true, portfolio: dropUnused(result.portfolio, trade.instrumentId) } : result;
+  if (!result.ok) return result;
+  const instrument = portfolio.instruments[trade.instrumentId];
+  const left = dropUnused(result.portfolio, trade.instrumentId);
+  if (trade.source !== 'file' || !instrument) return { ok: true, portfolio: left };
+  const { original, ...rest } = trade;
+  return { ok: true, portfolio: { ...left, removedTrades: { ...left.removedTrades, [tradeId]: { trade: { ...rest, ...original }, instrument } } } };
+}
+
+function withOriginal({ original: _old, ...trade }: Trade, existing: Trade | undefined): Trade {
+  if (existing?.source !== 'file') return trade;
+  const original = existing.original ?? brokerValues(existing);
+  return plainText(brokerValues(trade)) === plainText(original) ? trade : { ...trade, original };
+}
+
+function brokerValues({ side, units, priceEach, totalHome, date, reference }: Trade): BrokerValues {
+  return { side, units, priceEach, totalHome, date, reference };
 }
 
 function withTrades(portfolio: Portfolio, trades: Trade[], instrumentId: string): EditResult {

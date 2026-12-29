@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { listUserChanges, putBack } from './brokerTrades';
 import { cashNow, dropOverride, typeCash } from './cashRecord';
 import { createInstrument } from './instrument';
 import { answerClash, countQuestions, dropSetAside, isSamePortfolio, mergeCopies, recordEdit, restoreEverywhere } from './merge';
@@ -311,6 +312,32 @@ describe('things taken back with Undo', () => {
   });
 });
 
+describe('what a broker’s file gave', () => {
+  const start = save(NOTHING, 10, trade('a', { source: 'file' }));
+  const back = (data: UserData, at: number) => edit(data, at, (p) => {
+    const result = putBack(p, 'a');
+    if (!result.ok) throw new Error(result.problem);
+    return result.portfolio;
+  });
+  it('reaches the other device with a correction, and goes again when it is put back', () => {
+    const corrected = meet(start, save(start, 20, trade('a', { source: 'file', units: 12 })));
+    expect(corrected.portfolio.trades[0]).toMatchObject({ units: 12, original: { units: 10 } });
+    const after = meet(corrected, back(corrected, 30));
+    expect([unitsOf(after, 'a'), listUserChanges(after.portfolio)]).toEqual([10, []]);
+  });
+  it('is kept for a deleted trade, so either device can put it back', () => {
+    const deleted = meet(start, remove(start, 20, 'a'));
+    expect(listUserChanges(deleted.portfolio)).toMatchObject([{ broker: { units: 10 }, yours: null }]);
+    const after = meet(deleted, back(deleted, 30));
+    expect([unitsOf(after, 'a'), after.portfolio.removedTrades]).toEqual([10, {}]);
+  });
+  it('comes with a backup restored everywhere', () => {
+    const deleted = remove(start, 20, 'a');
+    expect(restoreEverywhere(start, deleted.portfolio, 30).portfolio.removedTrades).toHaveProperty('a');
+    expect(meet(restoreEverywhere(deleted, start.portfolio, 30), deleted).portfolio.removedTrades).toEqual({});
+  });
+});
+
 describe('a broker’s files', () => {
   const load = (data: UserData, at: number, cashFileOn: string | null, id = demo.id) =>
     edit(data, at, (p) => ({ ...addToWatchlist(addToWatchlist(p, demo), other), cashFileOn, brokerNames: { 'Demo Company': id } }));
@@ -354,7 +381,7 @@ describe('any order of edits and meetings', () => {
       const action = pick(13);
       devices[index] = edit(data, at, (portfolio) => {
         if (action <= 2) {
-          const item = trade(`t${step}`, { instrumentId: instrument.id, side: pick(2) ? 'buy' : 'sell', units: 1 + pick(9), date: `2026-01-0${1 + pick(9)}`, enteredAt: step, reference: pick(3) ? null : `R${pick(4)}` });
+          const item = trade(`t${step}`, { instrumentId: instrument.id, side: pick(2) ? 'buy' : 'sell', units: 1 + pick(9), date: `2026-01-0${1 + pick(9)}`, enteredAt: step, reference: pick(3) ? null : `R${pick(4)}`, source: pick(3) ? 'typed' : 'file' });
           const result = saveTrade(portfolio, instrument, item);
           if (result.ok) added.add(item.id);
           return result.ok ? result.portfolio : portfolio;

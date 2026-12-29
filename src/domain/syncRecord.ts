@@ -1,4 +1,4 @@
-import type { Instrument, Movement, Portfolio, Timestamp, Trade } from './types';
+import type { Movement, Portfolio, Timestamp, TradeVersion } from './types';
 
 type Times = Record<string, Timestamp>;
 
@@ -17,11 +17,6 @@ export interface SyncRecord {
   clashes: Clash[];
   /** Sales that don't fit the other trades, such as the same shares sold on two devices. Never in a total. */
   setAside: SetAsideTrade[];
-}
-
-export interface TradeVersion {
-  trade: Trade;
-  instrument: Instrument;
 }
 
 export interface SetAsideTrade extends TradeVersion {

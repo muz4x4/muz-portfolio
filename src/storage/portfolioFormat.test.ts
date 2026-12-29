@@ -39,12 +39,12 @@ const first = <T>(list: T[]): T => list[0] as T;
 describe('readPortfolio', () => {
   it('opens data saved by version 0.1.0', () => {
     expect(readPortfolio(1, FORMAT_1)).toEqual({
-      ...FORMAT_2, movements: [], brokerNames: {}, cashFileOn: null, changes: { ...FORMAT_1.changes, movements: {}, deletedMovements: {} },
+      ...FORMAT_2, movements: [], brokerNames: {}, cashFileOn: null, removedTrades: {}, changes: { ...FORMAT_1.changes, movements: {}, deletedMovements: {} },
     });
   });
 
   it('opens data saved by version 0.3.0', () => {
-    expect(readPortfolio(2, FORMAT_2)).toEqual({ ...FORMAT_2, cashFileOn: null });
+    expect(readPortfolio(2, FORMAT_2)).toEqual({ ...FORMAT_2, cashFileOn: null, removedTrades: {} });
   });
 
   it('dates an earlier cash file by its newest line, and ignores lines from Yahoo', () => {
@@ -54,8 +54,17 @@ describe('readPortfolio', () => {
   });
 
   it('opens data saved by version 0.4.0', () => {
-    expect(readPortfolio(3, FORMAT_3)).toEqual(FORMAT_3);
+    expect(readPortfolio(3, FORMAT_3)).toEqual({ ...FORMAT_3, removedTrades: {} });
     expect(() => readPortfolio(3, FORMAT_2)).toThrow(UnreadableDataError);
+  });
+
+  it('keeps what a broker’s file gave, and refuses it damaged', () => {
+    const [opening, sale] = [first(FORMAT_3.trades), FORMAT_3.trades[1]];
+    const original = { side: 'opening', units: 90, priceEach: 9, totalHome: 900, date: '2026-01-04', reference: 'DEMO-9' };
+    const format4 = { ...FORMAT_3, trades: [{ ...opening, source: 'file', original }, sale], removedTrades: { gone: { trade: { ...sale, id: 'gone' }, instrument: FORMAT_3.instruments['stock:DEMO1'] } } };
+    expect(readPortfolio(4, format4)).toEqual(format4);
+    expect(() => readPortfolio(4, FORMAT_3)).toThrow(UnreadableDataError);
+    expect(() => readPortfolio(4, { ...format4, trades: [{ ...opening, original: { ...original, units: 0 } }, sale] })).toThrow(UnreadableDataError);
   });
 
   it('says so when a newer version of the app saved the data', () => {

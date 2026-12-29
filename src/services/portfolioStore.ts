@@ -1,5 +1,5 @@
 import {
-  answerClash, deleteTrade, dropSetAside, EMPTY_SYNC_RECORD, isSamePortfolio, mergeCopies, NEVER_CHANGED, recordBackup, recordBackupElsewhere, recordChange, recordEdit,
+  answerClash, deleteTrade, dropSetAside, EMPTY_SYNC_RECORD, isSamePortfolio, mergeCopies, NEVER_CHANGED, putBack, recordBackup, recordBackupElsewhere, recordChange, recordEdit,
   restoreEverywhere, saveTrade, snoozeReminder, typeCash,
   type CashEntry, type Clash, type EditResult, type Instrument, type Portfolio, type Timestamp, type Trade, type UserData,
 } from '../domain';
@@ -9,12 +9,31 @@ import { createStore, type Store } from './store';
 const MOST_STEPS = 50;
 const NOT_SAVED = 'This device wouldn’t save it. Close and reopen the app, then try again.';
 
-/** Earlier and undone versions of the data, nearest last. Kept only while the app is open. */
-interface Steps {
-  past: Portfolio[];
-  undone: Portfolio[];
+/** One change the user made: when, and the data on the far side of it. That is before it, or after it once it is undone. */
+export interface Step {
+  portfolio: Portfolio;
+  at: Timestamp;
+}
+
+/** The changes that can be undone and redone, nearest last. Kept only while the app is open. */
+export interface Steps {
+  past: Step[];
+  undone: Step[];
 }
 const NO_STEPS: Steps = { past: [], undone: [] };
+
+/** Takes changes one at a time from the end of one list to the end of the other. */
+function walk(from: readonly Step[], to: readonly Step[], current: Portfolio, count: number): { from: Step[]; to: Step[]; portfolio: Portfolio } {
+  const left = [...from];
+  const reached = [...to];
+  let portfolio = current;
+  for (let step = left.at(-1); step && count > 0; step = left.at(-1), count -= 1) {
+    left.pop();
+    reached.push({ portfolio, at: step.at });
+    portfolio = step.portfolio;
+  }
+  return { from: left, to: reached, portfolio };
+}
 
 /**
  * The user's data. Every change is saved to the device first, and shown only once that has worked.
@@ -25,14 +44,17 @@ export interface PortfolioStore extends Store<PortfolioState> {
   saveProblem: Store<string | null>;
   dismissSaveProblem(): void;
   steps: Store<Steps>;
-  undo(): Promise<string | null>;
-  redo(): Promise<string | null>;
+  /** Takes back the last change, or the last few in one go. */
+  undo(count?: number): Promise<string | null>;
+  redo(count?: number): Promise<string | null>;
   /** Gives up Undo, once the user is happy. The app updates and renews its sign-in by itself only when nothing could be undone. */
   forgetSteps(): void;
   edit(change: (portfolio: Portfolio) => Portfolio): Promise<string | null>;
   /** The new cash balance is saved with the trade, or not at all. */
   saveTrade(instrument: Instrument, trade: Trade, cash?: CashEntry): Promise<string | null>;
   deleteTrade(tradeId: string): Promise<string | null>;
+  /** Goes back to the broker's own figures for a trade the user corrected or deleted. */
+  putBack(tradeId: string): Promise<string | null>;
   /** Can't be undone, except from a backup. `everywhere` makes the user's other devices follow. */
   restore(portfolio: Portfolio, everywhere?: boolean): Promise<string | null>;
   /** Adds what another device has. `backedUpAt` is set if a backup holds exactly that copy. */
@@ -81,14 +103,15 @@ export function createPortfolioStore(
 
   function editPortfolio(
     change: (portfolio: Portfolio) => Portfolio,
-    nextSteps = (before: Portfolio): Steps => ({ past: [...steps.get().past, before].slice(-MOST_STEPS), undone: [] }),
+    nextSteps = (before: Portfolio, at: Timestamp): Steps => ({ past: [...steps.get().past, { portfolio: before, at }].slice(-MOST_STEPS), undone: [] }),
   ): Promise<string | null> {
+    let at = 0;
     return update((state) => {
       const portfolio = change(state.portfolio);
       if (portfolio === state.portfolio) return state;
-      const at = now();
+      at = now();
       return { ...recordEdit(state, portfolio, at), backup: recordChange(state.backup, at) };
-    }, nextSteps);
+    }, (before) => nextSteps(before, at));
   }
 
   /** A change to what two devices share. Undo can't cross it, or it would take back the other device's work too. */
@@ -131,13 +154,13 @@ export function createPortfolioStore(
     saveProblem,
     dismissSaveProblem: () => saveProblem.set(null),
     steps,
-    undo: () => editPortfolio((current) => steps.get().past.at(-1) ?? current, (before) => {
-      const { past, undone } = steps.get();
-      return { past: past.slice(0, -1), undone: [...undone, before] };
+    undo: (count = 1) => editPortfolio((current) => walk(steps.get().past, [], current, count).portfolio, (before) => {
+      const { from: past, to: undone } = walk(steps.get().past, steps.get().undone, before, count);
+      return { past, undone };
     }),
-    redo: () => editPortfolio((current) => steps.get().undone.at(-1) ?? current, (before) => {
-      const { past, undone } = steps.get();
-      return { past: [...past, before], undone: undone.slice(0, -1) };
+    redo: (count = 1) => editPortfolio((current) => walk(steps.get().undone, [], current, count).portfolio, (before) => {
+      const { from: undone, to: past } = walk(steps.get().undone, steps.get().past, before, count);
+      return { past, undone };
     }),
     forgetSteps: () => steps.set(NO_STEPS),
     edit: editPortfolio,
@@ -147,6 +170,7 @@ export function createPortfolioStore(
         return result.ok && cash ? { ok: true, portfolio: typeCash(result.portfolio, cash) } : result;
       }),
     deleteTrade: (tradeId) => tryEdit((portfolio) => deleteTrade(portfolio, tradeId)),
+    putBack: (tradeId) => tryEdit((portfolio) => putBack(portfolio, tradeId)),
     // What was just restored is, by definition, backed up.
     restore: (portfolio, everywhere = false) => update((state) => {
       const at = now();

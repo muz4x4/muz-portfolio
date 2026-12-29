@@ -21,6 +21,7 @@ interface TradeFormProps {
   canChangeInstrument: boolean;
   entry: TradeEntry;
   submitText: string;
+  onCancel?(): void;
   onSubmit(instrument: Instrument, values: TradeValues, entry: TradeEntry): void;
 }
 
@@ -29,7 +30,7 @@ export function emptyEntry(side: TradeSide = 'buy'): TradeEntry {
 }
 
 /** Typed details of one trade. Checks them, then hands them on. Saves nothing itself. */
-export function TradeForm({ instrument: initial, canChangeInstrument, entry: initialEntry, submitText, onSubmit }: TradeFormProps) {
+export function TradeForm({ instrument: initial, canChangeInstrument, entry: initialEntry, submitText, onCancel, onSubmit }: TradeFormProps) {
   const [instrument, setInstrument] = useState(initial);
   const [entry, setEntry] = useState(initialEntry);
   const [problems, setProblems] = useState<EntryProblems>({});
@@ -84,7 +85,10 @@ export function TradeForm({ instrument: initial, canChangeInstrument, entry: ini
           <Field label="Reference, if you have one" value={entry.reference} onChange={edit('reference')} hint="Stops the same trade being added twice" />
         )}
       </Stack>
-      <MainAction><Button type="submit">{submitText}</Button></MainAction>
+      <MainAction>
+        {onCancel && <Button look="plain" onClick={onCancel}>Cancel</Button>}
+        <Button type="submit">{submitText}</Button>
+      </MainAction>
     </form>
   );
 }

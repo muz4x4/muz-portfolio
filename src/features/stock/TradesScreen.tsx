@@ -47,7 +47,7 @@ export function TradesScreen({ instrument }: { instrument: Instrument }) {
           <dd><Move direction={moveColour(position.salesProfit)}>{formatMove(position.salesProfit, { isHidden })}</Move></dd>
         </dl>
       </Card>
-      <Note>A sale takes the same share from each earlier buy, so the buys add up to the profit still held. Tap a transaction to change it.</Note>
+      <Note>A sale takes the same share from each earlier buy, so the buys add up to the profit still held. Tap a transaction to see all of it.</Note>
     </>
   );
 }

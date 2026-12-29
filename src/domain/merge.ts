@@ -4,7 +4,7 @@ import { byId, byTime, inIdOrder, isOpen, putTogether, takeApart } from './merge
 import { isSameMovement, joinSameMovements, joinSameTrades } from './mergeTwins';
 import { latestCash, setCash } from './portfolio';
 import type { Clash, SyncRecord, UserData } from './syncRecord';
-import type { CashEntry, Instrument, Portfolio, Timestamp } from './types';
+import type { CashEntry, Instrument, Portfolio, Timestamp, TradeVersion } from './types';
 import { joinTimes, mergeNoted, mergeSingle, mergeVersions, noteChanges, plainText, replaceVersion, type Noted, type Versions } from './versions';
 
 const enteredAt = (item: { enteredAt: Timestamp }) => item.enteredAt;
@@ -39,6 +39,7 @@ export function mergeCopies(mine: UserData, theirs: UserData): UserData {
     // Both devices' files are now here, so they reach as far as the further one.
     cashFile: mergeSingle(a.cashFile, b.cashFile, (later, before) => ((later ?? '') > (before ?? '') ? later : before)),
     instruments: mergeInstruments(mine.portfolio, theirs.portfolio),
+    removed: mergeRemoved(a.removed, b.removed),
   }, clashes);
   if (!isSamePortfolio(mine.portfolio, merged.portfolio)) return merged;
   return plainText(mine.sync) === plainText(merged.sync) ? mine : { portfolio: mine.portfolio, sync: merged.sync };
@@ -165,6 +166,16 @@ function mergeInstruments(mine: Portfolio, theirs: Portfolio): Record<string, In
     const known = merged[id];
     const lead = newestTrade(theirs, id) - newestTrade(mine, id);
     if (!known || lead > 0 || (lead === 0 && plainText(instrument) > plainText(known))) merged[id] = instrument;
+  }
+  return merged;
+}
+
+/** Both devices' removed trades. Two copies of one are the broker's same record, so any fixed choice will do. */
+function mergeRemoved(mine: Record<string, TradeVersion>, theirs: Record<string, TradeVersion>): Record<string, TradeVersion> {
+  const merged = { ...mine };
+  for (const [id, version] of Object.entries(theirs)) {
+    const known = merged[id];
+    if (!known || plainText(version) > plainText(known)) merged[id] = version;
   }
   return merged;
 }

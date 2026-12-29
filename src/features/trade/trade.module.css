@@ -13,3 +13,9 @@
 .cashChoice { min-height: 44px; display: flex; align-items: center; gap: 10px; font-size: 16px; }
 .cashChoice span { flex: 1; }
 .cashChoice input { width: 24px; height: 24px; accent-color: var(--up); }
+.compare { width: 100%; margin-bottom: 12px; border-collapse: collapse; font-size: 15px; }
+.compare th, .compare td { padding: 7px 0 7px 12px; text-align: right; font-weight: 700; border-top: 1px solid var(--card-raised); overflow-wrap: anywhere; }
+.compare th { font-weight: 400; color: var(--muted); }
+.compare th:first-child { padding-left: 0; text-align: left; }
+.compare thead th { border-top: 0; }
+.compare td:last-child { color: var(--mark); }

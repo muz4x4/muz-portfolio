@@ -66,14 +66,22 @@ test('Back leads Home from every screen, and never out of the app', async ({ app
   await expect(holdings).toBeVisible();
 });
 
-test('a change can be undone from Home', async ({ app }) => {
+test('a change can be undone from the bar that follows it, or later from the list', async ({ app }) => {
   await app.getByRole('button', { name: /Do it later/ }).click();
   await enterCash(app, '1,234.56');
   await show(app, 'home');
+  const cash = app.getByRole('main').getByRole('button', { name: /^Cash.*1,234\.56/ });
+  await expect(cash).toBeVisible();
   await app.getByRole('button', { name: 'Undo' }).click();
-  await expect(app.getByText('$1,234.56')).toHaveCount(0);
+  await expect(cash).toHaveCount(0);
   await app.getByRole('button', { name: 'Redo' }).click();
-  await expect(app.getByText('$1,234.56').first()).toBeVisible();
+  await expect(cash).toBeVisible();
+  await app.getByRole('button', { name: 'Dismiss' }).click();
+  await expect(app.getByRole('button', { name: 'Undo' })).toHaveCount(0);
+  await show(app, 'changes');
+  await app.getByRole('button', { name: 'Go back' }).click();
+  await show(app, 'home');
+  await expect(cash).toHaveCount(0);
 });
 
 test('a 1D graph fills its width, whichever hours have prices', async ({ app }) => {

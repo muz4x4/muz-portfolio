@@ -27,7 +27,9 @@ import { StockScreen } from './stock/StockScreen';
 import { TradesScreen } from './stock/TradesScreen';
 import { TypedPriceScreen } from './stock/TypedPriceScreen';
 import { TickerScreen } from './ticker/TickerScreen';
-import { EditTradeScreen, TradeScreen } from './trade/TradeScreen';
+import { EditTradeScreen } from './trade/EditTradeScreen';
+import { TradeScreen } from './trade/TradeScreen';
+import { UserChangesScreen } from './trade/UserChangesScreen';
 import { WatchlistScreen } from './watchlist/WatchlistScreen';
 
 /** Room for Home and a second screen side by side, as on an iPad. */
@@ -62,7 +64,7 @@ function Shell() {
           // A new key means every screen starts afresh when switching to or from the demo.
           : <Screens key={workspace.mode} />}
       </Activity>
-      {!isSettingUp && <Notices />}
+      {!isSettingUp && <Notices key={workspace.mode} />}
       {!isSettingUp && <BackupReminder />}
       {!isSettingUp && <ResumeBackup />}
       <SaveProblem />
@@ -140,6 +142,8 @@ function Content({ route, isBeside }: { route: Route; isBeside: boolean }) {
       return <AddMovementScreen />;
     case 'load-files':
       return <LoadFilesScreen />;
+    case 'changes':
+      return <UserChangesScreen />;
     case 'watchlist':
       return <WatchlistScreen />;
     case 'backup':

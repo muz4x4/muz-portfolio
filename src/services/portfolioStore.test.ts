@@ -96,3 +96,20 @@ it('can’t undo past a restore', async () => {
   await store.undo();
   expect(store.get().portfolio).toBe(EMPTY_PORTFOLIO);
 });
+
+it('undoes and redoes several changes in one go, and keeps when each was made', async () => {
+  let time = 0;
+  const state = { portfolio: EMPTY_PORTFOLIO, backup: NEVER_CHANGED, sync: EMPTY_SYNC_RECORD };
+  const store = createPortfolioStore(createMemoryRepository(state), state, () => (time += 10));
+  const balances = () => store.get().portfolio.cashEntries.map(({ balance }) => balance);
+  for (const balance of [1, 2, 3]) await store.edit((data) => ({ ...data, cashEntries: [...data.cashEntries, { id: `c${balance}`, balance, enteredAt: balance, note: null }] }));
+  const times = store.steps.get().past.map(({ at }) => at);
+  await store.undo(2);
+  expect([balances(), store.steps.get().undone.map(({ at }) => at)]).toEqual([[1], [times[2], times[1]]]);
+  await store.redo();
+  expect(balances()).toEqual([1, 2]);
+  await store.redo(5);
+  expect([balances(), store.steps.get().past.map(({ at }) => at)]).toEqual([[1, 2, 3], times]);
+  await store.undo(99);
+  expect([balances(), store.steps.get().past]).toEqual([[], []]);
+});

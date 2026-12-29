@@ -1,7 +1,7 @@
 import { latestCash } from './portfolio';
 import { checkTrades } from './position';
-import type { Clash, SetAsideTrade, TradeVersion, UserData } from './syncRecord';
-import type { CashEntry, Instrument, IsoDate, Movement, Portfolio, Timestamp, Trade, TypedPrice } from './types';
+import type { Clash, SetAsideTrade, UserData } from './syncRecord';
+import type { CashEntry, Instrument, IsoDate, Movement, Portfolio, Timestamp, Trade, TradeVersion, TypedPrice } from './types';
 import type { Noted, Single, Versions } from './versions';
 
 /**
@@ -21,6 +21,7 @@ export interface Parts {
   watchlist: Single<string[]>;
   cashFile: Single<IsoDate | null>;
   instruments: Record<string, Instrument>;
+  removed: Record<string, TradeVersion>;
 }
 
 export function takeApart({ portfolio, sync }: UserData): Parts {
@@ -53,6 +54,7 @@ export function takeApart({ portfolio, sync }: UserData): Parts {
     // Before version 0.6.0 nothing noted when a cash file was loaded.
     cashFile: { value: portfolio.cashFileOn, changedAt: sync.noted.cashFile ?? (portfolio.cashFileOn === null ? null : 0), earlier: sync.earlier.cashFile },
     instruments: portfolio.instruments,
+    removed: portfolio.removedTrades,
   };
 }
 
@@ -80,6 +82,8 @@ export function putTogether(parts: Parts, clashes: readonly Clash[]): UserData {
     typedPrices: keepUsed(parts.prices.items),
     brokerNames: Object.fromEntries(Object.entries(parts.names.items).filter(([, id]) => used.has(id))),
     cashFileOn: parts.cashFile.value,
+    // One that is back in the list is no longer removed.
+    removedTrades: Object.fromEntries(Object.entries(parts.removed).filter(([id]) => !Object.hasOwn(trades.changed, id))),
     changes: {
       trades: trades.changed, deletedTrades: trades.deleted, movements: movements.changed, deletedMovements: movements.deleted, watchlist: parts.watchlist.changedAt,
     },

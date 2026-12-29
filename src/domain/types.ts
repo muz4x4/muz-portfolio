@@ -48,6 +48,17 @@ export interface Trade {
   source: EntrySource;
   /** Also decides the order of trades on one day. For a trade from a file, it is when the trade happened. */
   enteredAt: Timestamp;
+  /** What the broker's file gave, if the user has corrected it since. */
+  original?: BrokerValues;
+}
+
+/** The parts of a trade that the user can change. */
+export type BrokerValues = Pick<Trade, 'side' | 'units' | 'priceEach' | 'totalHome' | 'date' | 'reference'>;
+
+/** A trade that can stand by itself, with the details of its stock. */
+export interface TradeVersion {
+  trade: Trade;
+  instrument: Instrument;
 }
 
 export type MovementKind = 'money-in' | 'money-out' | 'dividend' | 'other';
@@ -92,6 +103,8 @@ export interface Portfolio {
   brokerNames: Record<string, string>;
   /** The last day the broker's cash file covers. Null until one is loaded. */
   cashFileOn: IsoDate | null;
+  /** Trades from the broker's files that the user deleted, as the file gave them, by trade id. So they can be put back. */
+  removedTrades: Record<string, TradeVersion>;
   changes: ChangeLog;
 }
 

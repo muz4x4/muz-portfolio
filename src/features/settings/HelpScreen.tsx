@@ -19,7 +19,7 @@ const SECTIONS: Section[] = [
       ['What’s left out', 'Tax and debts. Dividends and fees never count in a stock’s gain. They show on Money in and out when they come from a file or you type them.'],
       ['Where your data is', 'Only on this device, unless you connect Google Drive, which holds a locked copy. The Statement inbox, if you make one, is a sheet in your Drive that isn’t locked. Clearing browser data or losing the device loses it, unless you have a backup.'],
       ['Offline', 'The app opens with the last known prices and every change is saved on this device. Prices and any sync catch up when you’re back online.'],
-      ['Updating', 'New versions download by themselves, and the app switches by itself when you open it, come back to it, or haven’t touched it for 10 seconds. It waits if you’re in the middle of something. When the version on Home turns blue, you can tap it to switch at once.'],
+      ['Updating', 'New versions download by themselves, and the app switches by itself when you open it, come back to it, or haven’t touched it for 10 seconds. It waits if you’re in the middle of something. When the version on Home turns blue, tap it to choose Update or Later.'],
     ],
   },
   {
@@ -39,7 +39,8 @@ const SECTIONS: Section[] = [
       ['Adding by hand', 'Tap the gear at the top of Home, then Add a trade. Start typing the stock’s name or ticker, and pick it. Choose Already hold for something you owned before using this app, and Buy or Sell for new trades. Use the total in Australian dollars from your broker.'],
       ['Gains over time', 'A holding added with Already hold counts from the day you choose, because the app can’t know what it did before. To see further back, load your broker’s files or add the real buys with their dates.'],
       ['Stocks you’ve sold', 'A stock you no longer hold moves to No longer held on Home, under your holdings. Tap that line to open the list, and a stock to see its graph, buys and sells, and final profit. Brokerage is included. Dividends aren’t.'],
-      ['Undo and redo', 'After a change, Undo and Redo appear at the top of Home. They last until you close the app, and don’t cover a restore.'],
+      ['Undo', 'After a change, a small bar at the bottom says what changed, with Undo. It goes away by itself, or swipe it away. To undo later, tap the gear, then Changes. It lists each change with its time, so you can go back to before any one of them, or bring it back. The list lasts until you close the app or another device’s changes arrive, and doesn’t cover a restore.'],
+      ['Changing a trade from your broker', 'Open the stock, My buys and sells, and tap the trade. To change it, tap “correct this trade” in the small print. The app keeps your broker’s figures. To return to them, tap the gear, Changes, then Put back. Those stay listed after you close the app.'],
       ['A share split', 'Units don’t change by themselves. Edit the trades to the new number of units and keep the totals.'],
     ],
   },
