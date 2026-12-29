@@ -1,62 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Actions, Button, Icon, MainAction, Message, Note, Row, ScreenHeader, SectionTitle, Stack } from '../../ui';
-import { BackupSteps } from '../backups/BackupScreen';
-import { PassphraseForm } from '../backups/PassphraseForm';
-import { RestoreSteps } from '../backups/RestoreScreen';
-import { DriveSteps } from '../drive/DriveScreen';
-import { EmailStatementsStep } from '../drive/EmailSteps';
-import { useApp, usePortfolio, useStore, useWorkspace } from '../hooks';
+import { useEffect, useRef, useState } from 'react';
+import { Actions, Button, MainAction, Message, ScreenHeader } from '../../ui';
+import { useApp } from '../hooks';
 import { go } from '../router';
-import { KeyForm } from '../settings/KeyForm';
-import { OwnRiskLine } from '../OwnRiskLine';
-import { WatchlistEditor } from '../watchlist/WatchlistScreen';
-import { installStepsHere } from './installSteps';
 import styles from './setup.module.css';
-import { StocksStep } from './StocksStep';
-
-export interface StepProps {
-  next(): void;
-  /**
-   * True while the step is part-way through a longer task, such as loading files or adding a stock. The guide's own
-   * buttons are hidden then, so Next can't be mistaken for the button that saves the task.
-   */
-  isInTask: boolean;
-  setIsInTask(isInTask: boolean): void;
-}
-
-interface Step {
-  title: string;
-  intro: string;
-  /** For the overview: why it's worth doing, and roughly how long it takes. */
-  why: string;
-  minutes: string;
-  Body(props: StepProps): ReactNode;
-  /** Shown as already ticked, so nothing is asked for twice. */
-  useIsDone(): boolean;
-  /** Set when the step says so itself, so it isn't said twice. */
-  saysWhenDone?: boolean;
-  /**
-   * What the Next button says until the step is done, for steps with a main button of their own.
-   * Next becomes the main button once they are.
-   */
-  nextUntilDone?: string;
-}
-
-const SKIP = 'Skip for now';
-
-const STEPS: Step[] = [
-  { title: 'Keep it handy', why: 'Puts the app on your Home Screen, so your data stays in one place.', minutes: '1 min', intro: 'Do this first. The browser and the icon keep separate data, so always open it the same way.', Body: InstallStep, useIsDone: () => installStepsHere().length === 0 },
-  { title: 'New here, or restoring?', why: 'Start fresh, look around the demo, or bring back a backup.', minutes: 'Under 1 min', intro: 'Restoring brings back everything except your price keys.', Body: StartStep, useIsDone: useHasData, nextUntilDone: 'Next' },
-  { title: 'Live US prices', why: 'A free Finnhub key gives you stock prices as they move. Needs an email.', minutes: '3 min', intro: 'A free Finnhub key.', Body: () => <KeyForm name="finnhub" />, useIsDone: () => useStore(useApp().keys).finnhub, saysWhenDone: true, nextUntilDone: SKIP },
-  { title: 'History and exchange rate', why: 'A free Twelve Data key draws the graphs and turns US dollars into Australian dollars. Needs an email.', minutes: '3 min', intro: 'A free Twelve Data key.', Body: () => <KeyForm name="twelveData" />, useIsDone: () => useStore(useApp().keys).twelveData, saysWhenDone: true, nextUntilDone: SKIP },
-  { title: 'Choose a passphrase', why: 'Locks your backups, so only you can open them.', minutes: '1 min', intro: 'It locks your backups.', Body: PassphraseStep, useIsDone: useHasPassphrase, saysWhenDone: true, nextUntilDone: SKIP },
-  { title: 'Your stocks and cash', why: 'Loads what you own from your broker’s files, or you type it in.', minutes: '5 to 10 min', intro: 'Load your broker’s files, or type in what you hold today.', Body: StocksStep, useIsDone: useHasData, nextUntilDone: SKIP },
-  { title: 'Watchlist', why: 'Follows prices of things you don’t own.', minutes: '1 min', intro: 'Prices you want to follow for things you don’t own. You can skip this and add them later.', Body: WatchlistEditor, useIsDone: () => usePortfolio().watchlist.length > 0, nextUntilDone: SKIP },
-  { title: 'Make your first backup', why: 'A safe copy, in case you lose this device.', minutes: '1 min', intro: 'A safe copy of all you’ve entered.', Body: FirstBackupStep, useIsDone: () => useStore(useWorkspace().portfolio).backup.lastBackupAt !== null, nextUntilDone: SKIP },
-  { title: 'Load statements from email automatically', why: 'For IG Australia, with your own paid Claude account. Otherwise skip it.', minutes: '10 min', intro: 'Optional. You can do it later from Settings.', Body: EmailStatementsStep, useIsDone: () => useStore(useWorkspace().choices).loadsStatements, nextUntilDone: 'Finish without it' },
-];
-
-const RESTORE_STEP = STEPS.findIndex((step) => step.Body === StartStep);
+import { Overview } from './SetupOverview';
+import { PassphraseStep } from './stepBodies';
+import { STEPS, type Step } from './steps';
 
 /** One step per screen. Every step can be skipped, and closing the app loses nothing. */
 export function SetupGuide({ step }: { step: number }) {
@@ -112,60 +61,6 @@ export function SetupGuide({ step }: { step: number }) {
   );
 }
 
-/** Every step at a glance, so nobody starts without knowing what is coming. */
-function Overview({ now, onShow, onLeave }: { now: number; onShow(position: number): void; onLeave(): void }) {
-  const isStarted = now > 0;
-  return (
-    <>
-      <ScreenHeader title={isStarted ? 'All the steps' : 'Welcome to Muz Portfolio'} subtitle={isStarted ? 'Tap one to go to it.' : 'Look around first, or set it up now.'} />
-      <Note>Live prices, gains and your total in Australian dollars, with no ads and no tracking. You can skip any step, stop whenever you like, and come back to it.</Note>
-      {!isStarted && <WelcomeChoices onShow={onShow} />}
-      {!isStarted && <SectionTitle title="What setup covers" note={`${STEPS.length} steps, 15 to 30 min`} />}
-      <ol className={styles.overview}>
-        {STEPS.map((step, position) => <OverviewRow key={step.title} step={step} position={position} isNow={isStarted && position === now} onShow={onShow} />)}
-      </ol>
-      <Actions>
-        {isStarted && <Button onClick={() => onShow(now)}>Back to step {now + 1}</Button>}
-        <Button look="link" onClick={onLeave}>Do it later</Button>
-      </Actions>
-      {!isStarted && <Note><OwnRiskLine /></Note>}
-    </>
-  );
-}
-
-/** The first thing a new user sees, so the demo is as easy to find as setting up. */
-function WelcomeChoices({ onShow }: { onShow(position: number): void }) {
-  const app = useApp();
-  // Restored data belongs in the icon's own copy of the app, so a browser is sent to add the icon first.
-  const restoreFrom = installStepsHere().length > 0 ? 0 : RESTORE_STEP;
-  return (
-    <div className={styles.choices}>
-      <button type="button" data-choice="demo" onClick={() => void app.enterDemo()}>
-        <Icon name="play" size={28} /><span><strong>Try the demo</strong>See how it works with made-up data</span>
-      </button>
-      <button type="button" data-choice="setup" onClick={() => onShow(0)}>
-        <Icon name="guide" size={28} /><span><strong>Set up</strong>Use it for your own portfolio</span>
-      </button>
-      <button type="button" onClick={() => onShow(restoreFrom)}>
-        <Icon name="file" size={28} /><span><strong>Restore</strong>From a backup or your other device</span>
-      </button>
-    </div>
-  );
-}
-
-function OverviewRow({ step, position, isNow, onShow }: { step: Step; position: number; isNow: boolean; onShow(position: number): void }) {
-  const isDone = step.useIsDone();
-  return (
-    <li>
-      <button type="button" aria-current={isNow ? 'step' : undefined} onClick={() => onShow(position)}>
-        <span className={styles.number} data-done={isDone}>{isDone ? <Icon name="tick" size={18} weight={3} /> : position + 1}</span>
-        <span className={styles.what}><strong>{step.title}</strong><span>{step.why}</span></span>
-        <span className={styles.time}>{isDone ? 'Done' : step.minutes}</span>
-      </button>
-    </li>
-  );
-}
-
 /** One component instance per step, so the hooks in `useIsDone` never change order. */
 function StepScreen({ step, position, onMove, onFinish, onLeave, onOverview }: { step: Step; position: number; onMove(by: 1 | -1): void; onFinish(): void; onLeave(): void; onOverview(): void }) {
   const { title, intro, Body, useIsDone, saysWhenDone, nextUntilDone } = step;
@@ -190,70 +85,5 @@ function StepScreen({ step, position, onMove, onFinish, onLeave, onOverview }: {
         <Button look={isNextMain ? 'primary' : 'raised'} onClick={next}>{isNextMain ? (isLast ? 'Finish' : 'Next') : nextUntilDone}</Button>
       </MainAction>}
     </>
-  );
-}
-
-function useHasData(): boolean {
-  const { trades, cashEntries } = usePortfolio();
-  return trades.length + cashEntries.length > 0;
-}
-
-function useHasPassphrase(): boolean {
-  return useStore(useApp().backups.hasPassphrase);
-}
-
-function InstallStep() {
-  const steps = installStepsHere();
-  return (
-    <>
-      {steps.length > 0 && (
-        <Stack>
-          <ol style={{ margin: 0, paddingLeft: 22, fontSize: 17, lineHeight: 1.4, display: 'grid', gap: 12 }}>
-            {steps.map((step) => <li key={step}>{step}</li>)}
-          </ol>
-        </Stack>
-      )}
-      <Note>Everything you enter stays on this device, and there’s no account. The price companies see which stocks you ask about, never how many you hold.</Note>
-    </>
-  );
-}
-
-function StartStep({ next, isInTask: isRestoring, setIsInTask: setIsRestoring }: StepProps) {
-  const app = useApp();
-  if (isRestoring) {
-    return (
-      <>
-        <RestoreSteps onRestored={() => { setIsRestoring(false); next(); }} />
-        <Actions><Button look="link" onClick={() => setIsRestoring(false)}>Don’t restore</Button></Actions>
-      </>
-    );
-  }
-  return (
-    <>
-      <Row icon="guide" title="I’m new" detail="Set up from scratch" onClick={next} />
-      <Row icon="play" title="Look around first" detail="Opens the demo, with made-up data" onClick={() => void app.enterDemo()} />
-      <Row icon="file" title="Restore from a file" detail="iCloud Drive or this device" onClick={() => setIsRestoring(true)} />
-      {app.drive.isOffered && <><SectionTitle title="Used it on another device?" /><DriveSteps isInGuide onJoined={next} /></>}
-    </>
-  );
-}
-
-/** Drive if the user wants it, and a file either way. */
-function FirstBackupStep() {
-  const { isOffered } = useApp().drive;
-  return (
-    <>
-      {isOffered && <><SectionTitle title="Google Drive" note="Backs up by itself" /><DriveSteps isInGuide /><SectionTitle title="Or to a file" /></>}
-      <BackupSteps />
-    </>
-  );
-}
-
-function PassphraseStep() {
-  if (!useHasPassphrase()) return <PassphraseForm />;
-  return (
-    <Stack>
-      <Message tone="good"><strong style={{ display: 'block', fontSize: 20 }}>Passphrase set ✓</strong>It will lock every backup from this device. To change it later, go to Settings, then Back up.</Message>
-    </Stack>
   );
 }

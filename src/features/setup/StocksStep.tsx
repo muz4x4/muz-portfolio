@@ -5,7 +5,7 @@ import { usePortfolio, useWorkspace } from '../hooks';
 import { LoadFilesSteps } from '../load/LoadFilesSteps';
 import { emptyEntry, TradeForm } from '../trade/TradeForm';
 import { CashBox } from './CashBox';
-import type { StepProps } from './SetupGuide';
+import type { StepProps } from './stepBodies';
 
 /** More stocks than this are folded away, so what comes after them isn't pushed off the screen. */
 const MOST_LISTED = 4;
