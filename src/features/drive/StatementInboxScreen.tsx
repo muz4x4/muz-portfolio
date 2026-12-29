@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { openStatement, planInbox, type InboxItem } from '../../services';
-import { Actions, Button, Card, formatDate, Message, Note, Row, ScreenHeader, SectionTitle, Stack } from '../../ui';
+import { Actions, Button, formatDate, Message, Note, Row, ScreenHeader, SectionTitle, Stack } from '../../ui';
 import { useApp, usePortfolio, useStore, useWorkspace } from '../hooks';
 import { LoadFilesSteps } from '../load/LoadFilesSteps';
 import { go, goBack } from '../router';
+import { AutomaticSwitch } from './AutomaticSwitch';
+import { EmailSteps } from './EmailSteps';
 import { InboxStatement } from './InboxStatement';
 import { DriveProblem, useNeedsSignIn } from './SignInButton';
 import { countOf, describeState } from './statementText';
@@ -58,6 +60,7 @@ function Inbox({ onOpen }: { onOpen(item: InboxItem): void }) {
   const isHidden = useStore(areAmountsHidden);
   const [problem, setProblem] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(true);
+  const [isGuideOpen, setIsGuideOpen] = useState(false);
   const needsSignIn = useNeedsSignIn();
   const plan = useMemo(
     () => planInbox(portfolio, contents?.statements ?? [], { accounts: choices.accounts, done: choices.doneStatements }, 0),
@@ -98,7 +101,7 @@ function Inbox({ onOpen }: { onOpen(item: InboxItem): void }) {
       <DriveProblem problem={problem} />
       {contents && (
         <>
-          <Automatic />
+          <AutomaticSwitch />
           <SectionTitle title="Waiting" note={waiting.length === 0 ? '' : 'Oldest first'} />
           {waiting.length === 0 && <Note>Nothing is waiting.</Note>}
           {waiting.map((item) => <Statement key={item.checksum} item={item} isHidden={isHidden} onOpen={onOpen} />)}
@@ -113,6 +116,8 @@ function Inbox({ onOpen }: { onOpen(item: InboxItem): void }) {
       {contents && contents.unreadable.length > 0 && (
         <Stack><Message tone="warning">{countOf(contents.unreadable.length, 'row')} failed a check, so nothing on {contents.unreadable.length === 1 ? 'it' : 'them'} can be used: {contents.unreadable.join(', ')}.</Message></Stack>
       )}
+      <Actions><Button look="link" aria-expanded={isGuideOpen} onClick={() => setIsGuideOpen(!isGuideOpen)}>{isGuideOpen ? 'Hide the steps' : 'How to load statements from email automatically'}</Button></Actions>
+      {isGuideOpen && <EmailSteps />}
       {settled.length > 0 && <SectionTitle title="Done" note="Newest first" />}
       {settled.map((item) => <Statement key={item.checksum} item={item} isHidden={isHidden} onOpen={onOpen} />)}
     </>
@@ -121,26 +126,6 @@ function Inbox({ onOpen }: { onOpen(item: InboxItem): void }) {
 
 function Statement({ item, isHidden, onOpen }: { item: InboxItem; isHidden: boolean; onOpen(item: InboxItem): void }) {
   return <Row title={formatDate(item.statement.printedOn)} detail={describeState(item, isHidden)} onClick={() => onOpen(item)} />;
-}
-
-function Automatic() {
-  const { statements } = useApp();
-  const { choices } = useWorkspace();
-  const { loadsStatements } = useStore(choices);
-  function change(isOn: boolean): void {
-    choices.change({ loadsStatements: isOn });
-    if (isOn) void statements.check().catch(() => undefined);
-  }
-  return (
-    <div style={{ paddingTop: 12 }}>
-      <Card>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 44 }}>
-          <input type="checkbox" checked={loadsStatements} onChange={(event) => change(event.target.checked)} />
-          <span><strong style={{ fontSize: 17 }}>Load clean statements by themselves</strong><br />Only when every stock is known and the cash agrees to the cent. You’ll see a message with Undo. Anything unclear waits for you.</span>
-        </label>
-      </Card>
-    </div>
-  );
 }
 
 function textOf(error: unknown): string {

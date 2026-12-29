@@ -4,6 +4,7 @@ import { BackupSteps } from '../backups/BackupScreen';
 import { PassphraseForm } from '../backups/PassphraseForm';
 import { RestoreSteps } from '../backups/RestoreScreen';
 import { DriveSteps } from '../drive/DriveScreen';
+import { EmailStatementsStep } from '../drive/EmailSteps';
 import { useApp, usePortfolio, useStore, useWorkspace } from '../hooks';
 import { go } from '../router';
 import { KeyForm } from '../settings/KeyForm';
@@ -51,7 +52,8 @@ const STEPS: Step[] = [
   { title: 'Choose a passphrase', why: 'Locks your backups, so only you can open them.', minutes: '1 min', intro: 'It locks your backups.', Body: PassphraseStep, useIsDone: useHasPassphrase, saysWhenDone: true, nextUntilDone: SKIP },
   { title: 'Your stocks and cash', why: 'Loads what you own from your broker’s files, or you type it in.', minutes: '5 to 10 min', intro: 'Load your broker’s files, or type in what you hold today.', Body: StocksStep, useIsDone: useHasData, nextUntilDone: SKIP },
   { title: 'Watchlist', why: 'Follows prices of things you don’t own.', minutes: '1 min', intro: 'Prices you want to follow for things you don’t own. You can skip this and add them later.', Body: WatchlistEditor, useIsDone: () => usePortfolio().watchlist.length > 0, nextUntilDone: SKIP },
-  { title: 'Make your first backup', why: 'A safe copy, in case you lose this device.', minutes: '1 min', intro: 'Then you’re ready to go.', Body: FirstBackupStep, useIsDone: () => useStore(useWorkspace().portfolio).backup.lastBackupAt !== null, nextUntilDone: 'Finish without a backup' },
+  { title: 'Make your first backup', why: 'A safe copy, in case you lose this device.', minutes: '1 min', intro: 'A safe copy of all you’ve entered.', Body: FirstBackupStep, useIsDone: () => useStore(useWorkspace().portfolio).backup.lastBackupAt !== null, nextUntilDone: SKIP },
+  { title: 'Load statements from email automatically', why: 'For IG Australia, with your own paid Claude account. Otherwise skip it.', minutes: '10 min', intro: 'Optional. You can do it later from Settings.', Body: EmailStatementsStep, useIsDone: () => useStore(useWorkspace().choices).loadsStatements, nextUntilDone: 'Finish without it' },
 ];
 
 const RESTORE_STEP = STEPS.findIndex((step) => step.Body === StartStep);
@@ -112,7 +114,7 @@ function Overview({ now, onShow, onFinish }: { now: number; onShow(position: num
       <ScreenHeader title={isStarted ? 'All the steps' : 'Welcome to Muz Portfolio'} subtitle={isStarted ? 'Tap one to go to it.' : 'Look around first, or set it up now.'} />
       <Note>Live prices, gains and your total in Australian dollars, with no ads and no tracking. You can skip any step, stop whenever you like, and come back to it.</Note>
       {!isStarted && <WelcomeChoices onShow={onShow} />}
-      {!isStarted && <SectionTitle title="What setup covers" note={`${STEPS.length} steps, 15 to 20 min`} />}
+      {!isStarted && <SectionTitle title="What setup covers" note={`${STEPS.length} steps, 15 to 30 min`} />}
       <ol className={styles.overview}>
         {STEPS.map((step, position) => <OverviewRow key={step.title} step={step} position={position} isNow={isStarted && position === now} onShow={onShow} />)}
       </ol>

@@ -31,8 +31,9 @@ Agreed with Muz on 27 December 2026. Sections below describe the whole app, so c
 7. **0.9.0:** statements loaded by themselves from a Google Sheet (Muz, 29 December 2026; section 4).
 8. **0.10.0:** safer trade edits (Muz, 29 December 2026; section 2).
 9. **0.11.0:** IG screenshots loaded several at a time (Muz, 29 December 2026; section 4).
-10. **Next:** an export for an assistant to read, and assets and net worth.
-11. **Later:** help with raising cash, and pairs trading.
+10. **0.12.0:** steps for loading statements from email, in setup and Settings (Muz, 29 December 2026).
+11. **Next:** an export for an assistant to read, and assets and net worth.
+12. **Later:** help with raising cash, and pairs trading.
 
 ## 2. Screens
 
@@ -135,7 +136,8 @@ A step-by-step guide opens on first use, for every user. One step per screen, in
 6. **Choose where backups go:** a file on the device or iCloud Drive, which needs no account, or Google Drive.
 7. **Positions and cash:** by hand or from a file.
 8. **Assets and watchlist.**
-9. **First backup.** Ends on the holdings screen.
+9. **First backup.**
+10. **Load statements from email automatically** (Muz, 29 December 2026). Optional, and last because it needs Google Drive. The same steps are on the Statement inbox. They are the user's own Gmail filter, connectors and Claude, started by the words in `claudePrompt.ts`, which rely on `scripts/read-statement.ts` keeping its output. It needs a paid Claude plan and IG Australia. UNVERIFIED with those words on another person's account.
 
 Rules:
 - Start with an overview of every step: what it is for and how long it takes. It can be opened again from any step.
