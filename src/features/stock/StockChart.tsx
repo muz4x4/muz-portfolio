@@ -1,5 +1,5 @@
 import { lazy, Suspense, useMemo, useRef, useState } from 'react';
-import { type Instrument, type PricePoint, type Range } from '../../domain';
+import { isGold, type Instrument, type PricePoint, type Range } from '../../domain';
 import type { ChartHandle } from '../../ui/PriceChart';
 import { ChartTools } from '../charts/ChartTools';
 import { useApp, useIsOffline, useStore, useWorkspace } from '../hooks';
@@ -86,6 +86,7 @@ export function EmptyReason({ instrument, isLoading }: { instrument: Instrument;
   if (isLoading) return <>Getting prices…</>;
   if (instrument.priceSource === 'typed') return <>No chart, because you type this price yourself.</>;
   if (!market.hasHistory) return <>Charts need a free Twelve Data key. Add one in Settings, Price keys.</>;
+  if (isGold(instrument)) return <>No free source has gold minute by minute, so 1D fills in while the app is open. Try a longer range.</>;
   if (isOffline) return <>You’re offline, and these prices aren’t on this device yet. Try a longer range.</>;
   return <>No history for this yet. New stocks and long lists can take a few minutes.</>;
 }

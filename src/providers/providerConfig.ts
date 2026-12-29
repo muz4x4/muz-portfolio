@@ -1,4 +1,5 @@
-import { createCoinbaseQuotes } from './coinbase';
+import { isGold, type Instrument } from '../domain';
+import { createCoinbaseQuotes, createGoldHistory } from './coinbase';
 import { createDemoMarket } from './demoMarket';
 import { createFinnhubQuotes, createFinnhubSearch } from './finnhub';
 import { createFrankfurter } from './frankfurter';
@@ -28,10 +29,19 @@ export function realProviders({ finnhub, twelveData }: ProviderKeys): ProviderSe
   return {
     cryptoQuotes: [createKrakenQuotes, createCoinbaseQuotes],
     stockQuotes: finnhub ? [createFinnhubQuotes(finnhub)] : [],
-    history: twelve,
+    history: twelve && withGold(twelve),
     rates: twelve ? [twelve, frankfurter] : [frankfurter],
     rateHistory: frankfurter,
     search: finnhub ? createFinnhubSearch(finnhub) : null,
+  };
+}
+
+function withGold(others: HistoryProvider): HistoryProvider {
+  const gold = createGoldHistory();
+  const sourceOf = (instrument: Instrument) => (isGold(instrument) ? gold : others);
+  return {
+    daily: (instrument, from) => sourceOf(instrument).daily(instrument, from),
+    intraday: (instrument, days) => sourceOf(instrument).intraday(instrument, days),
   };
 }
 

@@ -1,0 +1,120 @@
+// @vitest-environment jsdom
+import 'fake-indexeddb/auto';
+import { act, cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { startApp, type AppServices } from '../services';
+import { App } from './App';
+import { CrashScreen } from './CrashScreen';
+import { routeAddress, type Route } from './router';
+
+/** The whole app in its demo, so every screen is drawn with real services and made-up data. */
+vi.mock('../ui/PriceChart', () => ({ default: ({ label }: { label: string }) => <div role="img" aria-label={label} /> }));
+vi.mock('../ui/AnalysisChart', () => ({ default: ({ label }: { label: string }) => <div role="img" aria-label={label} /> }));
+
+let services: AppServices;
+
+beforeAll(async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => undefined, removeEventListener: () => undefined }));
+  vi.stubGlobal('fetch', () => Promise.reject(new Error('Tests never use the network')));
+  Element.prototype.scrollTo = () => undefined;
+  Element.prototype.scrollIntoView = () => undefined;
+  services = await startApp('0.0.0');
+  await services.enterDemo();
+});
+beforeEach(() => {
+  location.hash = '#/home';
+});
+afterEach(cleanup);
+
+async function open(route: Route): Promise<void> {
+  location.hash = routeAddress(route);
+  await act(async () => { render(<CrashScreen><App services={services} /></CrashScreen>); });
+}
+
+describe('every screen opens', () => {
+  const stock = 'stock:DEMO1';
+  const coin = 'crypto:BTC/USD';
+  const screens: [Route, RegExp][] = [
+    [{ screen: 'home' }, /^Cash$/],
+    [{ screen: 'trade' }, /^Trade|Add a trade/],
+    [{ screen: 'cash' }, /In your portfolio now/],
+    [{ screen: 'money' }, /Money in and out/],
+    [{ screen: 'add-movement' }, /Amount/],
+    [{ screen: 'load-files' }, /Load files/],
+    [{ screen: 'watchlist' }, /Add a price to follow/],
+    [{ screen: 'backup' }, /Back up/],
+    [{ screen: 'restore' }, /Restore/],
+    [{ screen: 'settings' }, /Settings/],
+    [{ screen: 'keys' }, /Price keys/],
+    [{ screen: 'help' }, /Your profit figures/],
+    [{ screen: 'drive' }, /Google Drive/],
+    [{ screen: 'ig-check' }, /IG check/],
+    [{ screen: 'stock', id: stock }, /Ticker display/],
+    [{ screen: 'stock', id: coin }, /In US\$/],
+    [{ screen: 'analyse', id: stock }, /Close/],
+    [{ screen: 'ticker', id: coin }, /Minimise/],
+    [{ screen: 'trades', id: stock }, /buys and sells/],
+    [{ screen: 'typed-price', id: stock }, /Price of DEMO1/],
+    [{ screen: 'trade-in', id: stock }, /You hold/],
+    [{ screen: 'graph', id: 'value' }, /Portfolio value/],
+    [{ screen: 'graph', id: 'profit' }, /Profit and loss/],
+    [{ screen: 'graph', id: 'cash' }, /^Cash$/],
+    [{ screen: 'stock', id: 'stock:GONE' }, /isn’t in your portfolio any more/],
+  ];
+  it.each(screens)('%o', async (route, text) => {
+    await open(route);
+    expect((await screen.findAllByText(text)).length).toBeGreaterThan(0);
+    expect(screen.queryByText('Something went wrong')).toBeNull();
+  });
+});
+
+describe('Home', () => {
+  it('hides every amount with one tap, and shows them again', async () => {
+    const user = userEvent.setup();
+    /** The watchlist's prices are public, so they always show. */
+    const own = () => document.body.textContent.split('Watching')[0];
+    await open({ screen: 'home' });
+    expect(own()).toMatch(/A\$\d/);
+    await user.click(screen.getByRole('button', { name: /hide/i }));
+    expect(own()).not.toMatch(/A\$\d/);
+    await user.click(screen.getByRole('button', { name: /show/i }));
+    expect(own()).toMatch(/A\$\d/);
+  });
+
+  it('follows the range that was tapped', async () => {
+    await open({ screen: 'home' });
+    await userEvent.click(screen.getByRole('button', { name: '1M' }));
+    expect(services.range.get()).toBe('1M');
+  });
+});
+
+it('saves a new cash balance to the cent, and undoes it', async () => {
+  const user = userEvent.setup();
+  await open({ screen: 'cash' });
+  await user.type(screen.getByLabelText('New cash balance, A$'), '1234.5');
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+  expect((await screen.findAllByText('A$1,234.50')).length).toBeGreaterThan(0);
+  await user.click(screen.getByRole('button', { name: 'Undo' }));
+  expect(screen.queryAllByText('A$1,234.50')).toHaveLength(0);
+});
+
+it('offers a way out when a screen breaks', async () => {
+  const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  const Broken = () => { throw new Error('Demo fault'); };
+  render(<CrashScreen><Broken /></CrashScreen>);
+  expect(screen.getByRole('button', { name: 'Go to Home' })).toBeTruthy();
+  expect(screen.getByText(/Your saved data hasn’t been changed/)).toBeTruthy();
+  expect(screen.getByText(/Demo fault/)).toBeTruthy();
+  quiet.mockRestore();
+});
+
+it('warns when a setting couldn’t be saved', async () => {
+  await open({ screen: 'home' });
+  const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => { throw new DOMException('Full', 'QuotaExceededError'); });
+  await userEvent.click(screen.getByRole('button', { name: '5D' }));
+  expect(await screen.findByRole('alertdialog', { name: 'That setting wasn’t saved' })).toBeTruthy();
+  put.mockRestore();
+  await userEvent.click(screen.getByRole('button', { name: 'OK' }));
+  expect(screen.queryByRole('alertdialog')).toBeNull();
+});

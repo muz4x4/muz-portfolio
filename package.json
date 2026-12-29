@@ -1,6 +1,6 @@
 {
   "name": "muz-portfolio",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
@@ -16,7 +16,7 @@
     "test": "vitest run",
     "privacy": "node scripts/check-personal-data.ts",
     "prepare": "git config core.hooksPath .githooks || true",
-    "check": "npm run typecheck && npm run lint && npm test && npm run build"
+    "check": "npm run typecheck && npm run lint && npm test && npm run build && node scripts/check-offline.ts"
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^6.0.0",

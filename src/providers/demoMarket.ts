@@ -1,5 +1,5 @@
 import {
-  addDays, createInstrument, exchangeDate, extendedDay, instrumentId, localDate, type CurrencyCode, type DailyClose, type DailySeries, type Instrument,
+  addDays, createInstrument, exchangeDate, extendedDay, instrumentId, isWeekend, localDate, type CurrencyCode, type DailyClose, type DailySeries, type Instrument,
   type IsoDate, type PricePoint, type Timestamp,
 } from '../domain';
 import type { HistoryProvider, QuoteProviderFactory, RateHistoryProvider, RateProvider, SymbolSearch } from './provider';
@@ -17,7 +17,7 @@ export const DEMO_COMPANIES = DEMO_PRICES.map((price, index) => ({
 }));
 
 /** In A$. */
-const COIN_PRICES: Record<string, number> = { BTC: 100_000, SOL: 200 };
+const COIN_PRICES: Record<string, number> = { BTC: 100_000, SOL: 200, XAU: 5_000 };
 const USD_PER_AUD = 0.7;
 const HISTORY_DAYS = 365 * 5 + 30;
 const TICK = 1_500;
@@ -68,11 +68,6 @@ function demoDay(instrument: Instrument, date: IsoDate, days: number): DailyClos
   const open = priceDaysAgo(instrument, days + 1);
   const reach = 0.012 * noise(seedOf(instrument) + days * 3);
   return { date, open, high: Math.max(open, close) * (1 + reach), low: Math.min(open, close) * (1 - reach), close, volume: volumeAt(instrument, days, 1) };
-}
-
-function isWeekend(date: IsoDate): boolean {
-  const day = new Date(`${date}T00:00:00Z`).getUTCDay();
-  return day === 0 || day === 6;
 }
 
 /** The latest weekday whose session has finished in New York. */

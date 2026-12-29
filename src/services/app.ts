@@ -48,6 +48,9 @@ export interface AppServices {
   /** Always the user's own data, even while the demo is showing. */
   drive: DriveSync;
   updates: Updates;
+  /** A choice, such as the range, is in use but couldn't be saved. */
+  isSettingUnsaved: Store<boolean>;
+  dismissUnsavedSetting(): void;
 }
 
 const SETTING = { finnhub: 'finnhubKey', twelveData: 'twelveDataKey' } as const;
@@ -58,7 +61,9 @@ export async function startApp(version: string): Promise<AppServices> {
   const settings = createSettingsStore(database);
   const { signIn, justSignedIn, problem: signInProblem } = await openGoogleSignIn(settings);
   const providerKeys = await readKeys(settings);
-  const choices = await createChoices(settings);
+  const isSettingUnsaved = createStore(false);
+  const onUnsaved = () => isSettingUnsaved.set(true);
+  const choices = await createChoices(settings, undefined, onUnsaved);
   /** Exchange rates are kept beside the prices of what the user follows. */
   const history = createSharedHistory(createHistoryCache(database), (id) => id.startsWith('rate:') || Object.hasOwn(real.portfolio.get().portfolio.instruments, id));
 
@@ -96,6 +101,8 @@ export async function startApp(version: string): Promise<AppServices> {
     if (isShowingReal) await show(real);
   }
 
+  const hideAmounts = remember(areAmountsHidden, (isHidden) => settings.set('hideAmounts', isHidden), onUnsaved);
+
   return {
     workspace,
     async enterDemo() {
@@ -120,15 +127,13 @@ export async function startApp(version: string): Promise<AppServices> {
       await changeKeys();
     },
     setupStep,
-    setSetupStep: remember(setupStep, (step) => settings.set('setupStep', step)),
+    setSetupStep: remember(setupStep, (step) => settings.set('setupStep', step), onUnsaved),
     areAmountsHidden,
     toggleAmounts() {
-      const isHidden = !areAmountsHidden.get();
-      areAmountsHidden.set(isHidden);
-      void settings.set('hideAmounts', isHidden);
+      hideAmounts(!areAmountsHidden.get());
     },
     range,
-    setRange: remember(range, (chosen) => settings.set('range', chosen)),
+    setRange: remember(range, (chosen) => settings.set('range', chosen), onUnsaved),
     chartOptions: { get: () => choices.get().chart, subscribe: choices.subscribe },
     setChartOptions: (chart) => choices.change({ chart }),
     analysisOptions: { get: () => choices.get().analysis, subscribe: choices.subscribe },
@@ -137,6 +142,8 @@ export async function startApp(version: string): Promise<AppServices> {
     unfinishedBackups,
     drive,
     updates: createUpdates(version, () => isAppResting() && !drive.isWorking() && drive.state.get().stage !== 'joining'),
+    isSettingUnsaved,
+    dismissUnsavedSetting: () => isSettingUnsaved.set(false),
   };
 }
 
@@ -165,9 +172,10 @@ function whichKeys(keys: ProviderKeys): Record<KeyName, boolean> {
   return { finnhub: keys.finnhub !== null, twelveData: keys.twelveData !== null };
 }
 
-function remember<T>(store: WritableStore<T>, save: (value: T) => Promise<void>): (value: T) => void {
+/** Uses a choice at once and saves it, saying so if that fails. */
+function remember<T>(store: WritableStore<T>, save: (value: T) => Promise<void>, onUnsaved: () => void): (value: T) => void {
   return (value) => {
     store.set(value);
-    void save(value);
+    save(value).catch(onUnsaved);
   };
 }

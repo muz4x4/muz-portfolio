@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './features/App';
+import { CrashScreen } from './features/CrashScreen';
 import { StartProblem } from './features/StartProblem';
 import { startApp, switchBeforeStart } from './services';
 import './ui/theme.css';
@@ -13,7 +14,7 @@ async function open(): Promise<void> {
   if (await switchBeforeStart()) return;
   try {
     const services = await startApp(__APP_VERSION__);
-    root.render(<StrictMode><App services={services} /></StrictMode>);
+    root.render(<StrictMode><CrashScreen><App services={services} /></CrashScreen></StrictMode>);
   } catch (error) {
     root.render(<StartProblem error={error} />);
   }

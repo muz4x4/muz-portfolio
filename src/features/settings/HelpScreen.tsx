@@ -79,7 +79,7 @@ const SECTIONS: Section[] = [
       ['Analyse a stock', 'Open a stock and tap Analyse for a full-screen chart with candlesticks, averages, Bollinger Bands and RSI. It also shows your holding’s value with each buy and sale, and compares stocks. Price alerts work only while the app is open.'],
       ['Before and after hours', 'These prices show separately and never count in your totals. Charts of those hours only hold prices the app saw while it was open.'],
       ['A price in amber', 'It’s old, or you typed it yourself. A missing price is left out of the total, never counted as zero.'],
-      ['Coins and exchange rates', 'A coin such as Bitcoin can be followed in US$, in A$, or both, as separate items. USD/AUD is what one US dollar costs in A$, and AUD/USD is the other way round.'],
+      ['Coins, gold and exchange rates', 'A coin such as Bitcoin can be followed in US$, in A$, or both, as separate items. So can gold, priced by the ounce. Its 1D graph only holds prices the app saw while it was open. USD/AUD is what one US dollar costs in A$, and AUD/USD is the other way round.'],
       ['Your watchlist', 'Settings, Watchlist adds and removes items. To change the order, drag an item by its handle.'],
     ],
   },
