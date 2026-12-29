@@ -3,6 +3,8 @@
 ## 0.10.2
 - When Google wants you to sign in again, every screen that uses Google Drive now has a Sign in to Google button: Statement inbox, Restore, and the message when connecting, backing up or restoring stops for it.
 - Restore used to say only that a backup or the list couldn’t be opened. It now says when the sign-in is the reason.
+- When sync stops because another device has a newer version of the app, Home and the Google Drive screen say so, with a button to update this one. The sync sign says Update needed.
+- On an iPhone, the top line of Home no longer pushes Settings partly off the screen while a new version is downloading or ready.
 
 ## 0.10.1
 - When Google wants you to sign in again, the Back up screen now has a Sign in to Google button, and so does the message when a backup or restore stops for it.

@@ -3,7 +3,7 @@ import type { OpenedBackup } from './backups';
 import type { StatementInbox } from './statementInbox';
 import type { Store } from './store';
 
-export type DriveStatus = 'synced' | 'saving' | 'syncing' | 'sign-in' | 'offline' | 'problem' | 'passphrase';
+export type DriveStatus = 'synced' | 'saving' | 'syncing' | 'sign-in' | 'offline' | 'problem' | 'passphrase' | 'old-version';
 
 export interface DriveState {
   /** `joining` is signed in to Google, but not yet sharing anything. */

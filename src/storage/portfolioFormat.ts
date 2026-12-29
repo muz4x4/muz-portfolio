@@ -39,10 +39,13 @@ export class UnreadableDataError extends Error {
   override name = 'UnreadableDataError';
 }
 
+/** Nothing is wrong with the data. This version of the app is too old to read it. */
+export class NewerVersionError extends UnreadableDataError {}
+
 export function readPortfolio(format: unknown, value: unknown): Portfolio {
   if (typeof format !== 'number' || !Number.isInteger(format) || format < 1) fail('the format number is missing');
   if (format > PORTFOLIO_FORMAT) {
-    throw new UnreadableDataError('This data was saved by a newer version of the app. Update the app, then try again.');
+    throw new NewerVersionError('This data was saved by a newer version of the app. Update the app, then try again.');
   }
   let current = value;
   for (let step = format; step < PORTFOLIO_FORMAT; step += 1) {

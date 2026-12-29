@@ -5,6 +5,7 @@ import { PassphraseField } from '../backups/PassphraseField';
 import { PassphraseForm } from '../backups/PassphraseForm';
 import { useApp, useNow, usePortfolio, useStore, useWorkspace } from '../hooks';
 import { go, goBack } from '../router';
+import { OldVersion } from './OldVersion';
 import { Questions } from './Questions';
 import { SignInButton, useNeedsSignIn } from './SignInButton';
 import { describeAge, describeSync } from './syncText';
@@ -140,12 +141,13 @@ function Connected() {
       {state.problem && <div style={{ padding: '10px 12px 0' }}><Message tone="problem">{state.problem}</Message></div>}
       {state.status === 'sign-in' && <>{!state.problem && <Note>Google asks for this from time to time. Your changes are safe on this device, and sync once you sign in.</Note>}<Actions><SignInButton text="Sign in to Google" /></Actions></>}
       {state.status === 'passphrase' && <Unlock />}
+      <OldVersion />
       <Questions />
       {state.status !== 'sign-in' && <BackUpToDrive />}
       <Row icon="file" title="Restore a backup" detail="Pick from the list in your Drive" onClick={() => go({ screen: 'restore' })} />
       <Row icon="file" title="Statement inbox" detail="IG statements an assistant adds for you" onClick={() => go({ screen: 'statement-inbox' })} />
       <Actions>
-        {state.status !== 'sign-in' && <Button look="raised" disabled={isBusy} onClick={() => void drive.sync()}>{isBusy ? 'Syncing…' : 'Sync now'}</Button>}
+        {state.status !== 'sign-in' && state.status !== 'old-version' && <Button look="raised" disabled={isBusy} onClick={() => void drive.sync()}>{isBusy ? 'Syncing…' : 'Sync now'}</Button>}
         {isLeaving ? (
           <>
             <Message tone="warning">This device stops syncing and backing up. Your data stays here, and what’s in Drive stays there.</Message>

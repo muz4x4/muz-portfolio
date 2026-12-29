@@ -388,7 +388,7 @@ Different from Cadence, and why:
 | A clash means both changed since this device's last sync, by the clock | A clash means both differ from the copy last merged, which is kept on the device | Does not depend on two clocks agreeing |
 | Checks every 2 seconds | Checks at the moments in rule 1, and about every 30 seconds while open | Saves battery and data |
 
-**Sync status on Home,** beside the version, with the same words as Cadence: Synced (with how long ago), Saving, Syncing, Sign in, Offline, Sync problem. "Passphrase" and "1 to check" are extra. Tapping it syncs, or opens the fix. It does not appear until Drive is connected. The backup light stays, because a sync copies mistakes too and is not a backup.
+**Sync status on Home,** beside the version, with the same words as Cadence: Synced (with how long ago), Saving, Syncing, Sign in, Offline, Sync problem. "Passphrase", "1 to check" and "Update needed" are extra. Tapping it syncs, or opens the fix. It does not appear until Drive is connected. The backup light stays, because a sync copies mistakes too and is not a backup.
 
 How it works:
 1. `src/domain/merge.ts` holds the rules, and `src/services/driveSync.ts` runs them. Their helpers sit beside them, as `mergeParts.ts`, `mergeTwins.ts` and the other `drive*.ts` files. Every device that merges the same copies, in any order, must end up the same. A test makes random edits on three devices to prove it, so extend that test with every new kind of record.
@@ -400,8 +400,9 @@ How it works:
 7. A device that already has data is asked whether to use Drive's copy or combine both.
 8. Daily prices have one shared file in Drive (`Price history`), compressed and encrypted. Any device adds its newer days, about once a day, after everything else. It never shows as a sync problem. Each device still asks Twelve Data for each stock once a day unless another has already shared that day's prices.
 9. The sign-in lasts about an hour. The app renews it by going to Google and straight back, only when nothing is half done.
-10. After each sign-in the app checks that it is still the same Google account, and sends nothing if it isn't. If its own file or the folder has been deleted or binned, it makes a new one before it says Synced.
-11. VERIFIED on a real iPhone and iPad with real Google Drive, version 0.6.8 (Muz, 29 December 2026): a restore from Drive on one and setup on the other, matching totals, cash changed on each reaching the other, and an interrupted backup starting again. So `drive.file` does list files made on another device. UNVERIFIED: the quiet renewal of the sign-in.
+10. When another device has a newer version whose data this one can't read, `OldVersion` says so on Home and the Google Drive screen, with a button to update (Muz, 29 December 2026). This device still sends its own changes and makes backups. When Google wants a new sign-in, every screen that uses Drive shows it with `DriveProblem`.
+11. After each sign-in the app checks that it is still the same Google account, and sends nothing if it isn't. If its own file or the folder has been deleted or binned, it makes a new one before it says Synced.
+12. VERIFIED on a real iPhone and iPad with real Google Drive, version 0.6.8 (Muz, 29 December 2026): a restore from Drive on one and setup on the other, matching totals, cash changed on each reaching the other, and an interrupted backup starting again. So `drive.file` does list files made on another device. UNVERIFIED: the quiet renewal of the sign-in.
 
 ### Version and update
 1. Show the version number. Keep it in one place.

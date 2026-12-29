@@ -1,6 +1,7 @@
 import { currentPoint, gainPercent, RANGE_NAMES, splitProfit, type PortfolioSummary, type Range } from '../../domain';
 import { Button, Icon, formatDate, formatMoney, formatMove, formatPercent, moveColour, SectionTitle } from '../../ui';
 import { HomeCashRow } from '../cash/HomeCashRow';
+import { OldVersion } from '../drive/OldVersion';
 import { useApp, useIsOffline, useNow, usePortfolio, useStore, useSummary, useWorkspace } from '../hooks';
 import { RangePicker } from '../RangePicker';
 import { go } from '../router';
@@ -24,6 +25,7 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
       <div>
         <StatusBar />
         <OverdueBar />
+        <div className={styles.oldVersion}><OldVersion /></div>
         <Hero summary={summary} range={range} isHidden={isHidden} />
         {/* The buttons under a chart beside Home change both, so there is only ever one set. */}
         {!isChartBeside && <div className={styles.ranges}><RangePicker /></div>}

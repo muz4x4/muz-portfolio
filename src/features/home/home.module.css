@@ -1,11 +1,13 @@
 .statusBar { display: flex; align-items: center; gap: 2px; padding: 2px 4px 0 12px; }
 .spacer { flex: 1; }
-.version { height: 44px; display: flex; align-items: center; }
+.version { flex: none; height: 44px; display: flex; align-items: center; }
 .version span { height: 30px; padding: 0 12px; border-radius: 15px; display: flex; align-items: center; font-size: 13px; font-weight: 700; white-space: nowrap; background: var(--card); color: var(--muted); }
 .version[data-stage='ready'] span { background: var(--buy); color: var(--ink-dark); }
 .version[data-stage='downloading'] span { color: var(--buy); }
-.small { width: 40px; height: 44px; display: grid; place-items: center; }
+.small { flex: none; width: 40px; height: 44px; display: grid; place-items: center; }
 .demo { height: 44px; padding: 0 10px; font-size: 14px; font-weight: 700; color: #ffb469; }
+/* So the longest version and sync words still leave room for Settings. */
+@media (max-width: 420px) { .version span { padding: 0 8px; } .small { width: 30px; } .demo { padding: 0 4px; } }
 
 
 .overdue { margin: 2px 12px 10px; border-radius: 20px; background: var(--danger); padding: 10px 10px 10px 14px; display: flex; align-items: center; gap: 10px; }
@@ -67,3 +69,4 @@
   .home { display: grid; grid-template-columns: 330px 1fr; height: 100%; }
   .home > div { min-height: 0; overflow-y: auto; }
 }
+.oldVersion:not(:empty) { margin: 2px -4px 10px; }

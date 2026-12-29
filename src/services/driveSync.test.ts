@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { createLock, DriveError, type DriveFile, type GoogleDrive } from '../backup';
+import { createLock, DriveError, seal, type DriveFile, type GoogleDrive } from '../backup';
 import { EMPTY_PORTFOLIO, EMPTY_SYNC_RECORD, latestCash, NEVER_CHANGED, setCash } from '../domain';
-import { createMemoryHistoryCache, createMemoryRepository, createMemorySettings, type SavedSeries } from '../storage';
+import { createMemoryHistoryCache, createMemoryRepository, createMemorySettings, PORTFOLIO_FORMAT, type SavedSeries } from '../storage';
 import { createBackups } from './backups';
 import { createChoices } from './choices';
 import { createDriveSync } from './driveSync';
@@ -250,6 +250,27 @@ it('restores an old backup on both devices, without the newer data coming back',
   await pad.sync.sync();
   await phone.sync.sync();
   expect([phone.balance(), pad.balance()]).toEqual([100, 100]);
+});
+
+it('says it needs an update when another device has a newer version, and still sends and backs up its own', async () => {
+  const { cloud, phone, pad } = await pair();
+  const lock = pad.backups.lock();
+  const phoneId = (await phone.settings.get('drive'))?.deviceId;
+  const padFile = [...cloud.files.values()].find(({ role, deviceId }) => role === 'device' && deviceId !== phoneId);
+  if (!lock || !padFile) throw new Error('not ready');
+  await cloud.drive.replace(padFile.id, await seal({ portfolioFormat: PORTFOLIO_FORMAT + 1 }, lock));
+  await phone.cash(70);
+  await phone.sync.sync();
+  expect(phone.sync.state.get()).toMatchObject({ status: 'old-version', problem: null });
+  await phone.sync.backUpNow();
+  expect(phone.sync.state.get().status).toBe('old-version');
+  expect([phone.balance(), cloud.backups().length]).toEqual([70, 1]);
+
+  // Once this device is updated, or that one sends something it can read.
+  await pad.cash(80);
+  await pad.sync.sync();
+  await phone.sync.sync();
+  expect([phone.sync.state.get().status, phone.balance()]).toEqual(['synced', 80]);
 });
 
 it('can start from what is in Drive instead of adding to it', async () => {
