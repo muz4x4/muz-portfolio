@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cashRecord, createInstrument, EMPTY_PORTFOLIO, latestCash, type Movement, type Portfolio, type Trade } from '../domain';
-import { addHomeTotals, combineFiles, planImport, type ImportChoices } from './importPlan';
+import { addHomeTotals, combineFiles } from './importContents';
+import { planImport, type ImportChoices } from './importPlan';
 import { readImportFile } from './readImportFile';
 import { igCash, igCashFile, igTradesFile, orderId, yahooFile, yahooLot, type MadeUpTrade } from './testing';
 

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { averagePaidIn, buildChart, buildPosition, inTradeOrder, localDate, type Instrument, type PriceChart, type PricePoint, type Range } from '../../domain';
+import { averagePaidIn, buildChart, buildPosition, inTradeOrder, localDate, type ChartSpan, type Instrument, type PriceChart, type PricePoint } from '../../domain';
 import { useMarketVersion, useNow, usePortfolio, useQuote, useWorkspace } from '../hooks';
 
 export interface ChartState {
@@ -8,7 +8,7 @@ export interface ChartState {
 }
 
 /** Gathers everything a chart needs and keeps it live. */
-export function useChart(instrument: Instrument, range: Range): ChartState {
+export function useChart(instrument: Instrument, range: ChartSpan): ChartState {
   const { market } = useWorkspace();
   const portfolio = usePortfolio();
   const quote = useQuote(instrument.id);
@@ -26,6 +26,7 @@ export function useChart(instrument: Instrument, range: Range): ChartState {
         daily,
         intraday: intraday.points,
         samples: market.samplesOf(instrument.id),
+        recent: market.recentOf(instrument.id),
         averageCost: averagePaidIn(instrument.currency, buildPosition(trades)),
         firstTradeDate: trades[0]?.date ?? null,
         now,
@@ -41,27 +42,27 @@ export function useChart(instrument: Instrument, range: Range): ChartState {
 
 const NOTHING = { points: [] as PricePoint[], isLoading: false };
 
-function useIntraday(instrument: Instrument, range: Range) {
+function useIntraday(instrument: Instrument, range: ChartSpan) {
   const { market } = useWorkspace();
-  const days = range === '1D' ? 1 : range === '5D' ? 5 : null;
+  const span = range === '1H' || range === '4H' ? 'hours' : range === '1D' ? 1 : range === '5D' ? 5 : null;
   const [loaded, setLoaded] = useState<{ key: string; points: PricePoint[] } | null>(null);
-  const key = `${instrument.id} ${days}`;
+  const key = `${instrument.id} ${span}`;
 
   useEffect(() => {
-    if (days === null || instrument.kind === 'currency') return;
+    if (span === null || instrument.kind === 'currency') return;
     let isCurrent = true;
     const show = (points: PricePoint[]) => {
       if (isCurrent) setLoaded({ key, points });
     };
     // With no history, the chart still shows the prices seen live.
-    market.intraday(instrument, days).then(show, () => show([]));
+    market.intraday(instrument, span).then(show, () => show([]));
     return () => {
       isCurrent = false;
     };
-  }, [market, instrument, days, key]);
+  }, [market, instrument, span, key]);
 
   return useMemo(() => {
-    if (days === null || instrument.kind === 'currency') return NOTHING;
+    if (span === null || instrument.kind === 'currency') return NOTHING;
     return loaded?.key === key ? { points: loaded.points, isLoading: false } : { points: [], isLoading: true };
-  }, [days, instrument, loaded, key]);
+  }, [span, instrument, loaded, key]);
 }

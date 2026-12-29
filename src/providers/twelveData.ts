@@ -9,6 +9,7 @@ const REQUESTS_PER_MINUTE = 8;
 const LONGEST_HISTORY = 5000;
 
 const INTRADAY = {
+  hours: { interval: '1min', outputsize: 300 },
   1: { interval: '5min', outputsize: 300 },
   5: { interval: '15min', outputsize: 700 },
 } as const;
@@ -56,9 +57,9 @@ export function createTwelveData(key: string): HistoryProvider & RateProvider {
       }),
 
     // Someone is looking at the chart, so this goes ahead of background downloads.
-    intraday: (instrument, days) =>
+    intraday: (instrument, span) =>
       limited(async () => {
-        const { interval, outputsize } = INTRADAY[days];
+        const { interval, outputsize } = INTRADAY[span];
         const body = await ask('time_series', {
           ...symbolFor(instrument),
           interval,

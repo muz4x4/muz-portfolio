@@ -1,5 +1,9 @@
 # Changes
 
+## 0.7.4
+- The ticker display has its own buttons for 1H, 4H, 1D and 1W. They fade after a few seconds, and a tap brings them back. It remembers your choice for each ticker.
+- My holdings shows each company’s name under its ticker, and the price under the market value.
+
 ## 0.7.2
 - Any US stock can be followed in A$ as well as in US$. Type its ticker when you add to your watchlist and pick the one marked A$. Its graph follows the exchange rate too. It’s only for watching, so your trades stay with the stock itself.
 - When comparing on the analysis chart, a coin followed in both US$ and A$ now shows which is which.

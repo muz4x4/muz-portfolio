@@ -67,9 +67,9 @@ export function createGoldHistory(): HistoryProvider {
       result.catch(() => asked.delete(key));
       return result;
     },
-    /** Only how each past day began, which is nothing for a single day. The app adds what it sees while open. */
-    async intraday({ symbol }, days) {
-      if (days === 1) throw new ProviderError('not-covered');
+    /** Only how each past day began, which is nothing for a single day or less. The app adds what it sees while open. */
+    async intraday({ symbol }, span) {
+      if (span !== 5) throw new ProviderError('not-covered');
       const today = dayInUtc(Date.now());
       const dates = Array.from({ length: 7 }, (_, index) => addDays(today, index - 7));
       const points = await Promise.all(dates.map(async (date) => ({ time: Date.parse(`${date}T00:00:00Z`), price: await spotPrice(symbol, 'USD', date) })));

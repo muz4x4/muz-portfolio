@@ -1,4 +1,4 @@
-import type { CurrencyCode, DailySeries, Instrument, IsoDate, PricePoint, Snapshot, Timestamp } from '../domain';
+import type { CurrencyCode, DailySeries, Instrument, IntradaySpan, IsoDate, PricePoint, Snapshot, Timestamp } from '../domain';
 
 /**
  * The shared shape of every price source. Nothing outside this folder may know which
@@ -32,7 +32,7 @@ export interface HistoryProvider {
   /** Daily closes, from a date or as far back as the provider goes. */
   daily(instrument: Instrument, from: IsoDate | null): Promise<DailySeries>;
   /** Prices a few minutes apart, for the last `days` trading days. */
-  intraday(instrument: Instrument, days: 1 | 5): Promise<{ currency: CurrencyCode; points: PricePoint[] }>;
+  intraday(instrument: Instrument, span: IntradaySpan): Promise<{ currency: CurrencyCode; points: PricePoint[] }>;
 }
 
 export interface RateProvider {

@@ -29,3 +29,15 @@ it('drops samples older than a long weekend', async () => {
   await samples.load(['a']);
   expect(samples.of('a')).toEqual([]);
 });
+
+it('keeps the last four hours ten seconds apart, in memory only', () => {
+  const samples = createPriceSamples(createMemoryHistoryCache(), () => start);
+  const see = (seconds: number, price: number) => samples.record('a', { ...quote(price, null), time: start + seconds * 1000 });
+  see(0, 1);
+  see(4, 2);
+  see(12, 3);
+  see(11, 9); // Late, so it's left out.
+  expect(samples.recent('a').map((p) => p.price)).toEqual([2, 3]);
+  see(4 * 3600 + 10, 4);
+  expect(samples.recent('a').map((p) => p.price)).toEqual([3, 4]);
+});

@@ -37,7 +37,7 @@ Agreed with Muz on 27 December 2026. Sections below describe the whole app, so c
 This is the main screen, because stocks change the most. Muz agreed the designs on 27 December 2026.
 
 1. **Total** at the top: the whole portfolio, with its change in $ and %. Green for up, red for down. The range buttons change it and every row together. The last choice is remembered on the device; 1D is the first-time default.
-2. **Holdings,** largest value first. Each row: ticker, price and its age, value, and change in % and $.
+2. **Holdings,** largest value first. Each row: ticker with the company name under it, value with the price and its age under it, and change in % and $ (Muz, 29 December 2026).
 3. **Cash,** then the **watchlist** in the user's own order. Watched items never count towards a total.
 4. **Top line:** the version, which changes colour when a new one is ready; a small backup light; the demo button; an eye that hides dollar amounts; and a large settings gear.
 5. When a backup is overdue, the small light becomes a large red bar, and a pop-up must be answered once a day.
@@ -47,6 +47,8 @@ This is the main screen, because stocks change the most. Muz agreed the designs 
 
 ### Ticker display
 Opened from any stock, coin or rate (Muz, 29 December 2026). One huge live price and its chart, full screen, with a Minimise button. It never shows what the user holds.
+
+Its own buttons choose 1H, 4H, 1D or 1W, apart from the range that the rest of the app shares (`tickerPeriod`; Muz, 29 December 2026). They fade after a few seconds and a tap brings them back. The choice is kept for each ticker, on the device. 1H and 4H use prices a minute apart from Twelve Data, then what the app sees live. UNVERIFIED with real Twelve Data prices.
 
 1. It asks the device to keep its screen on (`stayAwake`), and says so if the device refuses. DOCUMENTED: Home Screen apps can do this from iOS and iPadOS 18.4. UNVERIFIED on a real iPhone or iPad.
 2. While it is open the app doesn't switch version or go to Google to renew the sign-in, and the backup pop-up waits. Price alerts still show.
@@ -361,7 +363,7 @@ Different from Cadence, and why:
 **Sync status on Home,** beside the version, with the same words as Cadence: Synced (with how long ago), Saving, Syncing, Sign in, Offline, Sync problem. "Passphrase" and "1 to check" are extra. Tapping it syncs, or opens the fix. It does not appear until Drive is connected. The backup light stays, because a sync copies mistakes too and is not a backup.
 
 How it works:
-1. `src/domain/merge.ts` holds the rules, and `src/services/driveSync.ts` runs them. Every device that merges the same copies, in any order, must end up the same. A test makes random edits on three devices to prove it, so extend that test with every new kind of record.
+1. `src/domain/merge.ts` holds the rules, and `src/services/driveSync.ts` runs them. Their helpers sit beside them, as `mergeParts.ts`, `mergeTwins.ts` and the other `drive*.ts` files. Every device that merges the same copies, in any order, must end up the same. A test makes random edits on three devices to prove it, so extend that test with every new kind of record.
 2. `PortfolioStore` writes the times of trades, movements and the watchlist into `changes`. What those can't show, such as an undone cash balance, goes in the `sync` record saved beside the portfolio. A new field in the portfolio needs a rule in `merge.ts`, or it is lost in a merge.
 3. The broker's own record outranks a typed copy of the same trade, and a statement's short copy.
 4. Undo can't cross a merge, or it would take back the other device's work.

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useMemo, useRef, useState } from 'react';
-import { isGold, type Instrument, type PricePoint, type Range } from '../../domain';
+import { isGold, type ChartSpan, type Instrument, type PricePoint } from '../../domain';
 import type { ChartHandle } from '../../ui/PriceChart';
 import { ChartTools } from '../charts/ChartTools';
 import { useApp, useIsOffline, useStore, useWorkspace } from '../hooks';
@@ -17,7 +17,7 @@ const OFFERED = ['volumes', 'extremes', 'reference', 'timeLines'] as const;
 
 interface StockChartProps {
   instrument: Instrument;
-  range: Range;
+  range: ChartSpan;
   state: ChartState;
   /** On the ticker display: the chart alone, without buttons, volumes or what the user paid. */
   isTicker?: boolean;
@@ -48,7 +48,7 @@ export function StockChart({ instrument, range, state, isTicker = false }: Stock
 
   const show = (price: number) => showPrice(instrument, price);
   if (points.length + extendedPoints.length < 2) {
-    return <div className={styles.chart}><div className={styles.chartEmpty}><EmptyReason instrument={instrument} isLoading={isLoading} /></div></div>;
+    return <div className={styles.chart}><div className={styles.chartEmpty}><EmptyReason instrument={instrument} isLoading={isLoading} range={range} /></div></div>;
   }
   return (
     <>
@@ -58,7 +58,7 @@ export function StockChart({ instrument, range, state, isTicker = false }: Stock
             {...drawing} ref={handle} view={`${instrument.id} ${range} ${resets}`} label={`Price chart of ${instrument.name}`}
             reference={options.reference ? (reference?.value ?? null) : null} volumes={options.volumes ? volumes : undefined}
             hasExtremes={options.extremes} hasTimeLines={options.timeLines}
-            step={range === '1D' ? 5 * MINUTE : range === '5D' ? 15 * MINUTE : 'days'} formatPrice={show}
+            step={range === '1H' || range === '4H' ? MINUTE : range === '1D' ? 5 * MINUTE : range === '5D' ? 15 * MINUTE : 'days'} formatPrice={show}
           />
         </Suspense>
       </div>
@@ -80,11 +80,12 @@ const REFERENCE_NAMES = {
   'average-cost': 'Dashed line, if in view: your average price',
 };
 
-export function EmptyReason({ instrument, isLoading }: { instrument: Instrument; isLoading: boolean }) {
+export function EmptyReason({ instrument, isLoading, range }: { instrument: Instrument; isLoading: boolean; range?: ChartSpan }) {
   const { market } = useWorkspace();
   const isOffline = useIsOffline();
   if (isLoading) return <>Getting prices…</>;
   if (instrument.priceSource === 'typed') return <>No chart, because you type this price yourself.</>;
+  if (range === '1H' || range === '4H') return <>No price changes seen in the {range === '1H' ? 'last hour' : 'last 4 hours'}{instrument.kind === 'stock' && ', as when the market is closed'}. Leave this open to fill it in, or try a longer period.</>;
   if (!market.hasHistory) return <>Charts need a free Twelve Data key. Add one in Settings, Price keys.</>;
   if (isGold(instrument)) return <>No free source has gold minute by minute, so 1D fills in while the app is open. Try a longer range.</>;
   if (isOffline) return <>You’re offline, and these prices aren’t on this device yet. Try a longer range.</>;

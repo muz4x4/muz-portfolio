@@ -1,7 +1,7 @@
-import { useEffect, useState, type CSSProperties } from 'react';
-import { isStockInHome, RANGE_NAMES, type Instrument } from '../../domain';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { isStockInHome, TICKER_PERIODS, tickerPeriod, type ChartSpan, type Instrument, type PricePoint, type Timestamp } from '../../domain';
 import { stayAwake } from '../../services';
-import { formatMove, formatPercent, Icon, Move, moveColour } from '../../ui';
+import { formatMove, formatPercent, formatTime, Icon, Move, moveColour, Segments } from '../../ui';
 import { currencySymbol } from '../currencySymbol';
 import { useApp, useIsOffline, useNow, useQuote, useStore, useWorkspace } from '../hooks';
 import { PriceAge } from '../PriceAge';
@@ -12,25 +12,32 @@ import { ExtendedPrice } from '../stock/StockScreen';
 import { useChart } from '../stock/useChart';
 import styles from './ticker.module.css';
 
+const BUTTONS_SHOWN_FOR = 5_000;
+/** Prices that start this much later than the period began don't cover it. */
+const LATE_START = 5 * 60_000;
+
 /** Where the picture sits each minute, in pixels, so a screen left on for hours isn't marked by it. */
 const SHIFTS = [[0, 0], [5, 3], [8, 0], [5, -3], [0, -5], [-5, -3], [-8, 0], [-5, 3]] as const;
 
 /** One price, as large as the screen allows, with its chart. It stays on, and shows nothing the user holds. */
 export function TickerScreen({ instrument }: { instrument: Instrument }) {
-  const range = useStore(useApp().range);
+  const app = useApp();
+  const { value: range, name: periodName } = tickerPeriod(useStore(app.tickerPeriods)[instrument.id]);
+  const [areButtonsShown, showButtons] = useShownForAWhile();
   const quote = useQuote(instrument.id);
   const state = useChart(instrument, range);
   const isAwake = useStayAwake();
   const isOffline = useIsOffline();
   const isDemo = useWorkspace().mode === 'demo';
-  const minute = Math.floor(useNow(60_000) / 60_000);
+  const now = useNow(60_000);
+  const minute = Math.floor(now / 60_000);
   const { name, symbol, kind, currency } = instrument;
   const { change, changeBase } = state.chart;
   const price = quote ? showPrice(instrument, quote.price) : 'No price yet';
   const [x, y] = SHIFTS[minute % SHIFTS.length] ?? [0, 0];
 
   return (
-    <main className={styles.screen} aria-label={`${name}, full screen`}>
+    <main className={styles.screen} aria-label={`${name}, full screen`} onPointerDown={showButtons}>
       <div className={styles.picture} style={{ transform: `translate(${x}px, ${y}px)` }}>
         <header className={styles.header}>
           <h1>{kind === 'stock' ? symbol : name}{(kind === 'crypto' || isStockInHome(instrument)) && <small> in {currencySymbol(currency)}</small>}</h1>
@@ -42,19 +49,47 @@ export function TickerScreen({ instrument }: { instrument: Instrument }) {
         <div className={styles.change}>
           <Move direction={moveColour(change)}>
             {change !== null && changeBase !== null && (
-              <>{formatMove(change, { decimals: kind === 'currency' ? 4 : 2, symbol: kind === 'currency' ? '' : currencySymbol(currency) })} ({formatPercent((change / changeBase) * 100)}) {range === 'ALL' ? 'since records start' : RANGE_NAMES[range]}</>
+              <>{formatMove(change, { decimals: kind === 'currency' ? 4 : 2, symbol: kind === 'currency' ? '' : currencySymbol(currency) })} ({formatPercent((change / changeBase) * 100)}) {sinceWhen(range, periodName, state.chart.points, now)}</>
             )}
           </Move>
           <span className={styles.age}>{isOffline ? 'Offline. ' : ''}{quote && <PriceAge kind={kind} quote={quote} />}</span>
         </div>
         {kind === 'stock' && quote && <ExtendedPrice instrument={instrument} quote={quote} />}
         <div className={styles.chart}><StockChart instrument={instrument} range={range} state={state} isTicker /></div>
+        <div className={styles.periods} data-shown={areButtonsShown} onFocus={showButtons}>
+          <Segments label="Period" options={TICKER_PERIODS} value={range} onChange={(period) => app.setTickerPeriod(instrument.id, period)} />
+        </div>
         {isAwake === false && (
           <p className={styles.note} role="status">This device may turn its screen off by itself. An iPhone or iPad needs version 18.4 or later, with Low Power Mode off. Or set Auto-Lock to Never in its settings.</p>
         )}
       </div>
     </main>
   );
+}
+
+/** Says when the prices start if they don't reach back the whole period, as when the app has only just opened. */
+function sinceWhen(range: ChartSpan, name: string, [first]: readonly PricePoint[], now: Timestamp): string {
+  const hours = range === '1H' ? 1 : range === '4H' ? 4 : null;
+  return hours && first && first.time > now - hours * 3_600_000 + LATE_START ? `since ${formatTime(first.time)}` : name;
+}
+
+/** True for a few seconds after each touch, so the buttons don't clutter a screen left on. */
+function useShownForAWhile(): [boolean, () => void] {
+  const [isShown, setIsShown] = useState(true);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const hideLater = useCallback(() => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setIsShown(false), BUTTONS_SHOWN_FOR);
+  }, []);
+  useEffect(() => {
+    hideLater();
+    return () => clearTimeout(timer.current);
+  }, [hideLater]);
+  const show = useCallback(() => {
+    setIsShown(true);
+    hideLater();
+  }, [hideLater]);
+  return [isShown, show];
 }
 
 /** Whether the screen is being kept on. Null until the device has answered. */

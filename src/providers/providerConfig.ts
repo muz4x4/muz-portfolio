@@ -41,7 +41,7 @@ function withGold(others: HistoryProvider): HistoryProvider {
   const sourceOf = (instrument: Instrument) => (isGold(instrument) ? gold : others);
   return {
     daily: (instrument, from) => sourceOf(instrument).daily(instrument, from),
-    intraday: (instrument, days) => sourceOf(instrument).intraday(instrument, days),
+    intraday: (instrument, span) => sourceOf(instrument).intraday(instrument, span),
   };
 }
 

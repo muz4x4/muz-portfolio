@@ -3,6 +3,9 @@ import { exchangeDate, extendedDay, sessionAt } from './marketHours';
 import { rangeStart, type Range } from './range';
 import type { DailySeries, Instrument, IsoDate, PricePoint, Quote, Timestamp } from './types';
 
+/** What a chart can cover: a range, or the last few hours on the ticker display. */
+export type ChartSpan = Range | '1H' | '4H';
+
 export interface ChartInputs {
   instrument: Instrument;
   quote: Quote | undefined;
@@ -11,6 +14,8 @@ export interface ChartInputs {
   intraday: readonly PricePoint[];
   /** Prices this app saw live, in the instrument's currency. Fills the hours free history leaves out. */
   samples: readonly PricePoint[];
+  /** The same, seconds apart, for the last few hours. */
+  recent: readonly PricePoint[];
   /** Average price paid for one unit in the instrument's currency, if held and known. */
   averageCost: number | null;
   firstTradeDate: IsoDate | null;
@@ -33,10 +38,13 @@ export interface PriceChart {
   volumes: { time: Timestamp; volume: number }[];
 }
 
-const DAY = 86_400_000;
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
 const EMPTY: PriceChart = { points: [], extendedPoints: [], reference: null, change: null, changeBase: null, day: null, volumes: [] };
 
-export function buildChart(inputs: ChartInputs, range: Range): PriceChart {
+export function buildChart(inputs: ChartInputs, range: ChartSpan): PriceChart {
+  if (range === '1H') return lastHours(inputs, 1);
+  if (range === '4H') return lastHours(inputs, 4);
   if (range === '1D') return inputs.instrument.kind === 'stock' ? stockDay(inputs) : lastDay(inputs);
   if (range === '5D') return { ...withChange(inputs, fiveDays(inputs)), volumes: volumesOf(inputs.intraday, inputs.now - 7 * DAY) };
   return { ...withChange(inputs, longRange(inputs, range)), volumes: dailyVolumes(inputs, range) };
@@ -87,6 +95,14 @@ function lastDay(inputs: ChartInputs): PriceChart {
     changeBase: before,
     volumes: volumesOf(inputs.intraday, now - DAY),
   };
+}
+
+/** Every trade counts here, in the main session or not. Changes are measured from the first price in view. */
+function lastHours({ intraday, recent, quote, now }: ChartInputs, hours: number): PriceChart {
+  const points = mergePoints(intraday, recent, livePoints(quote)).filter((point) => point.time >= now - hours * HOUR);
+  const [first, last] = [points[0], points.at(-1)];
+  if (!first || !last || points.length < 2) return { ...EMPTY, points };
+  return { ...EMPTY, points, change: last.price - first.price, changeBase: first.price };
 }
 
 function fiveDays(inputs: ChartInputs): PricePoint[] {

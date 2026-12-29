@@ -41,6 +41,7 @@ One word for one idea. Use these words in code, tests and comments. The types ar
 | **gain** | How much the stocks made or lost over a range, leaving out money added or taken out. |
 | **lookup** | How far a search for a stock has got. |
 | **ticker display** | One live price and its chart, filling a screen that stays on. |
+| **period** | How far back the ticker display goes: 1H, 4H, 1D or 1W. Each ticker has its own, unlike the shared **range**. |
 | **analysis** | The full-screen chart of one stock, in one of four modes: price, holding, compare or ratio. |
 | **indicator** | A line worked out from closes: a moving average, Bollinger Bands or RSI. |
 | **price alert** | A price the user wants to hear about while the app is open, in the instrument's own currency. |

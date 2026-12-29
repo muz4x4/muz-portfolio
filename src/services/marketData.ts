@@ -1,5 +1,5 @@
 import {
-  convertSeries, crossRate, HOME_CURRENCY, localDate, isStockInHome, pairPrice, pricedFrom, typedQuote, type CurrencyCode, type DailySeries, type Instrument,
+  convertSeries, crossRate, HOME_CURRENCY, localDate, isStockInHome, pairPrice, pricedFrom, typedQuote, type CurrencyCode, type DailySeries, type Instrument, type IntradaySpan,
   type MarketView, type Portfolio, type PricePoint, type Quote, type TypedPrice,
 } from '../domain';
 import type { ProviderFailure, ProviderSet, SymbolSearch } from '../providers';
@@ -35,9 +35,12 @@ export interface MarketData {
   start(): void;
   /** Stops all price traffic, for when the app is hidden. */
   stop(): Promise<void>;
+  /** Prices seen live, five minutes apart, for a few days. */
   samplesOf(instrumentId: string): readonly PricePoint[];
+  /** The same, seconds apart, for the last few hours and only since the app opened. */
+  recentOf(instrumentId: string): readonly PricePoint[];
   /** Prices a few minutes apart, in the instrument's own currency. `freshFor` is how old a stored answer may be. */
-  intraday(instrument: Instrument, days: 1 | 5, freshFor?: number): Promise<PricePoint[]>;
+  intraday(instrument: Instrument, span: IntradaySpan, freshFor?: number): Promise<PricePoint[]>;
 }
 
 export function createMarketData(providers: ProviderSet, cache: HistoryCache, settings: SettingsStore): MarketData {
@@ -182,8 +185,9 @@ export function createMarketData(providers: ProviderSet, cache: HistoryCache, se
       await saveLatest();
     },
     samplesOf: samples.of,
-    async intraday(instrument, days, freshFor) {
-      const { currency, points } = await history.intraday(pricedFrom(instrument), days, freshFor);
+    recentOf: samples.recent,
+    async intraday(instrument, span, freshFor) {
+      const { currency, points } = await history.intraday(pricedFrom(instrument), span, freshFor);
       const rate = crossRate(currency, instrument.currency, rates.rateOf);
       return rate === null ? [] : points.map((point) => ({ time: point.time, price: point.price * rate }));
     },
