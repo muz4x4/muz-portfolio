@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { createLock, DriveError, type DriveFile, type GoogleDrive } from '../backup';
+import { createLock, DriveError, seal, type DriveFile, type GoogleDrive } from '../backup';
 import { EMPTY_PORTFOLIO, EMPTY_SYNC_RECORD, latestCash, NEVER_CHANGED, setCash } from '../domain';
-import { createMemoryHistoryCache, createMemoryRepository, createMemorySettings, type SavedSeries } from '../storage';
+import { createMemoryHistoryCache, createMemoryRepository, createMemorySettings, PORTFOLIO_FORMAT, type SavedSeries } from '../storage';
 import { createBackups } from './backups';
 import { createChoices } from './choices';
 import { createDriveSync } from './driveSync';
@@ -67,7 +67,7 @@ function pretendDrive() {
   return { drive, files, moveToBin, signInAs: (value: string) => (account = value), backups: () => [...files.values()].filter(({ role }) => role === 'backup'), writes: () => writes, setDown: (value: boolean) => (isDown = value) };
 }
 
-async function device(drive: GoogleDrive, passphrase: string | null = PASSPHRASE) {
+async function device(cloud: GoogleDrive, passphrase: string | null = PASSPHRASE) {
   const settings = createMemorySettings({ finnhubKey: 'demo-key' });
   const start = { portfolio: EMPTY_PORTFOLIO, backup: NEVER_CHANGED, sync: EMPTY_SYNC_RECORD };
   const store = createPortfolioStore(createMemoryRepository(start), start, () => time);
@@ -80,6 +80,11 @@ async function device(drive: GoogleDrive, passphrase: string | null = PASSPHRASE
   let token: string | null = 'pass';
   let email: string | null = null;
   let mustAsk = false;
+  // As the real one does, it refuses everything without a pass.
+  const drive = Object.fromEntries(Object.entries(cloud).map(([name, call]) => [name, async (...given: unknown[]) => {
+    if (!token) throw new DriveError('signed-out');
+    return (call as (...all: unknown[]) => unknown)(...given);
+  }])) as unknown as GoogleDrive;
   const signIn = {
     isOffered: true, token: () => token, email: () => email, setEmail: async (value: string) => void (email = value), begin: async () => true,
     renewQuietly: async () => undefined, dropToken: async (isWrong?: boolean) => {
@@ -247,6 +252,27 @@ it('restores an old backup on both devices, without the newer data coming back',
   expect([phone.balance(), pad.balance()]).toEqual([100, 100]);
 });
 
+it('says it needs an update when another device has a newer version, and still sends and backs up its own', async () => {
+  const { cloud, phone, pad } = await pair();
+  const lock = pad.backups.lock();
+  const phoneId = (await phone.settings.get('drive'))?.deviceId;
+  const padFile = [...cloud.files.values()].find(({ role, deviceId }) => role === 'device' && deviceId !== phoneId);
+  if (!lock || !padFile) throw new Error('not ready');
+  await cloud.drive.replace(padFile.id, await seal({ portfolioFormat: PORTFOLIO_FORMAT + 1 }, lock));
+  await phone.cash(70);
+  await phone.sync.sync();
+  expect(phone.sync.state.get()).toMatchObject({ status: 'old-version', problem: null });
+  await phone.sync.backUpNow();
+  expect(phone.sync.state.get().status).toBe('old-version');
+  expect([phone.balance(), cloud.backups().length]).toEqual([70, 1]);
+
+  // Once this device is updated, or that one sends something it can read.
+  await pad.cash(80);
+  await pad.sync.sync();
+  await phone.sync.sync();
+  expect([phone.sync.state.get().status, phone.balance()]).toEqual(['synced', 80]);
+});
+
 it('can start from what is in Drive instead of adding to it', async () => {
   const { cloud } = await pair();
   const old = await device(cloud.drive, 'a different one entirely');
@@ -361,6 +387,20 @@ it('shows no backups from a different Google account', async () => {
   phone.setToken('second');
   await expect(phone.sync.listBackups()).rejects.toThrow();
   expect(phone.sync.state.get().status).toBe('sign-in');
+});
+
+it('says so whenever a request the user made finds the sign-in has lapsed', async () => {
+  const { phone } = await pair();
+  await phone.sync.backUpNow();
+  const [backup] = await phone.sync.listBackups();
+  for (const request of [() => phone.sync.listBackups(), () => phone.sync.readBackup(backup?.id ?? ''), () => phone.sync.look(), () => phone.sync.unlock(PASSPHRASE)]) {
+    phone.setToken('pass');
+    await phone.sync.sync();
+    expect(phone.sync.state.get().status).toBe('synced');
+    phone.setToken(null);
+    await expect(request()).rejects.toThrow('Sign in to Google again');
+    expect(phone.sync.state.get().status).toBe('sign-in');
+  }
 });
 
 it('can move to a different Google account by disconnecting first', async () => {

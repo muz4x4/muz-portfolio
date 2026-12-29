@@ -109,6 +109,13 @@ export async function startApp(version: string): Promise<AppServices> {
   const unfinishedBackups = await createUnfinishedBackups(settings);
   const ownPortfolio = real.portfolio;
   const isAppResting = () => isResting(workspace, ownPortfolio, setupStep);
+  const updates = createUpdates(version, () => isAppResting() && !drive.isWorking() && drive.state.get().stage !== 'joining');
+  let lastStatus = drive.state.get().status;
+  drive.state.subscribe(() => {
+    const { status } = drive.state.get();
+    if (status === 'old-version' && status !== lastStatus) void updates.check();
+    lastStatus = status;
+  });
   if (signIn.isOffered) scheduleDriveSync(drive, signIn, ownPortfolio, isAppResting);
 
   async function show(next: Workspace): Promise<void> {
@@ -180,7 +187,7 @@ export async function startApp(version: string): Promise<AppServices> {
     unfinishedBackups,
     drive,
     statements,
-    updates: createUpdates(version, () => isAppResting() && !drive.isWorking() && drive.state.get().stage !== 'joining'),
+    updates,
     isSettingUnsaved,
     dismissUnsavedSetting: () => isSettingUnsaved.set(false),
   };

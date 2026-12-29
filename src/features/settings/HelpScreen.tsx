@@ -101,7 +101,7 @@ const SECTIONS: Section[] = [
       ['Old backup files', 'The app can’t delete files in iCloud Drive. Clear out old ones yourself.'],
       ['Restoring', 'Settings, Restore. Pick a backup from Google Drive, or a file, and type its passphrase if asked. You see what’s in it before anything is replaced, with a warning if it’s older than what’s here. Your chart options and price alerts come back too. Price keys aren’t in backups, so add those again. While Google Drive is connected, a restore changes every synced device.'],
       ['A second device', 'Connect both to the same Google Drive with the same passphrase. Changes reach the other device within about half a minute while both are open. Without Drive, back up on one and restore on the other.'],
-      ['The sync words on Home', 'Synced means both match. Offline catches up by itself. Sign in means Google wants you to sign in again, so tap it. To check means you changed the same thing on two devices, so tap it and pick the right one.'],
+      ['The sync words on Home', 'Synced means both match. Offline catches up by itself. Sign in means Google wants you to sign in again, so tap it. Update needed means another device has a newer version of the app, so update this one to keep syncing. To check means you changed the same thing on two devices, so tap it and pick the right one.'],
     ],
   },
 ];

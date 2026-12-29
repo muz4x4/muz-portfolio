@@ -1,8 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { OnStep } from '../../services';
 import { Button, Card, Dialog, Message, ProgressBar } from '../../ui';
-import { useApp, useStore } from '../hooks';
-import { SignInButton } from './SignInButton';
+import { DriveProblem, SignInButton, useNeedsSignIn } from './SignInButton';
 
 export interface DriveJob {
   /** What is happening, such as "Backing up to Google Drive". */
@@ -87,7 +86,7 @@ const headingOf = (job: DriveJob, stage: Stage) => (stage.is === 'done' ? job.do
 
 function JobWindow({ job, stage, onRetry, onClose, onDone }: { job: DriveJob; stage: Stage; onRetry(): void; onClose(): void; onDone(): void }) {
   const heading = headingOf(job, stage);
-  const needsSignIn = useNeedsSignIn(stage);
+  const needsSignIn = useNeedsSignIn();
   return (
     <Dialog label={heading}>
       <h2 style={{ fontSize: 24 }}>{heading}</h2>
@@ -95,6 +94,7 @@ function JobWindow({ job, stage, onRetry, onClose, onDone }: { job: DriveJob; st
       {stage.is === 'done' && <Button onClick={onDone}>Done</Button>}
       {stage.is === 'failed' && (job.canRetry?.() === false
         ? <Button onClick={onClose}>Go back</Button>
+        // Trying again can't work until the user has signed in.
         : <>{!needsSignIn && <Button onClick={onRetry}>Try again</Button>}<Button look="link" onClick={onClose}>Close</Button></>)}
     </Dialog>
   );
@@ -112,14 +112,8 @@ function JobPanel({ job, stage }: { job: DriveJob; stage: Stage }) {
   );
 }
 
-/** Trying again can't work until the user has signed in. */
-function useNeedsSignIn(stage: Stage): boolean {
-  const { status } = useStore(useApp().drive.state);
-  return stage.is === 'failed' && status === 'sign-in';
-}
-
 function JobProgress({ job, stage }: { job: DriveJob; stage: Stage }) {
-  const needsSignIn = useNeedsSignIn(stage);
+  const needsSignIn = useNeedsSignIn();
   return (
     <div style={{ display: 'grid', gap: 12 }}>
       {stage.is === 'working' && (
@@ -129,7 +123,7 @@ function JobProgress({ job, stage }: { job: DriveJob; stage: Stage }) {
           <Message tone="warning"><strong>Don’t leave the app.</strong> Keep it open with the screen on until this says “{job.doneTitle}”.</Message>
         </>
       )}
-      {stage.is === 'done' && <><ProgressBar label={job.title} fraction={1} /><Message tone="good">{job.doneText}</Message></>}
+      {stage.is === 'done' && <><ProgressBar label={job.title} fraction={1} /><Message tone="good">{job.doneText}</Message>{needsSignIn && <DriveProblem problem={null} />}</>}
       {stage.is === 'failed' && <><Message tone="problem">{stage.problem}</Message><div>Your data on this device is safe.</div>{needsSignIn && <SignInButton text="Sign in to Google" />}</>}
     </div>
   );
