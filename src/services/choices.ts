@@ -4,7 +4,7 @@ import {
 import type { SettingsStore } from '../storage';
 import { createStore, type Store } from './store';
 
-/** The user's chart options and price alerts, saved on the device and shared with their backups and other devices. */
+/** The user's chart options, price alerts and accepted accounts, saved on the device and shared with their backups and other devices. */
 export interface ChoiceStore extends Store<Choices> {
   change(change: Partial<Choices>): void;
   /** Each choice with the time it changed, for a backup or another device. */
@@ -23,6 +23,7 @@ export async function createChoices(settings: SettingsStore, now: () => Timestam
     chart: { ...DEFAULT_CHOICES.chart, ...(await settings.get('chartOptions')) },
     analysis: { ...DEFAULT_CHOICES.analysis, ...(await settings.get('analysisOptions')) },
     alerts: (await settings.get('priceAlerts')) ?? [],
+    accounts: (await settings.get('statementAccounts')) ?? [],
   });
   let times: ChoiceTimes = (await settings.get('choiceTimes')) ?? {};
 
@@ -30,7 +31,8 @@ export async function createChoices(settings: SettingsStore, now: () => Timestam
     times = nextTimes;
     store.set(next);
     await Promise.all([
-      settings.set('chartOptions', next.chart), settings.set('analysisOptions', next.analysis), settings.set('priceAlerts', next.alerts), settings.set('choiceTimes', times),
+      settings.set('chartOptions', next.chart), settings.set('analysisOptions', next.analysis), settings.set('priceAlerts', next.alerts),
+      settings.set('statementAccounts', next.accounts), settings.set('choiceTimes', times),
     ]);
   }
 

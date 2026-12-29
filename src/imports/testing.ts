@@ -56,6 +56,8 @@ export interface StatementLine {
   units?: string;
   price?: string;
   fees?: string;
+  /** The same as the fees when left out. */
+  gst?: string;
   rate?: string;
   amount: string;
   /** Worked out from the line before when left out. */
@@ -63,6 +65,7 @@ export interface StatementLine {
 }
 
 export interface MadeUpStatement {
+  holder?: string;
   printed?: string;
   time?: string;
   opening?: number;
@@ -76,11 +79,15 @@ export const boughtLine = (extra: Partial<StatementLine> = {}): StatementLine =>
   day: '06Jan26', time: '02:30:01', code: '0001~1001', details: ['Demo Company One (24', 'Hours)'], isin: 'US0000000001', type: 'Bought', currency: 'USD',
   units: '100', price: '10.00', fees: '0.00', rate: '1.5000', amount: '-1,500.00', ...extra,
 });
+export const soldLine = (extra: Partial<StatementLine> = {}): StatementLine => boughtLine({ code: '0002~1002', type: 'Sold', units: '-100', fees: '-0.03', gst: '', amount: '1,499.97', ...extra });
 export const dividendLine = (extra: Partial<StatementLine> = {}): StatementLine => ({
   day: '07Jan26', time: '02:00:00', code: '210000001', details: ['Demo Company One (24', 'Hours) DIVIDEND', '100@0.1 converted at', '1.5'], type: 'Dividend', amount: '15.00', ...extra,
 });
 export const paymentLine = (extra: Partial<StatementLine> = {}): StatementLine => ({
   day: '08Jan26', time: '07:00:00', code: '210000002', details: ['EFT Payment Sent'], type: 'Cash Out', amount: '-2,000.00', ...extra,
+});
+export const depositLine = (extra: Partial<StatementLine> = {}): StatementLine => ({
+  day: '08Jan26', time: '09:00:00', code: '610000003', details: ['Bank Deposit'], type: 'Cash In', amount: '500.00', ...extra,
 });
 
 const HEADINGS: [x: number, ...lines: string[]][] = [
@@ -90,14 +97,14 @@ const HEADINGS: [x: number, ...lines: string[]][] = [
 const money = (amount: number) => amount.toFixed(2).replace(/\B(?=(\d{3})+\.)/g, ',');
 
 /** Every piece of text on a made-up statement, placed as the real ones are. */
-export function statementPages({ printed = '9 January 2026', time = '05:00:00', opening = 10000, closing, lines = [], breakBefore }: MadeUpStatement = {}): PlacedText[][] {
+export function statementPages({ holder = 'Demo Holder', printed = '9 January 2026', time = '05:00:00', opening = 10000, closing, lines = [], breakBefore }: MadeUpStatement = {}): PlacedText[][] {
   const width = (text: string) => text.length * 3.9;
   const left = (text: string, x: number, y: number): PlacedText => ({ text, x, y, width: width(text) });
   const right = (text: string, end: number, y: number): PlacedText => ({ text, x: end - width(text), y, width: width(text) });
   const heading = HEADINGS.flatMap(([x, ...words]) => words.flatMap((word, index) => (word ? [{ ...left(word, x, 686 - 11 * index), width: Math.min(width(word), 32) }] : [])));
   const pageTop = (number: number) => [left(time, 430, 751), left('|', 460, 752), left(`Page ${number}`, 540, 751)];
 
-  const first = [left('Demo Holder', 30, 686), left('STATEMENT | CONTRACT NOTE |', 432, 686), left(printed, 493, 658), left(`Printed at ${time}`, 493, 620), left('Page 1', 540, 610)];
+  const first = [left(holder, 30, 686), left('1 Demo Street', 30, 673), left('Account No. D****', 499, 642), left('ACCOUNT SUMMARY IN AUD', 30, 534), left('STATEMENT | CONTRACT NOTE |', 432, 686), left(printed, 493, 658), left(`Printed at ${time}`, 493, 620), left('Page 1', 540, 610)];
   let page = [...pageTop(2), left('AUD ACCOUNT ACTIVITY', 30, 703), ...heading, left('BALANCE', 105, 650.6), left('BROUGHT', 105, 640), left('FORWARD', 105, 629), right(money(opening), 565, 650)];
   const pages = [first, page];
   let y = 618;
@@ -110,7 +117,7 @@ export function statementPages({ printed = '9 January 2026', time = '05:00:00', 
     }
     balance += Number(line.amount.replaceAll(',', ''));
     const [detail = '', ...more] = line.details ?? [];
-    const cells: [text: string | undefined, end: number][] = [[line.units, 365], [line.price, 405], [line.fees, 429], [line.fees, 460], [line.rate, 485], [line.amount, 525], [line.balance ?? money(balance), 565]];
+    const cells: [text: string | undefined, end: number][] = [[line.units, 365], [line.price, 405], [line.fees, 429], [line.gst ?? line.fees, 460], [line.rate, 485], [line.amount, 525], [line.balance ?? money(balance), 565]];
     page.push(
       left(line.day ?? '', 30, y - 1.6), left(line.time ?? '', 30, y - 12), left(`${line.code ?? ''} ${detail}`.trim(), 70, y),
       ...more.map((text, row) => left(text, 105, y - 10 - 11 * row)),

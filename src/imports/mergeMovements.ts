@@ -1,4 +1,4 @@
-import { isStatementNumberOf, type Movement } from '../domain';
+import { isStatementNumber, isStatementNumberOf, type Movement } from '../domain';
 import { daysApart, NEAR_DAYS, SAME_DAY, type Ask, type Merged } from './importMatching';
 
 export function mergeMovements(saved: readonly Movement[], incoming: readonly Movement[], ask: Ask): Merged<Movement> {
@@ -17,7 +17,21 @@ export function mergeMovements(saved: readonly Movement[], incoming: readonly Mo
     else unchanged.add(match.id);
   }
 
-  const taken = new Set<Movement>();
+  // A statement's number that isn't the file's reference with a digit in front would add the same payment twice.
+  const matched = new Set(saved.filter((other) => incoming.some((movement) => movement.id === other.id || hasReference(other, movement))));
+  const settled = new Set<Movement>();
+  for (const movement of unmatched) {
+    const match = saved.find((other) => !matched.has(other) && other.reference !== null && movement.reference !== null && other.amount === movement.amount
+      && (isStatementNumber(other.reference) !== isStatementNumber(movement.reference)) && daysApart(movement, other) <= SAME_DAY);
+    if (!match) continue;
+    matched.add(match);
+    if (!ask({ id: `same ${match.id} ${movement.id}`, kind: 'same-movement', saved: match, incoming: movement })) continue;
+    settled.add(movement);
+    if (isStatementNumber(movement.reference)) unchanged.add(match.id);
+    else replacements.set(match.id, { ...movement, id: match.id, kind: match.kind, note: match.note });
+  }
+
+  const taken = new Set<Movement>(settled);
   const settle = (movement: Movement, match: Movement) => {
     taken.add(match);
     replacements.set(movement.id, { ...match, id: movement.id, kind: movement.kind });

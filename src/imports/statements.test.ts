@@ -4,7 +4,7 @@ import { readIgStatement } from './igStatement';
 import { addHomeTotals, combineFiles } from './importContents';
 import { planImport, type ImportChoices, type ImportPlan } from './importPlan';
 import { readImportFile } from './readImportFile';
-import { boughtLine, dividendLine, igCash, igCashFile, igTradesFile, orderId, paymentLine, statementPages, yahooFile, yahooLot, type MadeUpStatement } from './testing';
+import { boughtLine, depositLine, dividendLine, igCash, igCashFile, igTradesFile, orderId, paymentLine, soldLine, statementPages, yahooFile, yahooLot, type MadeUpStatement } from './testing';
 
 const one = createInstrument('stock', 'DEMA', 'Demo Company One', 'USD');
 const two = createInstrument('stock', 'DEMB', 'Demo Company Two', 'USD');
@@ -83,6 +83,36 @@ describe('a statement and the full history', () => {
     const saved = load([trades]);
     const edited = { ...saved, trades: saved.trades.map((trade) => ({ ...trade, units: 90 })) };
     expect(load([statement], edited).trades).toEqual(edited.trades);
+  });
+});
+
+describe('sales and deposits on a statement', () => {
+  const lines = [boughtLine(), soldLine({ code: '001~10001', units: '-40', amount: '620.00', fees: '-0.02' }), depositLine()];
+  /** Order numbers above 9999 leave only 3 digits before the ~ on a statement. */
+  const sale = { side: 'SELL', units: 40, total: 620, order: 9001 } as const;
+  const file = igCashFile(DEPOSIT, igCash('08/01/26', 'Cash In', 'Bank Deposit', '500.00', '10000003'));
+
+  it.each<[string, Source[][]]>([
+    ['first', [[{ lines }], [igTradesFile({}, sale), file]]],
+    ['last', [[igTradesFile({}, sale), file], [{ lines }]]],
+    ['with them', [[{ lines }, igTradesFile({}, sale), file]]],
+  ])('are counted once when it comes %s', (_name, loads) => {
+    const saved = loads.reduce((data, files) => load(files, data), EMPTY_PORTFOLIO);
+    expect(saved.trades.map(({ side, units, reference }) => [side, units, reference]).sort()).toEqual([['buy', 100, orderId(1)], ['sell', 40, orderId(9001)]]);
+    expect(saved.movements.map(({ amount, reference }) => [amount, reference]).sort()).toEqual([[10000, '11'], [500, '10000003']]);
+  });
+
+  it('are asked about when a deposit’s number doesn’t fit its reference', () => {
+    const other = { lines: [depositLine({ code: '699999999' })] };
+    const [question] = plan([other], load([file])).questions;
+    expect(question).toMatchObject({ kind: 'same-movement', saved: { reference: '10000003' }, incoming: { reference: '699999999' } });
+    const answers = (isSame: boolean) => ({ answers: { [question?.id ?? '']: isSame } });
+    expect(load([other], load([file]), answers(true)).movements).toHaveLength(2);
+    const both = load([other], load([file]), answers(false));
+    expect(both.movements).toHaveLength(3);
+    // The answer isn't asked for again.
+    expect(plan([other], both).questions).toEqual([]);
+    expect(plan([file], both).questions).toEqual([]);
   });
 });
 

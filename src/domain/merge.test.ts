@@ -252,7 +252,7 @@ describe('money in and out', () => {
     expect(ids(meet(both, NOTHING))).toHaveLength(2);
   });
   it('doesn’t ask about a payment that one device read from a statement and the other from a file', () => {
-    const [file, statement] = [movement('ig:900:100', { reference: '900', source: 'file' }), movement('ig:900:100', { reference: '2900', source: 'file' })];
+    const [file, statement] = [movement('ig:10000900:100', { reference: '10000900', source: 'file' }), movement('ig:10000900:100', { reference: '210000900', source: 'file' })];
     expect(countQuestions(meet(put(NOTHING, 10, file), put(NOTHING, 20, statement)).sync)).toBe(0);
   });
 });

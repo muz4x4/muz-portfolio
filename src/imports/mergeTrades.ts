@@ -22,9 +22,11 @@ export function mergeTrades(saved: readonly Trade[], incoming: readonly Trade[],
       ?? saved.find((other) => !matched.has(other) && isSameDeal(other, trade, other.instrumentId === trade.instrumentId));
     if (match) matched.add(match);
     if (!match) unmatched.push(trade);
+    // Even an exact short copy gains the full reference, or the next statement could not be told from another trade.
+    else if (isRoundedCopy(match, trade)) replacements.set(match.id, { ...trade, id: match.id });
     // Yahoo's copy of a trade never outranks what the broker's file has already settled, and nor does a statement's.
     else if (hasSameValues(match, trade) || (source === 'yahoo' && match.reference !== null) || (source === 'statement' && isSettled(match))) unchanged.add(match.id);
-    else if (match.source === 'typed' || isRoundedCopy(match, trade) || ask({ id: `changed ${match.id}`, kind: 'changed-trade', saved: match, incoming: trade })) {
+    else if (match.source === 'typed' || ask({ id: `changed ${match.id}`, kind: 'changed-trade', saved: match, incoming: trade })) {
       replacements.set(match.id, { ...trade, id: match.id });
     } else unchanged.add(match.id);
   }
@@ -90,7 +92,7 @@ function isSettled({ source, reference }: Trade): boolean {
 
 /** A statement's record of the same trade, right but for its price, which a statement rounds to the cent. */
 function isRoundedCopy(saved: Trade, trade: Trade): boolean {
-  return isDealCode(saved.reference) && !isDealCode(trade.reference) && hasSameValues({ ...saved, priceEach: trade.priceEach }, trade);
+  return isDealCode(saved.reference) && trade.reference !== null && !isDealCode(trade.reference) && hasSameValues({ ...saved, priceEach: trade.priceEach }, trade);
 }
 
 /** What identifies a trade for certain. An edited trade keeps its id, and a slip shares its broker's reference. */

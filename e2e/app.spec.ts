@@ -64,6 +64,21 @@ test('a 1D graph fills its width, whichever hours have prices', async ({ app }) 
   }
 });
 
+test('a stock’s buttons sit above the tabs on an iPad, and stay put from one stock to the next', async ({ app }) => {
+  await app.setViewportSize({ width: 1366, height: 1024 });
+  await app.getByRole('button', { name: /Try the demo/ }).click();
+  await show(app, 'stock/stock:DEMO1');
+  const button = app.getByRole('button', { name: 'My buys and sells' });
+  const before = await button.boundingBox();
+  const tabs = await app.getByRole('navigation').boundingBox();
+  expect((before?.y ?? 0) + (before?.height ?? 0)).toBeLessThanOrEqual(tabs?.y ?? 0);
+  await app.getByRole('button', { name: 'Next stock' }).click();
+  // At once, while its prices are still loading, and after.
+  expect((await button.boundingBox())?.y).toBe(before?.y);
+  await expect(app.getByRole('img', { name: /Price chart/ }).last().locator('canvas').first()).toBeVisible();
+  expect((await button.boundingBox())?.y).toBe(before?.y);
+});
+
 test('what is typed is still there after reopening', async ({ app }) => {
   await app.getByRole('button', { name: /Do it later/ }).click();
   await enterCash(app, '1,234.56');
