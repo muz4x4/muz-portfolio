@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { backupStatus, listUserChanges } from '../../domain';
 import { Button, Card, Message, Row, ScreenHeader } from '../../ui';
 import { describeSync } from '../drive/syncText';
@@ -46,13 +47,20 @@ function VersionCard({ isBackupNeeded }: { isBackupNeeded: boolean }) {
   const update = useStore(updates.state);
   const { past, undone } = useStore(useWorkspace().portfolio.steps);
   const canUndo = past.length + undone.length > 0;
+  const [isSwitching, setIsSwitching] = useState(false);
+
+  function switchNow(): void {
+    setIsSwitching(true);
+    updates.switchNow();
+  }
+
   return (
     <Card>
       <h2 style={{ fontSize: 20 }}>Muz Portfolio</h2>
       <p style={{ fontWeight: 600, marginTop: 2 }}>Version {updates.version}</p>
       <p style={{ color: 'var(--muted)', margin: '4px 0 12px' }}>
         {update.stage === 'current' && 'Up to date, as far as it knows. New versions arrive by themselves.'}
-        {update.stage === 'downloading' && (update.isSlow ? 'The new version is taking longer than usual to download, and the app keeps trying. If this is still here in a few minutes, close the app fully and open it again. Your data stays.' : 'Getting a new version…')}
+        {update.stage === 'downloading' && (update.isSlow ? 'The new version is taking longer than usual. The app will try opening again by itself, once you stop touching the screen. If this is still here in a few minutes, close the app fully and open it again. Your data stays.' : 'Getting a new version…')}
         {update.stage === 'ready' && `${update.version ? `Version ${update.version}` : 'A new version'} has downloaded. ${canUndo ? 'It’s waiting because you can still undo your last change. It switches by itself when you next close and open the app.' : 'It switches by itself in a few seconds, once you stop touching the screen.'} Your data stays.`}
       </p>
       {update.stage === 'ready' && (
@@ -65,9 +73,10 @@ function VersionCard({ isBackupNeeded }: { isBackupNeeded: boolean }) {
               <div style={{ height: 8 }} />
             </>
           )}
-          <Button look="raised" onClick={updates.switchNow}>Switch now</Button>
+          <Button look="raised" disabled={isSwitching} onClick={switchNow}>{isSwitching ? 'Switching…' : 'Switch now'}</Button>
         </>
       )}
+      {update.stage === 'downloading' && update.isSlow && <Button look="raised" onClick={updates.reopen}>Open the app again now</Button>}
       {update.stage === 'current' && <Button look="raised" onClick={() => void updates.check()}>Check for a new version</Button>}
     </Card>
   );

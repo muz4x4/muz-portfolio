@@ -1,5 +1,9 @@
 # Changes
 
+## 0.15.7
+- **An update that gets stuck** no longer needs you to close the app. It opens itself again, once you stop touching the screen. Settings also has a button to do it straight away.
+- Tapping Update or Switch now shows at once that it’s working.
+
 ## 0.15.6
 - **The ticker display’s price** now shows cents. When it changes, the digits that changed turn green if it rose or red if it fell.
 

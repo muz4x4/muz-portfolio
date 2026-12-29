@@ -11,17 +11,19 @@ const BASE = '/muz-portfolio/';
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const versionIn = (folder: string) => (JSON.parse(readFileSync(join(folder, 'version.json'), 'utf8')) as { version: string }).version;
 
-/** Serves one build, then the other from the same address, as a release does. */
-async function openSite() {
-  let folder = BEFORE;
+/** Serves one build, then the other from the same address, as a release does. The same build twice only looks new. */
+async function openSite(before: string) {
+  let folder = before;
+  let isReleased = false;
   const server = createServer((request, response) => {
     const path = normalize(new URL(request.url ?? '/', 'http://localhost').pathname.replace(BASE, '/'));
     const file = join(folder, path === '/' ? 'index.html' : path);
     if (!existsSync(file)) return void response.writeHead(404).end();
-    response.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-cache' }).end(readFileSync(file));
+    response.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    response.end(isReleased && path.endsWith('sw.js') ? `${readFileSync(file, 'utf8')}\n// Released` : readFileSync(file));
   });
   await new Promise<void>((resolve) => server.listen(0, 'localhost', resolve));
-  return { address: `http://localhost:${(server.address() as AddressInfo).port}${BASE}`, release: () => (folder = AFTER), close: () => server.close() };
+  return { address: `http://localhost:${(server.address() as AddressInfo).port}${BASE}`, release: () => { folder = AFTER; isReleased = true; }, close: () => server.close() };
 }
 
 test('the released version updates to this one by itself, and its data is still there', async ({ page }) => {
@@ -29,7 +31,7 @@ test('the released version updates to this one by itself, and its data is still 
   test.skip(BEFORE !== '' && readFileSync(join(BEFORE, 'sw.js'), 'utf8') === readFileSync(join(AFTER, 'sw.js'), 'utf8'), 'Nothing in the app has changed.');
   test.setTimeout(60_000);
   await page.context().route((url) => url.hostname !== 'localhost', (route) => route.abort());
-  const site = await openSite();
+  const site = await openSite(BEFORE);
   try {
     await page.goto(site.address);
     await page.getByRole('button', { name: /Do it later/ }).click();
@@ -50,6 +52,30 @@ test('the released version updates to this one by itself, and its data is still 
     await expect(page.getByRole('button', { name: 'Check for a new version' })).toBeVisible();
     await page.evaluate(() => { location.hash = '#/cash'; });
     await expect(page.getByText('$1,234.56').first()).toBeVisible();
+  } finally {
+    site.close();
+  }
+});
+
+test('an update that never takes over is tried again by opening the app afresh', async ({ page }) => {
+  await page.context().route((url) => url.hostname !== 'localhost', (route) => route.abort());
+  // Until the page opens again, the new version hears nothing, as on an iPhone that has been asleep.
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('muz-portfolio:reopened-at')) ServiceWorker.prototype.postMessage = () => undefined;
+  });
+  const site = await openSite(AFTER);
+  try {
+    await page.goto(site.address);
+    await page.getByRole('button', { name: /Do it later/ }).click();
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await page.evaluate(() => { location.hash = '#/settings'; });
+    await page.reload();
+    site.release();
+    await page.getByRole('button', { name: 'Check for a new version' }).click();
+    await page.getByRole('button', { name: 'Switch now' }).click();
+    await expect(page.getByRole('button', { name: 'Switching…' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Check for a new version' })).toBeVisible({ timeout: 15_000 });
+    expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting ?? null)).toBeNull();
   } finally {
     site.close();
   }

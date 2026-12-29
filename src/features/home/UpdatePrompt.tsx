@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { backupStatus } from '../../domain';
 import { Button, Dialog, Message } from '../../ui';
 import { useApp, useNow, useStore, useWorkspace } from '../hooks';
@@ -15,12 +16,18 @@ export function UpdatePrompt({ version, onLater }: { version: string | null; onL
   const status = backupStatus(useStore(portfolio).backup, now);
   const isBusy = drive.isWorking();
   const canUndo = past.length + undone.length > 0;
+  const [isSwitching, setIsSwitching] = useState(false);
   const heading = version ? `Update to ${version} now?` : 'Update now?';
 
   function backUp(): void {
     // Home stays open beside the backup screen on an iPad, and this would cover both.
     onLater();
     go({ screen: 'backup' });
+  }
+
+  function update(): void {
+    setIsSwitching(true);
+    updates.switchNow();
   }
 
   return (
@@ -35,8 +42,8 @@ export function UpdatePrompt({ version, onLater }: { version: string | null; onL
           <Button look="link" onClick={backUp}>Back up first</Button>
         </div>
       )}
-      <Button disabled={isBusy} onClick={updates.switchNow}>Update</Button>
-      <Button look="link" onClick={onLater}>Later</Button>
+      <Button disabled={isBusy || isSwitching} onClick={update}>{isSwitching ? 'Updating…' : 'Update'}</Button>
+      {!isSwitching && <Button look="link" onClick={onLater}>Later</Button>}
     </Dialog>
   );
 }
