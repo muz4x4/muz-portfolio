@@ -48,7 +48,10 @@ export function StockScreen({ instrument, isBeside }: { instrument: Instrument; 
         <StockChart instrument={instrument} range={range} state={state} />
       </div>
       <div className={styles.ranges}><RangePicker /></div>
-      <button type="button" className={styles.analyse} onClick={() => go({ screen: 'analyse', id })}><Icon name="expand" size={18} weight={2.5} /> Analyse full screen</button>
+      <div className={styles.fullScreen}>
+        <button type="button" onClick={() => go({ screen: 'ticker', id })}><Icon name="expand" size={18} weight={2.5} /> Ticker display</button>
+        <button type="button" onClick={() => go({ screen: 'analyse', id })}><Icon name="graph" size={18} weight={2.5} /> Analyse</button>
+      </div>
       {position.units > 0 && <PositionFacts instrument={instrument} />}
       <Actions>
         {hasTrades && <Button look="plain" onClick={() => go({ screen: 'trades', id })}>My buys and sells</Button>}
@@ -67,7 +70,7 @@ export function StockScreen({ instrument, isBeside }: { instrument: Instrument; 
   );
 }
 
-function ExtendedPrice({ instrument, quote }: { instrument: Instrument; quote: Quote }) {
+export function ExtendedPrice({ instrument, quote }: { instrument: Instrument; quote: Quote }) {
   const { extended } = quote;
   const now = useNow(60_000);
   if (!extended) return sessionAt(now) === 'regular' ? null : <div className={styles.own}>No trades outside the main session yet</div>;
