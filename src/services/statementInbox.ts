@@ -1,7 +1,7 @@
-import { DriveError, type DriveFile, type GoogleDrive } from '../backup';
+import { DriveError, type DriveFile, type DriveProblem, type GoogleDrive } from '../backup';
 import { INBOX_COLUMNS, readCsv, readInboxRow, type InboxStatement } from '../imports';
 import type { DriveFolder } from './driveFolder';
-import { DRIVE_PROBLEMS, STATUS_PROBLEMS } from './driveProblems';
+import { wordsFor } from './driveProblems';
 
 const NAME = 'Statement inbox';
 const HEADINGS = INBOX_COLUMNS.join(',');
@@ -65,7 +65,7 @@ export function createStatementInbox({ drive, folder, prepare, onSignedOut }: Pa
     } catch (error) {
       if (!(error instanceof DriveError)) throw error;
       if (error.reason === 'signed-out') await onSignedOut(error);
-      throw new Error(wordsFor(error), { cause: error });
+      throw new Error(sheetWordsFor(error.reason), { cause: error });
     } finally {
       isWorking = false;
     }
@@ -89,11 +89,9 @@ export function createStatementInbox({ drive, folder, prepare, onSignedOut }: Pa
   };
 }
 
-function wordsFor({ reason }: DriveError): string {
-  if (reason === 'signed-out') return STATUS_PROBLEMS['sign-in'] ?? '';
-  if (reason === 'unreachable') return STATUS_PROBLEMS.offline ?? '';
+function sheetWordsFor(reason: DriveProblem): string {
   if (reason === 'refused') return 'Google Drive refused to open or make the sheet.';
   if (reason === 'gone') return 'The sheet was removed from your Drive. Check again.';
   if (reason === 'busy') return 'Google Drive is busy. Try again in a minute.';
-  return DRIVE_PROBLEMS[reason];
+  return wordsFor(reason);
 }

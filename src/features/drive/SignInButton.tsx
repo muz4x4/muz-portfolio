@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Button, Message } from '../../ui';
-import { useApp } from '../hooks';
+import { Button, Message, Stack } from '../../ui';
+import { useApp, useStore } from '../hooks';
 
 /** Goes to Google's own page, which comes back to the screen it left. */
 export function SignInButton({ text }: { text: string }) {
@@ -18,4 +18,24 @@ export function SignInButton({ text }: { text: string }) {
       {stage === 'unreachable' && <Message tone="problem">Google can’t be reached. Check your connection, then try again.</Message>}
     </>
   );
+}
+
+/** Whether Google wants the user to sign in again, so nothing in Drive can be reached until they do. */
+export function useNeedsSignIn(): boolean {
+  return useStore(useApp().drive.state).status === 'sign-in';
+}
+
+/** What stopped a request to Drive. A lapsed sign-in comes with the way to fix it, so every screen that uses Drive shows this. */
+export function DriveProblem({ problem }: { problem: string | null }) {
+  const { problem: reason } = useStore(useApp().drive.state);
+  const needsSignIn = useNeedsSignIn();
+  if (needsSignIn) {
+    return (
+      <Stack>
+        <Message tone={reason ? 'problem' : 'warning'}>{reason ?? 'Google wants you to sign in again before the app can use your Drive.'}</Message>
+        <SignInButton text="Sign in to Google" />
+      </Stack>
+    );
+  }
+  return problem && <Stack><Message tone="problem">{problem}</Message></Stack>;
 }

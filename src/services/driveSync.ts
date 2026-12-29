@@ -8,7 +8,7 @@ import type { Backups } from './backups';
 import type { ChoiceStore } from './choices';
 import { createDriveFolder } from './driveFolder';
 import { createDriveHistory } from './driveHistory';
-import { DRIVE_PROBLEMS, SIGN_IN_PROBLEMS, STATUS_PROBLEMS, textOf } from './driveProblems';
+import { DRIVE_PROBLEMS, SIGN_IN_PROBLEMS, STATUS_PROBLEMS, textOf, wordsFor } from './driveProblems';
 import type { DriveState, DriveSync, OnStep } from './driveState';
 import type { GoogleSignIn, SignInProblem } from './googleSignIn';
 import type { PortfolioStore } from './portfolioStore';
@@ -259,6 +259,17 @@ export async function createDriveSync({
     }
   }
 
+  /** Runs a request the user is waiting for. A lapsed sign-in goes on the status, so the screen can offer Google's page. */
+  async function request<T>(work: () => Promise<T>): Promise<T> {
+    try {
+      return await work();
+    } catch (error) {
+      if (!(error instanceof DriveError)) throw error;
+      if (error.reason === 'signed-out') await fail(error);
+      throw new Error(wordsFor(error.reason), { cause: error });
+    }
+  }
+
   const inbox = createStatementInbox({
     drive, folder,
     prepare: async () => {
@@ -307,17 +318,17 @@ export async function createDriveSync({
     inbox,
     isWorking: () => running !== null || isBackingUp || inbox.isWorking() || sharedPrices.isSharing(),
     signIn: signIn.begin,
-    async look() {
+    look: () => request(async () => {
       const email = await drive.email();
       if (email) await signIn.setEmail(email);
       say({ email });
       const [newest] = await openEnvelopes();
       const lock = backups.lock();
       return { hasCopies: newest !== undefined, needsPassphrase: newest !== undefined && !(lock && isSameLock(newest.envelope, lock)) };
-    },
+    }),
     async join(how, passphrase, onStep = ignoreStep) {
       onStep('Looking in your Google Drive…', 0.1);
-      const others = await openEnvelopes();
+      const others = await request(openEnvelopes);
       const [newest] = others;
       if (newest) {
         onStep('Unlocking the data from your other device…', 0.3);
@@ -343,7 +354,7 @@ export async function createDriveSync({
     },
     async unlock(passphrase) {
       await checkAccount();
-      const [newest] = await openEnvelopes();
+      const [newest] = await request(openEnvelopes);
       if (newest) await backups.useLock(await lockFor(newest.envelope, passphrase));
       await sync();
     },
@@ -375,10 +386,10 @@ export async function createDriveSync({
     },
     async listBackups() {
       await checkAccount();
-      const files = await drive.list();
+      const files = await request(drive.list);
       return files.filter(({ role }) => role === 'backup').sort((a, b) => b.createdAt - a.createdAt).map(({ id, name, createdAt }) => ({ id, name, madeAt: createdAt }));
     },
-    readBackup: drive.read,
+    readBackup: (id) => request(() => drive.read(id)),
     async restore(opened, onStep = ignoreStep) {
       onStep('Checking for newer changes…', 0.1);
       // The newest from every device first, so the restore replaces all of it.

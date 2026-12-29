@@ -67,7 +67,7 @@ function pretendDrive() {
   return { drive, files, moveToBin, signInAs: (value: string) => (account = value), backups: () => [...files.values()].filter(({ role }) => role === 'backup'), writes: () => writes, setDown: (value: boolean) => (isDown = value) };
 }
 
-async function device(drive: GoogleDrive, passphrase: string | null = PASSPHRASE) {
+async function device(cloud: GoogleDrive, passphrase: string | null = PASSPHRASE) {
   const settings = createMemorySettings({ finnhubKey: 'demo-key' });
   const start = { portfolio: EMPTY_PORTFOLIO, backup: NEVER_CHANGED, sync: EMPTY_SYNC_RECORD };
   const store = createPortfolioStore(createMemoryRepository(start), start, () => time);
@@ -80,6 +80,11 @@ async function device(drive: GoogleDrive, passphrase: string | null = PASSPHRASE
   let token: string | null = 'pass';
   let email: string | null = null;
   let mustAsk = false;
+  // As the real one does, it refuses everything without a pass.
+  const drive = Object.fromEntries(Object.entries(cloud).map(([name, call]) => [name, async (...given: unknown[]) => {
+    if (!token) throw new DriveError('signed-out');
+    return (call as (...all: unknown[]) => unknown)(...given);
+  }])) as unknown as GoogleDrive;
   const signIn = {
     isOffered: true, token: () => token, email: () => email, setEmail: async (value: string) => void (email = value), begin: async () => true,
     renewQuietly: async () => undefined, dropToken: async (isWrong?: boolean) => {
@@ -361,6 +366,20 @@ it('shows no backups from a different Google account', async () => {
   phone.setToken('second');
   await expect(phone.sync.listBackups()).rejects.toThrow();
   expect(phone.sync.state.get().status).toBe('sign-in');
+});
+
+it('says so whenever a request the user made finds the sign-in has lapsed', async () => {
+  const { phone } = await pair();
+  await phone.sync.backUpNow();
+  const [backup] = await phone.sync.listBackups();
+  for (const request of [() => phone.sync.listBackups(), () => phone.sync.readBackup(backup?.id ?? ''), () => phone.sync.look(), () => phone.sync.unlock(PASSPHRASE)]) {
+    phone.setToken('pass');
+    await phone.sync.sync();
+    expect(phone.sync.state.get().status).toBe('synced');
+    phone.setToken(null);
+    await expect(request()).rejects.toThrow('Sign in to Google again');
+    expect(phone.sync.state.get().status).toBe('sign-in');
+  }
 });
 
 it('can move to a different Google account by disconnecting first', async () => {

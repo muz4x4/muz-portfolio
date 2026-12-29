@@ -5,6 +5,7 @@ import { useApp, usePortfolio, useStore, useWorkspace } from '../hooks';
 import { LoadFilesSteps } from '../load/LoadFilesSteps';
 import { go, goBack } from '../router';
 import { InboxStatement } from './InboxStatement';
+import { DriveProblem, useNeedsSignIn } from './SignInButton';
 import { countOf, describeState } from './statementText';
 
 /** The statements an assistant has put in the user's sheet, and what became of each. */
@@ -57,6 +58,7 @@ function Inbox({ onOpen }: { onOpen(item: InboxItem): void }) {
   const isHidden = useStore(areAmountsHidden);
   const [problem, setProblem] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(true);
+  const needsSignIn = useNeedsSignIn();
   const plan = useMemo(
     () => planInbox(portfolio, contents?.statements ?? [], { accounts: choices.accounts, done: choices.doneStatements }, 0),
     [portfolio, contents, choices.accounts, choices.doneStatements],
@@ -93,7 +95,7 @@ function Inbox({ onOpen }: { onOpen(item: InboxItem): void }) {
     <>
       <Note>A Google Sheet in your Drive. An assistant such as Claude can add your broker’s statements to it, and the app loads them from there.</Note>
       <Stack><Message tone="warning">Unlike your backups, this sheet isn’t locked. Google, and any assistant you let into your Drive, can read what’s in it.</Message></Stack>
-      {problem && <div style={{ padding: '10px 12px 0' }}><Message tone="problem">{problem}</Message></div>}
+      <DriveProblem problem={problem} />
       {contents && (
         <>
           <Automatic />
@@ -104,9 +106,9 @@ function Inbox({ onOpen }: { onOpen(item: InboxItem): void }) {
       )}
       <Actions>
         {ready > 0 && <Button disabled={isBusy} onClick={() => void run(statements.loadReady)}>{`Load ${countOf(ready, 'statement')}`}</Button>}
-        {contents === null
+        {!needsSignIn && (contents === null
           ? <Button disabled={isBusy} onClick={() => void run(statements.create)}>{isBusy ? 'Making the sheet…' : 'Make the sheet'}</Button>
-          : <Button look="raised" disabled={isBusy} onClick={() => void run(statements.check)}>{isBusy ? 'Looking in your Drive…' : 'Check again'}</Button>}
+          : <Button look="raised" disabled={isBusy} onClick={() => void run(statements.check)}>{isBusy ? 'Looking in your Drive…' : 'Check again'}</Button>)}
       </Actions>
       {contents && contents.unreadable.length > 0 && (
         <Stack><Message tone="warning">{countOf(contents.unreadable.length, 'row')} failed a check, so nothing on {contents.unreadable.length === 1 ? 'it' : 'them'} can be used: {contents.unreadable.join(', ')}.</Message></Stack>

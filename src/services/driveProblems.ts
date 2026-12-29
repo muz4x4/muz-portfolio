@@ -23,6 +23,12 @@ export const STATUS_PROBLEMS: Partial<Record<DriveStatus, string>> = {
   passphrase: 'Type the passphrase you use on your other device first.',
 };
 
+export function wordsFor(reason: DriveProblem): string {
+  if (reason === 'signed-out') return STATUS_PROBLEMS['sign-in'] ?? '';
+  if (reason === 'unreachable') return STATUS_PROBLEMS.offline ?? '';
+  return DRIVE_PROBLEMS[reason];
+}
+
 export function textOf(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong with Google Drive.';
 }

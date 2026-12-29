@@ -99,7 +99,7 @@ function ConfirmRestore({ opened, onCancel, onRestored }: { opened: OpenedBackup
       start({
         title: 'Restoring your backup',
         doneTitle: 'Restored',
-        doneText: 'The backup is on this device. Your other devices get it when they next sync.',
+        doneText: 'The backup is on this device. Your other devices get it once they and this one have synced.',
         work: (onStep) => drive.restore(opened, onStep),
         onDone: onRestored,
       });

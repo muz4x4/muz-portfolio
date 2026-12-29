@@ -6,7 +6,7 @@ import { PassphraseForm } from '../backups/PassphraseForm';
 import { useApp, useNow, usePortfolio, useStore, useWorkspace } from '../hooks';
 import { go, goBack } from '../router';
 import { Questions } from './Questions';
-import { SignInButton } from './SignInButton';
+import { SignInButton, useNeedsSignIn } from './SignInButton';
 import { describeAge, describeSync } from './syncText';
 import { useBackUpToDrive } from './useBackUpToDrive';
 import { useDriveJob, type DriveJob } from './useDriveJob';
@@ -145,7 +145,7 @@ function Connected() {
       <Row icon="file" title="Restore a backup" detail="Pick from the list in your Drive" onClick={() => go({ screen: 'restore' })} />
       <Row icon="file" title="Statement inbox" detail="IG statements an assistant adds for you" onClick={() => go({ screen: 'statement-inbox' })} />
       <Actions>
-        <Button look="raised" disabled={isBusy} onClick={() => void drive.sync()}>{isBusy ? 'Syncing…' : 'Sync now'}</Button>
+        {state.status !== 'sign-in' && <Button look="raised" disabled={isBusy} onClick={() => void drive.sync()}>{isBusy ? 'Syncing…' : 'Sync now'}</Button>}
         {isLeaving ? (
           <>
             <Message tone="warning">This device stops syncing and backing up. Your data stays here, and what’s in Drive stays there.</Message>
@@ -161,7 +161,7 @@ function Connected() {
 /** One tap makes a backup at once. The app also makes its own after changes. */
 export function BackUpToDrive() {
   const { start, isWorking, jobPanel } = useBackUpToDrive();
-  const needsSignIn = useStore(useApp().drive.state).status === 'sign-in';
+  const needsSignIn = useNeedsSignIn();
 
   return (
     <>
