@@ -46,6 +46,8 @@ export function createDriveCopies({ drive, folder, portfolio, choices, record, k
     let problem: string | null = null;
     let isTooOld = false;
     const lock = needLock();
+    // The version before this one may have left out what it didn't know, such as a new choice, and those devices may send nothing new.
+    if (record().mergedWith !== appVersion) await keepRecord({ merged: {}, mergedWith: appVersion });
     for (const file of othersIn(files, record().deviceId)) {
       if (record().merged[file.id] === file.checksum || passedOver.get(file.id) === `${file.checksum} ${toBase64(lock.salt)}`) continue;
       // It is read again each time, in case that device goes back, and the message mustn't flicker.

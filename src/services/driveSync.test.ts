@@ -67,7 +67,7 @@ function pretendDrive() {
   return { drive, files, moveToBin, signInAs: (value: string) => (account = value), backups: () => [...files.values()].filter(({ role }) => role === 'backup'), writes: () => writes, setDown: (value: boolean) => (isDown = value) };
 }
 
-async function device(cloud: GoogleDrive, passphrase: string | null = PASSPHRASE, { settings = createMemorySettings({ finnhubKey: 'demo-key' }), isStartingOver = false } = {}) {
+async function device(cloud: GoogleDrive, passphrase: string | null = PASSPHRASE, { settings = createMemorySettings({ finnhubKey: 'demo-key' }), isStartingOver = false, appVersion = '0.6.0' } = {}) {
   const start = { portfolio: EMPTY_PORTFOLIO, backup: NEVER_CHANGED, sync: EMPTY_SYNC_RECORD };
   const store = createPortfolioStore(createMemoryRepository(start), start, () => time);
   const choices = await createChoices(settings, () => (time += 1));
@@ -91,7 +91,7 @@ async function device(cloud: GoogleDrive, passphrase: string | null = PASSPHRASE
       mustAsk = isWrong ?? false;
     }, forget: async () => void (token = null),
   };
-  const sync = await createDriveSync({ settings, portfolio: store, backups, choices, history, signIn, signInProblem: null, justSignedIn: true, isStartingOver, appVersion: '0.6.0', drive, now: () => time, isOnline: () => true });
+  const sync = await createDriveSync({ settings, portfolio: store, backups, choices, history, signIn, signInProblem: null, justSignedIn: true, isStartingOver, appVersion, drive, now: () => time, isOnline: () => true });
   const cash = (balance: number) => store.edit((p) => setCash(p, { id: crypto.randomUUID(), balance, enteredAt: (time += 1_000), note: null }));
   const balance = () => latestCash(store.get().portfolio)?.balance;
   /** A sync, and then the price history that follows it. */
@@ -494,6 +494,23 @@ it('shares chart options and price alerts, each on its own', async () => {
   pad.choices.change({ alerts: [] });
   for (const each of [pad, phone, pad]) await each.sync.sync();
   expect(phone.choices.get().alerts).toEqual([]);
+});
+
+it('takes in after an update what the version before it didn’t know, though the other device sends nothing new', async () => {
+  const { cloud, phone, pad } = await pair();
+  pad.choices.change({ showsInsights: true });
+  for (const each of [pad, phone]) await each.sync.sync();
+  // As a version from before that choice leaves it: the copy is read, and the choice left out.
+  await phone.settings.set('showsInsights', false);
+  await phone.settings.set('choiceTimes', {});
+  const open = async (appVersion: string) => {
+    const opened = await device(cloud.drive, null, { settings: phone.settings, appVersion });
+    await opened.backups.useLock(phone.backups.lock() as never);
+    await opened.sync.sync();
+    return opened.choices.get().showsInsights;
+  };
+  expect(await open('0.6.0')).toBe(false);
+  expect(await open('0.6.1')).toBe(true);
 });
 
 const pricesOn = (checkedOn: string): SavedSeries => ({ series: { currency: 'USD', closes: [{ date: '2026-01-02', close: 10 }] }, checkedOn });

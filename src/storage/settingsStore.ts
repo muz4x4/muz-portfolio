@@ -77,6 +77,8 @@ export interface DriveRecord {
   sent: { fingerprint: string; checksum: string } | null;
   /** The checksum of each other device's file when it was last merged, by file id. */
   merged: Record<string, string>;
+  /** The version of the app that merged them. Missing before 0.20.0. */
+  mergedWith?: string;
   lastSyncedAt: Timestamp | null;
   /** The shared price history as last seen in Drive: the day each series in it was downloaded. Missing before 0.6.6. */
   history?: { checksum: string; dates: Record<string, IsoDate>; salt: string };

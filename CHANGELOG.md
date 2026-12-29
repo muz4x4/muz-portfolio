@@ -5,6 +5,7 @@
 - **Insights covers your watchlist.** The biggest moves in what you hold and what you watch are together at the top, and your whole watchlist has a section of its own.
 - **Summary for Claude now lists your watchlist,** if you have it turned on, so Claude can see what you follow.
 - **Setting up Insights is quicker.** Claude only makes one scheduled task, and doesn’t open a web page for each stock.
+- **Fixed: a new setting could be missed on your other device** if it synced before it was updated, such as the Insights button on Home. Each device now reads the others’ copies again after an update.
 - If you set up Insights before this version, copy the words for Claude again and ask it to update your task with them.
 
 ## 0.19.0
