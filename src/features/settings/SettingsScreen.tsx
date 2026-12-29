@@ -48,7 +48,7 @@ function VersionCard({ isBackupNeeded }: { isBackupNeeded: boolean }) {
       <p style={{ fontWeight: 600, marginTop: 2 }}>Version {updates.version}</p>
       <p style={{ color: 'var(--muted)', margin: '4px 0 12px' }}>
         {update.stage === 'current' && 'Up to date, as far as it knows. New versions arrive by themselves.'}
-        {update.stage === 'downloading' && 'Getting a new version…'}
+        {update.stage === 'downloading' && (update.isSlow ? 'The new version is taking longer than usual to download, and the app keeps trying. If this is still here in a few minutes, close the app fully and open it again. Your data stays.' : 'Getting a new version…')}
         {update.stage === 'ready' && `${update.version ? `Version ${update.version}` : 'A new version'} has downloaded. ${canUndo ? 'It’s waiting because you can still undo your last change. It switches by itself when you next close and open the app.' : 'It switches by itself in a few seconds, once you stop touching the screen.'} Your data stays.`}
       </p>
       {update.stage === 'ready' && (

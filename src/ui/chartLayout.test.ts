@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitLabels, highAndLow, widenToNear } from './chartLayout';
+import { fitLabels, highAndLow, isNear, widenToNear } from './chartLayout';
 
 describe('highAndLow', () => {
   it('finds both across every line', () => {
@@ -17,6 +17,12 @@ describe('fitLabels', () => {
   });
   it('allows for labels that turn left at the edge', () => {
     expect(texts([{ x: 360, text: '+$5K' }, { x: 398, text: '+$125K' }])).toEqual(['', '+$125K']);
+  });
+});
+
+describe('isNear', () => {
+  it('allows half the height of the prices on either side', () => {
+    expect([89, 90, 130, 131].map((value) => isNear(value, 100, 120))).toEqual([false, true, true, false]);
   });
 });
 

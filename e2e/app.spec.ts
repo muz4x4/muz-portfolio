@@ -50,6 +50,20 @@ test('the last button on a screen scrolls clear of the tabs', async ({ app }) =>
   if (!isBeside) expect(tabs.y - (button.y + button.height)).toBeGreaterThanOrEqual(24);
 });
 
+test('a 1D graph fills its width, whichever hours have prices', async ({ app }) => {
+  await app.getByRole('button', { name: /Try the demo/ }).click();
+  // The demo, like free price history, has almost nothing outside the main session.
+  for (const screen of ['ticker/stock:DEMO1', 'stock/stock:DEMO1']) {
+    await show(app, screen);
+    const graph = app.getByRole('img', { name: /Price chart/ }).last();
+    await expect(graph.locator('canvas').first()).toBeVisible();
+    await expect.poll(() => graph.evaluate((frame) => {
+      const session = frame.querySelector('[class*="_session_"]');
+      return (session?.getBoundingClientRect().width ?? 0) / frame.getBoundingClientRect().width;
+    }), `${screen} is part blank`).toBeGreaterThan(0.9);
+  }
+});
+
 test('what is typed is still there after reopening', async ({ app }) => {
   await app.getByRole('button', { name: /Do it later/ }).click();
   await enterCash(app, '1,234.56');

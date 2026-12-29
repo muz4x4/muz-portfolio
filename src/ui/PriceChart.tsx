@@ -1,9 +1,9 @@
 import {
   AreaSeries, createChart, HistogramSeries, LineStyle, type IChartApi, type ISeriesApi, type Logical, type SingleValueData,
-  type AutoscaleInfo, type Time, type UTCTimestamp, type WhitespaceData,
+  type AutoscaleInfo, type Time, type UTCTimestamp,
 } from 'lightweight-charts';
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
-import { fitLabels, highAndLow } from './chartLayout';
+import { fitLabels, highAndLow, isNear } from './chartLayout';
 import { CHART_LOOK, DOT, VOLUME_COLOUR, zoomChart, type ChartHandle } from './chartSetup';
 import { formatCount } from './format';
 import { Icon } from './Icon';
@@ -43,11 +43,10 @@ export interface PriceChartProps {
   /** The flows to show, given how much room a day has, so they can be added up when the chart shows years. */
   flowsFor?: ((pixelsPerDay: number) => ChartFlow[]) | undefined;
   /**
-   * `days` for one point a day. Otherwise points sit in equal steps this many milliseconds
-   * apart, and `frame` can hold space open for hours that have not traded yet.
+   * `days` for one point a day. Otherwise points are grouped into steps of this many milliseconds.
+   * A step without a price takes no room, so the prices there are always fill the width.
    */
   step: number | 'days';
-  frame: { start: number; end: number } | null;
   /** Shaded background, for the main trading session. */
   shade: { start: number; end: number } | null;
   formatPrice(price: number): string;
@@ -62,7 +61,7 @@ const AREA = { hasVolumes: { top: 0.13, bottom: 0.26 }, plain: { top: 0.13, bott
  * highest and lowest points. Loaded only when a chart is first opened, as the library is large.
  */
 export default function PriceChart(props: PriceChartProps) {
-  const { ref, lines, reference, hasExtremes, hasTimeLines, volumes, flowsFor, view, step, frame, shade, formatPrice, label } = props;
+  const { ref, lines, reference, hasExtremes, hasTimeLines, volumes, flowsFor, view, step, shade, formatPrice, label } = props;
   const holder = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
   const series = useRef<ISeriesApi<'Area'>[]>([]);
@@ -134,7 +133,9 @@ export default function PriceChart(props: PriceChartProps) {
     const lowest = Math.min(...visible);
     const highest = Math.max(...visible);
     // A reference far away would flatten the line, so then it is left off the chart.
-    const isReferenceNear = reference !== null && reference > lowest - (highest - lowest) && reference < highest + (highest - lowest);
+    const isReferenceNear = reference !== null && isNear(reference, lowest, highest);
+    // More prices arriving at once can look like zooming in, until the chart is fitted to them below.
+    const wasZoomed = isZoomed.current && shownView.current === view;
 
     lines.forEach((line, index) => {
       const area = series.current[index] ?? api.addSeries(AreaSeries);
@@ -156,7 +157,7 @@ export default function PriceChart(props: PriceChartProps) {
             },
           },
       });
-      area.setData(toSeriesData(line.points, step, index === 0 ? frame : null));
+      area.setData(toSeriesData(line.points, step));
       area.priceLines().forEach((old) => area.removePriceLine(old));
       if (index === 0 && isReferenceNear) {
         area.createPriceLine({ price: reference, color: '#ffd23f', lineStyle: LineStyle.Dashed, lineWidth: 2, axisLabelVisible: false, title: '' });
@@ -166,7 +167,7 @@ export default function PriceChart(props: PriceChartProps) {
       const bars = volumeSeries.current ?? api.addSeries(HistogramSeries, { priceScaleId: 'volume', color: VOLUME_COLOUR, priceLineVisible: false, lastValueVisible: false }, 0);
       volumeSeries.current = bars;
       bars.priceScale().applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
-      bars.setData(toSeriesData(volumes.map(({ time, volume }) => ({ time, price: volume })), step, null));
+      bars.setData(toSeriesData(volumes.map(({ time, volume }) => ({ time, price: volume })), step));
     } else if (volumeSeries.current) {
       api.removeSeries(volumeSeries.current);
       volumeSeries.current = null;
@@ -175,14 +176,14 @@ export default function PriceChart(props: PriceChartProps) {
       grid: { vertLines: { visible: hasTimeLines } },
       rightPriceScale: { scaleMargins: volumeSeries.current ? AREA.hasVolumes : flowsFor ? AREA.hasFlows : AREA.plain },
     });
-    if (!isZoomed.current || shownView.current !== view) {
+    if (!wasZoomed) {
       isZoomed.current = false;
       api.timeScale().fitContent();
     }
     shownView.current = view;
     const place = requestAnimationFrame(() => setLayout(measure(api, series.current, latest.current)));
     return () => cancelAnimationFrame(place);
-  }, [lines, reference, step, frame, shade, view, volumes, flowsFor, hasExtremes, hasTimeLines]);
+  }, [lines, reference, step, shade, view, volumes, flowsFor, hasExtremes, hasTimeLines]);
 
   return (
     <div className={styles.frame} role="img" aria-label={label}>
@@ -262,12 +263,12 @@ function measure(api: IChartApi, series: ISeriesApi<'Area'>[], { lines, hasExtre
     return x === null || x < 0 || x > width || chartTime(time, step) < from ? [] : [{ id: `${index} ${time} ${isIn}`, x, isIn, text }];
   });
 
-  const left = shade && scale.timeToCoordinate(chartTime(shade.start, step));
-  const right = shade && scale.timeToCoordinate(chartTime(shade.end, step));
+  const left = shade && nearest(shade.start);
+  const right = shade && nearest(shade.end);
   return {
     high: extremes && place(extremes.high),
     low: extremes && place(extremes.low),
-    shade: typeof left === 'number' && typeof right === 'number' ? { left: Math.max(left, 0), width: Math.min(right, width) - Math.max(left, 0) } : null,
+    shade: typeof left === 'number' && typeof right === 'number' && right > left ? { left: Math.max(left, 0), width: Math.min(right, width) - Math.max(left, 0) } : null,
     flows: [...fitLabels(flows.filter((flow) => flow.isIn), width), ...fitLabels(flows.filter((flow) => !flow.isIn), width)],
   };
 }
@@ -284,11 +285,8 @@ function chartTime(time: number, step: PriceChartProps['step']): UTCTimestamp {
   return (Math.floor((isDate ? time : local) / size) * (size / 1000)) as UTCTimestamp;
 }
 
-function toSeriesData(points: ChartPoint[], step: PriceChartProps['step'], frame: PriceChartProps['frame']) {
-  const byTime = new Map<UTCTimestamp, SingleValueData<UTCTimestamp> | WhitespaceData<UTCTimestamp>>();
-  if (frame && step !== 'days') {
-    for (let time = frame.start; time <= frame.end; time += step) byTime.set(chartTime(time, step), { time: chartTime(time, step) });
-  }
+function toSeriesData(points: ChartPoint[], step: PriceChartProps['step']) {
+  const byTime = new Map<UTCTimestamp, SingleValueData<UTCTimestamp>>();
   for (const point of points) {
     const time = chartTime(point.time, step);
     byTime.set(time, { time, value: point.price });

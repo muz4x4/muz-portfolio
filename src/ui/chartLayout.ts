@@ -25,6 +25,12 @@ export function widenToNear(scale: { minValue: number; maxValue: number }, other
   return { minValue: Math.min(scale.minValue, ...near), maxValue: Math.max(scale.maxValue, ...near) };
 }
 
+/** Whether a level line can join the chart and still leave the prices most of its height. */
+export function isNear(value: number, lowest: number, highest: number): boolean {
+  const room = (highest - lowest) / 2;
+  return value >= lowest - room && value <= highest + room;
+}
+
 const LETTER = 7.5;
 const GAP = 8;
 

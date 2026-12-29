@@ -1,5 +1,12 @@
 # Changes
 
+## 0.8.3
+- Getting a new version can no longer hang. A download that stalls, such as when the device goes to sleep, is dropped and tried again. If it’s slow, Settings says so and what to do.
+
+## 0.8.2
+- A stock’s 1D graph now fills its whole width. It used to leave blank space for hours with no prices.
+- The dashed line is left off a graph when it’s too far from the prices, so they fill the height too. Its price still shows below.
+
 ## 0.8.1
 - A test for loading broker statements by themselves later: Settings, Google Drive, Statement inbox makes a Google Sheet in your Drive and counts its rows. It’s off until you make the sheet, and it loads nothing yet. Unlike your backups, the sheet isn’t locked.
 
