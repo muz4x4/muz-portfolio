@@ -128,16 +128,17 @@ function readSigned(text: string): Signed | null {
   return amount ? { amount, isNegative: minus !== undefined } : null;
 }
 
-/** An amount with its currency sign. Both decimals must be there, because a lost point makes it 100 times too big. */
+/**
+ * An amount with its currency sign. Both decimals must be there, because a lost point makes it 100 times too big.
+ * Null if the sign makes no sense, so the user is asked. A minus can be read as almost any mark, and the
+ * direction is checked against it.
+ */
 function readMoney(text: string): (Signed & { currency: 'USD' | 'AUD' | 'other' }) | null {
-  // A dollar sign is often misread as an S.
-  const match = /^([-−–—~]?)\s*(A[$S]|US[$S]|[$S]|[^\d\s.,]{1,3})\s*(\d[\d,\s]*\.\d{2})$/.exec(text.trim());
-  if (!match) return null;
-  const [, minus = '', sign = '', digits = ''] = match;
+  const [, marks = '', sign = '', digits = ''] = /^([^\p{L}\p{N}\p{Sc}§]*)(\D*?)\s*(\d[\d,\s]*\.\d{2})$/u.exec(text.trim()) ?? [];
   const amount = parseAmount(digits);
-  if (amount === null) return null;
-  const currency = /^A[$S]$/.test(sign) ? 'AUD' : /^(US)?[$S]$/.test(sign) ? 'USD' : 'other';
-  return { amount, isNegative: minus !== '', currency };
+  // A dollar sign is often misread as an S.
+  const currency = /^A[$S§]$/.test(sign) ? 'AUD' : /^(US)?[$S§]$/.test(sign) ? 'USD' : /^([A-Z]{1,2}\$|[£€¥]|[A-Z]{3})$/.test(sign) ? 'other' : null;
+  return amount === null || currency === null ? null : { amount, isNegative: marks !== '', currency };
 }
 
 /** `31-01-2026`, with or without a time after it. */

@@ -215,7 +215,7 @@ An assistant puts each statement in a Google Sheet, one a row, and the app loads
 1. "Load clean statements by themselves" is off until the user turns it on, in Settings, Google Drive, Statement inbox. The choice goes to their other devices.
 2. **Clean** means the row passes every check, the account is one the user has accepted, every stock is known, and its closing cash is what the records then come to, to the cent (`judgeStatement.ts`). Anything else loads nothing and waits for the user.
 3. Oldest first. The first unclear one stops those after it, because their cash builds on it (`planInbox.ts`).
-4. It looks after a sync, at most every 10 minutes (`statementLoader.ts`). One load is one Undo, offered in a message. Statements undone, left out or loaded are remembered by checksum, and never load by themselves again.
+4. It looks after a sync, at most every 10 minutes (`statementLoader.ts`). **Always sync before reading the sheet,** and skip what another device has already loaded: a whole statement by its checksum, and each trade by IG's reference. One load is one Undo, offered in a message. Statements undone, left out or loaded are remembered by checksum, and never load by themselves again.
 5. The sheet isn't encrypted and others may write to it, so treat each row as untrusted text. A row that fails a check is named on the screen and never used.
 6. Tested with a pretend Google Drive, two devices included. UNVERIFIED with real statements through real Drive.
 
