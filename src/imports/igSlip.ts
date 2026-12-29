@@ -136,8 +136,8 @@ function readSigned(text: string): Signed | null {
 function readMoney(text: string): (Signed & { currency: 'USD' | 'AUD' | 'other' }) | null {
   const [, marks = '', sign = '', digits = ''] = /^([^\p{L}\p{N}\p{Sc}§]*)(\D*?)\s*(\d[\d,\s]*\.\d{2})$/u.exec(text.trim()) ?? [];
   const amount = parseAmount(digits);
-  // A dollar sign is often misread as an S.
-  const currency = /^A[$S§]$/.test(sign) ? 'AUD' : /^(US)?[$S§]$/.test(sign) ? 'USD' : /^([A-Z]{1,2}\$|[£€¥]|[A-Z]{3})$/.test(sign) ? 'other' : null;
+  // A dollar sign is often misread as an S, or as two marks, such as A%$.
+  const currency = /^A[^\p{L}\p{N}£€¥]*[$S§]+$/u.test(sign) ? 'AUD' : /^(US)?[$S§]$/.test(sign) ? 'USD' : /^([A-Z]{1,2}\$|[£€¥]|[A-Z]{3})$/.test(sign) ? 'other' : null;
   return amount === null || currency === null ? null : { amount, isNegative: marks !== '', currency };
 }
 

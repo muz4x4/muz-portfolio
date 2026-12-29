@@ -50,6 +50,10 @@ describe('readIgSlip', () => {
     expect(read({ ...BUY, Consideration: `${mark}$1,000.00`, 'Total Value': `${mark}A$1,500.00` })).toMatchObject({ entry: { side: 'buy', totalHome: '1500' }, doubts: [] });
   });
 
+  it.each(['A%$', 'A§', 'A$S', 'AS'])('knows %s as A$', (sign) => {
+    expect(read({ ...BUY, 'Total Value': `-${sign}1,500.00` })).toMatchObject({ entry: { totalHome: '1500' }, doubts: [] });
+  });
+
   it('asks for a total whose currency sign makes no sense, instead of refusing the picture', () => {
     const { entry, doubts } = read({ ...BUY, 'Total Value': '-Ab1,500.00' });
     expect([entry.totalHome, doubts]).toEqual(['', ['Couldn’t be read, so type it in: total.']]);
