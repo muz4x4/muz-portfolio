@@ -1,5 +1,9 @@
 # Changes
 
+## 0.7.2
+- Any US stock can be followed in A$ as well as in US$. Type its ticker when you add to your watchlist and pick the one marked A$. Its graph follows the exchange rate too. It’s only for watching, so your trades stay with the stock itself.
+- When comparing on the analysis chart, a coin followed in both US$ and A$ now shows which is which.
+
 ## 0.7.1
 - Gold can be followed in US$, in A$, or both. Type Gold when you add to your watchlist. The price is for an ounce, with 2 years of daily history. Its 1D graph fills in while the app is open, and it shows no change for the day, because no free source has either.
 - If a screen ever breaks, the app says so and offers Try again and Go to Home, instead of going blank. Your saved data isn’t touched.

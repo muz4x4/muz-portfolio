@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { addToWatchlist, createInstrument, EMPTY_PORTFOLIO, saveTrade, setTypedPrice, type Portfolio } from '../domain';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { addToWatchlist, createInstrument, createStockInHome, EMPTY_PORTFOLIO, saveTrade, setTypedPrice, type Portfolio } from '../domain';
 import { demoInstrument, demoProviders } from '../providers';
 import { createMemoryHistoryCache, createMemorySettings } from '../storage';
 import { createMarketData } from './marketData';
@@ -49,4 +49,59 @@ it('keeps the last exchange rate, so totals do not jump when the app opens offli
   await offline.open(portfolio);
   expect(rateBefore).not.toBeNull();
   expect(offline.view.rateOf('USD')).toBe(rateBefore);
+});
+
+describe('a stock followed in A$', () => {
+  const inHome = createStockInHome(stock);
+
+  it('is priced from the stock at the exchange rate, without the stock being followed', async () => {
+    const cache = createMemoryHistoryCache();
+    const market = createMarketData(demoProviders(), cache, createMemorySettings());
+    await market.open(addToWatchlist(EMPTY_PORTFOLIO, inHome));
+    market.start();
+    await vi.advanceTimersByTimeAsync(3_000);
+    const quote = market.view.quoteOf(inHome.id);
+    const source = market.view.quoteOf(stock.id);
+    const rateNow = market.view.rateOf('USD') ?? 0;
+    expect(rateNow).toBeGreaterThan(1);
+    expect(quote?.price).toBeCloseTo((source?.price ?? 0) * rateNow, 1);
+    expect((quote?.price ?? 0) / (quote?.previousClose ?? 1)).toBeCloseTo((source?.price ?? 0) / (source?.previousClose ?? 1), 3);
+    const history = market.view.historyOf(inHome.id);
+    expect(history?.currency).toBe('AUD');
+    expect(history?.closes.length).toBeGreaterThan(1000);
+    // Kept under the stock, so following both downloads it once.
+    expect(await cache.getSeries(stock.id)).toBeDefined();
+    expect(await cache.getSeries(inHome.id)).toBeFalsy();
+    await market.stop();
+  });
+
+  it('asks the feed for the stock once when both are followed', async () => {
+    const asked: string[][] = [];
+    const providers = demoProviders();
+    const stockQuotes = providers.stockQuotes.map((factory): typeof factory => (events) => {
+      const provider = factory(events);
+      return { ...provider, setInstruments: (wanted) => { asked.push(wanted.map(({ id }) => id)); provider.setInstruments(wanted); } };
+    });
+    const market = createMarketData({ ...providers, stockQuotes }, createMemoryHistoryCache(), createMemorySettings());
+    await market.open(addToWatchlist(addToWatchlist(EMPTY_PORTFOLIO, stock), inHome));
+    market.start();
+    expect(asked.at(-1)).toEqual([stock.id]);
+    await market.stop();
+  });
+
+  it('moves with the exchange rate when the stock stands still, and settles', async () => {
+    const market = createMarketData({ ...demoProviders(), stockQuotes: [], rates: [] }, createMemoryHistoryCache(), createMemorySettings());
+    await market.open(addToWatchlist(EMPTY_PORTFOLIO, inHome));
+    const time = Date.now();
+    market.quotes.set(stock.id, { price: 100, time, previousClose: 80, delivery: 'live', extended: { price: 110, time, session: 'after-hours' } });
+    market.rates.latest.set('USD', { rate: 1.5, time });
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(market.view.quoteOf(inHome.id)).toMatchObject({ price: 150, previousClose: 120, extended: { price: 165 } });
+    market.rates.latest.set('USD', { rate: 1.6, time });
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(market.view.quoteOf(inHome.id)?.price).toBe(160);
+    const told = market.quotes.version();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(market.quotes.version()).toBe(told);
+  });
 });

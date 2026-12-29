@@ -80,6 +80,7 @@ const SECTIONS: Section[] = [
       ['Before and after hours', 'These prices show separately and never count in your totals. Charts of those hours only hold prices the app saw while it was open.'],
       ['A price in amber', 'It’s old, or you typed it yourself. A missing price is left out of the total, never counted as zero.'],
       ['Coins, gold and exchange rates', 'A coin such as Bitcoin can be followed in US$, in A$, or both, as separate items. So can gold, priced by the ounce. Its 1D graph only holds prices the app saw while it was open. USD/AUD is what one US dollar costs in A$, and AUD/USD is the other way round.'],
+      ['A US stock in A$', 'Type its ticker when you add to your watchlist, then pick the one marked A$. It’s worked out from the US price and today’s exchange rate, so its graph moves with the dollar as well as the stock. It’s only for watching: add trades to the stock itself.'],
       ['Your watchlist', 'Settings, Watchlist adds and removes items. To change the order, drag an item by its handle.'],
     ],
   },

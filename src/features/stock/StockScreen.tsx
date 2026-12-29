@@ -1,5 +1,5 @@
 import {
-  averagePaidIn, buildPosition, HOME_CURRENCY, RANGE_NAMES, removeFromWatchlist, sessionAt, type Instrument, type Quote,
+  averagePaidIn, buildPosition, HOME_CURRENCY, isStockInHome, pricedFrom, RANGE_NAMES, removeFromWatchlist, sessionAt, type Instrument, type Quote,
 } from '../../domain';
 import {
   Actions, Button, Card, formatDate, formatMoney, formatMove, formatPercent, formatPrice, formatUnits, Icon, IconButton, MASK, Move, moveColour, ScreenHeader,
@@ -25,13 +25,15 @@ export function StockScreen({ instrument, isBeside }: { instrument: Instrument; 
 
   const position = buildPosition(portfolio.trades.filter((trade) => trade.instrumentId === id));
   const isWatched = portfolio.watchlist.includes(id);
+  const isInHome = isStockInHome(instrument);
+  const source = portfolio.instruments[pricedFrom(instrument).id];
   const hasTrades = portfolio.trades.some((trade) => trade.instrumentId === id);
   const { change, changeBase } = state.chart;
   const since = range === 'ALL' && !hasTrades ? 'since records start' : RANGE_NAMES[range];
 
   return (
     <>
-      <ScreenHeader title={kind === 'stock' ? instrument.symbol : instrument.name} subtitle={kind === 'stock' ? instrument.name : kind === 'crypto' ? describeCoin(instrument) : 'Exchange rate'} onBack={isBeside ? undefined : goBack}>
+      <ScreenHeader title={kind === 'stock' ? instrument.symbol : instrument.name} subtitle={isInHome ? `${instrument.name}, in ${currencySymbol(currency)}` : kind === 'stock' ? instrument.name : kind === 'crypto' ? describeCoin(instrument) : 'Exchange rate'} onBack={isBeside ? undefined : goBack}>
         <Neighbours id={id} />
       </ScreenHeader>
       <div className={styles.top}>
@@ -56,8 +58,9 @@ export function StockScreen({ instrument, isBeside }: { instrument: Instrument; 
       {position.units > 0 && <PositionFacts instrument={instrument} />}
       <Actions>
         {hasTrades && <Button look="plain" onClick={() => go({ screen: 'trades', id })}>My buys and sells</Button>}
-        {kind !== 'currency' && <Button look="plain" onClick={() => go({ screen: 'trade-in', id })}>{hasTrades ? 'Add a trade' : 'I bought some, add a trade'}</Button>}
-        {(instrument.priceSource === 'typed' || !quote || quote.delivery === 'typed') && kind !== 'currency' && (
+        {isInHome && source && <Button look="plain" onClick={() => go({ screen: 'stock', id: source.id })}>Open {source.symbol} in {currencySymbol(source.currency)}</Button>}
+        {kind !== 'currency' && !isInHome && <Button look="plain" onClick={() => go({ screen: 'trade-in', id })}>{hasTrades ? 'Add a trade' : 'I bought some, add a trade'}</Button>}
+        {(instrument.priceSource === 'typed' || !quote || quote.delivery === 'typed') && kind !== 'currency' && !isInHome && (
           <Button look="link" onClick={() => go({ screen: 'typed-price', id })}>Type a price myself</Button>
         )}
         {isWatched && (

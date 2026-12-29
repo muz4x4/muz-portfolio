@@ -3,7 +3,7 @@ import { IconButton, Note, ReorderableList, Row, ScreenHeader, SectionTitle } fr
 import { usePortfolio, useWorkspace } from '../hooks';
 import { InstrumentPicker } from '../InstrumentPicker';
 import { goBack } from '../router';
-import { describeCoin } from '../tickerLabel';
+import { describeCoin, tickerLabel } from '../tickerLabel';
 
 export function WatchlistScreen() {
   return (
@@ -25,10 +25,10 @@ export function WatchlistEditor() {
         {(id, handle) => {
           const instrument = instruments[id];
           if (!instrument) return null;
-          const { name, symbol, kind } = instrument;
+          const { name, kind } = instrument;
           return (
             <Row
-              title={name} detail={kind === 'crypto' ? describeCoin(instrument) : kind === 'currency' ? 'Exchange rate' : symbol}
+              title={name} detail={kind === 'crypto' ? describeCoin(instrument) : kind === 'currency' ? 'Exchange rate' : tickerLabel(instrument)}
               end={
                 <span style={{ display: 'flex', alignItems: 'center', marginRight: -8 }}>
                   <IconButton icon="close" label={`Remove ${name}`} onClick={() => void store.edit((data) => removeFromWatchlist(data, id))} />
@@ -42,9 +42,9 @@ export function WatchlistEditor() {
       <SectionTitle title="Add a price to follow" />
       <div style={{ padding: '0 16px' }}>
         {/* The key clears the search box after each one is added. */}
-        <InstrumentPicker key={watchlist.length} label="Name or ticker" allowRates onPick={(instrument) => void store.edit((data) => addToWatchlist(data, instrument))} />
+        <InstrumentPicker key={watchlist.length} label="Name or ticker" isForWatching onPick={(instrument) => void store.edit((data) => addToWatchlist(data, instrument))} />
       </div>
-      <Note>Try Bitcoin, gold, USD/AUD or a US stock. Coins and gold can be added in US$, in A$, or both. These never count in your totals.</Note>
+      <Note>Try Bitcoin, gold, USD/AUD or a US stock. Each can be added in US$, in A$, or both. For a stock, type its ticker. These never count in your totals.</Note>
     </>
   );
 }

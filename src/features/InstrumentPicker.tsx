@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { createInstrument, findKnown, isGold, type CurrencyCode, type Instrument } from '../domain';
+import { createInstrument, createStockInHome, findKnown, isGold, isStockInHome, type CurrencyCode, type Instrument } from '../domain';
 import type { SearchResult } from '../services';
 import { Field, Row, Segments } from '../ui';
 import { currencySymbol } from './currencySymbol';
@@ -12,13 +12,13 @@ const TYPED_CURRENCIES = (['USD', 'CAD', 'AUD'] as const).map((value: CurrencyCo
 
 interface InstrumentPickerProps {
   label: string;
-  /** Trades can't be in an exchange rate, so the trade form leaves those out. */
-  allowRates: boolean;
+  /** Offers exchange rates and stocks in A$ as well. Those can only be watched, so the trade form leaves them out. */
+  isForWatching: boolean;
   onPick(instrument: Instrument): void;
 }
 
 /** Finds a stock, coin or exchange rate by name or ticker. */
-export function InstrumentPicker({ label, allowRates, onPick }: InstrumentPickerProps) {
+export function InstrumentPicker({ label, isForWatching, onPick }: InstrumentPickerProps) {
   const [text, setText] = useState('');
   const [typedCurrency, setTypedCurrency] = useState<CurrencyCode>('USD');
   const { instruments } = usePortfolio();
@@ -35,11 +35,13 @@ export function InstrumentPicker({ label, allowRates, onPick }: InstrumentPicker
     // Typing a full name, such as Gold, means that one rather than the many companies named after it.
     const exact = known.filter(({ name }) => name.toLowerCase() === lower);
     const unique = new Map([...exact, ...stocks, ...known, ...own].map((option) => [option.id, option]));
-    return [...unique.values()].filter((option) => allowRates || option.kind !== 'currency').slice(0, 9);
-  }, [wanted, instruments, found, allowRates]);
+    const all = [...unique.values()];
+    if (!isForWatching) return all.filter((option) => option.kind !== 'currency' && !isStockInHome(option)).slice(0, 9);
+    return withStockInHome(all, wanted).slice(0, 10);
+  }, [wanted, instruments, found, isForWatching]);
 
   const isTicker = /^[A-Za-z][A-Za-z0-9.-]{0,11}$/.test(wanted);
-  const isListed = options.some((option) => option.kind === 'stock' && option.symbol === wanted.toUpperCase());
+  const isListed = options.some((option) => option.kind === 'stock' && !isStockInHome(option) && option.symbol === wanted.toUpperCase());
 
   return (
     <div>
@@ -66,11 +68,21 @@ export function InstrumentPicker({ label, allowRates, onPick }: InstrumentPicker
   );
 }
 
+/** Offers the likeliest stock in A$ too, right after it. Offering every one would double the list. */
+function withStockInHome(options: Instrument[], wanted: string): Instrument[] {
+  const stocks = options.filter((option) => option.kind === 'stock' && option.priceSource === 'feed' && !isStockInHome(option));
+  const likeliest = stocks.find(({ symbol }) => symbol === wanted.toUpperCase()) ?? stocks[0];
+  if (!likeliest) return options;
+  const inHome = createStockInHome(likeliest);
+  return options.filter(({ id }) => id !== inHome.id).flatMap((option) => (option === likeliest ? [option, inHome] : [option]));
+}
+
 function describe(instrument: Instrument): string {
   const { kind, symbol, currency, priceSource } = instrument;
   if (isGold(instrument)) return describeCoin(instrument);
   if (kind === 'crypto') return `${symbol}, in ${currencySymbol(currency)}`;
   if (kind === 'currency') return 'Exchange rate';
+  if (isStockInHome(instrument)) return `${symbol}, US stock in ${currencySymbol(currency)}`;
   return priceSource === 'typed' ? `${symbol}, you type the price` : `${symbol}, US stock`;
 }
 

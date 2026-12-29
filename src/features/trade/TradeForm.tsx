@@ -42,7 +42,7 @@ export function TradeForm({ instrument: initial, canChangeInstrument, entry: ini
   };
 
   if (!instrument) {
-    return <Stack><InstrumentPicker label="Stock" allowRates={false} onPick={setInstrument} /></Stack>;
+    return <Stack><InstrumentPicker label="Stock" isForWatching={false} onPick={setInstrument} /></Stack>;
   }
 
   const held = buildPosition(portfolio.trades.filter((trade) => trade.instrumentId === instrument.id)).units;

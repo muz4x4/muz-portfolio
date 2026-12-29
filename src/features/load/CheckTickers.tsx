@@ -57,7 +57,7 @@ export function CheckTickers({ names, stocks, onChange, onDone, onCancel }: Chec
           ? (
             <>
               {matches[name]?.length === 0 && !picking.has(name) && <p className={styles.checkHint}>The lookup found nothing that fits.</p>}
-              <InstrumentPicker label="Which stock is this?" allowRates={false} onPick={(instrument) => choose(name, instrument)} />
+              <InstrumentPicker label="Which stock is this?" isForWatching={false} onPick={(instrument) => choose(name, instrument)} />
               {picking.has(name) && <Button look="link" onClick={() => setIsPicking(name, false)}>{chosen ? `Keep ${chosen.symbol}` : 'Back to the suggestions'}</Button>}
             </>
           )

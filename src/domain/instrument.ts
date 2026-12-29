@@ -29,6 +29,27 @@ export function createCoin(symbol: string, name: string, currency: CurrencyCode)
   return currency === HOME_CURRENCY ? coin : { ...coin, id: instrumentId('crypto', `${symbol}/${currency}`) };
 }
 
+/**
+ * A US stock followed in the home currency, as an item of its own beside the stock itself.
+ * It is only ever watched: trades always belong to the stock.
+ */
+export function createStockInHome({ symbol, name }: Pick<Instrument, 'symbol' | 'name'>): Instrument {
+  return { ...createInstrument('stock', symbol, name, HOME_CURRENCY), id: homeStockId(instrumentId('stock', symbol)) };
+}
+
+export function homeStockId(stockId: string): string {
+  return `${stockId}/${HOME_CURRENCY}`;
+}
+
+export function isStockInHome({ id, kind, symbol }: Pick<Instrument, 'id' | 'kind' | 'symbol'>): boolean {
+  return kind === 'stock' && id === homeStockId(instrumentId('stock', symbol));
+}
+
+/** The item whose feed prices this one: the US stock for a stock followed in the home currency, else itself. */
+export function pricedFrom(instrument: Instrument): Instrument {
+  return isStockInHome(instrument) ? createInstrument('stock', instrument.symbol, instrument.name, 'USD') : instrument;
+}
+
 /** What an exchange rate item shows, from the home currency per unit of its other currency. `AUD/USD` is US dollars per A$. */
 export function pairPrice({ symbol }: Pick<Instrument, 'symbol'>, homePerUnit: number): number {
   return symbol.startsWith(`${HOME_CURRENCY}/`) ? 1 / homePerUnit : homePerUnit;

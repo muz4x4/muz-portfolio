@@ -1,4 +1,4 @@
-import { readRange, type AnalysisOptions, type ChartOptions, type Range } from '../domain';
+import { homeStockId, readRange, type AnalysisOptions, type ChartOptions, type Range } from '../domain';
 import type { ProviderKeys } from '../providers';
 import { testFinnhubKey, testTwelveDataKey } from '../providers';
 import {
@@ -65,7 +65,10 @@ export async function startApp(version: string): Promise<AppServices> {
   const onUnsaved = () => isSettingUnsaved.set(true);
   const choices = await createChoices(settings, undefined, onUnsaved);
   /** Exchange rates are kept beside the prices of what the user follows. */
-  const history = createSharedHistory(createHistoryCache(database), (id) => id.startsWith('rate:') || Object.hasOwn(real.portfolio.get().portfolio.instruments, id));
+  const history = createSharedHistory(createHistoryCache(database), (id) => {
+    const { instruments } = real.portfolio.get().portfolio;
+    return id.startsWith('rate:') || Object.hasOwn(instruments, id) || Object.hasOwn(instruments, homeStockId(id));
+  });
 
   let real = await openRealWorkspace(createPortfolioRepository(database), history.cache, settings, choices, providerKeys);
   let demo: Workspace | null = null;
