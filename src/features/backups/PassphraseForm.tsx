@@ -21,6 +21,8 @@ export function PassphraseForm({ onDone }: { onDone?: () => void }) {
   const [isSaving, setIsSaving] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const tickBox = useRef<HTMLInputElement>(null);
+  /** The same as `isTyping`, for words that arrive after the user has switched. */
+  const isOwn = useRef(false);
 
   const chosen = isTyping ? typed : suggested;
   const tooShort = passphraseProblem(chosen);
@@ -30,16 +32,22 @@ export function PassphraseForm({ onDone }: { onDone?: () => void }) {
   const suggest = useCallback(() => {
     const show = (words: string) => {
       setSuggested(words);
+      // Loading the word list can take a while, and what is typed below may now be about the user's own.
+      if (isOwn.current) return;
       // These were about the words before.
       setRepeated('');
       setIsKept(false);
     };
     // Typing their own still works if the word list can't be loaded.
-    backups.suggestPassphrase().then(show, () => setIsTyping(true));
+    backups.suggestPassphrase().then(show, () => {
+      isOwn.current = true;
+      setIsTyping(true);
+    });
   }, [backups]);
   useEffect(suggest, [suggest]);
 
   function switchWay(): void {
+    isOwn.current = !isTyping;
     setIsTyping(!isTyping);
     setRepeated('');
     setIsKept(false);

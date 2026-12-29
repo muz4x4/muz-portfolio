@@ -2,6 +2,7 @@
 
 ## 0.18.0
 - **Ready for a new address,** portfolio.muz-apps.com, which keeps your data apart from Muz's other apps. Nothing changes yet. Once the new address opens, Home shows how to move your data across. Your current copy keeps working until you do.
+- **Choosing your own passphrase** on a slow connection could clear what you had just typed. It no longer does.
 
 ## 0.17.2
 - **A split that your broker records as a sale and a new buy,** as IG does, no longer has to look like a real sale. Home asks if it was a split. If you say so, the pair counts once, and your average price and profit on sales come out right.
