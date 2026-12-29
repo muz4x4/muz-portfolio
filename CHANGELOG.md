@@ -1,5 +1,10 @@
 # Changes
 
+## 0.21.0
+- **ALL now shows your full result,** including what you made or lost on shares you’ve sold. It says “all time” and matches Total profit under the Profit arrow. Before, it counted only the shares you still hold. Each stock’s own figure on ALL includes its earlier sales too.
+- **A fairer percentage.** It’s now measured against the most money you had in shares at one time. Before, money you used again after a sale was counted again each time, which made a loss or a gain look smaller than it was.
+- **Fixed: the Portfolio box no longer jumps** when you change the time range.
+
 ## 0.20.1
 - Insights shows the % and the $ change side by side, with no dot between them.
 

@@ -17,12 +17,18 @@ export const RANGE_NAMES: Record<Range, string> = {
   YTD: 'this year',
   '1Y': 'past year',
   '5Y': 'past 5 years',
-  ALL: 'since you bought',
+  ALL: 'all time',
 };
+
+/** The words for how far a price has moved. ALL starts at the first purchase, or at the first price if there is none. */
+export function priceSince(range: Range, hasTrades: boolean): string {
+  if (range !== 'ALL') return RANGE_NAMES[range];
+  return hasTrades ? 'since you bought' : 'since records start';
+}
 
 /**
  * The date whose close a range is measured from. Null for 1D, which uses the previous
- * close, and for ALL, which uses what was paid.
+ * close, and for ALL, which counts everything.
  */
 export function rangeStart(range: Range, today: IsoDate): IsoDate | null {
   switch (range) {

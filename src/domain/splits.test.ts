@@ -51,8 +51,8 @@ describe.each([['a 10-for-1 split', 10, 1], ['a 1-for-10 reverse split', 1, 10],
     for (const range of ['1D', '5D', '1M', 'ALL'] as const) {
       const { total, gain } = summarise(after, market, range, '2026-03-06');
       expect(total, range).toBeCloseTo(12_000, 6);
-      // 30 sold at $90 and 60 held at $100, from 90 worth $80 each. The last close before the 5 days was $90.
-      expect(gain.amount, range).toBeCloseTo({ '1D': 0, '5D': 2 * 60 * 10, '1M': 2 * (60 * 100 + 30 * 90 - 90 * 80), ALL: 2 * 60 * 20 }[range], 6);
+      // 30 sold at $90 and 60 held at $100, from 90 that cost and were worth $80 each. The last close before the 5 days was $90.
+      expect(gain.amount, range).toBeCloseTo({ '1D': 0, '5D': 2 * 60 * 10, '1M': 2 * (60 * 100 + 30 * 90 - 90 * 80), ALL: 2 * (60 * 20 + 30 * 10) }[range], 6);
     }
   });
 
