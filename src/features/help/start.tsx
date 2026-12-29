@@ -11,6 +11,7 @@ export const benefits: HelpSection = {
       <ul className={styles.points}>
         <li><strong>Private.</strong> No ads, no tracking and no account with us. What you hold stays on your device.</li>
         <li><strong>The real figure.</strong> See what you’ve made or lost in Australian dollars, with the stocks you’ve sold and the exchange rate included.</li>
+        <li><strong>Insights: why your shares moved.</strong> Your own Claude writes a short read on the market, the biggest moves in what you hold and watch, and the reasons, at the times you choose. It’s optional. It needs a paid Claude account, some setup, and Google Drive connected, where a list of what you hold is kept for Claude to read.</li>
         <li><strong>Everything on one screen.</strong> Your total, then each stock, largest first, over any time from a day to all of it.</li>
         <li><strong>Your other assets too.</strong> Add a home, a car or anything else, and see how its value and your total change over time.</li>
         <li><strong>Little typing.</strong> Load your files, statements and screenshots from IG. What’s already there is skipped.</li>
@@ -65,6 +66,14 @@ export const gettingStarted: HelpSection = {
         </ol>
       </Illustrated>
     )],
+    ['Why add it to your Home Screen', (
+      <ol className={styles.points}>
+        <li><strong>Your data is less likely to be lost.</strong> On an iPhone or iPad, Safari can delete a website’s data if you use Safari for 7 days without opening that site. Apps on the Home Screen are left out of that.</li>
+        <li><strong>Its data is kept apart.</strong> On an iPhone or iPad, the app’s data is separate from Safari’s. On Android it’s shared with the browser, so clearing the browser’s data can delete it.</li>
+        <li><strong>You get the full screen.</strong> There’s no address bar and no tabs.</li>
+      </ol>
+    )],
+    ['Still make backups', 'An icon doesn’t lock your data or replace a backup. Removing the app from your Home Screen can delete everything on that device.'],
     ['Free price keys', 'Live prices and graphs need two free keys, which are like passwords for a price service. Finnhub gives live US stock prices. Twelve Data gives past prices and the exchange rate. Tap the gear, then Price keys. It links to each sign-up page and tests the key you paste. If Google won’t let you sign up from the app’s own icon, open the link in Safari or Chrome.'],
     ['The first graphs', 'The free Twelve Data plan allows only a few requests a minute, so the first graphs of a dozen stocks can take a few minutes to fill in. After that they’re kept on your device and open at once. When the US market has traded since, a 1D or 5D graph shows the saved prices, says how old they are, and updates by itself in a minute or two.'],
   ],

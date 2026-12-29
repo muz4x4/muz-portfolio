@@ -3,7 +3,7 @@ import { EmailStatementsStep } from '../drive/EmailSteps';
 import { useApp, usePortfolio, useStore, useWorkspace } from '../hooks';
 import { KeyForm } from '../settings/KeyForm';
 import { WatchlistEditor } from '../watchlist/WatchlistScreen';
-import { installStepsHere } from './installSteps';
+import { installReasonHere, installStepsHere } from './installSteps';
 import { FirstBackupStep, InstallStep, PassphraseStep, StartStep, useHasData, useHasPassphrase, type StepProps } from './stepBodies';
 import { StocksStep } from './StocksStep';
 
@@ -28,7 +28,7 @@ export interface Step {
 const SKIP = 'Skip for now';
 
 export const STEPS: Step[] = [
-  { title: 'Keep it handy', why: 'Puts the app on your Home Screen, so your data stays in one place.', minutes: '1 min', intro: 'Do this first. The browser and the icon keep separate data, so always open it the same way.', Body: InstallStep, useIsDone: () => installStepsHere().length === 0 },
+  { title: 'Keep it handy', ...installReasonHere(), minutes: '1 min', Body: InstallStep, useIsDone: () => installStepsHere().length === 0 },
   { title: 'New here, or restoring?', why: 'Start fresh, look around the demo, or bring back a backup.', minutes: 'Under 1 min', intro: 'Restoring brings back everything except your price keys.', Body: StartStep, useIsDone: useHasData, nextUntilDone: 'Next' },
   { title: 'Live US prices', why: 'A free Finnhub key gives you stock prices as they move. Needs an email.', minutes: '3 min', intro: 'A free Finnhub key.', Body: () => <KeyForm name="finnhub" />, useIsDone: () => useStore(useApp().keys).finnhub, saysWhenDone: true, nextUntilDone: SKIP },
   { title: 'History and exchange rate', why: 'A free Twelve Data key draws the graphs and turns US dollars into Australian dollars. Needs an email.', minutes: '3 min', intro: 'A free Twelve Data key.', Body: () => <KeyForm name="twelveData" />, useIsDone: () => useStore(useApp().keys).twelveData, saysWhenDone: true, nextUntilDone: SKIP },

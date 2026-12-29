@@ -123,7 +123,7 @@ Agreed with the owner on 30 December 2026. An asset is anything the user values 
 ## First-run setup
 A step-by-step guide opens on first use, for every user. One step per screen, in plain words, with a tick when each is done.
 
-1. **Add to Home Screen.** Comes first, because data entered in Safari may not carry over to the Home Screen app (UNVERIFIED). Skipped if the app already runs from there.
+1. **Add to Home Screen.** Comes first, because on an iPhone or iPad the Home Screen app keeps its data apart from Safari's, and is exempt from Safari deleting a site's data after 7 days of use without a visit (DOCUMENTED: webkit.org/tracking-prevention). On Android the icon shares the browser's data (DOCUMENTED: web.dev/articles/webapks), so the reason given differs by device (`installReason`). Never call it "more secure": the data is no more locked than in the browser. Skipped if the app already runs from there.
 2. **New here, or restoring?** Restoring asks for the backup and its passphrase, then only for what a backup leaves out: the price keys.
 3. **Finnhub key** for live US stock prices. Links to the sign-up page, then tests the pasted key. UNVERIFIED: which personal details sign-up asks for.
 4. **Twelve Data key** for price history and the live exchange rate. Tested the same way.
