@@ -1,5 +1,5 @@
 import { applySnapshot, applyTrade, isIndicator, type Instrument, type Quote } from '../domain';
-import type { ConnectionStatus, ProviderSet, QuoteEvents, QuoteProvider, QuoteProviderFactory } from '../providers';
+import type { ConnectionStatus, IndicatorProblem, ProviderSet, QuoteEvents, QuoteProvider, QuoteProviderFactory } from '../providers';
 import { createStore, type KeyedStore, type Store } from './store';
 
 /** How long a provider may be down before a spare takes over. Hides brief drops. */
@@ -14,6 +14,8 @@ export interface LiveQuotes {
   stop(): void;
   connection: Store<Connection>;
   isKeyRefused: Store<boolean>;
+  /** Why an indicator has no new level, by its id. */
+  indicatorProblems: Store<ReadonlyMap<string, IndicatorProblem>>;
 }
 
 interface Slot {
@@ -33,6 +35,7 @@ export function createLiveQuotes(
 ): LiveQuotes {
   const connection = createStore<Connection>('connecting');
   const isKeyRefused = createStore(false);
+  const indicatorProblems = createStore<ReadonlyMap<string, IndicatorProblem>>(new Map());
   const chains: { covers(instrument: Instrument): boolean; slots: Slot[] }[] = [
     { covers: ({ kind }) => kind === 'crypto', slots: providers.cryptoQuotes.map(emptySlot) },
     { covers: (instrument) => instrument.kind === 'stock' && !isIndicator(instrument), slots: providers.stockQuotes.map(emptySlot) },
@@ -62,6 +65,7 @@ export function createLiveQuotes(
         const known = quotes.get(id);
         const previousClose = snapshot.previousClose ?? known?.previousClose ?? null;
         quotes.set(id, applySnapshot(known, { ...snapshot, previousClose }));
+        if (indicatorProblems.get().has(id)) indicatorProblems.set(new Map([...indicatorProblems.get()].filter(([other]) => other !== id)));
       },
       onStatus(status) {
         slot.status = status;
@@ -85,6 +89,7 @@ export function createLiveQuotes(
         slot.notCovered.add(id);
         assign();
       },
+      onIndicatorProblem: (id, reason) => indicatorProblems.set(new Map([...indicatorProblems.get(), [id, reason]])),
       onKeyRefused: () => isKeyRefused.set(true),
     };
   }
@@ -99,6 +104,7 @@ export function createLiveQuotes(
   return {
     connection,
     isKeyRefused,
+    indicatorProblems,
     setInstruments(instruments) {
       wanted = instruments;
       assign();
