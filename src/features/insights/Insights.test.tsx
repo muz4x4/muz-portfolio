@@ -107,6 +107,14 @@ it('puts the steps in Claude away once one has come, so a second task isn’t ma
   cleanup();
 });
 
+it('asks Claude to give the task Google Drive and Google Sheets, and nothing else', async () => {
+  const { user } = await open('insights-setup', []);
+  expect(screen.getByText('only Google Drive and Google Sheets')).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'See the words' }));
+  expect(screen.getByText(/Give it only my Google Drive and Google Sheets connectors/)).toBeTruthy();
+  cleanup();
+});
+
 it('saves the link to the task, and refuses one that isn’t Claude’s', async () => {
   const { user, choices } = await open('insights-setup', []);
   const box = screen.getByLabelText('Link to your task');
