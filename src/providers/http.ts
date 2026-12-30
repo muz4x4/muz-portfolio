@@ -19,6 +19,8 @@ export async function getJson(url: string): Promise<unknown> {
     throw new ProviderError('unreachable');
   }
   if (response.status === 401) throw new ProviderError('key-refused');
+  // 402 is how Financial Modeling Prep says an index isn't in the user's plan.
+  if (response.status === 402) throw new ProviderError('not-covered');
   // 403 is how Finnhub says a stock isn't in the user's plan. The key itself is fine.
   if (response.status === 403 || response.status === 404) throw new ProviderError('not-covered');
   if (response.status === 429) throw new ProviderError('too-many-requests');

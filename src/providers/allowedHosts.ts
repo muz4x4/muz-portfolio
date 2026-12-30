@@ -7,6 +7,7 @@ export const ALLOWED_HOSTS = [
   'https://finnhub.io',
   'https://api.twelvedata.com',
   'https://api.frankfurter.dev',
+  'https://financialmodelingprep.com',
   // Google Drive, only once the user connects it.
   'https://www.googleapis.com',
 ];

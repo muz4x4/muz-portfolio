@@ -1,4 +1,4 @@
-import { applySnapshot, applyTrade, type Instrument, type InstrumentKind, type Quote } from '../domain';
+import { applySnapshot, applyTrade, isIndicator, type Instrument, type Quote } from '../domain';
 import type { ConnectionStatus, ProviderSet, QuoteEvents, QuoteProvider, QuoteProviderFactory } from '../providers';
 import { createStore, type KeyedStore, type Store } from './store';
 
@@ -28,22 +28,23 @@ interface Slot {
 
 /** Puts live prices into the quote store, choosing a provider for each instrument. */
 export function createLiveQuotes(
-  providers: Pick<ProviderSet, 'cryptoQuotes' | 'stockQuotes'>,
+  providers: Pick<ProviderSet, 'cryptoQuotes' | 'stockQuotes' | 'indicatorQuotes'>,
   quotes: KeyedStore<Quote>,
 ): LiveQuotes {
   const connection = createStore<Connection>('connecting');
   const isKeyRefused = createStore(false);
-  const chains: { kind: InstrumentKind; slots: Slot[] }[] = [
-    { kind: 'crypto', slots: providers.cryptoQuotes.map(emptySlot) },
-    { kind: 'stock', slots: providers.stockQuotes.map(emptySlot) },
+  const chains: { covers(instrument: Instrument): boolean; slots: Slot[] }[] = [
+    { covers: ({ kind }) => kind === 'crypto', slots: providers.cryptoQuotes.map(emptySlot) },
+    { covers: (instrument) => instrument.kind === 'stock' && !isIndicator(instrument), slots: providers.stockQuotes.map(emptySlot) },
+    { covers: isIndicator, slots: providers.indicatorQuotes.map(emptySlot) },
   ];
   let wanted: readonly Instrument[] = [];
   let isRunning = false;
 
   function assign(): void {
     if (!isRunning) return;
-    for (const { kind, slots } of chains) {
-      let waiting = wanted.filter((instrument) => instrument.kind === kind && instrument.priceSource === 'feed');
+    for (const { covers, slots } of chains) {
+      let waiting = wanted.filter((instrument) => covers(instrument) && instrument.priceSource === 'feed');
       for (const slot of slots) {
         const covered = waiting.filter((instrument) => !slot.notCovered.has(instrument.id));
         if (covered.length > 0) slot.provider ??= slot.factory(eventsFor(slot));
@@ -89,7 +90,8 @@ export function createLiveQuotes(
   }
 
   function updateConnection(): void {
-    const active = chains.flatMap((chain) => chain.slots).filter((slot) => slot.provider);
+    // Indicators are asked for so rarely that they say nothing about the connection now.
+    const active = chains.filter(({ covers }) => covers !== isIndicator).flatMap((chain) => chain.slots).filter((slot) => slot.provider);
     if (active.some((slot) => slot.status === 'live')) connection.set('live');
     else if (active.length > 0 && active.every((slot) => slot.isOut)) connection.set('down');
   }

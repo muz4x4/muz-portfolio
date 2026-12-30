@@ -64,3 +64,15 @@ export const GOLD = 'XAU';
 export function isGold({ kind, symbol }: Pick<Instrument, 'kind' | 'symbol'>): boolean {
   return kind === 'crypto' && symbol === GOLD;
 }
+
+/**
+ * A market index, such as the S&P 500. It is a level, not money, so it never has a currency sign, a holding or a value.
+ * Stored as a stock whose symbol starts with `^`, which no real ticker does, so an older version still opens the data.
+ */
+export function createIndicator(symbol: string, name = ''): Instrument {
+  return createInstrument('stock', `^${symbol.trim().replace(/^\^/, '')}`, name, 'USD');
+}
+
+export function isIndicator({ kind, symbol }: Pick<Instrument, 'kind' | 'symbol'>): boolean {
+  return kind === 'stock' && symbol.startsWith('^');
+}

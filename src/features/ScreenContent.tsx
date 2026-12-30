@@ -30,6 +30,7 @@ import { TypedPriceScreen } from './stock/TypedPriceScreen';
 import { EditTradeScreen } from './trade/EditTradeScreen';
 import { TradeScreen } from './trade/TradeScreen';
 import { UserChangesScreen } from './trade/UserChangesScreen';
+import { IndicatorsScreen } from './indicators/IndicatorsScreen';
 import { WatchlistScreen } from './watchlist/WatchlistScreen';
 
 /** The screen that an address opens. */
@@ -97,6 +98,8 @@ export function Content({ route, isBeside }: { route: Route; isBeside: boolean }
       return <LoadFilesScreen />;
     case 'changes':
       return <UserChangesScreen />;
+    case 'indicators':
+      return <IndicatorsScreen />;
     case 'watchlist':
       return <WatchlistScreen />;
     case 'backup':

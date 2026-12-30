@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createInstrument, type DailySeries } from '../domain';
+import { createIndicator, createInstrument, type DailySeries } from '../domain';
 import { ProviderError, type HistoryProvider } from '../providers';
 import { createMemoryHistoryCache, type HistoryCache } from '../storage';
 import { createPriceHistory } from './priceHistory';
@@ -22,6 +22,20 @@ beforeEach(() => {
 });
 
 describe('price history', () => {
+  it('asks only their own source for indicators, and never for prices within the day', async () => {
+    const index = createIndicator('DEMO500');
+    const indexes: HistoryProvider = { daily: vi.fn().mockResolvedValue(stored), intraday: vi.fn() };
+    const history = createPriceHistory(provider, cache, now, indexes);
+    history.request([index]);
+    await history.fetchAhead([index], 0);
+    await settled();
+    expect(indexes.daily).toHaveBeenCalledWith(index, null);
+    expect(history.series.get(index.id)).toEqual(stored);
+    createPriceHistory(provider, createMemoryHistoryCache(), now).request([index]);
+    await settled();
+    for (const ask of [daily, intraday, indexes.intraday]) expect(ask).not.toHaveBeenCalled();
+  });
+
   it('downloads everything the first time and keeps it', async () => {
     daily.mockResolvedValue(stored);
     const history = createPriceHistory(provider, cache, now);

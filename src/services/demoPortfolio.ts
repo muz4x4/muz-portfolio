@@ -1,5 +1,5 @@
 import {
-  addDays, addToWatchlist, cashRecord, closeOn, createCoin, createInstrument, EMPTY_PORTFOLIO, HOME_CURRENCY, localDate,
+  addDays, addToWatchlist, cashRecord, closeOn, createCoin, createIndicator, createInstrument, EMPTY_PORTFOLIO, HOME_CURRENCY, localDate,
   type Asset, type CashGoals, type IsoDate, type Movement, type MovementKind, type Portfolio, type Timestamp, type Trade, type Valuation,
 } from '../domain';
 import { DEMO_COMPANIES, demoInstrument, type ProviderSet } from '../providers';
@@ -71,6 +71,8 @@ export async function createDemoPortfolio(market: ProviderSet, now: Timestamp): 
     demoInstrument(HELD),
     demoInstrument(HELD + 1),
     createInstrument('currency', 'AUD/USD', 'AUD/USD', 'USD'),
+    createIndicator('DEMO500', 'Demo 500 index'),
+    createIndicator('DEMOVIX', 'Demo volatility index'),
   ];
   return watched.reduce(addToWatchlist, portfolio);
 }

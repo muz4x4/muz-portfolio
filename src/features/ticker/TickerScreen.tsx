@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from 'react';
-import { DEFAULT_CHART_OPTIONS, isGold, TICKER_PERIODS, tickerPeriod, type ChartSpan, type Instrument, type PricePoint, type Timestamp } from '../../domain';
+import { DEFAULT_CHART_OPTIONS, isGold, isIndicator, TICKER_PERIODS, tickerPeriod, type ChartSpan, type Instrument, type PricePoint, type Timestamp } from '../../domain';
 import { stayAwake } from '../../services';
-import { formatMove, formatPercent, formatTime, Icon, Move, moveColour, Segments } from '../../ui';
+import { formatPercent, formatTime, Icon, Move, moveColour, Segments } from '../../ui';
 import { ChartSwitches } from '../charts/ChartTools';
-import { currencySymbol } from '../currencySymbol';
 import { useApp, useIsOffline, useNow, useQuote, useStore, useWorkspace } from '../hooks';
 import { PriceAge } from '../PriceAge';
 import { goBack } from '../router';
-import { showPrice } from '../showPrice';
+import { showPrice, showPriceMove } from '../showPrice';
 import { OFFERED, StockChart } from '../stock/StockChart';
 import { ExtendedPrice } from '../stock/StockScreen';
 import { useChart } from '../stock/useChart';
@@ -36,7 +35,7 @@ export function TickerScreen({ instrument }: { instrument: Instrument }) {
   const isDemo = useWorkspace().mode === 'demo';
   const now = useNow(60_000);
   const minute = Math.floor(now / 60_000);
-  const { name, symbol, kind, currency } = instrument;
+  const { name, symbol, kind } = instrument;
   const { change, changeBase } = state.chart;
   const code = isGold(instrument) ? name : symbol;
   const letters = quote ? showPrice(instrument, quote.price, { hasCents: true }).replace('US$', '$').length : 12;
@@ -56,12 +55,12 @@ export function TickerScreen({ instrument }: { instrument: Instrument }) {
         <div className={styles.change}>
           <Move direction={moveColour(change)}>
             {change !== null && changeBase !== null && (
-              <>{formatMove(change, { decimals: kind === 'currency' ? 4 : 2, symbol: kind === 'currency' ? '' : currencySymbol(currency) })} ({formatPercent((change / changeBase) * 100)}) {sinceWhen(range, periodName, state.chart.points, now)}</>
+              <>{showPriceMove(instrument, change)} ({formatPercent((change / changeBase) * 100)}) {sinceWhen(range, periodName, state.chart.points, now)}</>
             )}
           </Move>
           <span className={styles.age}>{isOffline ? 'Offline. ' : ''}{quote && <PriceAge kind={kind} quote={quote} />}</span>
         </div>
-        {kind === 'stock' && quote && <ExtendedPrice instrument={instrument} quote={quote} />}
+        {kind === 'stock' && !isIndicator(instrument) && quote && <ExtendedPrice instrument={instrument} quote={quote} />}
         <div className={styles.chart}><StockChart key={resets} instrument={instrument} range={range} state={state} isTicker /></div>
         <div className={styles.periods} data-shown={areButtonsShown} onFocus={showButtons}>
           <Segments label="Period" options={TICKER_PERIODS} value={range} onChange={(period) => app.setTickerPeriod(instrument.id, period)} />

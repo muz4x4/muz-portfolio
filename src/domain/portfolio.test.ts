@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createInstrument } from './instrument';
+import { createIndicator, createInstrument } from './instrument';
 import {
-  addToWatchlist, deleteTrade, deleteTrades, EMPTY_PORTFOLIO, latestCash, moveInWatchlist, removeFromWatchlist, saveTrade, setCash, setTypedPrice,
+  addToWatchlist, deleteTrade, deleteTrades, EMPTY_PORTFOLIO, latestCash, moveInWatchlist, removeFromWatchlist, saveTrade, setCash, setTypedPrice, splitWatchlist,
 } from './portfolio';
 import type { Portfolio, Trade } from './types';
 
@@ -71,6 +71,14 @@ describe('watchlist', () => {
   it('moves an item and stops at the ends', () => {
     expect(moveInWatchlist(list, other.id, -1).watchlist).toEqual([other.id, demo.id]);
     expect(moveInWatchlist(list, demo.id, -1).watchlist).toEqual([demo.id, other.id]);
+  });
+  it('orders indicators apart from prices, whichever way they were added', () => {
+    const [vix, index] = [createIndicator('^demovix'), createIndicator('DEMO500')];
+    const mixed = [vix, demo, index, other].reduce(addToWatchlist, EMPTY_PORTFOLIO);
+    const moved = moveInWatchlist(mixed, index.id, -1);
+    expect(splitWatchlist(moved)).toEqual({ prices: [demo, other], indicators: [index, vix] });
+    expect(moveInWatchlist(moved, demo.id, 1).watchlist).toEqual([index.id, other.id, vix.id, demo.id]);
+    expect(moveInWatchlist(moved, vix.id, 1)).toBe(moved);
   });
   it('removes an item but keeps a stock that has trades', () => {
     const held = must(saveTrade(list, demo, buy));

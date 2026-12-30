@@ -19,6 +19,13 @@ const KEYS: Record<KeyName, { provider: string; signUp: string; gives: string; w
     without: 'Charts will stop updating, and the exchange rate will update only once a day.',
     learns: 'Twelve Data sees the email you sign up with, your internet address and the tickers you follow. Never how many you hold or what you paid.',
   },
+  modelingPrep: {
+    provider: 'Financial Modeling Prep',
+    signUp: 'https://site.financialmodelingprep.com/register',
+    gives: 'Only for Indicators, such as the S&P 500. The free plan has nine market indexes, with one level a day in their graphs.',
+    without: 'Indicators will stop updating.',
+    learns: 'Financial Modeling Prep sees the email you sign up with, your internet address and the indexes you follow. Nothing about your stocks.',
+  },
 };
 
 const PROBLEMS: Record<ProviderError['reason'], string> = {

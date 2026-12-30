@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { backupStatus, listUserChanges } from '../../domain';
+import { backupStatus, listUserChanges, splitWatchlist } from '../../domain';
 import { Button, Card, Message, Row, ScreenHeader } from '../../ui';
 import { describeSync } from '../drive/syncText';
 import { useApp, useNow, usePortfolio, useStore, useWorkspace } from '../hooks';
@@ -11,7 +11,7 @@ export function SettingsScreen() {
   const { mode, portfolio } = useWorkspace();
   const keys = useStore(app.keys);
   const data = usePortfolio();
-  const { watchlist } = data;
+  const { prices, indicators } = splitWatchlist(data);
   const changed = listUserChanges(data).length;
   const { backup } = useStore(portfolio);
   const status = backupStatus(backup, useNow(60_000));
@@ -27,13 +27,14 @@ export function SettingsScreen() {
           {app.drive.isOffered && <Row icon="sync" title="Google Drive" detail={driveState.stage === 'on' ? describeSync(driveState, 0) : 'Automatic backup, and your devices in step'} onClick={() => go({ screen: 'drive' })} />}
           <Row icon="file" title="Restore" detail={driveState.stage === 'on' ? 'From Google Drive or a file' : 'From a backup file'} onClick={() => go({ screen: 'restore' })} />
           <Row icon="file" title="Load files" detail="IG or Yahoo files, IG statements and screenshots" onClick={() => go({ screen: 'load-files' })} />
-          <Row icon="key" title="Price keys" detail={`${Number(keys.finnhub) + Number(keys.twelveData)} of 2 saved`} onClick={() => go({ screen: 'keys' })} />
+          <Row icon="key" title="Price keys" detail={`${Object.values(keys).filter(Boolean).length} of 3 saved`} onClick={() => go({ screen: 'keys' })} />
           <Row icon="guide" title="Setup guide" detail="Run it again any time" onClick={() => app.setSetupStep(0)} />
         </>
       )}
       <Row icon="trade" title="Add a trade" detail="By hand, or start a new stock" onClick={() => go({ screen: 'trade' })} />
       <Row icon="undo" title="Changes" detail={changed === 0 ? 'What you’ve changed, and the way back' : `${changed} ${changed === 1 ? 'trade' : 'trades'} from your broker, corrected or deleted`} onClick={() => go({ screen: 'changes' })} />
-      <Row icon="list" title="Watchlist" detail={`${watchlist.length} ${watchlist.length === 1 ? 'item' : 'items'}`} onClick={() => go({ screen: 'watchlist' })} />
+      <Row icon="list" title="Watchlist" detail={countOf(prices)} onClick={() => go({ screen: 'watchlist' })} />
+      <Row icon="graph" title="Indicators" detail={countOf(indicators)} onClick={() => go({ screen: 'indicators' })} />
       <Row icon="help" title="Help" detail="How everything works, with pictures" onClick={() => go({ screen: 'help' })} />
       {mode === 'real' && <Row icon="play" title="Demo" detail="Look around with made-up data" onClick={() => void app.enterDemo().then(() => go({ screen: 'home' }))} />}
       <div style={{ height: 14 }} />
@@ -91,3 +92,5 @@ function VersionCard({ isBackupNeeded }: { isBackupNeeded: boolean }) {
     </Card>
   );
 }
+
+const countOf = ({ length }: readonly unknown[]) => `${length} ${length === 1 ? 'item' : 'items'}`;

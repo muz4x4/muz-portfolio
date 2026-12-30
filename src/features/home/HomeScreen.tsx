@@ -1,4 +1,4 @@
-import { assetsNow, currentPoint, gainPercent, RANGE_NAMES, splitProfit, type PortfolioSummary, type Range } from '../../domain';
+import { assetsNow, currentPoint, gainPercent, RANGE_NAMES, splitProfit, splitWatchlist, type PortfolioSummary, type Range } from '../../domain';
 import { Button, Icon, formatDate, formatMoney, formatMove, formatPercent, moveColour, SectionTitle, Segments } from '../../ui';
 import { HomeCashButton, HomeCashNote } from '../cash/HomeCash';
 import { OldVersion } from '../drive/OldVersion';
@@ -29,6 +29,8 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
   const folded = useStore(app.foldedLists);
   const isPriceFirst = useStore(app.isPriceFirst);
   const areHoldingsOpen = !folded.includes('holdings');
+  const { prices: watched, indicators } = splitWatchlist(portfolio);
+  const areIndicatorsOpen = !folded.includes('indicators');
   const isWatchingOpen = !folded.includes('watching');
 
   return (
@@ -80,14 +82,19 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
         <NoLongerHeld openId={openId} />
         <section className={`${styles.panel} ${styles.watching}`}>
           <header>
-            <FoldHeading isOpen={isWatchingOpen} onToggle={() => app.toggleList('watching')}>{isWatchingOpen ? 'Watching' : `Watching (${portfolio.watchlist.length})`}</FoldHeading>
+            <FoldHeading isOpen={isWatchingOpen} onToggle={() => app.toggleList('watching')}>{isWatchingOpen ? 'Watching' : `Watching (${watched.length})`}</FoldHeading>
             <button type="button" onClick={() => go({ screen: 'watchlist' })}>Edit</button>
           </header>
-          {isWatchingOpen && portfolio.watchlist.length === 0 && <p className={styles.empty}>Add prices to follow, such as Bitcoin.</p>}
-          {isWatchingOpen && portfolio.watchlist.map((id) => {
-            const instrument = portfolio.instruments[id];
-            return instrument && <WatchRow key={id} instrument={instrument} />;
-          })}
+          {isWatchingOpen && watched.length === 0 && <p className={styles.empty}>Add prices to follow, such as Bitcoin.</p>}
+          {isWatchingOpen && watched.map((instrument) => <WatchRow key={instrument.id} instrument={instrument} />)}
+        </section>
+        <section className={`${styles.panel} ${styles.watching}`}>
+          <header>
+            <FoldHeading isOpen={areIndicatorsOpen} onToggle={() => app.toggleList('indicators')}>{areIndicatorsOpen ? 'Indicators' : `Indicators (${indicators.length})`}</FoldHeading>
+            <button type="button" aria-label="Edit indicators" onClick={() => go({ screen: 'indicators' })}>{indicators.length === 0 ? 'Add' : 'Edit'}</button>
+          </header>
+          {areIndicatorsOpen && indicators.length === 0 && <p className={styles.empty}>Add market levels to follow, such as the S&P 500 (^GSPC) or ^VIX.</p>}
+          {areIndicatorsOpen && indicators.map((instrument) => <WatchRow key={instrument.id} instrument={instrument} />)}
         </section>
       </div>
     </div>

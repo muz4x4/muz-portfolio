@@ -1,6 +1,6 @@
 import { homeStockId, localDate, summarise, writeSummary } from '../domain';
 import type { ProviderKeys } from '../providers';
-import { testFinnhubKey, testTwelveDataKey } from '../providers';
+import { testFinnhubKey, testModelingPrepKey, testTwelveDataKey } from '../providers';
 import {
   createHistoryCache, createPortfolioRepository, createSettingsStore, NewerVersionError, openDatabase, UnreadableDataError, type SettingsStore,
 } from '../storage';
@@ -21,7 +21,8 @@ import { createUnfinishedBackups } from './unfinishedBackup';
 import { createUpdates } from './updates';
 import { openDemoWorkspace, openRealWorkspace, withNewKeys, type Workspace } from './workspace';
 
-const SETTING = { finnhub: 'finnhubKey', twelveData: 'twelveDataKey' } as const;
+const TEST = { finnhub: testFinnhubKey, twelveData: testTwelveDataKey, modelingPrep: testModelingPrepKey } as const;
+const SETTING = { finnhub: 'finnhubKey', twelveData: 'twelveDataKey', modelingPrep: 'modelingPrepKey' } as const;
 
 /** Opens the user's data and starts prices. Throws, and changes nothing, if a newer version saved the data or it can't be reached. */
 export async function startApp(version: string): Promise<AppServices> {
@@ -114,7 +115,7 @@ export async function startApp(version: string): Promise<AppServices> {
     keys,
     async saveKey(name, key) {
       const tidy = key.trim();
-      await (name === 'finnhub' ? testFinnhubKey(tidy) : testTwelveDataKey(tidy));
+      await TEST[name](tidy);
       await settings.set(SETTING[name], tidy);
       await changeKeys();
     },
@@ -156,10 +157,10 @@ function followVisibility(workspace: Store<Workspace>): void {
 }
 
 async function readKeys(settings: SettingsStore): Promise<ProviderKeys> {
-  const [finnhub, twelveData] = await Promise.all([settings.get('finnhubKey'), settings.get('twelveDataKey')]);
-  return { finnhub: finnhub ?? null, twelveData: twelveData ?? null };
+  const [finnhub, twelveData, modelingPrep] = await Promise.all([settings.get('finnhubKey'), settings.get('twelveDataKey'), settings.get('modelingPrepKey')]);
+  return { finnhub: finnhub ?? null, twelveData: twelveData ?? null, modelingPrep: modelingPrep ?? null };
 }
 
 function whichKeys(keys: ProviderKeys): Record<KeyName, boolean> {
-  return { finnhub: keys.finnhub !== null, twelveData: keys.twelveData !== null };
+  return { finnhub: keys.finnhub !== null, twelveData: keys.twelveData !== null, modelingPrep: keys.modelingPrep !== null };
 }

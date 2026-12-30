@@ -20,6 +20,7 @@ The owner may change sources later, Kraken included. No screen or calculation ma
 | Gold live and past prices | Coinbase | None | None |
 | US stocks live | Finnhub WebSocket | Finnhub REST quote | Email and key |
 | Price history | Twelve Data | None yet | Email and key |
+| Market indexes | Financial Modeling Prep | None | Email and key |
 | Coins within the day | Kraken | Twelve Data | None |
 | Exchange rates | Twelve Data (about every 5 minutes) | Frankfurter (daily) | Email and key; none for Frankfurter |
 | Anything not covered | Price typed by hand, with its date | | None |
@@ -57,6 +58,12 @@ The owner may change sources later, Kraken included. No screen or calculation ma
 - Daily prices keep the volume and the day's open, high and low. Closes saved before 0.4.0 are downloaded once more to add them.
 - DOCUMENTED (29 December 2026): daily prices are restated after a share split, and intraday prices aren't. The app relies on neither. `restateCloses`, `restatePoints` and `restateQuote` compare the prices on each side of a split the user entered, and restate only what still needs it. They run when prices are read, so what is stored stays as the provider gave it. UNVERIFIED with a real split.
 - **Limit:** a split too small to tell from a day's normal move, such as 21-for-20, can be judged wrongly.
+
+## Financial Modeling Prep (market indexes)
+- DOCUMENTED 31 December 2026: the free plan allows 250 requests a day, holds 5 years of daily closes, is for personal use, and covers `^GSPC`, `^DJI`, `^IXIC` and six more it doesn't name. It has nothing within the day. So each level is asked for at most every 20 minutes.
+- VERIFIED the same day: it lets a browser read its replies (`access-control-allow-origin: *`), checked with a wrong key, which gives 401.
+- UNVERIFIED: everything with a real key, including the shape of the replies, whether `^VIX` is one of the nine, how late the level is, and that 402 means an index isn't in the plan.
+- Looked at and left, 31 December 2026: Yahoo and FRED don't let a web page read their replies. Twelve Data, Alpha Vantage and Massive want a paid plan for these indexes. Cboe refused the test machine.
 
 ## Frankfurter (daily exchange rates)
 - VERIFIED: `https://api.frankfurter.dev/v1/latest?base=USD&symbols=AUD,CAD`, and date ranges such as `/v1/2025-12-01..2025-12-12?base=USD&symbols=AUD`. No key.
