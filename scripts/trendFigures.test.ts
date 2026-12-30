@@ -17,6 +17,15 @@ it('is due once a weekend, with the longer look first in each month', () => {
   expect(trendsDue([month, 'trends-week:2026-01-09T21:20:00.000Z'], BRISBANE, at('2026-01-11T12:00:00Z'))).toBeNull();
 });
 
+it('counts a longer look from the last week of a month for the next month too', () => {
+  const [key, first, last] = ['trends-month:2025-12-30T23:20:00.000Z', at('2026-01-02T21:15:00Z'), at('2026-01-30T21:15:00Z')];
+  expect([trendsDue([key], BRISBANE, first), trendsDue([key], BRISBANE, last)]).toEqual(['week', 'week']);
+  expect(trendsDue([key], BRISBANE, at('2026-02-06T21:15:00Z'))).toBe('month');
+  // In Brisbane, 24 December is too early, and 25 December is in the last week.
+  expect(trendsDue(['trends-month:2025-12-24T13:59:00.000Z'], BRISBANE, first)).toBe('month');
+  expect(trendsDue(['trends-month:2025-12-24T14:01:00.000Z'], BRISBANE, first)).toBe('week');
+});
+
 it('is not due while the week’s trading is still going, whatever the clocks do', () => {
   // Tuesday, Friday before the close, and Monday once trading is near. Then Friday's close in summer time.
   for (const time of ['2026-01-06T21:15:00Z', '2026-01-09T20:59:00Z', '2026-01-12T14:30:00Z', '2026-07-10T19:59:00Z']) expect(trendsDue([], BRISBANE, at(time)), time).toBeNull();

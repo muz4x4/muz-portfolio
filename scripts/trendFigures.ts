@@ -17,6 +17,7 @@ export interface TrendFigures {
 const MONTHS = { month: 1, quarter: 3, half: 6, year: 12 } as const;
 const NEW_YORK = 'America/New_York';
 const HOUR = 3_600_000;
+const WEEK = 7 * 24 * HOUR;
 
 export function changesOf(closes: readonly Close[]): TrendChanges {
   const last = closes.at(-1);
@@ -73,7 +74,8 @@ export function markSigns(reading: string, market: number): TrendCheck['result']
 
 /**
  * Which look is due, or null. One is due each weekend, once the US market has closed for the week, and the
- * first in a calendar month is the longer one. It goes by the clock, so a public holiday doesn't stop it.
+ * first in a calendar month is the longer one, unless one was written in the last week of the month before,
+ * because little changes in days. It goes by the clock, so a public holiday doesn't stop it.
  */
 export function trendsDue(keys: readonly string[], zone: string, now: number): TrendsKind | null {
   const inNewYork = new Date(now).toLocaleString('sv-SE', { timeZone: NEW_YORK });
@@ -88,7 +90,7 @@ export function trendsDue(keys: readonly string[], zone: string, now: number): T
   });
   if (written.some(({ time }) => time > now - sinceClose)) return null;
   const monthOf = (time: number) => new Date(time).toLocaleDateString('sv-SE', { timeZone: zone }).slice(0, 7);
-  return written.some(({ kind, time }) => kind === 'month' && monthOf(time) === monthOf(now)) ? 'week' : 'month';
+  return written.some(({ kind, time }) => kind === 'month' && [time, time + WEEK].some((day) => monthOf(day) === monthOf(now))) ? 'week' : 'month';
 }
 
 /** Puts the figures beside the words an assistant wrote, in the layout that `domain/trends.ts` reads. */
