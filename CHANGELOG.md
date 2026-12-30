@@ -4,6 +4,11 @@
 - **Trends, in Insights.** Once a week, your own Claude writes what has been building over the past one to three months: the economy, tech and AI, crypto, and why your shares have been moving. The first one each month looks back 6 to 12 months, and adds signs such as the money supply and a few new trends to look into. It says what would prove each big trend wrong, and later marks how its own ideas went. It stays there to read at any time.
 - If you already use Insights, your task in Claude needs the new words. Help, Insights says how.
 
+## 0.27.0
+- **Cash and shares: a slider for raising cash or spending it.** Open it from Cash. Slide left to sell shares or right to buy more of what you hold, and the list shows which shares, how many, the price in US$ and $, and why. Small amounts use up to three trades. It only does the sums, and places no trades.
+- **Sell, hold or buy, by your own cash rules.** Say how much cash you like to keep and what you take out each month, and the top of that screen shows which way your cash and share prices lean, and why. It’s information, not advice.
+- **Time to settle.** A share isn’t sold for two trading days after a big drop, or bought for two after a big rise. The screen names it and says when it’s clear.
+
 ## 0.26.1
 - **Fixed: an update could sit on “Getting update” without a word.** The app now notices a new version it had lost touch with, and a download that stalls is dropped and tried again. If an update is slow or doesn’t take over, Home says so and what to do.
 

@@ -45,8 +45,9 @@ Agreed with the owner on 27 December 2026. Sections below describe the whole app
 21. **0.24.0:** extra parts in Insights, such as a newsletter's emails, for a task that writes them (owner, 30 December 2026; `docs/screens.md`).
 22. **0.25.0:** Insights on a stock's graph, and Value or Price for shares (owner, 31 December 2026; `docs/screens.md`).
 23. **0.26.0:** Indicators, market indexes at the bottom of Home (owner, 31 December 2026; `docs/screens.md`).
-24. **0.28.0:** Trends in Insights, weekly and monthly (owner, 31 December 2026; `docs/screens.md`).
-25. **Later:** help with raising cash, and pairs trading.
+24. **0.27.0:** Cash and shares, a slider that plans which shares to sell for cash or buy with it (owner, 31 December 2026; `docs/screens.md`).
+25. **0.28.0:** Trends in Insights, weekly and monthly (owner, 31 December 2026; `docs/screens.md`).
+26. **Later:** pairs trading.
 
 ## 2. Screens
 **Read [docs/screens.md](docs/screens.md) before changing a screen.** It holds every design decision and why. The ones that apply everywhere:
@@ -223,7 +224,7 @@ The repo has been public since 27 December 2026, so that others can use the app.
 The first version is done, and section 1 says what came after it. Left:
 
 1. **Run beside Yahoo** for a few weeks and explain any difference.
-2. **Later:** help with raising cash, and with pairs trading: selling some of one stock to buy another, with a "sell X, buy Y" what-if. Information only, never advice.
+2. **Later:** help with pairs trading: selling some of one stock to buy another, with a "sell X, buy Y" what-if. Information only, never advice.
 
 The feeds were written from the providers' documentation and tested with made-up replies, so treat every UNVERIFIED line in `docs/data-sources.md` as still open.
 

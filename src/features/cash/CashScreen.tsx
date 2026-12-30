@@ -33,6 +33,7 @@ export function CashScreen() {
       </Card>
       {check && <><div style={{ height: 10 }} /><CashCheckCard check={check} isInUse={cash?.source === 'records'} /></>}
       {isCashWorkedOut(portfolio) && <CashOverride isOn={cash?.source === 'override'} />}
+      {portfolio.trades.length > 0 && <Row icon="sliders" title="Cash and shares" detail="Which shares to sell for cash, or buy with it" onClick={() => go({ screen: 'cash-and-shares' })} />}
       <Row icon="graph" title="Cash over time" detail="A graph of any period" onClick={() => go({ screen: 'graph', id: 'cash' })} />
       <Row icon="list" title="Money in and out" detail={money ?? 'What went in, what came out and what you made'} onClick={() => go({ screen: 'money' })} />
       {portfolio.trades.length > 0 && <Row icon="tick" title="IG check" detail="Your stocks as IG shows them, to compare" onClick={() => go({ screen: 'ig-check' })} />}

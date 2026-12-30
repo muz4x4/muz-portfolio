@@ -27,6 +27,12 @@ One word for one idea. Use these words in code, tests and comments. The types ar
 | **direction** | Whether a movement added to cash or took from it. |
 | **cash record** | What cash should be, worked out from every movement and trade. |
 | **override** | A cash figure the user typed in place of the one worked out from their broker's files. |
+| **trade plan** | The shares to sell for an amount of cash, or to buy with it. Never a trade until the user makes it. |
+| **stretch** | How overbought or oversold a share is, from RSI and its Bollinger Bands together: 1 to −1. |
+| **lean** | How far a trade plan moves a share from its even part: twice as much at 1, half at −1. |
+| **even part** | What a share would get of an amount split by value alone. |
+| **settling** | Too soon after a big move to sell, or to buy. |
+| **cash goals** | How much cash the user likes to keep, and what they take out. On screen: "your cash rules". |
 | **cash check** | The balance the user typed, set against the cash record, with how recent the broker's file is. |
 | **statement** | IG's daily PDF: the trades, payments, cash and holdings of one day. |
 | **sold stock** | A stock once held and since sold completely. Listed on Home as No longer held. |

@@ -60,6 +60,7 @@ describe('every screen opens', () => {
     [{ screen: 'insights-setup' }, /Set up Insights/],
     [{ screen: 'insights-guide' }, /what you want to read/],
     [{ screen: 'ig-check' }, /IG check/],
+    [{ screen: 'cash-and-shares' }, /By your cash rules/],
     [{ screen: 'stock', id: stock }, /Ticker display/],
     [{ screen: 'stock', id: coin }, /^In \$/],
     [{ screen: 'analyse', id: stock }, /Close/],
@@ -88,6 +89,47 @@ describe('every screen opens', () => {
     expect((await screen.findAllByText(text)).length).toBeGreaterThan(0);
     expect(screen.queryByText('Something went wrong')).toBeNull();
   });
+});
+
+it('plans which shares to sell or buy as the slider moves, and changes nothing', async () => {
+  const user = userEvent.setup();
+  const store = services.workspace.get().portfolio;
+  const before = store.get().portfolio;
+  await open({ screen: 'cash-and-shares' });
+  const slider = screen.getByRole('slider', { name: 'Sell or buy' });
+  expect(slider.getAttribute('aria-valuetext')).toBe('Nothing');
+  fireEvent.change(slider, { target: { value: '-600' } });
+  expect(screen.getByText('Shares to sell')).toBeTruthy();
+  expect(slider.getAttribute('aria-valuetext')).toMatch(/^Sell \$/);
+  expect(screen.getAllByText(/^RSI \d+/).length).toBeGreaterThan(0);
+  // The far right spends the cash and no more.
+  fireEvent.change(slider, { target: { value: '2000' } });
+  expect(slider.getAttribute('aria-valuetext')).toBe('Buy $2,500');
+  expect(screen.getByRole('button', { name: 'Buy more, or sell less' }).hasAttribute('disabled')).toBe(true);
+  await user.click(screen.getByRole('button', { name: 'Sell more, or buy less' }));
+  expect(slider.getAttribute('aria-valuetext')).toBe('Buy $2,400');
+  expect(store.get().portfolio).toBe(before);
+});
+
+it('asks for the user’s cash rules, and keeps them', async () => {
+  const user = userEvent.setup();
+  const { choices } = services.workspace.get();
+  const before = choices.get().cashGoals;
+  act(() => choices.change({ cashGoals: null }));
+  await open({ screen: 'cash-and-shares' });
+  expect(screen.queryByText('By your cash rules')).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Set my cash rules' }));
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+  expect(screen.getByText('Enter a figure from 0 to 100.')).toBeTruthy();
+  await user.type(screen.getByLabelText('Cash I like to hold, % of shares and cash'), '30');
+  await user.type(screen.getByLabelText('What I take out each month, $'), '1,000');
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+  expect(choices.get().cashGoals).toEqual({ percent: 30, monthlyOut: 1000, months: 6 });
+  await user.click(screen.getByRole('button', { name: 'Change my cash rules' }));
+  await user.click(screen.getByRole('button', { name: 'Cancel' }));
+  // The demo's $2,500 is well under six months of that.
+  expect(screen.getByText(/^Sell/, { selector: 'div' })).toBeTruthy();
+  act(() => choices.change({ cashGoals: before }));
 });
 
 it('opens a stock no longer held from Home, with how it turned out', async () => {

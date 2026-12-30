@@ -6,7 +6,7 @@ import type { Workspace } from './workspace';
  * display is here because it may be left on, and a page that has just opened may not be allowed to keep the screen on.
  * Any other screen is safe unless something on it is half done. `resting.test.ts` asks about every new screen.
  */
-const HOLDS_WORK = /^#\/?(trade|edit-trade\/.*|add-movement|edit-movement\/.*|load-files|statement-inbox|backup|restore|ticker\/.*)$/;
+const HOLDS_WORK = /^#\/?(trade|edit-trade\/.*|add-movement|edit-movement\/.*|load-files|statement-inbox|backup|restore|cash-and-shares|ticker\/.*)$/;
 /** A question, a running job, or a box being typed in. A password box may stand beside words not yet saved elsewhere. */
 const HALF_DONE = '[role="alertdialog"], [aria-busy="true"], input[name="password"]';
 const FOCUSED = 'input:not([type="checkbox"]):focus, textarea:focus';

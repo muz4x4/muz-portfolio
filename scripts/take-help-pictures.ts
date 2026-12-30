@@ -169,6 +169,10 @@ const demoCharts: Scene = async (page, shoot) => {
 const demoMoney: Scene = async (page, shoot) => {
   await show(page, 'cash');
   await shoot('cash');
+  await show(page, 'cash-and-shares');
+  await page.getByRole('slider').fill('-420');
+  await page.waitForTimeout(400);
+  await shoot('cash-and-shares');
   await show(page, 'money');
   await shoot('money', { to: page.getByText('Is worth') });
   await show(page, 'ig-check');
