@@ -47,6 +47,8 @@ export interface DriveSync {
   summaryFile: DriveText;
   /** Whether anything is being sent, fetched or backed up right now. */
   isWorking(): boolean;
+  /** Whether nothing can sync until the user signs in, because the app can't renew the sign-in by itself. */
+  needsUser(): boolean;
   /** Leaves for Google's sign-in page. False if Google can't be reached. */
   signIn(): Promise<boolean>;
   /** Looks at what is in Drive before anything is shared. */

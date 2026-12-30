@@ -86,6 +86,7 @@ async function device(cloud: GoogleDrive, passphrase: string | null = PASSPHRASE
   }])) as unknown as GoogleDrive;
   const signIn = {
     isOffered: true, token: () => token, email: () => email, setEmail: async (value: string) => void (email = value), begin: async () => true,
+    needsUser: () => token === null,
     renewQuietly: async () => undefined, dropToken: async (isWrong?: boolean) => {
       token = null;
       mustAsk = isWrong ?? false;

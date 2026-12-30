@@ -206,6 +206,7 @@ export async function createDriveSync({
     insightsWishes,
     summaryFile,
     isWorking: () => running !== null || isBackingUp || inbox.isWorking() || insightsSheet.isWorking() || insightsWishes.isWorking() || summaryFile.isWorking() || sharedPrices.isSharing(),
+    needsUser: () => state.get().stage === 'on' && state.get().status === 'sign-in' && signIn.needsUser(),
     signIn: signIn.begin,
     ...createDriveJoin({ drive, signIn, portfolio, backups, choices, sharedPrices, ownId: () => record.deviceId, say, request, checkAccount, takeIn, needLock, start, sync }),
     async disconnect() {

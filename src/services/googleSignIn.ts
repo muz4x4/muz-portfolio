@@ -15,6 +15,8 @@ export interface GoogleSignIn {
   /** The pass to send with each request, or null if a new one is needed. */
   token(): string | null;
   email(): string | null;
+  /** Whether a new pass is needed that the app can't get by itself. */
+  needsUser(): boolean;
   setEmail(email: string): Promise<void>;
   /** Leaves for Google's page. Stays, and gives false, if Google can't be reached. */
   begin(): Promise<boolean>;
@@ -34,7 +36,9 @@ export async function openGoogleSignIn(settings: SettingsStore): Promise<{ signI
     await settings.set('googleSession', next);
   }
 
+  let isLeaving = false;
   async function leave(isSilent: boolean): Promise<void> {
+    isLeaving = true;
     const state = crypto.randomUUID();
     sessionStorage.setItem(PENDING, JSON.stringify({ state, hash: location.hash }));
     // Takes this page's place, so Back can't return to it as it was before.
@@ -57,6 +61,7 @@ export async function openGoogleSignIn(settings: SettingsStore): Promise<{ signI
       isOffered: GOOGLE_CLIENT_ID !== '',
       token,
       email: () => session?.email ?? null,
+      needsUser: () => !isLeaving && session !== undefined && token() === null && (session.mustAsk || Date.now() - session.renewedAt <= RENEW_AFTER),
       async setEmail(email) {
         if (session && session.email !== email) await keep({ ...session, email });
       },
