@@ -35,6 +35,7 @@ export const features: HelpSection = {
       <ul className={styles.points}>
         <li>Live US stock, Bitcoin, gold and exchange rate prices</li>
         <li>A watchlist, apart from what you hold</li>
+        <li>Indicators: market levels such as the S&amp;P 500 at the bottom of Home, each with its graph</li>
         <li>Graphs of your portfolio, your profit, your cash and each stock</li>
         <li>Any number of assets, each with its own graph, dated valuations and comments</li>
         <li>Total assets, always on Home, with its own graph</li>
@@ -47,6 +48,8 @@ export const features: HelpSection = {
         <li>Undo for every change</li>
         <li>Locked backups to a file. Google Drive backup and sync between devices too, once Muz has added your Google account</li>
         <li>Insights: a short market summary each trading morning, written by your own Claude</li>
+        <li>Trends, in Insights: once a week, your own Claude writes what has been building over the past months, and why your shares have been moving</li>
+        <li>Risk, in Insights: how long your money could last at what you take out each month, your biggest holdings, and which shares fall together</li>
         <li>A demo with made-up data</li>
       </ul>
     </>

@@ -1,5 +1,8 @@
 # Changes
 
+## 0.31.1
+- Help lists Trends, Risk and Indicators among the features, and its pictures of Insights show all three tabs.
+
 ## 0.31.0
 - **The app asks when Google needs you to sign in again,** with a button to do it. Until you do, that device can’t sync or back up to Google Drive, and the yellow Sign in was easy to miss. You can put it off for a day.
 - **If a new version is ready but hasn’t taken over after a minute, Home says so,** with a button to update.
