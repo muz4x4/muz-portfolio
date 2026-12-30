@@ -46,6 +46,7 @@ describe('every screen opens', () => {
     [{ screen: 'add-movement' }, /Amount/],
     [{ screen: 'load-files' }, /Load files/],
     [{ screen: 'changes' }, /just as the broker gave it/],
+    [{ screen: 'indicators' }, /Add an indicator/],
     [{ screen: 'watchlist' }, /Add a price to follow/],
     [{ screen: 'backup' }, /Back up/],
     [{ screen: 'restore' }, /Restore/],
@@ -188,7 +189,7 @@ it('opens the graphs of the portfolio, the assets and both, and those of profit 
 });
 
 it('has a way back on every screen but Home', async () => {
-  for (const name of ['trade', 'cash', 'money', 'add-movement', 'load-files', 'watchlist', 'backup', 'restore', 'settings', 'keys', 'help', 'drive', 'statement-inbox', 'assistant-summary', 'insights', 'insights-setup', 'insights-guide', 'ig-check', 'changes', 'assets', 'add-asset'] as const) {
+  for (const name of ['trade', 'cash', 'money', 'add-movement', 'load-files', 'watchlist', 'indicators', 'backup', 'restore', 'settings', 'keys', 'help', 'drive', 'statement-inbox', 'assistant-summary', 'insights', 'insights-setup', 'insights-guide', 'ig-check', 'changes', 'assets', 'add-asset'] as const) {
     await open({ screen: name });
     expect(screen.getByRole('button', { name: 'Back' }), name).toBeTruthy();
     cleanup();
@@ -399,4 +400,27 @@ it('has the same switches on the ticker display as on other charts, and never sh
   expect(services.chartOptions.get().reference).toBe(false);
   await user.click(screen.getByRole('button', { name: 'Reset' }));
   expect(await screen.findByText('Line: Start')).toBeTruthy();
+});
+
+it('adds an indicator, shows it on Home as a level, and removes it', async () => {
+  const user = userEvent.setup();
+  await open({ screen: 'indicators' });
+  await user.type(screen.getByLabelText('Name or symbol'), '^vix');
+  await user.click(screen.getByRole('button', { name: /VIX volatility index/ }));
+  await user.type(screen.getByLabelText('Name or symbol'), '^demo9');
+  expect(screen.getByRole('button', { name: /Add \^DEMO9/ })).toBeTruthy();
+  cleanup();
+  await open({ screen: 'home' });
+  const row = await screen.findByRole('button', { name: /^VIX volatility index/ });
+  expect(row.textContent).not.toContain('$');
+  await user.click(row);
+  expect(screen.queryByRole('button', { name: /Type a price/ })).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Remove from indicators' }));
+  cleanup();
+  await open({ screen: 'home' });
+  expect(screen.queryByRole('button', { name: /^VIX volatility index/ })).toBeNull();
+  cleanup();
+  await open({ screen: 'trade' });
+  await user.type(screen.getByLabelText(/^Stock/), 'Demo 500');
+  expect(screen.queryByRole('button', { name: /Demo 500 index/ })).toBeNull();
 });

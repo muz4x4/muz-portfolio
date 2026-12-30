@@ -11,7 +11,7 @@ import type { Updates } from './updates';
 import type { Workspace } from './workspace';
 import type { Hold } from './resting';
 
-export type KeyName = 'finnhub' | 'twelveData';
+export type KeyName = 'finnhub' | 'twelveData' | 'modelingPrep';
 
 /** Everything the screens can use. */
 export interface AppServices extends DeviceSettings {

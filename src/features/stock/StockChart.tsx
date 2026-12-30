@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { isGold, type ChartSpan, type Instrument, type PricePoint } from '../../domain';
+import { isGold, isIndicator, type ChartSpan, type Instrument, type PricePoint } from '../../domain';
 import type { ChartHandle } from '../../ui/PriceChart';
 import { ChartTools } from '../charts/ChartTools';
 import { SavedPrices, useSavedNote } from '../charts/SavedPrices';
@@ -31,7 +31,7 @@ export function StockChart({ instrument, range, state, isTicker = false }: Stock
   const { chart, isLoading, isTooSoon, saved } = state;
   const savedNote = useSavedNote(saved);
   // Gold never has any others, which its help says.
-  const note = chart.isPatchy && !isGold(instrument) ? 'Only prices seen while the app was open' : savedNote;
+  const note = chart.isPatchy && !isGold(instrument) && !isIndicator(instrument) ? 'Only prices seen while the app was open' : savedNote;
   const { points, extendedPoints, day, reference, volumes } = chart;
   const options = useStore(useApp().chartOptions);
   const handle = useRef<ChartHandle>(null);
@@ -59,7 +59,7 @@ export function StockChart({ instrument, range, state, isTicker = false }: Stock
   const show = (price: number) => showPrice(instrument, price);
   const tools = !isTicker && <div className={styles.tools}><ChartTools chart={handle} offered={OFFERED} onReset={() => setResets(resets + 1)} /></div>;
   // Beside the user's own figures this line keeps its place while empty, so nothing below it jumps from one stock to the next.
-  const hasSessions = isTicker ? sessions !== null : range === '1D' && instrument.kind === 'stock';
+  const hasSessions = isTicker ? sessions !== null : range === '1D' && instrument.kind === 'stock' && !isIndicator(instrument);
   if (isTooSoon || points.length + extendedPoints.length < 2) {
     return (
       <>
@@ -78,7 +78,7 @@ export function StockChart({ instrument, range, state, isTicker = false }: Stock
             reference={options.reference ? (reference?.value ?? null) : null} referenceName={reference ? REFERENCE_NAMES[reference.kind] : undefined}
             volumes={options.volumes ? volumes : undefined}
             hasExtremes={options.extremes} hasTimeLines={options.timeLines}
-            step={range === '1H' || range === '4H' ? MINUTE : range === '1D' ? DAY_STEP : range === '5D' ? 15 * MINUTE : 'days'} formatPrice={show}
+            step={range === '1H' || range === '4H' ? MINUTE : range === '1D' ? DAY_STEP : range === '5D' && !isIndicator(instrument) ? 15 * MINUTE : 'days'} formatPrice={show}
           />
         </Suspense>
         <SavedPrices note={note} />
@@ -115,9 +115,17 @@ export function EmptyReason({ instrument, isLoading, range }: { instrument: Inst
   const isOffline = useIsOffline();
   if (isLoading) return <GettingPrices />;
   if (instrument.priceSource === 'typed') return <>No chart, because you type this price yourself.</>;
+  if (isIndicator(instrument)) return <IndicatorReason hasFeed={market.hasIndicatorFeed} isOffline={isOffline} range={range} />;
   if (range === '1H' || range === '4H') return <>No price changes seen in the {range === '1H' ? 'last hour' : 'last 4 hours'}{instrument.kind === 'stock' && ', as when the market is closed'}. Leave this open to fill it in, or try a longer period.</>;
   if (!market.hasHistory) return <>Charts need a free Twelve Data key. Add one in Settings, Price keys.</>;
   if (isGold(instrument)) return <>No free source has gold minute by minute, so 1D fills in while the app is open. Try a longer range.</>;
   if (isOffline) return <>You’re offline, and these prices aren’t on this device yet. Try a longer range.</>;
   return <>No history for this yet. New stocks and long lists can take a few minutes.</>;
+}
+
+function IndicatorReason({ hasFeed, isOffline, range }: { hasFeed: boolean; isOffline: boolean; range: ChartSpan | undefined }) {
+  if (!hasFeed) return <>Indicators need a free Financial Modeling Prep key. Add one in Settings, Price keys.</>;
+  if (range === '1H' || range === '4H' || range === '1D') return <>The free source has one level a day, so there’s no graph within the day. Try 5D or longer.</>;
+  if (isOffline) return <>You’re offline, and this one’s history isn’t on this device yet.</>;
+  return <>No history yet. If this stays, it isn’t one of the nine indexes in the free plan.</>;
 }

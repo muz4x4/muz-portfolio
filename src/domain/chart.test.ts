@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildChart, type ChartInputs } from './chart';
-import { createInstrument } from './instrument';
+import { createIndicator, createInstrument } from './instrument';
 import { extendedDay } from './marketHours';
 import type { PricePoint, Quote } from './types';
 
@@ -26,6 +26,17 @@ const inputs: ChartInputs = {
   today: '2026-01-06',
 };
 const prices = (points: PricePoint[]) => points.map((p) => p.price);
+
+describe('an indicator, which has only daily levels', () => {
+  const indicator = { ...inputs, instrument: createIndicator('DEMO500'), intraday: [], averageCost: null, firstTradeDate: null };
+  it('gives the change today without drawing a line', () => {
+    expect(buildChart({ ...indicator, samples: [{ time: at('2026-01-05T15:00:00Z'), price: 104 }] }, '1D')).toMatchObject({ points: [], extendedPoints: [], day: null, change: 10, changeBase: 100 });
+  });
+  it('draws the past week from closes, ending at the level now', () => {
+    const chart = buildChart(indicator, '5D');
+    expect(prices(chart.points)).toEqual([80, 90, 100, 110]);
+  });
+});
 
 describe('one-day stock chart', () => {
   it('shows today only, in the stock’s own currency, ending at the live price', () => {

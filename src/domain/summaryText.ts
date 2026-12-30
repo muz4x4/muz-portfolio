@@ -1,3 +1,4 @@
+import { splitWatchlist } from './portfolio';
 import { currentPoint, splitProfit } from './portfolioHistory';
 import { summarise, type Holding, type MarketView } from './portfolioSummary';
 import type { IsoDate, Portfolio, Timestamp } from './types';
@@ -10,6 +11,8 @@ import { gainPercent } from './valuation';
 export function writeSummary(portfolio: Portfolio, market: MarketView, today: IsoDate, now: Timestamp): string {
   const { holdings, stocksValue, cash, total, gain, missingPrices } = summarise(portfolio, market, '1D', today);
   const { sold, held, total: profit } = splitProfit(portfolio, currentPoint(portfolio, market, now));
+  // Indicators are levels, not something to follow the news of.
+  const { prices: watched } = splitWatchlist(portfolio);
   const leftOut = missingPrices > 0 ? `, leaving out ${missingPrices} with no price` : '';
   return [
     'Portfolio summary',
@@ -28,11 +31,8 @@ export function writeSummary(portfolio: Portfolio, market: MarketView, today: Is
     holdings.length === 0 ? 'Holdings: none' : 'Holdings, largest first:',
     ...holdings.map((holding) => describe(holding, market, stocksValue)),
     '',
-    portfolio.watchlist.length === 0 ? 'Watchlist: none' : 'Watchlist, followed but not necessarily held:',
-    ...portfolio.watchlist.flatMap((id) => {
-      const watched = portfolio.instruments[id];
-      return watched ? [`- ${nameOf(watched)}: ${watched.kind === 'crypto' ? 'a coin' : 'a stock'} priced in ${watched.currency}`] : [];
-    }),
+    watched.length === 0 ? 'Watchlist: none' : 'Watchlist, followed but not necessarily held:',
+    ...watched.map((item) => `- ${nameOf(item)}: ${item.kind === 'crypto' ? 'a coin' : 'a stock'} priced in ${item.currency}`),
     '',
   ].join('\n');
 }

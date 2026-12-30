@@ -12,7 +12,7 @@ type Arguments = Parameters<typeof whatHolds>;
  */
 const SCREENS: Record<Route['screen'], 'safe' | 'holds'> = {
   home: 'safe', stock: 'safe', trades: 'safe', graph: 'safe', analyse: 'safe', cash: 'safe', money: 'safe', 'ig-check': 'safe',
-  watchlist: 'safe', changes: 'safe', settings: 'safe', keys: 'safe', help: 'safe', drive: 'safe', 'assistant-summary': 'safe',
+  watchlist: 'safe', indicators: 'safe', changes: 'safe', settings: 'safe', keys: 'safe', help: 'safe', drive: 'safe', 'assistant-summary': 'safe',
   insights: 'safe',
   'stock-insights': 'safe', 'insights-setup': 'safe', 'insights-guide': 'safe', assets: 'safe', asset: 'safe', split: 'safe',
   // Only boxes, which are watched on every screen.
@@ -20,7 +20,7 @@ const SCREENS: Record<Route['screen'], 'safe' | 'holds'> = {
   trade: 'holds', 'edit-trade': 'holds', 'add-movement': 'holds', 'edit-movement': 'holds', 'load-files': 'holds',
   'statement-inbox': 'holds', backup: 'holds', restore: 'holds', ticker: 'holds',
 };
-const WITHOUT_ID = new Set(['home', 'cash', 'money', 'ig-check', 'watchlist', 'changes', 'settings', 'keys', 'help', 'drive', 'assistant-summary', 'insights', 'insights-setup', 'insights-guide', 'assets', 'add-asset', 'trade', 'add-movement', 'load-files', 'statement-inbox', 'backup', 'restore']);
+const WITHOUT_ID = new Set(['home', 'cash', 'money', 'ig-check', 'watchlist', 'indicators', 'changes', 'settings', 'keys', 'help', 'drive', 'assistant-summary', 'insights', 'insights-setup', 'insights-guide', 'assets', 'add-asset', 'trade', 'add-movement', 'load-files', 'statement-inbox', 'backup', 'restore']);
 
 it.each(Object.entries(SCREENS))('the %s screen: %s', (screen, expected) => {
   location.hash = routeAddress((WITHOUT_ID.has(screen) ? { screen } : { screen, id: 'stock:DEMO1' }) as Route);

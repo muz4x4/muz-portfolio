@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { createInstrument, createStockInHome, findKnown, isGold, isStockInHome, type CurrencyCode, type Instrument } from '../domain';
+import { createInstrument, createStockInHome, findKnown, isGold, isIndicator, isStockInHome, type CurrencyCode, type Instrument } from '../domain';
 import type { SearchResult } from '../services';
 import { Field, Row, Segments } from '../ui';
 import { currencyName, OFFERED_CURRENCIES } from './currencySymbol';
@@ -28,7 +28,7 @@ export function InstrumentPicker({ label, isForWatching, onPick }: InstrumentPic
   const options = useMemo(() => {
     const lower = wanted.toLowerCase();
     if (!lower) return [];
-    const own = Object.values(instruments).filter(({ symbol, name }) => `${symbol} ${name}`.toLowerCase().includes(lower));
+    const own = Object.values(instruments).filter((item) => !isIndicator(item) && `${item.symbol} ${item.name}`.toLowerCase().includes(lower));
     // Room is kept for the user's own, which come last.
     const stocks = found.slice(0, 5).map(({ symbol, name }) => createInstrument('stock', symbol, name, 'USD'));
     const known = findKnown(wanted).filter(({ currency }) => OFFERED_CURRENCIES.includes(currency));

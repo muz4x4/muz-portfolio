@@ -32,6 +32,7 @@ export interface MarketData {
   search: SymbolSearch | null;
   hasStockFeed: boolean;
   hasHistory: boolean;
+  hasIndicatorFeed: boolean;
   /** Loads what is stored on the device. Call once, before `start`. */
   open(portfolio: Portfolio): Promise<void>;
   /** Call whenever the user's data changes. */
@@ -70,7 +71,7 @@ export function createMarketData(providers: ProviderSet, cache: HistoryCache, se
   const quotes = createKeyedStore<Quote>(SCREEN_GAP);
   const live = createLiveQuotes(providers, quotes);
   const rates = createExchangeRates(providers, cache);
-  const history = createPriceHistory(providers.history, cache);
+  const history = createPriceHistory(providers.history, cache, Date.now, providers.indicatorHistory);
   const samples = createPriceSamples(cache);
 
   let instruments: Instrument[] = [];
@@ -231,6 +232,7 @@ export function createMarketData(providers: ProviderSet, cache: HistoryCache, se
     search: providers.search,
     hasStockFeed: providers.stockQuotes.length > 0,
     hasHistory: providers.history !== null,
+    hasIndicatorFeed: providers.indicatorHistory !== null,
     view: {
       quoteOf,
       rateOf: rates.rateOf,

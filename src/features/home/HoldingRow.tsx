@@ -27,7 +27,7 @@ interface HoldingRowProps {
 export const HoldingRow = memo(function HoldingRow({ id, symbol, name, kind, currency, value, percent, gain, direction, isOpen, isPriceFirst }: HoldingRowProps) {
   const quote = useQuote(id);
   const { market } = useWorkspace();
-  const price = quote && <Amounts>{showPrice({ kind, currency }, quote.price)}</Amounts>;
+  const price = quote && <Amounts>{showPrice({ kind, symbol, currency }, quote.price)}</Amounts>;
   const age = quote && <PriceAge kind={kind} quote={quote} />;
   const [top, bottom] = isPriceFirst && price ? [price, value] : [value, price];
   return (

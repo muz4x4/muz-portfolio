@@ -5,6 +5,7 @@ import type { Database } from './database';
 export interface DeviceSettings {
   finnhubKey: string;
   twelveDataKey: string;
+  modelingPrepKey: string;
   /** The key made from the backup passphrase. The browser will not reveal it, only use it. */
   backupLock: { key: CryptoKey; salt: Uint8Array<ArrayBuffer>; iterations: number; madeAt?: Timestamp };
   googleSession: GoogleSession;
@@ -85,7 +86,7 @@ export interface DriveRecord {
 }
 
 /** The lists on Home that start open and can be folded away. */
-export type HomeList = 'holdings' | 'watching' | 'assets';
+export type HomeList = 'holdings' | 'watching' | 'assets' | 'indicators';
 
 export interface SettingsStore {
   get<K extends keyof DeviceSettings>(name: K): Promise<DeviceSettings[K] | undefined>;

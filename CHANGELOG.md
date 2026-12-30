@@ -1,5 +1,8 @@
 # Changes
 
+## 0.26.0
+- **Indicators, at the bottom of Home.** Add market levels such as the S&P 500 (^GSPC) or ^VIX, put them in your own order, and tap one for its graph. They need a free key from Financial Modeling Prep, whose free plan has nine indexes with one level a day, so there’s no graph within the day. They never count in your totals.
+
 ## 0.25.0
 - **Insights on a stock’s graph.** When your newest Insights says something about a stock, an Insights button shows above its graph, at the right. It opens only the parts about that stock.
 - **Value or Price, for your shares.** A switch at the top of Shares puts either one on the top line, in large print, with the other under it. The app remembers your choice.
