@@ -20,6 +20,7 @@ export * from './insights';
 export * from './insightsAbout';
 export * from './insightsSchedule';
 export * from './instrument';
+export * from './knownIndicators';
 export * from './knownInstruments';
 export * from './marketHours';
 export * from './moneySummary';

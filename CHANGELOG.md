@@ -1,5 +1,8 @@
 # Changes
 
+## 0.26.0
+- **Indicators, at the bottom of Home.** Add market levels such as the S&P 500 (^GSPC) or ^VIX, put them in your own order, and tap one for its graph. They need a free key from Financial Modeling Prep, whose free plan has nine indexes with one level a day, so there’s no graph within the day. They never count in your totals.
+
 ## 0.25.1
 - The Insights button on a stock’s graph is now bright blue, so it’s easier to notice.
 

@@ -1,4 +1,5 @@
 import { timeAfter } from './changeLog';
+import { isIndicator } from './instrument';
 import { checkTrades, isDuplicateReference } from './position';
 import { isNearSplit } from './splits';
 import type { BrokerValues, CashEntry, Instrument, Movement, Portfolio, StockSplit, Trade, TypedPrice } from './types';
@@ -141,12 +142,21 @@ export function removeFromWatchlist(portfolio: Portfolio, instrumentId: string):
 }
 
 export function moveInWatchlist(portfolio: Portfolio, instrumentId: string, steps: number): Portfolio {
-  const from = portfolio.watchlist.indexOf(instrumentId);
+  // Prices and indicators show as two lists, so the other kind is stepped over.
+  const { prices, indicators } = splitWatchlist(portfolio);
+  const list = [prices, indicators].find((items) => items.some(({ id }) => id === instrumentId))?.map(({ id }) => id) ?? [];
+  const from = list.indexOf(instrumentId);
   const to = from + steps;
-  if (from < 0 || to < 0 || to >= portfolio.watchlist.length) return portfolio;
-  const watchlist = portfolio.watchlist.filter((id) => id !== instrumentId);
-  watchlist.splice(to, 0, instrumentId);
-  return { ...portfolio, watchlist };
+  if (from < 0 || to < 0 || to >= list.length) return portfolio;
+  const others = list.filter((id) => id !== instrumentId);
+  const reordered = [...others.slice(0, to), instrumentId, ...others.slice(to)];
+  return { ...portfolio, watchlist: portfolio.watchlist.map((id) => (list.includes(id) ? (reordered.shift() ?? id) : id)) };
+}
+
+/** The watchlist holds both, so that indicators are backed up and synced like the rest. Each keeps its own order. */
+export function splitWatchlist({ watchlist, instruments }: Pick<Portfolio, 'watchlist' | 'instruments'>): { prices: Instrument[]; indicators: Instrument[] } {
+  const watched = watchlist.flatMap((id) => instruments[id] ?? []);
+  return { prices: watched.filter((item) => !isIndicator(item)), indicators: watched.filter(isIndicator) };
 }
 
 export function setTypedPrice(portfolio: Portfolio, instrumentId: string, typed: TypedPrice): Portfolio {

@@ -1,5 +1,5 @@
 import {
-  averagePaidIn, HOME_CURRENCY, isStockInHome, listSold, positionOf, pricedFrom, priceSince, removeFromWatchlist, sessionAt, type Instrument, type Quote,
+  averagePaidIn, HOME_CURRENCY, isIndicator, isStockInHome, listSold, positionOf, pricedFrom, priceSince, removeFromWatchlist, sessionAt, type Instrument, type Quote,
 } from '../../domain';
 import {
   Actions, Amounts, Button, Card, formatDate, formatMoney, formatMove, formatPercent, formatPrice, formatUnits, Icon, IconButton, MASK, Move, moveColour, ScreenHeader,
@@ -9,7 +9,7 @@ import { useApp, useNow, usePortfolio, useQuote, useStore, useSummary, useWorksp
 import { StockInsightsButton } from '../insights/StockInsights';
 import { RangePicker } from '../RangePicker';
 import { goBack, go, goInstead } from '../router';
-import { showPrice } from '../showPrice';
+import { showPrice, showPriceMove } from '../showPrice';
 import { describeCoin } from '../tickerLabel';
 import { StockChart } from './StockChart';
 import styles from './stock.module.css';
@@ -26,6 +26,7 @@ export function StockScreen({ instrument, isBeside }: { instrument: Instrument; 
 
   const position = positionOf(portfolio, id);
   const isWatched = portfolio.watchlist.includes(id);
+  const isLevel = isIndicator(instrument);
   const isInHome = isStockInHome(instrument);
   const source = portfolio.instruments[pricedFrom(instrument).id];
   const hasTrades = portfolio.trades.some((trade) => trade.instrumentId === id);
@@ -34,7 +35,7 @@ export function StockScreen({ instrument, isBeside }: { instrument: Instrument; 
 
   return (
     <div className={styles.page}>
-      <ScreenHeader title={kind === 'stock' ? instrument.symbol : instrument.name} subtitle={isInHome ? `${instrument.name}, in ${currencyName(currency)}` : kind === 'stock' ? instrument.name : kind === 'crypto' ? describeCoin(instrument) : 'Exchange rate'} onBack={isBeside ? undefined : goBack}>
+      <ScreenHeader title={kind === 'stock' && !isLevel ? instrument.symbol : instrument.name} subtitle={isLevel ? instrument.symbol : isInHome ? `${instrument.name}, in ${currencyName(currency)}` : kind === 'stock' ? instrument.name : kind === 'crypto' ? describeCoin(instrument) : 'Exchange rate'} onBack={isBeside ? undefined : goBack}>
         <Neighbours id={id} />
       </ScreenHeader>
       <div className={styles.top}>
@@ -45,11 +46,11 @@ export function StockScreen({ instrument, isBeside }: { instrument: Instrument; 
         <div className={styles.change}>
           <Move direction={moveColour(change)}>
             {change !== null && changeBase !== null && (
-              <>{formatMove(change, { decimals: kind === 'currency' ? 4 : 2, symbol: kind === 'currency' ? '' : currencySymbol(currency) })} ({formatPercent((change / changeBase) * 100)}) {since}</>
+              <>{showPriceMove(instrument, change)} ({formatPercent((change / changeBase) * 100)}) {since}</>
             )}
           </Move>
         </div>
-        {kind === 'stock' && <div className={styles.extended}>{quote && <ExtendedPrice instrument={instrument} quote={quote} />}</div>}
+        {kind === 'stock' && !isLevel && <div className={styles.extended}>{quote && <ExtendedPrice instrument={instrument} quote={quote} />}</div>}
         <StockChart instrument={instrument} range={range} state={state} />
       </div>
       <div className={styles.ranges}><RangePicker /></div>
@@ -61,12 +62,12 @@ export function StockScreen({ instrument, isBeside }: { instrument: Instrument; 
       <div className={styles.actions}><Actions>
         {hasTrades && <Button look="plain" onClick={() => go({ screen: 'trades', id })}>My buys and sells</Button>}
         {isInHome && source && <Button look="plain" onClick={() => go({ screen: 'stock', id: source.id })}>Open {source.symbol} in {currencySymbol(source.currency)}</Button>}
-        {(instrument.priceSource === 'typed' || !quote || quote.delivery === 'typed') && kind !== 'currency' && !isInHome && (
+        {(instrument.priceSource === 'typed' || !quote || quote.delivery === 'typed') && kind !== 'currency' && !isInHome && !isLevel && (
           <Button look="link" onClick={() => go({ screen: 'typed-price', id })}>Type a price myself</Button>
         )}
         {isWatched && (
           <Button look="danger" onClick={() => void store.edit((current) => removeFromWatchlist(current, id)).then((problem) => problem || hasTrades || goInstead({ screen: 'home' }))}>
-            Remove from watchlist
+            Remove from {isLevel ? 'indicators' : 'watchlist'}
           </Button>
         )}
       </Actions></div>

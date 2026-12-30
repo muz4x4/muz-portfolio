@@ -1,4 +1,4 @@
-import { isOverride, type Portfolio, type StockSplit, type Trade, type Valuation } from '../domain';
+import { isOverride, splitWatchlist, type Portfolio, type StockSplit, type Trade, type Valuation } from '../domain';
 import { formatCash, formatDate, formatMoney, formatUnits, MASK } from '../ui';
 import { describeSplit } from './describeSplit';
 
@@ -37,7 +37,10 @@ export function describeStep(before: Portfolio, after: Portfolio, isHidden: bool
     const removed = before.watchlist.filter((id) => !after.watchlist.includes(id)).map(symbol);
     if (added.length > 0) lines.push(`Watching ${added.join(', ')}`);
     if (removed.length > 0) lines.push(`Stopped watching ${removed.join(', ')}`);
-    if (added.length + removed.length === 0) lines.push('Watchlist put in a new order');
+    if (added.length + removed.length === 0) {
+      const names = (data: Portfolio) => splitWatchlist(data).prices.map(({ id }) => id).join(' ');
+      lines.push(`${names(before) === names(after) ? 'Indicators' : 'Watchlist'} put in a new order`);
+    }
   }
   const priced = Object.keys(after.typedPrices).filter((id) => after.typedPrices[id] !== before.typedPrices[id]);
   if (priced.length > 0) lines.push(`Price typed for ${priced.map((id) => after.instruments[id]?.symbol).join(', ')}`);

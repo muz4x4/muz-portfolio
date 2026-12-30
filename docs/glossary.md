@@ -4,6 +4,7 @@ One word for one idea. Use these words in code, tests and comments. The types ar
 
 | Word | Meaning |
 | --- | --- |
+| **indicator** | A market index, such as `^VIX`. A level, not money. Stored as a stock whose symbol starts with `^`. |
 | **instrument** | Anything with a price: a stock, a coin or an exchange rate. The same coin in US$ and in A$ is two instruments. Gold is stored as a coin, `XAU`. A US stock followed in A$ is an instrument of its own too, `stock:DEMO1/AUD`, watched only, and priced from the stock (`pricedFrom`). |
 | **home currency** | The currency totals are in: AUD. Names ending in `Home`, such as `totalHome`, are in it. |
 | **trade** | One buy, sale or opening. |

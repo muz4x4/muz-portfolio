@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { createInstrument } from './instrument';
-import { EMPTY_PORTFOLIO } from './portfolio';
+import { createIndicator, createInstrument } from './instrument';
+import { addToWatchlist, EMPTY_PORTFOLIO } from './portfolio';
 import type { MarketView } from './portfolioSummary';
 import { writeSummary } from './summaryText';
 import type { Portfolio, Trade } from './types';
@@ -35,6 +35,11 @@ it('lists what is watched, with no units or values', () => {
   const text = write({ ...portfolio, watchlist: [two.id] });
   expect(text).toContain('Watchlist, followed but not necessarily held:\n- DEMO2 (Demo Company Two): a stock priced in USD\n');
   expect(write(portfolio)).toContain('Watchlist: none');
+});
+
+it('leaves out indicators, which are levels and not something watched', () => {
+  const index = createIndicator('DEMO500', 'Demo 500');
+  expect(write(addToWatchlist(portfolio, index))).toContain('Watchlist: none');
 });
 
 it('never holds a broker’s reference or a note', () => expect(write(portfolio)).not.toContain('SECRET'));

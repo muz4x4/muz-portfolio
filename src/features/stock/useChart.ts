@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { averagePaidIn, buildChart, buildPosition, inTradeOrder, isGold, localDate, tradesOf, type ChartSpan, type Instrument, type PriceChart } from '../../domain';
+import { averagePaidIn, buildChart, buildPosition, inTradeOrder, isGold, isIndicator, localDate, tradesOf, type ChartSpan, type Instrument, type PriceChart } from '../../domain';
 import { useMarketVersion, useNow, usePortfolio, useQuote, useWorkspace } from '../hooks';
 import { oldestSaved, useIntraday, type SavedNote } from '../useIntraday';
 
@@ -18,7 +18,7 @@ export function useChart(instrument: Instrument, range: ChartSpan, { hidesHoldin
   const portfolio = usePortfolio();
   const quote = useQuote(instrument.id);
   // No free source has gold within the day, so its 1D holds only what the app saw.
-  const hasIntraday = instrument.kind !== 'currency' && !(isGold(instrument) && range === '1D');
+  const hasIntraday = instrument.kind !== 'currency' && !isIndicator(instrument) && !(isGold(instrument) && range === '1D');
   const span = !hasIntraday ? null : range === '1H' || range === '4H' ? 'hours' : range === '1D' || range === '5D' ? 5 : null;
   const { prices, points, progress, hasFailed } = useIntraday(useMemo(() => [instrument], [instrument]), span);
   const intraday = points.get(instrument.id);

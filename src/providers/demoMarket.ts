@@ -1,5 +1,5 @@
 import {
-  addDays, createInstrument, exchangeDate, extendedDay, instrumentId, isWeekend, localDate, type CurrencyCode, type DailyClose, type DailySeries, type Instrument,
+  addDays, createInstrument, exchangeDate, extendedDay, instrumentId, isIndicator, isWeekend, localDate, type CurrencyCode, type DailyClose, type DailySeries, type Instrument,
   type IsoDate, type PricePoint, type Timestamp,
 } from '../domain';
 import type { HistoryProvider, QuoteProviderFactory, RateHistoryProvider, RateProvider, SymbolSearch } from './provider';
@@ -18,6 +18,7 @@ export const DEMO_COMPANIES = DEMO_PRICES.map((price, index) => ({
 
 /** In A$. */
 const COIN_PRICES: Record<string, number> = { BTC: 100_000, SOL: 200, XAU: 5_000 };
+const INDICATOR_LEVELS: Record<string, number> = { '^DEMO500': 6_500, '^DEMOVIX': 17 };
 const USD_PER_AUD = 0.7;
 const HISTORY_DAYS = 365 * 5 + 30;
 const TICK = 1_500;
@@ -44,7 +45,7 @@ function seedOf(instrument: Instrument): number {
 function basePrice(instrument: Instrument): number {
   if (instrument.kind === 'crypto') return (COIN_PRICES[instrument.symbol] ?? 10) * demoRate('AUD', instrument.currency);
   if (instrument.kind === 'currency') return USD_PER_AUD;
-  return DEMO_COMPANIES.find((company) => company.symbol === instrument.symbol)?.price ?? 50;
+  return INDICATOR_LEVELS[instrument.symbol] ?? DEMO_COMPANIES.find((company) => company.symbol === instrument.symbol)?.price ?? 50;
 }
 
 /** The invented price some days ago: a slow climb with waves of different lengths on top. */
@@ -90,7 +91,7 @@ export function createDemoMarket() {
       const time = isStock ? extendedDay(lastSession(now)).regularCloses : now;
       const price = priceDaysAgo(instrument, 0) * drift;
       events.onSnapshot(instrument.id, { price, time, previousClose: priceDaysAgo(instrument, 1) });
-      if (isStock) events.onTrade(instrument.id, { price: price * (1 + 0.012 * (noise(seedOf(instrument)) - 0.4)), time: time + 90 * 60_000 + tick });
+      if (isStock && !isIndicator(instrument)) events.onTrade(instrument.id, { price: price * (1 + 0.012 * (noise(seedOf(instrument)) - 0.4)), time: time + 90 * 60_000 + tick });
     }
 
     const timer = setInterval(() => {

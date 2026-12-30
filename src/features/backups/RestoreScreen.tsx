@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
-import { backupStatus, cashNow, isEmptyPortfolio, lastChange, positionOf } from '../../domain';
+import { backupStatus, cashNow, isEmptyPortfolio, lastChange, positionOf, splitWatchlist } from '../../domain';
 import type { OpenedBackup } from '../../services';
 import { Actions, Button, formatDateTime, formatCash, Message, Note, Row, ScreenHeader, Stack } from '../../ui';
 import { DriveBackups } from '../drive/DriveBackups';
@@ -86,6 +86,7 @@ function ConfirmRestore({ opened, onCancel, onRestored }: { opened: OpenedBackup
   const now = useNow(60_000);
   const [problem, setProblem] = useState<string>();
   const { portfolio } = opened;
+  const { prices, indicators } = splitWatchlist(portfolio);
   const held = Object.keys(portfolio.instruments).filter((id) => positionOf(portfolio, id).units > 0).length;
   const cash = cashNow(portfolio);
   const hasUnsaved = backupStatus(backup, now) !== 'backed-up';
@@ -122,7 +123,8 @@ function ConfirmRestore({ opened, onCancel, onRestored }: { opened: OpenedBackup
       <Row title="Trades" end={<strong>{portfolio.trades.length}</strong>} />
       <Row title="Cash" end={<strong>{cash ? formatCash(cash.balance) : 'Not set'}</strong>} />
       {portfolio.assets.length > 0 && <Row title="Assets" end={<strong>{portfolio.assets.length}</strong>} />}
-      <Row title="Watchlist" end={<strong>{portfolio.watchlist.length}</strong>} />
+      <Row title="Watchlist" end={<strong>{prices.length}</strong>} />
+      {indicators.length > 0 && <Row title="Indicators" end={<strong>{indicators.length}</strong>} />}
       <div style={{ padding: 12, display: 'grid', gap: 10 }}>
         {!isEmpty && isOlder && (
           <Message tone="problem">

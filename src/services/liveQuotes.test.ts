@@ -27,7 +27,7 @@ function setUp() {
   const spare = fake();
   const stocks = fake();
   const quotes = createKeyedStore<Quote>(0);
-  const live = createLiveQuotes({ cryptoQuotes: [main.factory, spare.factory], stockQuotes: [stocks.factory] }, quotes);
+  const live = createLiveQuotes({ cryptoQuotes: [main.factory, spare.factory], stockQuotes: [stocks.factory], indicatorQuotes: [] }, quotes);
   live.start();
   live.setInstruments([bitcoin, solana, stock]);
   return { main, spare, stocks, quotes, live };

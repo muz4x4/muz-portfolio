@@ -44,7 +44,8 @@ Agreed with the owner on 27 December 2026. Sections below describe the whole app
 20. **0.23.0:** price alerts removed (owner, 30 December 2026).
 21. **0.24.0:** extra parts in Insights, such as a newsletter's emails, for a task that writes them (owner, 30 December 2026; `docs/screens.md`).
 22. **0.25.0:** Insights on a stock's graph, and Value or Price for shares (owner, 31 December 2026; `docs/screens.md`).
-23. **Later:** help with raising cash, and pairs trading.
+23. **0.26.0:** Indicators, market indexes at the bottom of Home (owner, 31 December 2026; `docs/screens.md`).
+24. **Later:** help with raising cash, and pairs trading.
 
 ## 2. Screens
 **Read [docs/screens.md](docs/screens.md) before changing a screen.** It holds every design decision and why. The ones that apply everywhere:
@@ -108,7 +109,7 @@ What this cannot hide:
 
 1. Aim: real time, as cheap as possible. Do not sign up for a paid plan without the owner's yes.
 2. No screen or calculation may know which provider is in use. Each is one module behind a shared interface, and one config file picks them.
-3. In use: Kraken and Coinbase for coins and gold, Kraken for coins within the day, Finnhub for live US stocks, Twelve Data for history and exchange rates, Frankfurter as a spare for exchange rates.
+3. In use: Kraken and Coinbase for coins and gold, Kraken for coins within the day, Finnhub for live US stocks, Twelve Data for history and exchange rates, Financial Modeling Prep for market indexes, Frankfurter as a spare for exchange rates.
 4. Show the age of every price. A missing price is shown as missing, never as zero.
 5. Work out market hours from the New York time zone.
 
@@ -151,7 +152,7 @@ React is the owner's choice (27 December 2026).
    | `src/backup` | Encryption, Google Drive, restore | `domain`, `storage` |
    | `src/imports` | Reads brokers' files and plans what loading them would change | `domain` |
    | `src/services` | Joins the parts, such as the price service | All of the above |
-   | `src/features` | One folder per screen: home, help, insights, stock, assets, ticker, analysis, portfolio, watchlist, money, load, drive, settings | `services`, `domain`, `ui` |
+   | `src/features` | One folder per screen: home, help, insights, stock, assets, ticker, analysis, portfolio, watchlist, indicators, money, load, drive, settings | `services`, `domain`, `ui` |
    | `src/ui` | Shared buttons, rows and charts | Nothing else |
 
    A lint rule enforces the last column. Tests sit beside the code they test.

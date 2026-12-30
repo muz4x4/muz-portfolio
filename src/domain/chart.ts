@@ -1,4 +1,5 @@
 import { closeOn } from './dailySeries';
+import { isIndicator } from './instrument';
 import { exchangeDate, extendedDay, sessionAt } from './marketHours';
 import { rangeStart, type Range } from './range';
 import type { DailySeries, Instrument, IsoDate, PricePoint, Quote, Timestamp } from './types';
@@ -50,8 +51,11 @@ const EMPTY: PriceChart = { points: [], extendedPoints: [], reference: null, cha
 export function buildChart(inputs: ChartInputs, range: ChartSpan): PriceChart {
   if (range === '1H') return lastHours(inputs, 1);
   if (range === '4H') return lastHours(inputs, 4);
+  // An indicator's change is known, but a line through the few levels seen would be a guess.
+  if (range === '1D' && isIndicator(inputs.instrument)) return { ...stockDay(inputs), points: [], extendedPoints: [], day: null, isPatchy: false };
   if (range === '1D') return inputs.instrument.kind === 'stock' ? stockDay(inputs) : lastDay(inputs);
-  if (range === '5D') return { ...withChange(inputs, fiveDays(inputs)), volumes: volumesByQuarterHour(volumesOf(inputs.intraday, inputs.now - 7 * DAY)) };
+  // Indicators have no history within the day, so a week is drawn from closes.
+  if (range === '5D' && !isIndicator(inputs.instrument)) return { ...withChange(inputs, fiveDays(inputs)), volumes: volumesByQuarterHour(volumesOf(inputs.intraday, inputs.now - 7 * DAY)) };
   return { ...withChange(inputs, longRange(inputs, range)), volumes: dailyVolumes(inputs, range) };
 }
 

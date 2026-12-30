@@ -60,7 +60,7 @@ describe('Twelve Data', () => {
 describe('coins within the day', () => {
   /** The latest bars, oldest first, as Kraken sends them: time in seconds, open, high, low, close and more. */
   const bars = (...rows: [number, string][]) => reply({ error: [], result: { XDEMOZUSD: rows.map(([time, close]) => [time, '1', '1', '1', close, '1', '1', 1]), last: 9 } });
-  const history = () => realProviders({ finnhub: null, twelveData: 'demo-key' }).history;
+  const history = () => realProviders({ finnhub: null, twelveData: 'demo-key', modelingPrep: null }).history;
   const hosts = () => fetchMock.mock.calls.map(([address]) => new URL(String(address)).host);
 
   it('come from Kraken, finer where it has them, without using up Twelve Data', async () => {

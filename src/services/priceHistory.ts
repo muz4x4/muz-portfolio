@@ -1,4 +1,4 @@
-import { addDays, lastRegularMoment, localDate, mergeSeries, seriesDisagree, type DailySeries, type Instrument, type IntradaySpan, type Timestamp } from '../domain';
+import { addDays, isIndicator, lastRegularMoment, localDate, mergeSeries, seriesDisagree, type DailySeries, type Instrument, type IntradaySpan, type Timestamp } from '../domain';
 import { ProviderError, raise, type HistoryProvider, type ProviderFailure, type Turn, type Urgency } from '../providers';
 import type { HistoryCache, SavedIntraday } from '../storage';
 import { createKeyedStore, createStore, type KeyedStore, type Store } from './store';
@@ -31,6 +31,8 @@ export function createPriceHistory(
   provider: HistoryProvider | null,
   cache: HistoryCache,
   now: () => Timestamp = Date.now,
+  /** Indicators have a source of their own, with daily levels only. */
+  indicatorProvider: HistoryProvider | null = null,
 ): PriceHistory {
   const series = createKeyedStore<DailySeries>(100);
   const problem = createStore<ProviderFailure | null>(null);
@@ -90,7 +92,7 @@ export function createPriceHistory(
     if (!provider) return;
     let hasWaited = false;
     for (const instrument of instruments) {
-      if (instrument.kind === 'currency' || instrument.priceSource === 'typed') continue;
+      if (instrument.kind === 'currency' || instrument.priceSource === 'typed' || isIndicator(instrument)) continue;
       const known = await saved(instrument, 5);
       if (known && isFresh(instrument, known, freshFor)) continue;
       const failure = await tryToFetch(provider, instrument);
@@ -115,10 +117,11 @@ export function createPriceHistory(
   async function load(instrument: Instrument, today: string): Promise<void> {
     const stored = await cache.getSeries(instrument.id);
     if (stored) series.set(instrument.id, stored.series);
-    if (!provider || stored?.checkedOn === today) return;
+    const source = isIndicator(instrument) ? indicatorProvider : provider;
+    if (!source || stored?.checkedOn === today) return;
     await ahead;
     try {
-      const fresh = await download(provider, instrument, stored?.series ?? null);
+      const fresh = await download(source, instrument, stored?.series ?? null);
       if (fresh.closes.length === 0) return;
       series.set(instrument.id, fresh);
       await cache.putSeries(instrument.id, { series: fresh, checkedOn: today });

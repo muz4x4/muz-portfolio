@@ -1,9 +1,9 @@
-import { addToWatchlist, moveInWatchlist, removeFromWatchlist } from '../../domain';
-import { IconButton, Note, ReorderableList, Row, ScreenHeader, SectionTitle } from '../../ui';
+import { addToWatchlist, splitWatchlist } from '../../domain';
+import { Note, ScreenHeader, SectionTitle } from '../../ui';
 import { usePortfolio, useWorkspace } from '../hooks';
 import { InstrumentPicker } from '../InstrumentPicker';
 import { goBack } from '../router';
-import { describeCoin, tickerLabel } from '../tickerLabel';
+import { WatchedList } from './WatchedList';
 
 export function WatchlistScreen() {
   return (
@@ -17,28 +17,11 @@ export function WatchlistScreen() {
 /** Also a step in the setup guide. */
 export function WatchlistEditor() {
   const { portfolio: store } = useWorkspace();
-  const { watchlist, instruments } = usePortfolio();
-  const watched = watchlist.map((id) => ({ id, name: instruments[id]?.name ?? id }));
+  const portfolio = usePortfolio();
+  const { watchlist } = portfolio;
   return (
     <>
-      <ReorderableList items={watched} onMove={(id, steps) => store.edit((data) => moveInWatchlist(data, id, steps))}>
-        {(id, handle) => {
-          const instrument = instruments[id];
-          if (!instrument) return null;
-          const { name, kind } = instrument;
-          return (
-            <Row
-              title={name} detail={kind === 'crypto' ? describeCoin(instrument) : kind === 'currency' ? 'Exchange rate' : tickerLabel(instrument)}
-              end={
-                <span style={{ display: 'flex', alignItems: 'center', marginRight: -8 }}>
-                  <IconButton icon="close" label={`Remove ${name}`} onClick={() => void store.edit((data) => removeFromWatchlist(data, id))} />
-                  {handle}
-                </span>
-              }
-            />
-          );
-        }}
-      </ReorderableList>
+      <WatchedList items={splitWatchlist(portfolio).prices} />
       <SectionTitle title="Add a price to follow" />
       <div style={{ padding: '0 16px' }}>
         {/* The key clears the search box after each one is added. */}
