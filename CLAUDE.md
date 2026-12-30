@@ -48,7 +48,8 @@ Agreed with the owner on 27 December 2026. Sections below describe the whole app
 24. **0.27.0:** Cash and shares, a slider that plans which shares to sell for cash or buy with it (owner, 31 December 2026; `docs/screens.md`).
 25. **0.28.0:** a list of indicators to pick from, checked against the user's own plan (owner, 31 December 2026; `docs/screens.md`).
 26. **0.29.0:** Trends in Insights, weekly and monthly (owner, 31 December 2026; `docs/screens.md`).
-27. **Later:** pairs trading.
+27. **0.30.0:** Risk, a check of the whole portfolio, in Insights (owner, 31 December 2026; `docs/screens.md`).
+28. **Later:** pairs trading.
 
 ## 2. Screens
 **Read [docs/screens.md](docs/screens.md) before changing a screen.** It holds every design decision and why. The ones that apply everywhere:

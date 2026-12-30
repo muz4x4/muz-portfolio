@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 
 /** Every screen, and what it needs to open. */
 export type Route =
-  | { screen: 'home' | 'trade' | 'cash' | 'money' | 'add-movement' | 'load-files' | 'watchlist' | 'indicators' | 'backup' | 'restore' | 'settings' | 'keys' | 'help' | 'drive' | 'statement-inbox' | 'assistant-summary' | 'insights' | 'trends' | 'insights-setup' | 'insights-guide' | 'ig-check' | 'cash-and-shares' | 'changes' | 'assets' | 'add-asset' }
+  | { screen: 'home' | 'trade' | 'cash' | 'money' | 'add-movement' | 'load-files' | 'watchlist' | 'indicators' | 'backup' | 'restore' | 'settings' | 'keys' | 'help' | 'drive' | 'statement-inbox' | 'assistant-summary' | 'insights' | 'trends' | 'risk' | 'insights-setup' | 'insights-guide' | 'ig-check' | 'cash-and-shares' | 'changes' | 'assets' | 'add-asset' }
   | { screen: 'stock' | 'analyse' | 'ticker' | 'trades' | 'typed-price' | 'add-split' | 'stock-insights'; id: string }
   | { screen: 'edit-trade' | 'edit-movement' | 'split' | 'asset' | 'edit-asset' | 'add-valuation' | 'edit-valuation'; id: string }
   | { screen: 'graph'; id: Graph };
@@ -12,7 +12,7 @@ export type Graph = 'value' | 'assets' | 'total' | 'profit' | 'cash';
 const GRAPHS = new Set(['value', 'assets', 'total', 'profit', 'cash']);
 
 const HOME: Route = { screen: 'home' };
-const PLAIN = new Set(['home', 'trade', 'cash', 'money', 'add-movement', 'load-files', 'watchlist', 'indicators', 'backup', 'restore', 'settings', 'keys', 'help', 'drive', 'statement-inbox', 'assistant-summary', 'insights', 'trends', 'insights-setup', 'insights-guide', 'ig-check', 'cash-and-shares', 'changes', 'assets', 'add-asset']);
+const PLAIN = new Set(['home', 'trade', 'cash', 'money', 'add-movement', 'load-files', 'watchlist', 'indicators', 'backup', 'restore', 'settings', 'keys', 'help', 'drive', 'statement-inbox', 'assistant-summary', 'insights', 'trends', 'risk', 'insights-setup', 'insights-guide', 'ig-check', 'cash-and-shares', 'changes', 'assets', 'add-asset']);
 const WITH_ID = new Set(['stock', 'analyse', 'ticker', 'trades', 'typed-price', 'add-split', 'stock-insights', 'edit-trade', 'edit-movement', 'split', 'asset', 'edit-asset', 'add-valuation', 'edit-valuation']);
 
 /**

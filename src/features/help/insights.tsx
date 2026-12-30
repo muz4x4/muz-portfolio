@@ -22,6 +22,18 @@ export const insights: HelpSection = {
         <p>If you set up Insights before version 0.29.0, your task needs the new words. In Insights settings, tap Show the steps again, then See the words. Copy only the part between the lines, and use it to replace the instructions of your task in Claude.</p>
       </Illustrated>
     )],
+    ['Risk', (
+      <>
+        <p>At the top of Insights, tap Risk. The app works this out by itself from what’s on your device, so it uses none of your Claude allowance.</p>
+        <ol className={styles.points}>
+          <li><strong>How long it lasts:</strong> your shares and cash, less what you take out each month, if shares grow, stand still or halve. Set the amount on the Cash and shares screen, in your cash rules. Until you do, it uses the average of your last three months.</li>
+          <li><strong>Biggest holdings:</strong> how much rests on a few shares.</li>
+          <li><strong>What falls together:</strong> shares that mostly rose and fell in the same weeks over the past year. Owning several of those spreads your risk less than it seems.</li>
+          <li><strong>US dollars:</strong> what a rise in the Australian dollar would cost you.</li>
+        </ol>
+        <p>These are sums on the past and on even years, and real markets are neither. Treat the years as a rough guide.</p>
+      </>
+    )],
     ['How it works', (
       <ol className={styles.points}>
         <li>While you use it, the app keeps a plain list of what you hold and watch in your Google Drive.</li>

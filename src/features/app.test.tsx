@@ -57,6 +57,7 @@ describe('every screen opens', () => {
     [{ screen: 'statement-inbox' }, /Statement inbox/],
     [{ screen: 'insights' }, /Biggest moves/],
     [{ screen: 'trends' }, /The big picture/],
+    [{ screen: 'risk' }, /What falls together/],
     [{ screen: 'insights-setup' }, /Set up Insights/],
     [{ screen: 'insights-guide' }, /what you want to read/],
     [{ screen: 'ig-check' }, /IG check/],
@@ -232,7 +233,7 @@ it('opens the graphs of the portfolio, the assets and both, and those of profit 
 });
 
 it('has a way back on every screen but Home', async () => {
-  for (const name of ['trade', 'cash', 'money', 'add-movement', 'load-files', 'watchlist', 'indicators', 'backup', 'restore', 'settings', 'keys', 'help', 'drive', 'statement-inbox', 'assistant-summary', 'insights', 'trends', 'insights-setup', 'insights-guide', 'ig-check', 'changes', 'assets', 'add-asset'] as const) {
+  for (const name of ['trade', 'cash', 'money', 'add-movement', 'load-files', 'watchlist', 'indicators', 'backup', 'restore', 'settings', 'keys', 'help', 'drive', 'statement-inbox', 'assistant-summary', 'insights', 'trends', 'risk', 'insights-setup', 'insights-guide', 'ig-check', 'changes', 'assets', 'add-asset'] as const) {
     await open({ screen: name });
     expect(screen.getByRole('button', { name: 'Back' }), name).toBeTruthy();
     cleanup();
