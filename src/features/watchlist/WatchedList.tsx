@@ -1,4 +1,4 @@
-import { moveInWatchlist, removeFromWatchlist, type Instrument } from '../../domain';
+import { moveInWatchlist, nameOf, removeFromWatchlist, type Instrument } from '../../domain';
 import { IconButton, ReorderableList, Row } from '../../ui';
 import { useWorkspace } from '../hooks';
 import { describeCoin, tickerLabel } from '../tickerLabel';
@@ -11,7 +11,8 @@ export function WatchedList({ items }: { items: readonly Instrument[] }) {
       {(id, handle) => {
         const instrument = items.find((item) => item.id === id);
         if (!instrument) return null;
-        const { name, kind } = instrument;
+        const { kind } = instrument;
+        const name = nameOf(instrument);
         return (
           <Row
             title={name} detail={kind === 'crypto' ? describeCoin(instrument) : kind === 'currency' ? 'Exchange rate' : tickerLabel(instrument)}

@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useMemo, useSyncExternalStore }
 import {
   localDate, summarise, summariseMoney, type MoneySummary, type Portfolio, type PortfolioSummary, type Quote, type Range,
 } from '../domain';
-import type { AppServices, Store, Workspace } from '../services';
+import type { AppServices, IndicatorProblem, Store, Workspace } from '../services';
 import { useRoute, type Route } from './router';
 
 export const AppContext = createContext<AppServices | null>(null);
@@ -32,6 +32,12 @@ export function useQuote(instrumentId: string): Quote | undefined {
   // A typed price or a split comes from the user's data, so watch that too.
   usePortfolio();
   return useSyncExternalStore(subscribe, () => market.view.quoteOf(instrumentId));
+}
+
+/** Why an indicator has no level at all. Undefined while an earlier one can still be shown. */
+export function useIndicatorProblem(instrumentId: string): IndicatorProblem | undefined {
+  const problem = useStore(useWorkspace().market.indicatorProblems).get(instrumentId);
+  return useQuote(instrumentId) ? undefined : problem;
 }
 
 /** Changes whenever any price, rate or history does. Use it where many prices are added up. */

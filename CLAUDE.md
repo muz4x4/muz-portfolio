@@ -46,7 +46,8 @@ Agreed with the owner on 27 December 2026. Sections below describe the whole app
 22. **0.25.0:** Insights on a stock's graph, and Value or Price for shares (owner, 31 December 2026; `docs/screens.md`).
 23. **0.26.0:** Indicators, market indexes at the bottom of Home (owner, 31 December 2026; `docs/screens.md`).
 24. **0.27.0:** Cash and shares, a slider that plans which shares to sell for cash or buy with it (owner, 31 December 2026; `docs/screens.md`).
-25. **Later:** pairs trading.
+25. **0.28.0:** a list of indicators to pick from, checked against the user's own plan (owner, 31 December 2026; `docs/screens.md`).
+26. **Later:** pairs trading.
 
 ## 2. Screens
 **Read [docs/screens.md](docs/screens.md) before changing a screen.** It holds every design decision and why. The ones that apply everywhere:

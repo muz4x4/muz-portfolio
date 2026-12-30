@@ -1,5 +1,11 @@
 # Changes
 
+## 0.28.0
+- **More indicators to pick from, with what each one tells you.** Tap See what else my plan has, and the app asks your price source for 14 more, such as interest rates and the Australian market, then lists the ones you can use.
+- **Indicators show their plain names,** such as Nasdaq Composite, with the symbol beneath. One you added by its symbol is named too.
+- **Fixed: the app offered the Nasdaq 100, which the free plan doesn’t have.** It offers the Nasdaq Composite (^IXIC) instead. It no longer lists the Dow Jones or Russell 2000 until your plan has been checked.
+- **An indicator with no level now says why:** not in your plan, limit reached, no connection, or no level sent. After too many requests the app tries again in a minute, where it used to wait 20.
+
 ## 0.27.0
 - **Cash and shares: a slider for raising cash or spending it.** Open it from Cash. Slide left to sell shares or right to buy more of what you hold, and the list shows which shares, how many, the price in US$ and $, and why. Small amounts use up to three trades. It only does the sums, and places no trades.
 - **Sell, hold or buy, by your own cash rules.** Say how much cash you like to keep and what you take out each month, and the top of that screen shows which way your cash and share prices lean, and why. It’s information, not advice.
