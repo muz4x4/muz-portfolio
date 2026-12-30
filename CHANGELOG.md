@@ -1,7 +1,11 @@
 # Changes
 
+## 0.30.0
+- **Risk, in Insights.** A check of your whole portfolio: how long your money lasts at what you take out each month, even if your shares halved, your biggest holdings, which shares fall together, and how much rests on the US dollar. The app works it out by itself, so it’s always up to date and works offline.
+
 ## 0.29.0
 - **Trends, in Insights.** Once a week, your own Claude writes what has been building over the past one to three months: the economy, tech and AI, crypto, and why your shares have been moving. The first one each month looks back 6 to 12 months, and adds signs such as the money supply and a few new trends to look into. It says what would prove each big trend wrong, and later marks how its own ideas went. It stays there to read at any time.
+- **Why a share has been moving,** in the list on Cash and shares, once Trends has looked it up.
 - If you already use Insights, your task in Claude needs the new words. Help, Insights says how.
 
 ## 0.28.0

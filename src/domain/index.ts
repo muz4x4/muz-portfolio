@@ -32,6 +32,7 @@ export * from './merge';
 export { clashKey } from './mergeParts';
 export * from './portfolio';
 export * from './moneyFlows';
+export * from './portfolioCheck';
 export * from './portfolioHistory';
 export type { HistoryPoint } from './pastRecord';
 export * from './portfolioSummary';

@@ -48,3 +48,12 @@
 .trend summary { min-height: 32px; display: flex; align-items: center; cursor: pointer; }
 .trend summary > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .trend a { display: inline-block; padding: 8px 0; font-weight: 600; }
+
+.page section > p + p, .bars + p { margin-top: 8px; }
+.futures { margin: 8px 0; display: grid; gap: 8px; }
+.futures div { display: flex; justify-content: space-between; gap: 12px; }
+.futures dd { margin: 0; flex: none; font-weight: 700; }
+.bars { margin: 8px 0 10px; padding: 0; list-style: none; display: grid; gap: 6px; }
+.bars li { display: grid; grid-template-columns: 5.5em 1fr 3.2em; align-items: center; gap: 8px; font-size: 14px; }
+.bars i { height: 10px; border-radius: 5px; background: var(--buy); }
+.bars span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
