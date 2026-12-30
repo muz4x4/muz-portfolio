@@ -30,6 +30,12 @@ it('ranks held and watched moves together, and never counts a watched one in the
   expect(openInsightsRow(toInsightsRow(good)).watching).toEqual([]);
 });
 
+it('reads a part about emails, and does without one', () => {
+  expect(openInsightsRow(toInsightsRow(good)).emails).toBeNull();
+  const emails = { from: 'Demo Letter', stories: [{ title: 'Made-up point', more: 'More of it.', link }] };
+  expect(openInsightsRow(toInsightsRow({ ...good, emails })).emails).toEqual({ from: 'Demo Letter', stories: [{ title: 'Made-up point', when: null, more: 'More of it.', link }] });
+});
+
 it('opens only a page of Claude’s as the user’s task', () => {
   expect(claudeAddress(' https://claude.ai/code/routines/demo?from=app#top ')).toBe('https://claude.ai/code/routines/demo');
   for (const bad of ['', 'demo', 'https://claude.ai', 'http://claude.ai/code', 'https://claude.ai.example.com/code', 'https://example.com/claude.ai', `https://claude.ai${'@'}example.com/code`, 'https://claude.ai:8080/code', 'javascript:alert(1)']) {
@@ -41,6 +47,8 @@ it.each([
   ['a script address', { news: [{ ...good.news[0], link: { ...link, url: 'javascript:alert(1)' } }] }, /https/],
   ['an address that isn’t secure', { news: [{ ...good.news[0], link: { ...link, url: 'http://news.example.com' } }] }, /https/],
   ['an address that hides where it goes', { news: [{ ...good.news[0], link: { ...link, url: `https://bank.example${'@'}evil.example` } }] }, /https/],
+  ['an unsafe link in an email', { emails: { from: 'Demo Letter', stories: [{ ...good.news[0], link: { ...link, url: 'javascript:alert(1)' } }] } }, /https/],
+  ['emails from nobody', { emails: { stories: [] } }, /emails.from/],
   ['sums that don’t add up', { shares: { change: 120, percent: 0.8 } }, /add up/],
   ['a fall shown as a gain', { movers: [{ ...mover, percent: 4.5 }] }, /different directions/],
   ['a stock counted twice', { others: [{ symbol: 'DEMO1', percent: -0.4, change: -30 }] }, /twice/],

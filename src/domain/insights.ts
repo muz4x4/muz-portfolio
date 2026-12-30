@@ -65,6 +65,8 @@ export interface Insights {
   watching: InsightWatched[];
   news: InsightStory[];
   comingUp: InsightStory[];
+  /** What mattered in one sender's emails. Null for the many people who don't ask for it. */
+  emails: { from: string; stories: InsightStory[] } | null;
 }
 
 /** Raise it when the contents change, because rows can wait in the sheet across an update. */
@@ -140,6 +142,7 @@ function readContents(value: unknown): Insights {
     watching: list(all['watching'] ?? [], 'watching', readWatched),
     news: list(all['news'], 'news', readStory),
     comingUp: list(all['comingUp'], 'comingUp', readStory),
+    emails: all['emails'] == null ? null : readEmails(record(all['emails'], 'emails')),
   };
   checkSums(insights);
   return insights;
@@ -187,6 +190,10 @@ function readStory(item: Record<string, unknown>, at: string): InsightStory {
     more: text(item['more'], `${at}.more`, PARAGRAPH),
     link: readLink(item['link'], `${at}.link`),
   };
+}
+
+function readEmails({ from, stories }: Record<string, unknown>): Insights['emails'] {
+  return { from: text(from, 'emails.from', 40), stories: list(stories, 'emails.stories', readStory) };
 }
 
 /** Only an ordinary secure web address, because the user will tap it. */

@@ -34,6 +34,13 @@ it('puts the figures beside the words, in the layout the app reads', () => {
   expect(page.writtenAt).toBe(Date.parse('2026-01-31T21:20:05Z'));
 });
 
+it('keeps codes in email links out of the sheet', () => {
+  const link = (url: string) => ({ from: 'Demo Letter', stories: [{ title: 'A point', more: 'More.', link: { title: 'Demo Letter', url } }] });
+  const { emails } = openInsightsRow(toInsightsRow(joinWords({ ...words, emails: link('https://www.example.com/post-1?token=secret&a=1#top') }, figures, new Date())));
+  expect(emails).toMatchObject(link('https://www.example.com/post-1'));
+  expect(joinWords(words, figures, new Date())).not.toHaveProperty('emails');
+});
+
 it('accepts the layout in the words for Claude', () => {
   const task = insightsTask({ times: ['07:15'], zone: 'Australia/Brisbane' }, 0);
   const example = task.slice(task.indexOf('\n{\n'), task.indexOf('\n}\n') + 2).replaceAll('https://…', 'https://www.example.com/story');

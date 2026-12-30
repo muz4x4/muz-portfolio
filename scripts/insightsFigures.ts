@@ -107,7 +107,7 @@ export function recentHeadlines(news: readonly Headline[], nowSeconds: number, m
 
 /** Puts the figures beside the words an assistant wrote, in the layout that `domain/insights.ts` reads. */
 export function joinWords(words: unknown, figures: Figures, written: Date): Record<string, unknown> {
-  const { summary, movers, news, comingUp } = words as Record<string, unknown>;
+  const { summary, movers, news, comingUp, emails } = words as Record<string, unknown>;
   if (!Array.isArray(movers)) throw new Error('movers must be a list');
   const { market, holdingsAsOf, shares, markets, held, watching } = figures;
   const told = (movers as Record<string, unknown>[]).map(({ symbol, reason, more, link }) => {
@@ -120,8 +120,13 @@ export function joinWords(words: unknown, figures: Figures, written: Date): Reco
   return {
     written: `${written.toISOString().slice(0, 19)}Z`, market, holdingsAsOf, shares, summary, markets, movers: told,
     others: held.filter(({ symbol }) => !isTold.has(symbol)).map(({ symbol, percent, change }) => ({ symbol, percent, change })),
-    watching, news, comingUp,
+    watching, news, comingUp, ...(emails == null ? {} : { emails: withPlainLinks(emails) }),
   };
+}
+
+/** A link in an email often ends in a code that signs in whoever has it, so everything after the page's own address goes. */
+function withPlainLinks(emails: unknown): unknown {
+  return JSON.parse(JSON.stringify(emails), (key, value: unknown) => (key === 'url' && typeof value === 'string' ? value.replace(/[?#].*$/su, '') : value));
 }
 
 /** Such as −0.3%, with a real minus sign, for the words the app shows as they are. */

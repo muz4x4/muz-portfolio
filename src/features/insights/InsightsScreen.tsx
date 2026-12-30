@@ -103,7 +103,7 @@ function Header({ insights }: { insights: Insights | null }) {
 }
 
 function Page({ insights }: { insights: Insights }) {
-  const { market, shares, summary, markets, movers, others, watching, news, comingUp, holdingsAt } = insights;
+  const { market, shares, summary, markets, movers, others, watching, news, comingUp, emails, holdingsAt } = insights;
   const isHidden = useStore(useApp().areAmountsHidden);
   const moved = [...movers, ...others].map(({ change }) => (change === null ? WATCHING : formatMove(change, { isHidden })));
   return (
@@ -136,6 +136,7 @@ function Page({ insights }: { insights: Insights }) {
         </section>
       )}
       <Stories title="The market" stories={news} />
+      {emails && <Stories title={`From ${emails.from}`} stories={emails.stories} />}
       <Stories title="Coming up (your time)" stories={comingUp} />
       <footer className={styles.quiet}>
         <p>Holdings as of {formatWeekdayTime(holdingsAt)}.</p>
