@@ -19,7 +19,7 @@ export const insights: HelpSection = {
         <p><strong>Every week:</strong> the economy, tech and AI, and crypto, and why your shares that moved most have been rising or falling.</p>
         <p><strong>First weekend of the month:</strong> a longer look over 6 to 12 months. It covers all your shares, up to 20. It adds signs in the background, such as the money supply, and up to three new trends to look into.</p>
         <p>Each big trend says what would prove it wrong. Each new idea is checked a month later against the US market, by its price, and the ones that failed stay on the page for a year.</p>
-        <p>If you set up Insights before version 0.28.0, your task needs the new words. In Insights settings, tap Show the steps again, then See the words. Copy only the part between the lines, and use it to replace the instructions of your task in Claude.</p>
+        <p>If you set up Insights before version 0.29.0, your task needs the new words. In Insights settings, tap Show the steps again, then See the words. Copy only the part between the lines, and use it to replace the instructions of your task in Claude.</p>
       </Illustrated>
     )],
     ['How it works', (

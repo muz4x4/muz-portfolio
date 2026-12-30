@@ -16,6 +16,8 @@ export interface QuoteEvents {
   onStatus(status: ConnectionStatus): void;
   /** This provider has no price for the instrument, so a fallback should be used. */
   onNotCovered(instrumentId: string): void;
+  /** Why there is no new level for an indicator. The next snapshot ends it. */
+  onIndicatorProblem?(instrumentId: string, reason: IndicatorProblem): void;
   /** The provider refused the user's key. */
   onKeyRefused(): void;
 }
@@ -56,7 +58,13 @@ export interface SymbolSearch {
   search(text: string): Promise<SearchResult[]>;
 }
 
+/** Whether the user's plan has this indicator. Throws a ProviderError if that can't be found out now. */
+export type IndicatorCheck = (indicator: Instrument) => Promise<boolean>;
+
 export type ProviderFailure = 'key-refused' | 'too-many-requests' | 'not-covered' | 'unreachable';
+
+/** `empty` is an answer with no level in it. */
+export type IndicatorProblem = ProviderFailure | 'empty';
 
 export class ProviderError extends Error {
   override name = 'ProviderError';

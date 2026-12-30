@@ -22,7 +22,7 @@ const KEYS: Record<KeyName, { provider: string; signUp: string; gives: string; w
   modelingPrep: {
     provider: 'Financial Modeling Prep',
     signUp: 'https://site.financialmodelingprep.com/register',
-    gives: 'Only for Indicators, such as the S&P 500. The free plan has nine market indexes, with one level a day in their graphs.',
+    gives: 'Only for Indicators, such as the S&P 500. The free plan has some of the main market indexes, with one level a day in their graphs.',
     without: 'Indicators will stop updating.',
     learns: 'Financial Modeling Prep sees the email you sign up with, your internet address and the indexes you follow. Nothing about your stocks.',
   },

@@ -43,7 +43,7 @@ export interface DeviceSettings {
   insightsTask: string;
   /** How much cash the user likes to keep. Missing before 0.27.0. */
   cashGoals: CashGoals | null;
-  /** The newest market summary and looks at the trends, as they came, so they open offline. `trends` is missing before 0.28.0. `readKey` is the last one the user opened, and `askedAt` when they went to ask for a new one that hasn't come. */
+  /** The newest market summary and looks at the trends, as they came, so they open offline. `trends` is missing before 0.29.0. `readKey` is the last one the user opened, and `askedAt` when they went to ask for a new one that hasn't come. */
   insights: { row: InsightsRow | null; trends?: readonly InsightsRow[]; readKey: string | null; askedAt?: Timestamp | null };
   /** When each of those last changed, for merging. Missing before 0.6.6. */
   choiceTimes: ChoiceTimes;

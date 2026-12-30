@@ -1,11 +1,12 @@
 import {
-  averagePaidIn, HOME_CURRENCY, isIndicator, isStockInHome, listSold, positionOf, pricedFrom, priceSince, removeFromWatchlist, sessionAt, type Instrument, type Quote,
+  averagePaidIn, HOME_CURRENCY, isIndicator, isStockInHome, listSold, nameOf, positionOf, pricedFrom, priceSince, removeFromWatchlist, sessionAt, type Instrument, type Quote,
 } from '../../domain';
 import {
   Actions, Amounts, Button, Card, formatDate, formatMoney, formatMove, formatPercent, formatPrice, formatUnits, Icon, IconButton, MASK, Move, moveColour, ScreenHeader,
 } from '../../ui';
 import { currencyName, currencySymbol } from '../currencySymbol';
-import { useApp, useNow, usePortfolio, useQuote, useStore, useSummary, useWorkspace } from '../hooks';
+import { PROBLEM_WORDS } from '../indicators/problemWords';
+import { useApp, useIndicatorProblem, useNow, usePortfolio, useQuote, useStore, useSummary, useWorkspace } from '../hooks';
 import { StockInsightsButton } from '../insights/StockInsights';
 import { RangePicker } from '../RangePicker';
 import { goBack, go, goInstead } from '../router';
@@ -27,6 +28,7 @@ export function StockScreen({ instrument, isBeside }: { instrument: Instrument; 
   const position = positionOf(portfolio, id);
   const isWatched = portfolio.watchlist.includes(id);
   const isLevel = isIndicator(instrument);
+  const problem = useIndicatorProblem(id);
   const isInHome = isStockInHome(instrument);
   const source = portfolio.instruments[pricedFrom(instrument).id];
   const hasTrades = portfolio.trades.some((trade) => trade.instrumentId === id);
@@ -35,12 +37,12 @@ export function StockScreen({ instrument, isBeside }: { instrument: Instrument; 
 
   return (
     <div className={styles.page}>
-      <ScreenHeader title={kind === 'stock' && !isLevel ? instrument.symbol : instrument.name} subtitle={isLevel ? instrument.symbol : isInHome ? `${instrument.name}, in ${currencyName(currency)}` : kind === 'stock' ? instrument.name : kind === 'crypto' ? describeCoin(instrument) : 'Exchange rate'} onBack={isBeside ? undefined : goBack}>
+      <ScreenHeader title={kind === 'stock' && !isLevel ? instrument.symbol : nameOf(instrument)} subtitle={isLevel ? instrument.symbol : isInHome ? `${instrument.name}, in ${currencyName(currency)}` : kind === 'stock' ? instrument.name : kind === 'crypto' ? describeCoin(instrument) : 'Exchange rate'} onBack={isBeside ? undefined : goBack}>
         <Neighbours id={id} />
       </ScreenHeader>
       <div className={styles.top}>
         <div className={styles.priceLine}>
-          <div className={styles.price}><Amounts>{quote ? showPrice(instrument, quote.price) : 'No price yet'}</Amounts></div>
+          <div className={styles.price}><Amounts>{quote ? showPrice(instrument, quote.price) : problem ? PROBLEM_WORDS[problem].short : 'No price yet'}</Amounts></div>
           <StockInsightsButton instrument={instrument} />
         </div>
         <div className={styles.change}>

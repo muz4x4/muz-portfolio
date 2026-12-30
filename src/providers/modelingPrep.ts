@@ -1,7 +1,7 @@
 import { isIndicator, type DailyClose, type Instrument } from '../domain';
 import { asList, asPrice, getJson } from './http';
 import { pollInTurn } from './pollInTurn';
-import { ProviderError, type HistoryProvider, type QuoteProviderFactory } from './provider';
+import { ProviderError, type HistoryProvider, type IndicatorCheck, type QuoteProviderFactory } from './provider';
 
 /**
  * Financial Modeling Prep, for market indexes only: their level, and their closes for five years.
@@ -27,27 +27,34 @@ export function createIndexQuotes(key: string): QuoteProviderFactory {
 
   return (events) => {
     let isDown = false;
+    /** Refusals in a row for asking too much. The first may pass within a minute, but a day's allowance won't. */
+    let limited = 0;
     async function askFor({ id, symbol }: Instrument): Promise<void> {
       if (Date.now() - (askedAt.get(id) ?? -Infinity) < FRESH_FOR) return;
       try {
         const [level] = await ask(key, 'quote', { symbol });
         askedAt.set(id, Date.now());
         isDown = false;
+        limited = 0;
         const price = asPrice(level?.['price']);
         const time = asPrice(level?.['timestamp']);
-        if (price !== null && time !== null) events.onSnapshot(id, { price, time: time * 1000, previousClose: asPrice(level?.['previousClose']) });
+        if (price === null || time === null) events.onIndicatorProblem?.(id, 'empty');
+        else events.onSnapshot(id, { price, time: time * 1000, previousClose: asPrice(level?.['previousClose']) });
         events.onStatus('live');
       } catch (error) {
         if (!(error instanceof ProviderError)) throw error;
-        // A symbol outside the plan, or a spent allowance, won't get better by asking again soon.
         isDown = error.reason === 'unreachable';
-        if (!isDown) askedAt.set(id, Date.now());
-        if (error.reason === 'key-refused') provider.stop();
+        limited = error.reason === 'too-many-requests' ? limited + 1 : 0;
+        events.onIndicatorProblem?.(id, error.reason);
+        if (error.reason === 'not-covered') {
+          askedAt.set(id, Date.now());
+          events.onNotCovered(id);
+        } else if (error.reason === 'key-refused') provider.stop();
         else if (isDown) events.onStatus('down');
       }
     }
 
-    const poll = pollInTurn(askFor, () => (isDown ? RETRY_GAP : hasAskedAll() ? CALM_GAP : FIRST_ROUND_GAP));
+    const poll = pollInTurn(askFor, () => (isDown || limited === 1 ? RETRY_GAP : limited > 1 || hasAskedAll() ? CALM_GAP : FIRST_ROUND_GAP));
     let wanted: readonly Instrument[] = [];
     const hasAskedAll = () => wanted.every(({ id }) => askedAt.has(id));
 
@@ -76,6 +83,18 @@ export function createIndexHistory(key: string): HistoryProvider {
       return { currency: instrument.currency, closes: closes.sort((a, b) => a.date.localeCompare(b.date)) };
     },
     intraday: () => Promise.reject(new ProviderError('not-covered')),
+  };
+}
+
+export function createIndexCheck(key: string): IndicatorCheck {
+  return async ({ symbol }) => {
+    try {
+      const [level] = await ask(key, 'quote', { symbol });
+      return asPrice(level?.['price']) !== null;
+    } catch (error) {
+      if (error instanceof ProviderError && error.reason === 'not-covered') return false;
+      throw error;
+    }
   };
 }
 

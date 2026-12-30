@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createInstrument, type Instrument, type Quote } from '../domain';
+import { createIndicator, createInstrument, type Instrument, type Quote } from '../domain';
 import type { QuoteEvents, QuoteProviderFactory } from '../providers';
 import { createLiveQuotes } from './liveQuotes';
 import { createKeyedStore } from './store';
@@ -97,4 +97,19 @@ describe('live quotes', () => {
     stocks.state.events?.onKeyRefused();
     expect(live.isKeyRefused.get()).toBe(true);
   });
+});
+
+it('keeps why an indicator has no level until one comes, and stops asking for one the plan lacks', () => {
+  const levels = fake();
+  const [index, other] = [createIndicator('DEMO500'), createIndicator('DEMOVIX')];
+  const live = createLiveQuotes({ cryptoQuotes: [], stockQuotes: [], indicatorQuotes: [levels.factory] }, createKeyedStore<Quote>(0));
+  live.start();
+  live.setInstruments([index, other]);
+  levels.state.events?.onIndicatorProblem?.(index.id, 'not-covered');
+  levels.state.events?.onNotCovered(index.id);
+  levels.state.events?.onIndicatorProblem?.(other.id, 'too-many-requests');
+  expect([...live.indicatorProblems.get()]).toEqual([[index.id, 'not-covered'], [other.id, 'too-many-requests']]);
+  expect(levels.ids()).toEqual([other.id]);
+  levels.state.events?.onSnapshot(other.id, { price: 17, time: 1, previousClose: null });
+  expect([...live.indicatorProblems.get().keys()]).toEqual([index.id]);
 });

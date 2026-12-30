@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from 'react';
-import { DEFAULT_CHART_OPTIONS, isGold, isIndicator, TICKER_PERIODS, tickerPeriod, type ChartSpan, type Instrument, type PricePoint, type Timestamp } from '../../domain';
+import { DEFAULT_CHART_OPTIONS, isGold, isIndicator, nameOf, TICKER_PERIODS, tickerPeriod, type ChartSpan, type Instrument, type PricePoint, type Timestamp } from '../../domain';
 import { stayAwake } from '../../services';
 import { formatPercent, formatTime, Icon, Move, moveColour, Segments } from '../../ui';
 import { ChartSwitches } from '../charts/ChartTools';
@@ -35,7 +35,8 @@ export function TickerScreen({ instrument }: { instrument: Instrument }) {
   const isDemo = useWorkspace().mode === 'demo';
   const now = useNow(60_000);
   const minute = Math.floor(now / 60_000);
-  const { name, symbol, kind } = instrument;
+  const { symbol, kind } = instrument;
+  const name = nameOf(instrument);
   const { change, changeBase } = state.chart;
   const code = isGold(instrument) ? name : symbol;
   const letters = quote ? showPrice(instrument, quote.price, { hasCents: true }).replace('US$', '$').length : 12;

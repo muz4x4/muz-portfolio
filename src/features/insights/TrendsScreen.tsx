@@ -48,7 +48,7 @@ function RealTrends() {
       <InsightsTabs shown="trends" />
       <DriveProblem problem={problem} />
       <div role="status">{isLooking && <Note>Looking for one…</Note>}</div>
-      {!isLooking && <Note>Nothing has been written yet. Claude writes this once a week, on its first run after the US market closes on Friday. If you set up Insights before version 0.28.0, your task in Claude needs the new words from Insights settings.</Note>}
+      {!isLooking && <Note>Nothing has been written yet. Claude writes this once a week, on its first run after the US market closes on Friday. If you set up Insights before version 0.29.0, your task in Claude needs the new words from Insights settings.</Note>}
       <Actions><Button look="link" onClick={() => go({ screen: 'insights-setup' })}>Insights settings</Button></Actions>
     </>
   );
