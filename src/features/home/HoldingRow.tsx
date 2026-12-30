@@ -19,13 +19,17 @@ interface HoldingRowProps {
   gain: string;
   direction: 'up' | 'down' | 'flat';
   isOpen: boolean;
+  /** Which of the two is on the top line. */
+  isPriceFirst: boolean;
 }
 
 /** Takes finished text, so a row redraws only when something on it really changes. */
-export const HoldingRow = memo(function HoldingRow({ id, symbol, name, kind, currency, value, percent, gain, direction, isOpen }: HoldingRowProps) {
+export const HoldingRow = memo(function HoldingRow({ id, symbol, name, kind, currency, value, percent, gain, direction, isOpen, isPriceFirst }: HoldingRowProps) {
   const quote = useQuote(id);
   const { market } = useWorkspace();
-  const price = quote && <small><Amounts>{showPrice({ kind, currency }, quote.price)}</Amounts>, <PriceAge kind={kind} quote={quote} /></small>;
+  const price = quote && <Amounts>{showPrice({ kind, currency }, quote.price)}</Amounts>;
+  const age = quote && <PriceAge kind={kind} quote={quote} />;
+  const [top, bottom] = isPriceFirst && price ? [price, value] : [value, price];
   return (
     <button type="button" className={styles.holding} aria-current={isOpen} onClick={() => go({ screen: 'stock', id })}>
       <span>
@@ -34,10 +38,10 @@ export const HoldingRow = memo(function HoldingRow({ id, symbol, name, kind, cur
         {name !== symbol && <small>{name}</small>}
       </span>
       {value === null ? (
-        <span className={styles.missing}>{missingReason(market.hasStockFeed, quote !== undefined)}{price ?? <small>Left out of the total</small>}</span>
+        <span className={styles.missing}>{missingReason(market.hasStockFeed, quote !== undefined)}{quote ? <small>{price}, {age}</small> : <small>Left out of the total</small>}</span>
       ) : (
         <>
-          <span className={styles.right}><b>{value}</b>{price}</span>
+          <span className={styles.right}><b>{top}</b>{quote && <small>{bottom}, {age}</small>}</span>
           <Move direction={direction}>
             <span className={styles.right}><b>{percent}</b><small className={styles.gained}>{gain}</small></span>
           </Move>

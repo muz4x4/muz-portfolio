@@ -14,7 +14,7 @@ const TABLET = { width: 1180, height: 820 };
 const PASSPHRASE = 'made up words only';
 /** How often the demo's prices move, as in `demoMarket.ts`. */
 const DEMO_TICK = 1_500;
-const HIDE_DEMO = '[class*="_demoBar_"], [class*="_demoTag_"] { display: none !important }';
+const HIDE_DEMO = '[class*="_demoBar_"], [class*="_demo_"] { display: none !important }';
 
 type Shoot = (name: string, options?: { rings?: Locator[]; from?: Locator; to?: Locator; badges?: 'above' | 'below' }) => Promise<void>;
 type Scene = (page: Page, shoot: Shoot) => Promise<void>;
@@ -107,7 +107,7 @@ const demoHome: Scene = async (page, shoot) => {
   await shoot('home');
   const card = page.locator('[class*="_hero_"]');
   await shoot('home-parts', {
-    rings: [page.locator('[class*="_total_"]'), button(page, /^Cash/), button(page, 'Graph'), button(page, 'Profit so far'), button(page, /^Total assets/), page.getByRole('group').first(), button(page, 'Shares'), button(page, /^DEMO2/)],
+    rings: [page.locator('[class*="_total_"]'), button(page, /^Cash/), button(page, 'Graph'), button(page, 'Profit so far'), button(page, /^Total assets/), page.getByRole('group').first(), button(page, 'Shares'), page.getByRole('group', { name: 'Top line' }), button(page, /^DEMO2/)],
     to: button(page, /^DEMO7/),
   });
   await button(page, 'Profit so far').click();
@@ -124,7 +124,7 @@ const demoHome: Scene = async (page, shoot) => {
 
 const demoStock: Scene = async (page, shoot) => {
   await show(page, 'stock/stock:DEMO3');
-  await shoot('stock', { rings: [button(page, 'Next stock'), button(page, 'Show or hide'), page.getByRole('group').first(), button(page, 'Ticker display'), button(page, 'Analyse'), page.getByText('Average price paid').locator('xpath=ancestor::section[1]'), button(page, 'My buys and sells')] });
+  await shoot('stock', { rings: [button(page, 'Next stock'), button(page, /^Insights on/), button(page, 'Show or hide'), page.getByRole('group').first(), button(page, 'Ticker display'), button(page, 'Analyse'), page.getByText('Average price paid').locator('xpath=ancestor::section[1]'), button(page, 'My buys and sells')] });
   await show(page, 'trades/stock:DEMO4');
   await shoot('trades', { to: page.getByText('Profit on sales') });
   await show(page, 'watchlist');

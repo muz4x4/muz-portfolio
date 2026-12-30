@@ -105,6 +105,7 @@ export const findingYourWay: HelpSection = {
           <li>Total assets: your portfolio plus your other assets. It shows once you add an asset.</li>
           <li>The time everything on this screen covers. The app remembers your choice.</li>
           <li>Tap the heading to fold the list away, and again to open it.</li>
+          <li>Choose which goes on top, in large print: what each holding is worth in Australian dollars, or its price. The app remembers your choice.</li>
           <li>One holding: its value and price, how old the price is, and its change. Tap it for more.</li>
         </ol>
       </Illustrated>

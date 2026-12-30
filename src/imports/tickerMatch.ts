@@ -1,3 +1,5 @@
+import { COMPANY_ENDINGS } from '../domain';
+
 /** What a search for a company gives back. The kind is the price service's own word, such as `Common Stock`. */
 export interface TickerMatch {
   symbol: string;
@@ -8,21 +10,9 @@ export interface TickerMatch {
 const MOST = 3;
 /** Below this, two names share too little to be worth offering. */
 const GOOD = 0.6;
-/** What a company is registered as, or how its shares are sold, and not its name. */
-const ENDINGS = 'inc|incorporated|corp|corporation|co|company|ltd|limited|plc|sa|nv|ag|se|adr|ads';
-const ENDING = new RegExp(`[\\s,.-]+(?:${ENDINGS})\\.?$`, 'i');
-const SHARE_CLASS = /[\s-]+(?:cl(?:ass)?[\s-]+)?[A-C]$/i;
-const NOISE = new RegExp(`^(?:${ENDINGS}|the|and|sp|spon|sponsored|common|stock)$`);
+const NOISE = new RegExp(`^(?:${COMPANY_ENDINGS}|the|and|sp|spon|sponsored|common|stock)$`);
 /** Not the ordinary shares that a broker's plain company name means. */
 const SPECIAL = /warrant|preferred|preference|right|unit|bond|note/i;
-
-/** The company's name and nothing else, as it is sent to the search. */
-export function searchTerm(name: string): string {
-  const plain = name.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
-  let term = plain.replace(SHARE_CLASS, '');
-  while (ENDING.test(term)) term = term.replace(ENDING, '');
-  return term || plain;
-}
 
 /** The results that could be this company, best first. Only ever a suggestion, because names can be alike. */
 export function matchTickers<T extends TickerMatch>(name: string, results: readonly T[]): T[] {

@@ -9,6 +9,7 @@ export const stocks: HelpSection = {
       <Illustrated name="stock" label="A stock’s screen, with its parts numbered">
         <ol className={styles.points}>
           <li>Go to the next stock, or the one before.</li>
+          <li>Read what your newest Insights says about this stock. It’s there only when they say something about it.</li>
           <li>Choose what shows on the graph.</li>
           <li>The time it covers.</li>
           <li>Fill the screen with this price.</li>

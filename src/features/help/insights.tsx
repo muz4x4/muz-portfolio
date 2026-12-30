@@ -35,6 +35,7 @@ export const insights: HelpSection = {
         <li>In a few minutes, open Insights from Home to read it.</li>
       </ol>
     )],
+    ['One stock at a time', 'When the newest Insights says something about a stock, its own screen has an Insights button above the graph, at the right. Tap it to read only the parts about that stock: why it moved, and any story that names it. The app looks for the stock’s ticker or company name in the words, so it can miss a story that uses another name. All Insights opens the whole page.'],
     ['Get a new one now', (
       <>
         <p>Handy when something jumps or drops, such as Bitcoin. It works at any time, weekends too.</p>

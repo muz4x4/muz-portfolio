@@ -1,15 +1,15 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { CLAUDE_TASKS, type InsightLink, type InsightMover, type Insights, type InsightSection, type InsightStory } from '../../domain';
+import { useEffect, useState, type ReactNode } from 'react';
+import { CLAUDE_TASKS, type InsightMover, type Insights, type InsightSection, type InsightStory } from '../../domain';
 import { isAwaited } from '../../services';
 import { Actions, Amounts, Button, formatMove, formatPercent, formatWeekdayTime, Icon, LinkButton, Message, Move, moveColour, Note, ScreenHeader, Stack } from '../../ui';
 import { DriveProblem, NotConnected } from '../drive/SignInButton';
 import { describeAge } from '../drive/syncText';
-import { useApp, useNow, usePortfolio, useStore, useSummary, useWorkspace } from '../hooks';
+import { useApp, useNow, useStore, useWorkspace } from '../hooks';
 import { go, goBack } from '../router';
-import { showPrice } from '../showPrice';
-import { demoInsights } from './demoInsights';
-import { isBehind, isOld, siteOf } from './insightsText';
 import styles from './insights.module.css';
+import { lastColumn, More, Moved, StoryLink, StoryList, WATCHING } from './insightsParts';
+import { isBehind, isOld } from './insightsText';
+import { useDemoInsights } from './useDemoInsights';
 
 /** The newest market summary. Short, with more under each line for anyone who wants it. */
 export function InsightsScreen() {
@@ -18,14 +18,7 @@ export function InsightsScreen() {
 }
 
 function DemoInsights() {
-  const summary = useSummary('1D');
-  const { instruments, watchlist } = usePortfolio();
-  const { market } = useWorkspace();
-  // Kept as it was when opened, as a real one would be, while the demo's prices move on.
-  const [insights] = useState(() => demoInsights(summary, watchlist.flatMap((id) => {
-    const [instrument, quote] = [instruments[id], market.view.quoteOf(id)];
-    return instrument && quote?.previousClose ? [{ symbol: instrument.symbol, percent: (quote.price / quote.previousClose - 1) * 100, price: showPrice(instrument, quote.price) }] : [];
-  }), Date.now()));
+  const insights = useDemoInsights();
   return <><Header insights={insights} /><Page insights={insights} /><Actions><GuideButton /></Actions></>;
 }
 
@@ -146,11 +139,6 @@ function Page({ insights }: { insights: Insights }) {
   );
 }
 
-const WATCHING = 'Watching';
-
-/** Each row is laid out by itself, so all are told how long the longest figure is. Then the column before it lines up too. */
-const lastColumn = (texts: readonly string[]) => ({ '--longest': Math.max(...texts.map((text) => text.length)) }) as CSSProperties;
-
 function Mover({ mover, isHidden }: { mover: InsightMover; isHidden: boolean }) {
   const { symbol, reason, more, profit, link } = mover;
   return (
@@ -162,11 +150,6 @@ function Mover({ mover, isHidden }: { mover: InsightMover; isHidden: boolean }) 
       <StoryLink link={link} />
     </More>
   );
-}
-
-function Moved({ move: { percent, change }, isHidden }: { move: Pick<InsightMover, 'percent' | 'change'>; isHidden: boolean }) {
-  if (change === null) return <span className={styles.pair}><Move direction={moveColour(percent)}>{formatPercent(percent)}</Move><span className={styles.quiet}>{WATCHING}</span></span>;
-  return <Move direction={moveColour(change)}><span className={styles.pair}><span>{formatPercent(percent)}</span><span>{formatMove(change, { isHidden })}</span></span></Move>;
 }
 
 function Stories({ title, stories }: { title: string; stories: readonly InsightStory[] }) {
@@ -192,39 +175,4 @@ function Extra({ title, stories }: InsightSection) {
   );
 }
 
-function StoryList({ stories }: { stories: readonly InsightStory[] }) {
-  return (
-    <>
-      {stories.map(({ title: name, when, more, link }, index) => (
-        <More key={index} title={when ? <><strong>{when}:</strong> {name}</> : name} isPlain>
-          <p><Amounts>{more}</Amounts></p>
-          <StoryLink link={link} />
-        </More>
-      ))}
-    </>
-  );
-}
-
 const GuideButton = () => <Button look="raised" onClick={() => go({ screen: 'insights-guide' })}>Guide my Insights</Button>;
-
-/** One line that opens for more. All of them start closed. */
-function More({ title, detail, end, isPlain, children }: { title: ReactNode; detail?: string; end?: ReactNode; /** A sentence, not a name. */ isPlain?: boolean; children: ReactNode }) {
-  return (
-    <details className={styles.more}>
-      <summary>
-        <Icon name="next" size={16} weight={2.6} />
-        <span className={styles.line}>
-          <span className={styles.name} data-plain={isPlain}><span><Amounts>{title}</Amounts></span>{end}</span>
-          {detail && <span className={styles.quiet}><Amounts>{detail}</Amounts></span>}
-        </span>
-      </summary>
-      <div className={styles.rest}>{children}</div>
-    </details>
-  );
-}
-
-function StoryLink({ link }: { link: InsightLink | null }) {
-  if (!link) return null;
-  const site = siteOf(link.url);
-  return <p><a href={link.url} target="_blank" rel="noopener noreferrer">{link.title}{site !== link.title && <small> ({site})</small>}</a></p>;
-}

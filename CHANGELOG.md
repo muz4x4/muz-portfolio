@@ -1,5 +1,9 @@
 # Changes
 
+## 0.25.0
+- **Insights on a stock’s graph.** When your newest Insights says something about a stock, an Insights button shows above its graph, at the right. It opens only the parts about that stock.
+- **Value or Price, for your shares.** A switch at the top of Shares puts either one on the top line, in large print, with the other under it. The app remembers your choice.
+
 ## 0.24.0
 - **Insights can have extra parts,** such as one on a newsletter you get by email. Each folds away under its own heading, and shows only if your scheduled task in Claude has been told to write it. The standard setup doesn’t, and still asks for no access to your email.
 

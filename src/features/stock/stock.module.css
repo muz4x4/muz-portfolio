@@ -1,5 +1,8 @@
 .top { padding: 0 16px; }
+.priceLine { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .price { font: 700 44px/1.05 var(--heading); }
+/* Leaves room for the Insights button beside a price in the thousands. */
+@media (max-width: 400px) { .priceLine:has(button) .price { font-size: clamp(32px, 10.5vw, 44px); white-space: nowrap; } }
 .change { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; margin-top: 4px; min-height: 20px; line-height: 20px; font-weight: 700; }
 .own { color: var(--muted); font-weight: 400; }
 /* One height, whether or not there is a price to show, so the chart starts at the same place for every stock. */

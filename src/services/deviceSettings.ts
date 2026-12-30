@@ -22,6 +22,9 @@ export interface DeviceSettings {
   /** The lists on Home that are folded away. */
   foldedLists: Store<readonly HomeList[]>;
   toggleList(list: HomeList): void;
+  /** Whether Home's shares show the price on the top line, with the value under it. */
+  isPriceFirst: Store<boolean>;
+  setPriceFirst(isPriceFirst: boolean): void;
   /** Splits the user has said never happened, so the app stops asking. */
   declinedSplits: Store<readonly string[]>;
   declineSplit(key: string): void;
@@ -45,6 +48,7 @@ export async function openDeviceSettings(settings: SettingsStore, onUnsaved: () 
   let undoHints = (await settings.get('undoHints')) ?? 0;
   const isProfitSplitOpen = createStore((await settings.get('showProfitSplit')) ?? false);
   const foldedLists = createStore((await settings.get('foldedLists')) ?? []);
+  const isPriceFirst = createStore((await settings.get('showPriceFirst')) ?? false);
   const declinedSplits = createStore((await settings.get('declinedSplits')) ?? []);
   const saveDeclined = remember(declinedSplits, (keys) => settings.set('declinedSplits', keys), onUnsaved);
   const range = createStore(readRange(await settings.get('range')));
@@ -87,6 +91,8 @@ export async function openDeviceSettings(settings: SettingsStore, onUnsaved: () 
       const folded = foldedLists.get();
       foldLists(folded.includes(list) ? folded.filter((other) => other !== list) : [...folded, list]);
     },
+    isPriceFirst,
+    setPriceFirst: remember(isPriceFirst, (isFirst) => settings.set('showPriceFirst', isFirst), onUnsaved),
     toggleAmounts() {
       hideAmounts(!areAmountsHidden.get());
     },

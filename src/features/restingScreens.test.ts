@@ -13,7 +13,8 @@ type Arguments = Parameters<typeof whatHolds>;
 const SCREENS: Record<Route['screen'], 'safe' | 'holds'> = {
   home: 'safe', stock: 'safe', trades: 'safe', graph: 'safe', analyse: 'safe', cash: 'safe', money: 'safe', 'ig-check': 'safe',
   watchlist: 'safe', changes: 'safe', settings: 'safe', keys: 'safe', help: 'safe', drive: 'safe', 'assistant-summary': 'safe',
-  insights: 'safe', 'insights-setup': 'safe', 'insights-guide': 'safe', assets: 'safe', asset: 'safe', split: 'safe',
+  insights: 'safe',
+  'stock-insights': 'safe', 'insights-setup': 'safe', 'insights-guide': 'safe', assets: 'safe', asset: 'safe', split: 'safe',
   // Only boxes, which are watched on every screen.
   'typed-price': 'safe', 'add-split': 'safe', 'add-asset': 'safe', 'edit-asset': 'safe', 'add-valuation': 'safe', 'edit-valuation': 'safe',
   trade: 'holds', 'edit-trade': 'holds', 'add-movement': 'holds', 'edit-movement': 'holds', 'load-files': 'holds',

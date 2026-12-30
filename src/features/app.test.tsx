@@ -63,6 +63,7 @@ describe('every screen opens', () => {
     [{ screen: 'analyse', id: stock }, /Close/],
     [{ screen: 'ticker', id: coin }, /Minimise/],
     [{ screen: 'trades', id: stock }, /buys and sells/],
+    [{ screen: 'stock-insights', id: stock }, /DEMO1 Insights/],
     [{ screen: 'typed-price', id: stock }, /Price of DEMO1/],
     [{ screen: 'add-split', id: stock }, /First day at the new price/],
     [{ screen: 'split', id: 'gone' }, /isn’t here any more/],
@@ -106,6 +107,21 @@ it('folds the profit split away, and remembers when it is opened', async () => {
   cleanup();
   await open({ screen: 'home' });
   expect(screen.getByText('Still held')).toBeTruthy();
+});
+
+it('swaps the value and the price of each share, and remembers it', async () => {
+  const user = userEvent.setup();
+  const lines = () => { const row = screen.getByRole('button', { name: /^DEMO2\D/ }); return [...row.querySelectorAll('b, small')].map((line) => line.textContent); };
+  await open({ screen: 'home' });
+  expect(lines()[2]).toMatch(/^\$/);
+  expect(lines()[3]).toMatch(/^US\$[\d.,]+, /);
+  await user.click(screen.getByRole('button', { name: 'Price' }));
+  cleanup();
+  await open({ screen: 'home' });
+  expect(lines()[2]).toMatch(/^US\$/);
+  expect(lines()[3]).toMatch(/^\$[\d.,]+, /);
+  await user.click(screen.getByRole('button', { name: 'Value' }));
+  expect(lines()[2]).toMatch(/^\$/);
 });
 
 it('folds a list on Home away, and remembers it', async () => {

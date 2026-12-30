@@ -6,6 +6,7 @@ import {
 } from '../../ui';
 import { currencyName, currencySymbol } from '../currencySymbol';
 import { useApp, useNow, usePortfolio, useQuote, useStore, useSummary, useWorkspace } from '../hooks';
+import { StockInsightsButton } from '../insights/StockInsights';
 import { RangePicker } from '../RangePicker';
 import { goBack, go, goInstead } from '../router';
 import { showPrice } from '../showPrice';
@@ -37,7 +38,10 @@ export function StockScreen({ instrument, isBeside }: { instrument: Instrument; 
         <Neighbours id={id} />
       </ScreenHeader>
       <div className={styles.top}>
-        <div className={styles.price}><Amounts>{quote ? showPrice(instrument, quote.price) : 'No price yet'}</Amounts></div>
+        <div className={styles.priceLine}>
+          <div className={styles.price}><Amounts>{quote ? showPrice(instrument, quote.price) : 'No price yet'}</Amounts></div>
+          <StockInsightsButton instrument={instrument} />
+        </div>
         <div className={styles.change}>
           <Move direction={moveColour(change)}>
             {change !== null && changeBase !== null && (
