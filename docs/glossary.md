@@ -71,6 +71,8 @@ One word for one idea. Use these words in code, tests and comments. The types ar
 | **lock** | The key made from the backup passphrase. |
 | **device file** | One device's own encrypted copy in Google Drive. Only that device writes it, and the others merge it in. |
 | **insights** | One market summary, written by the user's own assistant. It arrives as a row of the Insights sheet. |
+| **trends** | What has been building over weeks and months, written by the user's own assistant. A `week` or a `month` look, which is the longer one. |
+| **yardstick** | A fund or index that stands for an idea in the trends, so its price can show how the idea went. |
 | **wishes** | What the user wants in their insights, in their own words. On screen: "Guide my Insights". |
 | **mover** | Something held or watched with a line of its own in the insights, because it moved a lot or made the most difference. |
 | **statement inbox** | A Google Sheet the app makes in Drive, so an assistant can pass it broker statements, one a row. Not encrypted. |

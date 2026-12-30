@@ -1,5 +1,9 @@
 # Changes
 
+## 0.29.0
+- **Trends, in Insights.** Once a week, your own Claude writes what has been building over the past one to three months: the economy, tech and AI, crypto, and why your shares have been moving. The first one each month looks back 6 to 12 months, and adds signs such as the money supply and a few new trends to look into. It says what would prove each big trend wrong, and later marks how its own ideas went. It stays there to read at any time.
+- If you already use Insights, your task in Claude needs the new words. Help, Insights says how.
+
 ## 0.28.0
 - **More indicators to pick from, with what each one tells you.** Tap See what else my plan has, and the app asks your price source for 14 more, such as interest rates and the Australian market, then lists the ones you can use.
 - **Indicators show their plain names,** such as Nasdaq Composite, with the symbol beneath. One you added by its symbol is named too.

@@ -15,6 +15,7 @@ import { InsightsGuideScreen } from './insights/InsightsGuideScreen';
 import { InsightsScreen } from './insights/InsightsScreen';
 import { StockInsightsScreen } from './insights/StockInsights';
 import { InsightsSetupScreen } from './insights/InsightsSetupScreen';
+import { TrendsScreen } from './insights/TrendsScreen';
 import { LoadFilesScreen } from './load/LoadFilesScreen';
 import { usePortfolio } from './hooks';
 import { AddMovementScreen, EditMovementScreen } from './money/MovementScreens';
@@ -116,6 +117,8 @@ export function Content({ route, isBeside }: { route: Route; isBeside: boolean }
       return <AssistantSummaryScreen />;
     case 'insights':
       return <InsightsScreen />;
+    case 'trends':
+      return <TrendsScreen />;
     case 'insights-guide':
       return <InsightsGuideScreen />;
     case 'insights-setup':

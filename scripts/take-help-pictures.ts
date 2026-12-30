@@ -141,6 +141,10 @@ const demoInsights: Scene = async (page, shoot) => {
   await page.locator('summary').first().click();
   await page.waitForTimeout(400);
   await shoot('insights');
+  await show(page, 'trends');
+  await page.locator('summary').first().click();
+  await page.waitForTimeout(400);
+  await shoot('trends');
   await show(page, 'insights-guide');
   await page.getByRole('textbox').fill('More on Bitcoin and chip makers. Skip interest rates. Keep it to five lines.');
   await shoot('insights-wishes', { to: button(page, /^Reset/) });

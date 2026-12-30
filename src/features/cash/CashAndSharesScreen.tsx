@@ -2,6 +2,7 @@ import { memo, useDeferredValue, useMemo, useState } from 'react';
 import { amountAt, planTrades, settlingMove, SLIDER_END, sliderPosition, stepFrom, type PlannedTrade, type PlanShare, type PlanSide, type SliderChoice, type SliderLimits, type TradePlan } from '../../domain';
 import { Amounts, Card, formatCash, formatMoney, formatPrice, formatUnits, MASK, Note, Row, ScreenHeader, SectionTitle } from '../../ui';
 import { useApp, useStore } from '../hooks';
+import { ShareTrend } from '../insights/ShareTrend';
 import { goBack } from '../router';
 import { showPrice } from '../showPrice';
 import { CashAdviceCard } from './CashAdviceCard';
@@ -134,6 +135,7 @@ function PlanRow({ side, trade, isHidden }: { side: PlanSide; trade: PlannedTrad
       </div>
       {tag && <span className={styles.tag}>{tag}</span>}
       <p>{describeTrade(side, trade)}</p>
+      <ShareTrend instrument={instrument} />
     </section>
   );
 }

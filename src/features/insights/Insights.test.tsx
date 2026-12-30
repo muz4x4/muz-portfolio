@@ -3,7 +3,7 @@ import 'fake-indexeddb/auto';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, expect, it, vi } from 'vitest';
-import { createInstrument, openInsightsRow, toInsightsRow } from '../../domain';
+import { createInstrument, openInsightsRow, toInsightsRow, toTrendsRow } from '../../domain';
 import { startApp, type AppServices, type DriveState } from '../../services';
 import { createInsightsFeed } from '../../services/insightsFeed';
 import { createStore } from '../../services/store';
@@ -223,4 +223,31 @@ it('says when a newer one should have come, but not over a weekend', () => {
   expect(isBehind(after, Date.parse('2026-01-11T12:00:00Z'))).toBe(false);
   expect(isBehind(before, closed + 5 * 3_600_000)).toBe(false);
   expect(isBehind(before, closed + 7 * 3_600_000)).toBe(true);
+});
+
+it('moves to the trends and back without a step to go back through, and says so when there are none', async () => {
+  const { user } = await open('insights', [toInsightsRow(JSON.parse(example))]);
+  await screen.findByText('Biggest moves');
+  const before = history.length;
+  await user.click(screen.getByRole('button', { name: 'Trends' }));
+  expect(await screen.findByText(/^Nothing has been written yet/)).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Daily' }));
+  expect(await screen.findByText('Biggest moves')).toBeTruthy();
+  expect(history.length).toBe(before);
+  cleanup();
+});
+
+it('keeps the longer look under the week’s, as plain text, with what failed shown', async () => {
+  const changes = { month: 1, quarter: -12.3, half: 3, year: null };
+  const look = (written: string, kind: string, reason: string | null, more: object = {}) => toTrendsRow({
+    kind, written, summary: `<b>${kind}</b> summary`, markets: [], topics: [{ title: `Topic of the ${kind}`, direction: 'up', more: 'More.', wrongIf: 'It falls.', link: null }],
+    shares: [{ symbol: 'DEMO1', changes, note: reason && { reason, more: 'More.', link: null } }], ...more,
+  });
+  await open('trends', [
+    look('2026-01-02T21:30:00Z', 'month', 'An older reason', { checks: [{ title: 'An idea that failed', since: '2025-12-05', yardstick: 'DEMO9', result: 'wrong', more: 'It fell.' }] }),
+    look('2026-01-09T21:30:00Z', 'week', null),
+  ]);
+  for (const words of ['<b>week</b> summary', '<b>month</b> summary', 'Topic of the week', 'Topic of the month', 'An older reason', 'An idea that failed', 'Wrong']) expect(await screen.findByText(words), words).toBeTruthy();
+  expect(screen.getAllByText('−12.3%').length).toBeGreaterThan(0);
+  cleanup();
 });

@@ -1,4 +1,4 @@
-import { INSIGHTS_COLUMNS, newestInsights, type Insights, type InsightsRow, type Timestamp } from '../domain';
+import { INSIGHTS_COLUMNS, newestInsights, trendsRows, trendsView, type Insights, type InsightsRow, type Timestamp, type TrendsView } from '../domain';
 import type { SettingsStore } from '../storage';
 import type { ChoiceStore } from './choices';
 import type { DriveSheet, SheetRows } from './driveSheet';
@@ -25,6 +25,8 @@ const CLOCK_SLACK = 2 * 60_000;
 export interface InsightsState {
   /** The newest that could be read. Kept on the device, so it opens offline. */
   latest: Insights | null;
+  /** The last few looks at the trends, put together. Kept the same way, long after their rows are written over. */
+  trends: TrendsView | null;
   isRead: boolean;
   /** Whether the sheet was there when last looked for. Undefined until then. */
   hasSheet: boolean | undefined;
@@ -67,18 +69,34 @@ interface Parts {
 export async function createInsightsFeed({ sheet, wishes, driveState, choices, settings, now = Date.now }: Parts): Promise<InsightsFeed> {
   const saved = await settings.get('insights');
   let row: InsightsRow | null = saved?.row ?? null;
+  let trends: readonly InsightsRow[] = trendsRows(saved?.trends ?? [], Number.POSITIVE_INFINITY);
   let readKey = saved?.readKey ?? null;
   let askedAt = saved?.askedAt ?? null;
   let lookedAt = Number.NEGATIVE_INFINITY;
   let checking: Promise<void> | null = null;
 
   const inRow = (known: InsightsRow | null) => (known && newestInsights([known], Number.POSITIVE_INFINITY)?.insights) ?? null;
-  const state = createStore<InsightsState>({ latest: inRow(row), isRead: row !== null && row.key === readKey, hasSheet: undefined, askedAt, hasArrived: false });
+  /** Of the last thing to come, whichever kind it was. */
+  const newestKey = () => {
+    const [trend] = trends;
+    return trend && (!row || timeOf(trend) > timeOf(row)) ? trend.key : (row?.key ?? null);
+  };
+  const isRead = () => newestKey() !== null && newestKey() === readKey;
+  const state = createStore<InsightsState>({ latest: inRow(row), trends: trendsView(trends), isRead: isRead(), hasSheet: undefined, askedAt, hasArrived: false });
 
   /** Losing this costs one more download, or one more green light. */
-  const save = () => void settings.set('insights', { row, readKey, askedAt }).catch(() => undefined);
+  const save = () => void settings.set('insights', { row, trends, readKey, askedAt }).catch(() => undefined);
+
+  function takeTrends(rows: SheetRows): void {
+    const known = trendsRows([...trends, ...rows], now());
+    if (known.map(({ key }) => key).join() === trends.map(({ key }) => key).join()) return;
+    trends = known;
+    state.set({ ...state.get(), trends: trendsView(trends), isRead: isRead() });
+    save();
+  }
 
   function take(rows: SheetRows | null): void {
+    takeTrends(rows ?? []);
     const newest = newestInsights(rows ?? [], now());
     const { latest } = state.get();
     // Rows are written over in time, and one may be half written, so what is here is kept until something newer comes.
@@ -86,7 +104,7 @@ export async function createInsightsFeed({ sheet, wishes, driveState, choices, s
       row = newest.row;
       const hasArrived = askedAt !== null && newest.insights.writtenAt > askedAt - CLOCK_SLACK;
       if (hasArrived) askedAt = null;
-      state.set({ latest: newest.insights, isRead: row.key === readKey, hasSheet: true, askedAt, hasArrived: hasArrived || state.get().hasArrived });
+      state.set({ ...state.get(), latest: newest.insights, isRead: isRead(), hasSheet: true, askedAt, hasArrived: hasArrived || state.get().hasArrived });
       save();
     } else if (state.get().hasSheet !== (rows !== null)) state.set({ ...state.get(), hasSheet: rows !== null });
   }
@@ -110,9 +128,9 @@ export async function createInsightsFeed({ sheet, wishes, driveState, choices, s
 
   driveState.subscribe(() => {
     const { stage, status } = driveState.get();
-    if (stage === 'off' && (row !== null || askedAt !== null || state.get().hasSheet !== undefined)) {
-      [row, readKey, askedAt, lookedAt] = [null, null, null, Number.NEGATIVE_INFINITY];
-      state.set({ latest: null, isRead: false, hasSheet: undefined, askedAt, hasArrived: false });
+    if (stage === 'off' && (row !== null || trends.length > 0 || askedAt !== null || state.get().hasSheet !== undefined)) {
+      [row, trends, readKey, askedAt, lookedAt] = [null, [], null, null, Number.NEGATIVE_INFINITY];
+      state.set({ latest: null, trends: null, isRead: false, hasSheet: undefined, askedAt, hasArrived: false });
       void settings.remove('insights').catch(() => undefined);
     }
     const gap = isAwaited(state.get(), now()) ? LOOK_EVERY_WAITING : LOOK_EVERY;
@@ -130,8 +148,8 @@ export async function createInsightsFeed({ sheet, wishes, driveState, choices, s
     },
     setShown: (isShown) => choices.change({ showsInsights: isShown }),
     markRead() {
-      if (!row || row.key === readKey) return;
-      readKey = row.key;
+      if (isRead() || newestKey() === null) return;
+      readKey = newestKey();
       state.set({ ...state.get(), isRead: true, hasArrived: false });
       save();
     },
@@ -145,3 +163,6 @@ export async function createInsightsFeed({ sheet, wishes, driveState, choices, s
     },
   };
 }
+
+/** A key ends in the time it was written. */
+const timeOf = ({ key }: InsightsRow) => Date.parse(key.slice(key.indexOf(':') + 1));
