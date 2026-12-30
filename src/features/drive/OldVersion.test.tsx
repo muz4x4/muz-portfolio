@@ -38,7 +38,7 @@ it('tells the user on Home that this device needs an update, and leads to it', a
   act(() => state.set({ stage: 'downloading', isSlow: true, hasReopened: false }));
   expect(screen.getByRole('button', { name: 'Open the app again now' })).toBeTruthy();
 
-  act(() => state.set({ stage: 'ready', version: '9.9.9', hasReopened: false }));
+  act(() => state.set({ stage: 'ready', version: '9.9.9', isOverdue: false }));
   await user.click(screen.getByRole('button', { name: 'Update now' }));
   expect(screen.getByRole('alertdialog', { name: 'Update to 9.9.9 now?' })).toBeTruthy();
 

@@ -4,6 +4,7 @@ import { createStore, type Store, type WritableStore } from './store';
 
 /** How many times the bar after a change says where the list is. */
 const MOST_UNDO_HINTS = 3;
+const PUT_OFF_FOR = 24 * 60 * 60_000;
 
 /** What this device remembers about how the user likes the screens. Never in a backup, and never synced. */
 export interface DeviceSettings {
@@ -31,6 +32,9 @@ export interface DeviceSettings {
   /** Whether to say where the list of changes is. Only the first few times, on this device. */
   needsUndoHint(): boolean;
   noteUndoHint(): void;
+  /** Whether the user has put off signing in to Google again within the last day. */
+  isSignInPutOff(): boolean;
+  putOffSignIn(): void;
   /** The one time range that Home and the charts share. */
   range: Store<Range>;
   setRange(range: Range): void;
@@ -46,6 +50,7 @@ export async function openDeviceSettings(settings: SettingsStore, onUnsaved: () 
   const setupLeft = createStore((await settings.get('setupLeftAt')) ?? (setupStep.get() === 'done' ? 'finished' : null));
   const areAmountsHidden = createStore((await settings.get('hideAmounts')) ?? false);
   let undoHints = (await settings.get('undoHints')) ?? 0;
+  let signInPutOffAt = (await settings.get('signInPutOffAt')) ?? 0;
   const isProfitSplitOpen = createStore((await settings.get('showProfitSplit')) ?? false);
   const foldedLists = createStore((await settings.get('foldedLists')) ?? []);
   const isPriceFirst = createStore((await settings.get('showPriceFirst')) ?? false);
@@ -81,6 +86,12 @@ export async function openDeviceSettings(settings: SettingsStore, onUnsaved: () 
       undoHints += 1;
       // If it can't be saved, the only loss is one more hint.
       void settings.set('undoHints', undoHints).catch(() => undefined);
+    },
+    isSignInPutOff: () => Date.now() - signInPutOffAt < PUT_OFF_FOR,
+    putOffSignIn() {
+      signInPutOffAt = Date.now();
+      // If it can't be saved, the only loss is being asked again sooner.
+      void settings.set('signInPutOffAt', signInPutOffAt).catch(() => undefined);
     },
     isProfitSplitOpen,
     toggleProfitSplit() {

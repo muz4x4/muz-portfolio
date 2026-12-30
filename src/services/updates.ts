@@ -7,6 +7,7 @@ const SWITCH_WITHIN = 3_000;
 /** How often a download is looked at. A device that slept can miss the event that says it finished. */
 const LOOK_EVERY = 5_000;
 const SLOW_AFTER = 60_000;
+const OVERDUE_AFTER = 60_000;
 /** Waits this long after each failed download. After the last, it waits for the next check. */
 const RETRY_AFTER = [10_000, 60_000, 5 * 60_000];
 const ANSWER_WITHIN = 10_000;
@@ -16,11 +17,14 @@ const REOPEN_AGAIN_AFTER = 10 * 60_000;
 const REOPENED_KEY = 'muz-portfolio:reopened-at';
 const REOPENED_FROM_KEY = 'muz-portfolio:reopened-from';
 
-/** `hasReopened` means the app has already opened itself afresh to get the new version, and that didn't help. */
+/**
+ * `hasReopened` means the app has already opened itself afresh to get the new version, and that didn't help.
+ * `isOverdue` means that too, or that the new version has been ready for a while without taking over.
+ */
 export type UpdateState =
   | { stage: 'current' }
   | { stage: 'downloading'; isSlow: boolean; hasReopened: boolean }
-  | { stage: 'ready'; version: string | null; hasReopened: boolean };
+  | { stage: 'ready'; version: string | null; isOverdue: boolean };
 
 /** `failed` covers no answer from the app's address, and a version that is there but couldn't be fetched. */
 export type CheckResult = 'found' | 'newest' | 'failed';
@@ -72,6 +76,7 @@ export function createUpdates(version: string, mayReopen: () => boolean, reopen 
   let isSwitching = false;
   let watching: ReturnType<typeof setInterval> | undefined;
   let takingOver: ReturnType<typeof setTimeout> | undefined;
+  let waitingLong: ReturnType<typeof setTimeout> | undefined;
   let failures = 0;
   /** A newer version is out, but the browser hasn't brought it. The app then says it is ready, and gets it by reopening. */
   let isCutOff = false;
@@ -121,15 +126,25 @@ export function createUpdates(version: string, mayReopen: () => boolean, reopen 
     takingOver = setTimeout(reopenStuck, SWITCH_WITHIN);
   }
 
+  /** Whatever keeps it from taking over, known or not, Home says so once it is overdue. */
+  function sayReady(published: string | null): void {
+    clearTimeout(waitingLong);
+    state.set({ stage: 'ready', version: published, isOverdue: hasReopenedFrom(version) });
+    waitingLong = setTimeout(() => {
+      const now = state.get();
+      if (now.stage === 'ready') state.set({ ...now, isOverdue: true });
+    }, OVERDUE_AFTER);
+  }
+
   /** Ready at once. The number is only for show, so nothing waits for it. */
   function announce(): void {
     clearInterval(watching);
     failures = 0;
     isCutOff = false;
-    const hasReopened = hasReopenedFrom(version);
-    state.set({ stage: 'ready', version: null, hasReopened });
+    sayReady(null);
     void publishedVersion().then((published) => {
-      if (published && state.get().stage === 'ready') state.set({ stage: 'ready', version: published, hasReopened });
+      const now = state.get();
+      if (published && now.stage === 'ready') state.set({ ...now, version: published });
     });
   }
 
@@ -220,7 +235,7 @@ export function createUpdates(version: string, mayReopen: () => boolean, reopen 
     // A failed download has its own tries first.
     if (failures > 0 && failures <= RETRY_AFTER.length) return 'failed';
     isCutOff = true;
-    state.set({ stage: 'ready', version: published, hasReopened: hasReopenedFrom(version) });
+    sayReady(published);
     return 'found';
   }
 

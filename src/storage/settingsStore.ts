@@ -25,6 +25,8 @@ export interface DeviceSettings {
   showPriceFirst: boolean;
   /** Splits the app asked about that the user said never happened, such as `stock:DEMO1 10:1`. */
   declinedSplits: readonly string[];
+  /** When the user last put off signing in to Google again. */
+  signInPutOffAt: Timestamp;
   /** How many times the user has been told where the list of changes is. */
   undoHints: number;
   /** The time range last chosen, for Home and the charts. */

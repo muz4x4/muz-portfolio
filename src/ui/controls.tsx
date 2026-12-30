@@ -122,8 +122,8 @@ export function Message({ tone, children }: { tone: 'problem' | 'good' | 'warnin
   return <div className={styles.message} data-tone={tone} role={tone === 'problem' ? 'alert' : 'status'}><Amounts>{children}</Amounts></div>;
 }
 
-/** A question that must be answered before anything else. */
-export function Dialog({ label, children }: { label: string; children: ReactNode }) {
+/** A question that must be answered before anything else. `mayClose` is for one that comes back, so the app may still update itself under it. */
+export function Dialog({ label, mayClose = false, children }: { label: string; mayClose?: boolean; children: ReactNode }) {
   const box = useRef<HTMLElement>(null);
   useEffect(() => {
     const before = document.activeElement;
@@ -134,7 +134,7 @@ export function Dialog({ label, children }: { label: string; children: ReactNode
   }, []);
   return (
     <div className={styles.backdrop}>
-      <section ref={box} tabIndex={-1} role="alertdialog" aria-modal="true" aria-label={label} className={styles.dialog}>{children}</section>
+      <section ref={box} tabIndex={-1} role="alertdialog" data-may-close={mayClose || undefined} aria-modal="true" aria-label={label} className={styles.dialog}>{children}</section>
     </div>
   );
 }
