@@ -12,6 +12,7 @@ import { StatementInboxScreen } from './drive/StatementInboxScreen';
 import { HelpScreen } from './help/HelpScreen';
 import { InsightsGuideScreen } from './insights/InsightsGuideScreen';
 import { InsightsScreen } from './insights/InsightsScreen';
+import { StockInsightsScreen } from './insights/StockInsights';
 import { InsightsSetupScreen } from './insights/InsightsSetupScreen';
 import { LoadFilesScreen } from './load/LoadFilesScreen';
 import { usePortfolio } from './hooks';
@@ -68,6 +69,8 @@ export function Content({ route, isBeside }: { route: Route; isBeside: boolean }
         return <TradesScreen instrument={instrument} />;
       case 'add-split':
         return <AddSplitScreen instrument={instrument} />;
+      case 'stock-insights':
+        return <StockInsightsScreen key={route.id} instrument={instrument} />;
       case 'typed-price':
         return <TypedPriceScreen instrument={instrument} />;
     }

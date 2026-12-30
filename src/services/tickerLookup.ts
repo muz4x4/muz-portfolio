@@ -1,4 +1,5 @@
-import { matchTickers, searchTerm } from '../imports';
+import { companyName } from '../domain';
+import { matchTickers } from '../imports';
 import { ProviderError, type SearchResult, type SymbolSearch } from '../providers';
 
 /** 30 a minute, which leaves room for prices inside the free plan's 60. */
@@ -17,10 +18,10 @@ export async function lookUpTickers(
     if (index > 0) await pause(GAP);
     if (signal.aborted) break;
     try {
-      const results = await search(searchTerm(name)).catch(async (error: unknown) => {
+      const results = await search(companyName(name)).catch(async (error: unknown) => {
         if (!(error instanceof ProviderError && error.reason === 'too-many-requests')) throw error;
         await pause(LIMIT_PAUSE);
-        return signal.aborted ? [] : search(searchTerm(name));
+        return signal.aborted ? [] : search(companyName(name));
       });
       if (!signal.aborted) onFound(name, matchTickers(name, results));
     } catch (error) {

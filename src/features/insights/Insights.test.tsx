@@ -3,7 +3,7 @@ import 'fake-indexeddb/auto';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, expect, it, vi } from 'vitest';
-import { openInsightsRow, toInsightsRow } from '../../domain';
+import { createInstrument, openInsightsRow, toInsightsRow } from '../../domain';
 import { startApp, type AppServices, type DriveState } from '../../services';
 import { createInsightsFeed } from '../../services/insightsFeed';
 import { createStore } from '../../services/store';
@@ -92,6 +92,27 @@ it('shows extra parts only to someone who has them, folded away', async () => {
   expect(part?.open).toBe(false);
   expect(within(part as HTMLElement).getByText('Read the post', { exact: false }).closest('a')?.href).toBe('https://www.example.com/post');
   expect(screen.queryByText('Nothing today')).toBeNull();
+  cleanup();
+});
+
+it('has a button on a stock’s graph only when there is something on it, and opens just that', async () => {
+  const { portfolio } = real.workspace.get();
+  const stock = (symbol: string) => createInstrument('stock', symbol, symbol, 'USD');
+  await portfolio.edit((data) => ({ ...data, instruments: Object.fromEntries(['DEMO1', 'DEMO2'].map((symbol) => [stock(symbol).id, stock(symbol)])), watchlist: ['stock:DEMO1', 'stock:DEMO2'] }));
+  const rows = [toInsightsRow(JSON.parse(example))];
+  // DEMO2 has only a figure.
+  for (const [id, shows, count] of [['stock:DEMO2', true, 0], ['stock:DEMO1', false, 0], ['stock:DEMO1', true, 1]] as const) {
+    const { insights, choices } = await open(`stock/${id}`, rows);
+    act(() => choices.change({ showsInsights: shows }));
+    await act(() => insights.check());
+    expect(screen.queryAllByRole('button', { name: /^Insights on/ }), `${id} ${shows}`).toHaveLength(count);
+    if (count === 0) cleanup();
+  }
+  await userEvent.click(screen.getByRole('button', { name: 'Insights on DEMO1' }));
+  expect(await screen.findByRole('heading', { name: 'DEMO1 Insights' })).toBeTruthy();
+  expect(screen.getByText('A few words')).toBeTruthy();
+  expect(document.body.textContent).not.toMatch(/DEMO3|The story in one line/);
+  await portfolio.undo();
   cleanup();
 });
 

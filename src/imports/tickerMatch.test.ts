@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { matchTickers, searchTerm } from './tickerMatch';
+import { companyName } from '../domain';
+import { matchTickers } from './tickerMatch';
 
-describe('searchTerm', () => {
+describe('companyName', () => {
   it.each([
     ['Demo Company One (24 Hours)', 'Demo Company One'],
     ['Demo Technology Inc.', 'Demo Technology'],
@@ -10,7 +11,7 @@ describe('searchTerm', () => {
     ['Demo Motors Corp (Class A)', 'Demo Motors'],
     ['Inc', 'Inc'],
   ])('tidies %s to %s', (name, term) => {
-    expect(searchTerm(name)).toBe(term);
+    expect(companyName(name)).toBe(term);
   });
 });
 

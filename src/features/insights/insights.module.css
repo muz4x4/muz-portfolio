@@ -4,6 +4,9 @@
 .button small { font-size: 11px; font-weight: 500; white-space: nowrap; }
 @container status-bar (max-width: 440px) { .button { padding: 0 4px; font-size: 13px; } }
 
+/* Over the top right of a stock's graph. */
+.about { flex: none; height: 44px; padding: 0 16px; border-radius: 22px; background: var(--card-raised); font-size: 15px; font-weight: 700; color: var(--accent); }
+
 .page { padding: 0 12px; display: grid; gap: 10px; font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
 .page section { border-radius: 22px; background: var(--card); padding: 14px 16px; }
 .page section:has(h2) { padding-bottom: 4px; }

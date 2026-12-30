@@ -20,6 +20,8 @@ export interface DeviceSettings {
   showProfitSplit: boolean;
   /** Lists on Home that the user has folded away. */
   foldedLists: readonly HomeList[];
+  /** Whether Home's shares show the price on the top line, with the value under it. Missing before 0.25.0. */
+  showPriceFirst: boolean;
   /** Splits the app asked about that the user said never happened, such as `stock:DEMO1 10:1`. */
   declinedSplits: readonly string[];
   /** How many times the user has been told where the list of changes is. */

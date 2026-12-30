@@ -1,5 +1,5 @@
 import { assetsNow, currentPoint, gainPercent, RANGE_NAMES, splitProfit, type PortfolioSummary, type Range } from '../../domain';
-import { Button, Icon, formatDate, formatMoney, formatMove, formatPercent, moveColour, SectionTitle } from '../../ui';
+import { Button, Icon, formatDate, formatMoney, formatMove, formatPercent, moveColour, SectionTitle, Segments } from '../../ui';
 import { HomeCashButton, HomeCashNote } from '../cash/HomeCash';
 import { OldVersion } from '../drive/OldVersion';
 import { useApp, useIsOffline, useNow, usePortfolio, useStore, useSummary, useWorkspace } from '../hooks';
@@ -15,6 +15,8 @@ import { NoLongerHeld } from './NoLongerHeld';
 import { OverdueBar, StatusBar } from './StatusBar';
 import { WatchRow } from './WatchRow';
 
+const LINES = [{ value: 'value', text: 'Value' }, { value: 'price', text: 'Price' }] as const;
+
 /** The main screen: what it's all worth, then each holding, largest first. */
 export function HomeScreen({ openId, isChartBeside }: { openId: string | null; isChartBeside: boolean }) {
   const app = useApp();
@@ -25,6 +27,7 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
   const { mode } = useWorkspace();
   const isEmpty = summary.holdings.length === 0;
   const folded = useStore(app.foldedLists);
+  const isPriceFirst = useStore(app.isPriceFirst);
   const areHoldingsOpen = !folded.includes('holdings');
   const isWatchingOpen = !folded.includes('watching');
 
@@ -45,7 +48,11 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
           {isEmpty ? <SectionTitle title="Shares" /> : (
             <header className={styles.columns}>
               <FoldHeading isOpen={areHoldingsOpen} onToggle={() => app.toggleList('holdings')}>{areHoldingsOpen ? 'Shares' : `Shares (${summary.holdings.length})`}</FoldHeading>
-              {areHoldingsOpen ? <><span>Value</span><span>Largest first</span></> : <b>{formatMoney(summary.stocksValue, { isHidden })}</b>}
+              {areHoldingsOpen ? <>
+                <div className={styles.topLine}><Segments label="Top line" options={LINES} value={isPriceFirst ? 'price' : 'value'} onChange={(line) => app.setPriceFirst(line === 'price')} /></div>
+                {/* Beside prices, "largest" would seem to mean the price. */}
+                <span>{isPriceFirst ? 'By value' : 'Largest first'}</span>
+              </> : <b>{formatMoney(summary.stocksValue, { isHidden })}</b>}
             </header>
           )}
           {isEmpty && (
@@ -65,6 +72,7 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
               gain={gain ? formatMove(gain.amount, { isHidden }) : 'No history yet'}
               direction={moveColour(gain?.amount ?? null)}
               isOpen={instrument.id === openId}
+              isPriceFirst={isPriceFirst}
             />
           ))}
         </section>
