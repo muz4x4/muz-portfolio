@@ -1,5 +1,8 @@
 # Changes
 
+## 0.24.1
+- An extra part of Insights about emails can now link to each email in Gmail.
+
 ## 0.24.0
 - **Insights can have extra parts,** such as one on a newsletter you get by email. Each folds away under its own heading, and shows only if your scheduled task in Claude has been told to write it. The standard setup doesn’t, and still asks for no access to your email.
 

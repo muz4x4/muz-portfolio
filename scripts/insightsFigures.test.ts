@@ -42,6 +42,12 @@ it('keeps codes in email links out of the sheet', () => {
   expect(joinWords(words, figures, new Date())).not.toHaveProperty('sections');
 });
 
+it('keeps a link to an email in Gmail, but not the user’s address in one', () => {
+  const join = (url: string) => joinWords({ ...words, sections: section(url) }, figures, new Date())['sections'];
+  for (const url of ['https://mail.google.com/mail/#all/1a2b3c', 'https://mail.google.com/mail/#trash/1a2b3c']) expect(join(url)).toEqual(section(url));
+  expect(() => join('https://mail.google.com/mail/?authuser=demo#all/1a2b3c')).toThrow('the email’s ID');
+});
+
 it('takes only new posts from X, by the time in their number', () => {
   const now = new Date('2026-01-31T21:00:00Z');
   const post = (hoursAgo: number) => `https://x.com/demo/status/${BigInt(now.getTime() - hoursAgo * 3_600_000 - 1_288_834_974_657) << 22n}`;

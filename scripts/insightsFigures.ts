@@ -129,13 +129,18 @@ const X_STARTS = 1_288_834_974_657;
 /** Search finds posts of any age, and its results don't say when. */
 const OLDEST_POST = 36 * 3_600_000;
 
+/** An email in Gmail is named after the "#". Without the rest of the address, which can hold the user's own. */
+const GMAIL = /^https:\/\/mail\.google\.com\/mail\/#(?:all|trash)\/[0-9a-f]+$/;
+
 /**
  * A link in an email often ends in a code that signs in whoever has it, so everything after the page's own
- * address goes. Throws for a post on X that is too old, or whose link isn't to one post.
+ * address goes. Throws for any other link to Gmail, and for a post on X that is too old, or whose link isn't to one post.
  */
 function withPlainLinks(sections: unknown, now: Date): unknown {
   return JSON.parse(JSON.stringify(sections), (key, value: unknown) => {
     if (key !== 'url' || typeof value !== 'string') return value;
+    if (GMAIL.test(value)) return value;
+    if (value.startsWith('https://mail.google.com/')) throw new Error(`${value} must be https://mail.google.com/mail/#all/ and the email’s ID`);
     const url = value.replace(/[?#].*$/su, '');
     if (/^https:\/\/([\w-]+\.)?(x|twitter)\.com(\/|$)/i.test(url)) {
       const post = /\/status\/(\d+)$/.exec(url)?.[1];
