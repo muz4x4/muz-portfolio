@@ -142,6 +142,43 @@ test('a version that arrived without the page noticing is switched to through th
   }
 });
 
+test('a new version takes over although Google wants the user to sign in again', async ({ page }) => {
+  await page.context().route((url) => url.hostname !== 'localhost', (route) => route.abort());
+  const site = await openSite(AFTER);
+  try {
+    await page.goto(site.address);
+    await page.getByRole('button', { name: /Do it later/ }).click();
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await page.evaluate(() => new Promise<void>((resolve, reject) => {
+      const opening = indexedDB.open('muz-portfolio');
+      opening.onsuccess = () => {
+        const saving = opening.result.transaction('settings', 'readwrite');
+        saving.objectStore('settings').put({ token: '', expiresAt: 1, email: 'demo-account', mustAsk: true, renewedAt: 1 }, 'googleSession');
+        saving.objectStore('settings').put('done', 'setupStep');
+        saving.objectStore('settings').put({ deviceId: 'demo-device', hasJoined: true, sent: null, merged: {}, lastSyncedAt: 1 }, 'drive');
+        saving.oncomplete = () => { opening.result.close(); resolve(); };
+        saving.onerror = () => reject(new Error('Not saved'));
+      };
+    }));
+    await page.reload();
+    const reminder = page.getByRole('alertdialog', { name: 'Sign in to Google again' });
+    await expect(reminder).toBeVisible();
+    site.release();
+    const opened = page.waitForEvent('load', { timeout: 20_000 });
+    await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())?.update(); });
+    await opened;
+    await expect(reminder).toBeVisible();
+    await page.getByRole('button', { name: /Not now/ }).click();
+    await expect(reminder).toBeHidden();
+    await page.reload();
+    await expect(page.getByText('Sign in', { exact: true })).toBeVisible();
+    await expect(reminder).toBeHidden();
+    expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting ?? null)).toBeNull();
+  } finally {
+    site.close();
+  }
+});
+
 test('a new version that the browser never brings is loaded from the start, and saved data stays', async ({ page }) => {
   test.setTimeout(60_000);
   await page.context().route((url) => url.hostname !== 'localhost', (route) => route.abort());

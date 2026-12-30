@@ -49,7 +49,8 @@ Agreed with the owner on 27 December 2026. Sections below describe the whole app
 25. **0.28.0:** a list of indicators to pick from, checked against the user's own plan (owner, 31 December 2026; `docs/screens.md`).
 26. **0.29.0:** Trends in Insights, weekly and monthly (owner, 31 December 2026; `docs/screens.md`).
 27. **0.30.0:** Risk, a check of the whole portfolio, in Insights (owner, 31 December 2026; `docs/screens.md`).
-28. **Later:** pairs trading.
+28. **0.31.0:** a window that asks for a lapsed Google sign-in (owner, 31 December 2026; `docs/backup-and-sync.md`).
+29. **Later:** pairs trading.
 
 ## 2. Screens
 **Read [docs/screens.md](docs/screens.md) before changing a screen.** It holds every design decision and why. The ones that apply everywhere:

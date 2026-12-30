@@ -22,13 +22,14 @@ export function UpdateWaiting({ onAsk }: { onAsk(): void }) {
     return status !== 'old-version' && <div className={styles.waiting}><SlowUpdate hasReopened={update.hasReopened} /></div>;
   }
   const hold = update.stage === 'ready' ? whatHolds() : null;
-  const didNotTakeOver = update.stage === 'ready' && update.hasReopened;
-  if (hold === 'moment' || (hold === null && !didNotTakeOver)) return null;
+  const isOverdue = update.stage === 'ready' && update.isOverdue;
+  const reason = hold === null || hold === 'moment' ? null : REASONS[hold];
+  if (reason === null && !isOverdue) return null;
   return (
     <div className={styles.waiting} role="status">
-      {hold
-        ? <Message tone="plain">The new version is waiting because {REASONS[hold]}.</Message>
-        : <Message tone="warning">The new version hasn’t taken over. Tap Update now. If this is still here after that, close the app fully, by swiping it away in the app switcher, then open it again. Your data stays.</Message>}
+      {reason
+        ? <Message tone="plain">The new version is waiting because {reason}.</Message>
+        : <Message tone="warning">The new version is ready but hasn’t taken over. Tap Update now. If this is still here after that, close the app fully, by swiping it away in the app switcher, then open it again. Your data stays.</Message>}
       <Button look="link" onClick={onAsk}>Update now</Button>
     </div>
   );

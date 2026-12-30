@@ -29,7 +29,7 @@ async function open(update: UpdateState, isWorking = () => false) {
   await act(async () => { render(<App services={{ ...real, updates, drive: { ...real.drive, isWorking } }} />); });
 }
 const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name });
-const READY: UpdateState = { stage: 'ready', version: '1.1.0', hasReopened: false };
+const READY: UpdateState = { stage: 'ready', version: '1.1.0', isOverdue: false };
 
 it('asks on Home, and updates only on a yes', async () => {
   const user = userEvent.setup();
@@ -62,7 +62,7 @@ it('says on Home to close the app fully when opening it again did not help', asy
 });
 
 it('says on Home when a new version is here but opening the app again did not switch to it', async () => {
-  await open({ ...READY, hasReopened: true });
+  await open({ ...READY, isOverdue: true });
   expect(screen.getByText(/hasn’t taken over/)).toBeTruthy();
   await userEvent.click(button('Update now'));
   expect(screen.getByRole('alertdialog', { name: 'Update to 1.1.0 now?' })).toBeTruthy();

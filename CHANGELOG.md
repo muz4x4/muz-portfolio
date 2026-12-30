@@ -1,5 +1,9 @@
 # Changes
 
+## 0.31.0
+- **The app asks when Google needs you to sign in again,** with a button to do it. Until you do, that device can’t sync or back up to Google Drive, and the yellow Sign in was easy to miss. You can put it off for a day.
+- **If a new version is ready but hasn’t taken over after a minute, Home says so,** with a button to update.
+
 ## 0.30.0
 - **Risk, in Insights.** A check of your whole portfolio: how long your money lasts at what you take out each month, even if your shares halved, your biggest holdings, which shares fall together, and how much rests on the US dollar. The app works it out by itself, so it’s always up to date and works offline.
 
