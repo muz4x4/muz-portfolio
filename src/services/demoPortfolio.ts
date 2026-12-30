@@ -1,6 +1,6 @@
 import {
   addDays, addToWatchlist, cashRecord, closeOn, createCoin, createIndicator, createInstrument, EMPTY_PORTFOLIO, HOME_CURRENCY, localDate,
-  type Asset, type IsoDate, type Movement, type MovementKind, type Portfolio, type Timestamp, type Trade, type Valuation,
+  type Asset, type CashGoals, type IsoDate, type Movement, type MovementKind, type Portfolio, type Timestamp, type Trade, type Valuation,
 } from '../domain';
 import { DEMO_COMPANIES, demoInstrument, type ProviderSet } from '../providers';
 
@@ -12,6 +12,7 @@ const SALE = { company: 3, daysAgo: 15, units: 5 };
 const SOLD = { company: 17, boughtDaysAgo: 240, soldDaysAgo: 60, units: 8 };
 /** The last payment comes out of the sale. */
 const PAYMENTS = { daysAgo: [132, 102, 72, 42, 12], amount: 600 };
+export const DEMO_CASH_GOALS: CashGoals = { percent: 8, monthlyOut: PAYMENTS.amount, months: 3 };
 const DIVIDENDS = [{ daysAgo: 200, amount: 24 }, { daysAgo: 75, amount: 26 }];
 const FINAL_CASH = 2_500;
 const FILE_DAYS_AGO = 3;

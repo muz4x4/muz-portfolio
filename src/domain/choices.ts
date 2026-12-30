@@ -1,4 +1,5 @@
 import { DEFAULT_ANALYSIS_OPTIONS, type AnalysisOptions } from './analysisOptions';
+import type { CashGoals } from './cashAdvice';
 import { timeAfter } from './changeLog';
 import { DEFAULT_CHART_OPTIONS, type ChartOptions } from './chartOptions';
 import type { Timestamp } from './types';
@@ -20,9 +21,11 @@ export interface Choices {
   showsInsights: boolean;
   /** The web page of the user's scheduled task in Claude, where they can run it now. Empty until they paste it. */
   insightsTask: string;
+  /** How much cash the user likes to keep. Null until they say. */
+  cashGoals: CashGoals | null;
 }
 
-export const DEFAULT_CHOICES: Choices = { chart: DEFAULT_CHART_OPTIONS, analysis: DEFAULT_ANALYSIS_OPTIONS, accounts: [], loadsStatements: false, doneStatements: [], sharesSummary: false, showsInsights: false, insightsTask: '' };
+export const DEFAULT_CHOICES: Choices = { chart: DEFAULT_CHART_OPTIONS, analysis: DEFAULT_ANALYSIS_OPTIONS, accounts: [], loadsStatements: false, doneStatements: [], sharesSummary: false, showsInsights: false, insightsTask: '', cashGoals: null };
 
 /**
  * The choices one by one, each with the time it last changed, so that each merges on its own.
@@ -39,6 +42,7 @@ const LOADS_STATEMENTS = 'inbox automatic';
 const SHARES_SUMMARY = 'summary shared';
 const SHOWS_INSIGHTS = 'insights shown';
 const INSIGHTS_TASK = 'insights task';
+const CASH_GOALS = 'cash goals';
 
 /** Price alerts went in 0.23.0. A device can still hold what an earlier version saved about them, which is never sent on. */
 const isRetired = (key: string) => key.startsWith('alert ') || key === 'analysis alerts';
@@ -76,6 +80,7 @@ export function toChoices(records: ChoiceRecords): Choices {
     sharesSummary: records[SHARES_SUMMARY]?.value === true,
     showsInsights: records[SHOWS_INSIGHTS]?.value === true,
     insightsTask: (records[INSIGHTS_TASK]?.value ?? '') as string,
+    cashGoals: (records[CASH_GOALS]?.value ?? null) as CashGoals | null,
   };
 }
 
@@ -86,7 +91,7 @@ export function timeChoices(before: Choices, after: Choices, times: ChoiceTimes,
   return { ...times, ...Object.fromEntries(changed.map((key) => [key, timeAfter(times[key] ?? null, at)])) };
 }
 
-function toValues({ chart, analysis, accounts, loadsStatements, doneStatements, sharesSummary, showsInsights, insightsTask }: Choices): Record<string, unknown> {
+function toValues({ chart, analysis, accounts, loadsStatements, doneStatements, sharesSummary, showsInsights, insightsTask, cashGoals }: Choices): Record<string, unknown> {
   const withPrefix = (prefix: string, items: object) => Object.entries(items).map(([name, value]) => [`${prefix}${name}`, value] as const);
   return Object.fromEntries([
     ...withPrefix(CHART, chart),
@@ -96,6 +101,7 @@ function toValues({ chart, analysis, accounts, loadsStatements, doneStatements, 
     [SHARES_SUMMARY, sharesSummary] as const,
     [SHOWS_INSIGHTS, showsInsights] as const,
     [INSIGHTS_TASK, insightsTask] as const,
+    [CASH_GOALS, cashGoals] as const,
     ...doneStatements.map((checksum) => [`${STATEMENT}${checksum}`, true] as const),
   ]);
 }

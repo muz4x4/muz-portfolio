@@ -41,6 +41,7 @@ export const features: HelpSection = {
         <li>A full-screen chart with averages, Bollinger Bands, RSI and comparisons</li>
         <li>A ticker display that keeps your screen on</li>
         <li>Cash to the cent, and all the money you’ve put in and taken out</li>
+        <li>A slider that works out which shares to sell for cash, or to buy with it, and why</li>
         <li>Stocks you’ve sold, with their final profit</li>
         <li>A check of your holdings against IG’s own figures</li>
         <li>Undo for every change</li>

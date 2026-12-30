@@ -4,6 +4,7 @@ import { AssetScreen } from './assets/AssetScreen';
 import { AssetsScreen } from './assets/AssetsScreen';
 import { BackupScreen } from './backups/BackupScreen';
 import { RestoreScreen } from './backups/RestoreScreen';
+import { CashAndSharesScreen } from './cash/CashAndSharesScreen';
 import { CashScreen } from './cash/CashScreen';
 import { IgCheckScreen } from './cash/IgCheckScreen';
 import { DriveScreen } from './drive/DriveScreen';
@@ -81,6 +82,8 @@ export function Content({ route, isBeside }: { route: Route; isBeside: boolean }
       return <TradeScreen />;
     case 'cash':
       return <CashScreen />;
+    case 'cash-and-shares':
+      return <CashAndSharesScreen />;
     case 'money':
       return <MoneyScreen />;
     case 'ig-check':

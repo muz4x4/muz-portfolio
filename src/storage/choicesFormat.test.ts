@@ -7,6 +7,7 @@ it('reads what it knows', () => {
   const good = {
     'chart volumes': at(true), 'analysis mode': at('ratio'), 'analysis compareWith': at(['x']), 'analysis ratioWith': at(null), 'analysis bands': at(true),
     'account sha256:1': at(true), 'account sha256:2': at(null), 'summary shared': at(true), 'insights task': at('https://claude.ai/code/routines/demo'),
+    'cash goals': at({ percent: 10, monthlyOut: 100, months: 6 }),
   };
   expect(readChoices(good)).toEqual(good);
 });
@@ -14,7 +15,7 @@ it('reads what it knows', () => {
 it('leaves out anything damaged or unknown, and keeps the rest', () => {
   expect(readChoices({
     'chart volumes': at('yes'), 'chart sparkles': at(true), 'analysis mode': at('magic'), 'analysis compareWith': at([1]),
-    'chart flows': { value: true }, constructor: at(true), 'chart extremes': at(false), 'account x': at('yes'), 'summary shared': at('yes'), 'insights task': at('https://example.com/task'), 'account ': at(true),
+    'chart flows': { value: true }, constructor: at(true), 'chart extremes': at(false), 'account x': at('yes'), 'summary shared': at('yes'), 'insights task': at('https://example.com/task'), 'account ': at(true), 'cash goals': at({ percent: 500, monthlyOut: 1, months: 1 }),
   })).toEqual({ 'chart extremes': at(false) });
   for (const nothing of [undefined, null, 3, []]) expect(readChoices(nothing)).toEqual({});
 });

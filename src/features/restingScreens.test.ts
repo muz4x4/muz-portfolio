@@ -18,9 +18,9 @@ const SCREENS: Record<Route['screen'], 'safe' | 'holds'> = {
   // Only boxes, which are watched on every screen.
   'typed-price': 'safe', 'add-split': 'safe', 'add-asset': 'safe', 'edit-asset': 'safe', 'add-valuation': 'safe', 'edit-valuation': 'safe',
   trade: 'holds', 'edit-trade': 'holds', 'add-movement': 'holds', 'edit-movement': 'holds', 'load-files': 'holds',
-  'statement-inbox': 'holds', backup: 'holds', restore: 'holds', ticker: 'holds',
+  'statement-inbox': 'holds', backup: 'holds', restore: 'holds', 'cash-and-shares': 'holds', ticker: 'holds',
 };
-const WITHOUT_ID = new Set(['home', 'cash', 'money', 'ig-check', 'watchlist', 'indicators', 'changes', 'settings', 'keys', 'help', 'drive', 'assistant-summary', 'insights', 'insights-setup', 'insights-guide', 'assets', 'add-asset', 'trade', 'add-movement', 'load-files', 'statement-inbox', 'backup', 'restore']);
+const WITHOUT_ID = new Set(['home', 'cash', 'money', 'ig-check', 'cash-and-shares', 'watchlist', 'indicators', 'changes', 'settings', 'keys', 'help', 'drive', 'assistant-summary', 'insights', 'insights-setup', 'insights-guide', 'assets', 'add-asset', 'trade', 'add-movement', 'load-files', 'statement-inbox', 'backup', 'restore']);
 
 it.each(Object.entries(SCREENS))('the %s screen: %s', (screen, expected) => {
   location.hash = routeAddress((WITHOUT_ID.has(screen) ? { screen } : { screen, id: 'stock:DEMO1' }) as Route);

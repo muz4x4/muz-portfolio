@@ -1,4 +1,4 @@
-import type { AnalysisOptions, ChartOptions, ChoiceTimes, InsightsRow, IsoDate, Quote, Range, TickerPeriod, Timestamp } from '../domain';
+import type { AnalysisOptions, CashGoals, ChartOptions, ChoiceTimes, InsightsRow, IsoDate, Quote, Range, TickerPeriod, Timestamp } from '../domain';
 import type { Database } from './database';
 
 /** Settings kept on this device. Only the choices are ever put in a backup or synced. */
@@ -41,6 +41,8 @@ export interface DeviceSettings {
   sharesSummary: boolean;
   showsInsights: boolean;
   insightsTask: string;
+  /** How much cash the user likes to keep. Missing before 0.27.0. */
+  cashGoals: CashGoals | null;
   /** The newest market summary, as it came, so it opens offline. `readKey` is the last one the user opened, and `askedAt` when they went to ask for a new one that hasn't come. */
   insights: { row: InsightsRow | null; readKey: string | null; askedAt?: Timestamp | null };
   /** When each of those last changed, for merging. Missing before 0.6.6. */
