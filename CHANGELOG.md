@@ -1,5 +1,8 @@
 # Changes
 
+## 0.23.2
+- **Insights now asks Claude for Google Drive and Google Sheets only.** Claude may give a new task everything you’ve connected, such as your email. If you’ve already set it up, open the task in Claude and remove the others.
+
 ## 0.23.1
 - **Setup and Help now say why to add the app to your Home Screen:** the full screen, and on an iPhone or iPad, data that’s less likely to be lost.
 - Help now lists Insights among the main benefits, with what it needs.

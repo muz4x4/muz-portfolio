@@ -29,7 +29,8 @@ export const insights: HelpSection = {
         <li>In Claude, open Settings, then Connectors, and connect Google Drive and Google Sheets.</li>
         <li>Back in the app, keep the suggested times or choose your own, then tap Copy the words for Claude. Paste them into a new chat in Claude and send them.</li>
         <li>Claude asks you to approve one scheduled task. Tap Schedule. It shouldn’t open any web pages in that chat. If it does, stop it.</li>
-        <li>Claude gives you a link to the task. Open it and tap Run now for the first one. If it asks to use your Drive or your sheet, choose to always allow it, so the scheduled runs don’t stop and wait.</li>
+        <li>Claude gives you a link to the task. Open it and check its connectors. It needs only Google Drive and Google Sheets, so remove any others, such as your email. It reads web pages, and one could try to mislead it, so it should reach as little as possible.</li>
+        <li>Tap Run now for the first one. If it asks to use your Drive or your sheet, choose to always allow it, so the scheduled runs don’t stop and wait.</li>
         <li>Paste the same link in the app, under Save the link to your task.</li>
         <li>In a few minutes, open Insights from Home to read it.</li>
       </ol>

@@ -86,7 +86,8 @@ function InClaude() {
       <ol className={styles.steps}>
         <li>You need a paid Claude account. In Settings, Connectors, connect <strong>Google Drive</strong> and <strong>Google Sheets</strong>.</li>
         <li>Copy the words below and send them to Claude in a new chat. It asks you to approve one scheduled task. Tap <strong>Schedule</strong>.</li>
-        <li>Open the link Claude gives you to the task, and tap <strong>Run now</strong> for the first one.</li>
+        <li>Open the link Claude gives you to the task. Check that its connectors are <strong>only Google Drive and Google Sheets</strong>, and remove any others, such as your email. It doesn’t need them.</li>
+        <li>Tap <strong>Run now</strong> for the first one.</li>
       </ol>
       <Actions>
         <CopyButton label="Copy the words for Claude" text={words} fallback="Tap See the words, then press and hold to copy them." />
