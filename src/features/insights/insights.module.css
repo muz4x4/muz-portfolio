@@ -22,7 +22,7 @@
 .line { flex: 1; min-width: 0; display: grid; }
 .name { display: flex; justify-content: space-between; gap: 12px; font-weight: 700; }
 .name[data-plain='true'] { font-weight: 500; }
-.pair { display: inline-flex; align-items: baseline; gap: 12px; }
+.pair { display: inline-grid; grid-template-columns: auto minmax(calc(var(--longest) * 0.62em), auto); justify-items: end; align-items: baseline; gap: 8px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .name > :last-child:not(:first-child) { flex: none; }
 .rest { padding: 0 0 14px 24px; display: grid; gap: 8px; }
 .rest a { display: inline-block; padding: 8px 0; font-weight: 600; }

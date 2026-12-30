@@ -1,5 +1,8 @@
 # Changes
 
+## 0.23.3
+- **Fixed: the figures in Insights line up** in columns, under Biggest moves and Watching.
+
 ## 0.23.2
 - **Insights now asks Claude for Google Drive and Google Sheets only.** Claude may give a new task everything you’ve connected, such as your email. If you’ve already set it up, open the task in Claude and remove the others.
 

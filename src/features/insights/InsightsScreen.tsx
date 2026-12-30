@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { CLAUDE_TASKS, type InsightLink, type InsightMover, type Insights, type InsightStory } from '../../domain';
 import { isAwaited } from '../../services';
 import { Actions, Amounts, Button, formatMove, formatPercent, formatWeekdayTime, Icon, LinkButton, Message, Move, moveColour, Note, ScreenHeader, Stack } from '../../ui';
@@ -105,6 +105,7 @@ function Header({ insights }: { insights: Insights | null }) {
 function Page({ insights }: { insights: Insights }) {
   const { market, shares, summary, markets, movers, others, watching, news, comingUp, holdingsAt } = insights;
   const isHidden = useStore(useApp().areAmountsHidden);
+  const moved = [...movers, ...others].map(({ change }) => (change === null ? WATCHING : formatMove(change, { isHidden })));
   return (
     <article className={styles.page}>
       <section>
@@ -114,7 +115,7 @@ function Page({ insights }: { insights: Insights }) {
         {markets.length > 0 && <p className={styles.quiet}><Amounts>{markets.map(({ name, text }) => `${name} ${text}`).join(' · ')}</Amounts></p>}
       </section>
       {movers.length + others.length > 0 && (
-        <section>
+        <section style={lastColumn(moved)}>
           <h2>Biggest moves</h2>
           {movers.map((mover) => <Mover key={mover.symbol} mover={mover} isHidden={isHidden} />)}
           {others.length > 0 && (
@@ -125,7 +126,7 @@ function Page({ insights }: { insights: Insights }) {
         </section>
       )}
       {watching.length > 0 && (
-        <section>
+        <section style={lastColumn(watching.map(({ percent }) => formatPercent(percent)))}>
           <h2>Watching</h2>
           <More title={watching.length === 1 ? 'The one you follow' : `The ${watching.length} you follow`}>
             <ul className={styles.others}>{watching.map(({ symbol, percent, price }) => (
@@ -144,6 +145,11 @@ function Page({ insights }: { insights: Insights }) {
   );
 }
 
+const WATCHING = 'Watching';
+
+/** Each row is laid out by itself, so all are told how long the longest figure is. Then the column before it lines up too. */
+const lastColumn = (texts: readonly string[]) => ({ '--longest': Math.max(...texts.map((text) => text.length)) }) as CSSProperties;
+
 function Mover({ mover, isHidden }: { mover: InsightMover; isHidden: boolean }) {
   const { symbol, reason, more, profit, link } = mover;
   return (
@@ -158,7 +164,7 @@ function Mover({ mover, isHidden }: { mover: InsightMover; isHidden: boolean }) 
 }
 
 function Moved({ move: { percent, change }, isHidden }: { move: Pick<InsightMover, 'percent' | 'change'>; isHidden: boolean }) {
-  if (change === null) return <span className={styles.pair}><Move direction={moveColour(percent)}>{formatPercent(percent)}</Move><span className={styles.quiet}>Watching</span></span>;
+  if (change === null) return <span className={styles.pair}><Move direction={moveColour(percent)}>{formatPercent(percent)}</Move><span className={styles.quiet}>{WATCHING}</span></span>;
   return <Move direction={moveColour(change)}><span className={styles.pair}><span>{formatPercent(percent)}</span><span>{formatMove(change, { isHidden })}</span></span></Move>;
 }
 
