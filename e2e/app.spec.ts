@@ -43,6 +43,8 @@ test('dragging the slider plans trades at once, and dragging it back clears them
   const slider = app.getByRole('slider');
   await expect(slider).toBeVisible();
   await expect(app.getByText('By your cash rules')).toBeVisible();
+  // On a phone held sideways the slider starts below the fold, where the mouse can't reach it.
+  await slider.evaluate((input) => { input.scrollIntoView({ block: 'center' }); });
   const box = await slider.boundingBox();
   if (!box) throw new Error('The slider has no size');
   const middle = box.y + box.height / 2;
