@@ -47,6 +47,8 @@ export const features: HelpSection = {
         <li>Undo for every change</li>
         <li>Locked backups to a file. Google Drive backup and sync between devices too, once Muz has added your Google account</li>
         <li>Insights: a short market summary each trading morning, written by your own Claude</li>
+        <li>Trends, in Insights: once a week, your own Claude writes what has been building over the past months, and why your shares have been moving</li>
+        <li>Risk, in Insights: how long your money could last at what you take out each month, your biggest holdings, and which shares fall together</li>
         <li>A demo with made-up data</li>
       </ul>
     </>

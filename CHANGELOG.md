@@ -1,5 +1,8 @@
 # Changes
 
+## 0.30.1
+- Help lists Trends and Risk among the features, and its pictures of Insights show all three tabs.
+
 ## 0.30.0
 - **Risk, in Insights.** A check of your whole portfolio: how long your money lasts at what you take out each month, even if your shares halved, your biggest holdings, which shares fall together, and how much rests on the US dollar. The app works it out by itself, so it’s always up to date and works offline.
 
