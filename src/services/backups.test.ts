@@ -83,6 +83,20 @@ it('still opens a backup whose price history is damaged', async () => {
   expect(await backups.open(JSON.stringify(file), passphrase)).toMatchObject({ history: null });
 }, 20_000);
 
+it('restores a backup without cash rules, and keeps the ones here', async () => {
+  const [first, second] = [await device(), await device()];
+  await first.backups.setPassphrase(passphrase);
+  const { text } = await first.backups.prepare(first.store);
+  const mine = { percent: 10, monthlyOut: 100, months: 6 };
+  second.choices.change({ cashGoals: mine });
+  await second.backups.restore(second.store, await second.backups.open(text, passphrase));
+  expect(second.choices.get().cashGoals).toEqual(mine);
+  // One that has them brings them back.
+  first.choices.change({ cashGoals: { ...mine, percent: 20 } });
+  await second.backups.restore(second.store, await second.backups.open((await first.backups.prepare(first.store)).text, passphrase));
+  expect(second.choices.get().cashGoals?.percent).toBe(20);
+}, 20_000);
+
 it('restores a backup that holds price alerts, which are no longer used', async () => {
   const { store, backups, choices } = await device();
   const portfolio = setCash(EMPTY_PORTFOLIO, { id: 'a', balance: 1234, enteredAt: 1, note: null });

@@ -5,7 +5,7 @@ import {
   type PortfolioState, type SettingsStore,
 } from '../storage';
 import { createChoices, type ChoiceStore } from './choices';
-import { createDemoPortfolio } from './demoPortfolio';
+import { createDemoPortfolio, DEMO_CASH_GOALS } from './demoPortfolio';
 import { createMarketData, type MarketData } from './marketData';
 import { createPortfolioStore, type PortfolioStore } from './portfolioStore';
 
@@ -45,7 +45,9 @@ export async function openDemoWorkspace(): Promise<Workspace> {
   const state = { portfolio: await createDemoPortfolio(providers, Date.now()), backup: NEVER_CHANGED, sync: EMPTY_SYNC_RECORD };
   const settings = createMemorySettings();
   const market = createMarketData(providers, createMemoryHistoryCache(), settings);
-  return join('demo', createPortfolioStore(createMemoryRepository(state), state), market, await createChoices(settings));
+  const choices = await createChoices(settings);
+  choices.change({ cashGoals: DEMO_CASH_GOALS });
+  return join('demo', createPortfolioStore(createMemoryRepository(state), state), market, choices);
 }
 
 async function join(mode: Workspace['mode'], portfolio: PortfolioStore, market: MarketData, choices: ChoiceStore): Promise<Workspace> {

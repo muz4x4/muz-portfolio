@@ -1,0 +1,33 @@
+.callLabel { font-size: 14px; color: var(--muted); }
+.call { margin-bottom: 4px; font: 700 34px/1.15 var(--heading); }
+.call[data-side='sell'], .amount[data-side='sell'] b { color: var(--sell); }
+.call[data-side='buy'], .amount[data-side='buy'] b { color: var(--buy); }
+.buttons { display: flex; gap: 8px; margin-top: 12px; }
+.goals { margin: 0 -16px; }
+
+.amount { text-align: center; }
+.amount span, .amount small { display: block; font-size: 14px; color: var(--muted); }
+.amount b { display: block; font: 700 40px/1.15 var(--heading); }
+
+.slider { display: flex; align-items: center; gap: 6px; margin: 6px -6px 0; }
+.slider button { flex: none; width: 44px; height: 44px; border-radius: 22px; background: var(--card-raised); font-size: 24px; font-weight: 700; line-height: 1; }
+/* The page must not scroll or go back while the slider is dragged. */
+.slider input { flex: 1; min-width: 0; height: 52px; margin: 0; background: none; appearance: none; touch-action: none; cursor: pointer; }
+.slider input::-webkit-slider-runnable-track { height: 12px; border-radius: 6px; background: linear-gradient(to right, var(--sell) 49.4%, #fff 49.4% 50.6%, var(--buy) 50.6%); }
+.slider input::-moz-range-track { height: 12px; border-radius: 6px; background: linear-gradient(to right, var(--sell) 49.4%, #fff 49.4% 50.6%, var(--buy) 50.6%); }
+.slider input::-webkit-slider-thumb { width: 40px; height: 40px; margin-top: -14px; border: 4px solid var(--ground); border-radius: 20px; background: #fff; appearance: none; }
+.slider input::-moz-range-thumb { width: 32px; height: 32px; border: 4px solid var(--ground); border-radius: 20px; background: #fff; }
+.ends { display: flex; justify-content: space-between; font-size: 13px; line-height: 1.35; color: var(--muted); }
+.ends span:last-child { text-align: right; }
+
+.trade { padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.trade header { display: flex; align-items: baseline; gap: 8px; font-size: 17px; }
+.trade header span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--muted); }
+.sums { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; margin-top: 2px; font-size: 15px; }
+.trade p { margin-top: 4px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.tag { display: inline-block; margin-top: 6px; padding: 3px 10px; border-radius: 12px; background: #433512; color: #ffeab0; font-size: 13px; font-weight: 600; }
+.sum { display: flex; justify-content: space-between; padding: 12px 16px; font-size: 17px; font-weight: 700; }
+.why { margin: 4px 16px 0; }
+.why, .how { font-size: 14px; line-height: 1.4; color: var(--muted); }
+.why summary, .how summary { min-height: 44px; display: flex; align-items: center; color: var(--accent); font-size: 15px; font-weight: 600; cursor: pointer; }
+.why p + p, .how p + p { margin-top: 8px; }

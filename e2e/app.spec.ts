@@ -28,13 +28,51 @@ async function enterCash(app: Page, amount: string): Promise<void> {
 
 test('the demo opens, draws a chart and fits the screen', async ({ app }) => {
   await app.getByRole('button', { name: /Try the demo/ }).click();
-  for (const screen of ['home', 'trade', 'cash', 'money', 'graph/value', 'graph/assets', 'graph/total', 'asset/demo-asset-1', 'assets', 'add-asset', 'settings', 'help', 'stock/stock:DEMO1', 'analyse/stock:DEMO1', 'ticker/crypto:BTC']) {
+  for (const screen of ['home', 'trade', 'cash', 'cash-and-shares', 'money', 'graph/value', 'graph/assets', 'graph/total', 'asset/demo-asset-1', 'assets', 'add-asset', 'settings', 'help', 'stock/stock:DEMO1', 'analyse/stock:DEMO1', 'ticker/crypto:BTC']) {
     await show(app, screen);
     await expect(app.locator('main:visible').last()).toBeVisible();
     const overflow = await app.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, `${screen} is wider than the display`).toBeLessThanOrEqual(0);
   }
   await expect(app.locator('canvas').first()).toBeVisible();
+});
+
+test('dragging the slider plans trades at once, and dragging it back clears them', async ({ app, browserName }) => {
+  await app.getByRole('button', { name: /Try the demo/ }).click();
+  await show(app, 'cash-and-shares');
+  const slider = app.getByRole('slider');
+  await expect(slider).toBeVisible();
+  await expect(app.getByText('By your cash rules')).toBeVisible();
+  const box = await slider.boundingBox();
+  if (!box) throw new Error('The slider has no size');
+  const middle = box.y + box.height / 2;
+  await app.mouse.move(box.x + box.width / 2, middle);
+  await app.mouse.down();
+  await app.mouse.move(box.x + box.width * 0.3, middle, { steps: 8 });
+  await expect(slider).toHaveAttribute('aria-valuetext', /^Sell \$/);
+  await expect(app.getByText('Shares to sell')).toBeVisible();
+  await app.mouse.move(box.x + box.width * 0.9, middle, { steps: 8 });
+  await expect(app.getByText('Shares to buy')).toBeVisible();
+  await app.mouse.move(box.x + box.width / 2, middle, { steps: 8 });
+  await app.mouse.up();
+  await expect(slider).toHaveAttribute('aria-valuetext', 'Nothing');
+  // Chromium alone can be slowed down to an old phone's speed.
+  if (browserName !== 'chromium') return;
+  const devtools = await app.context().newCDPSession(app);
+  await devtools.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+  const middling = await slider.evaluate(async (input: HTMLInputElement) => {
+    const times: number[] = [];
+    for (let position = -2000; position <= 2000; position += 50) {
+      const start = performance.now();
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, String(position));
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise((resolve) => { requestAnimationFrame(() => { setTimeout(resolve); }); });
+      times.push(performance.now() - start);
+    }
+    return times.sort((a, b) => a - b)[times.length >> 1] ?? Infinity;
+  });
+  // Drawn and all. It is far quicker than this, but a shared computer can be slow.
+  expect(middling).toBeLessThan(150);
 });
 
 test('the Portfolio box stays the same height on every range', async ({ app }) => {
