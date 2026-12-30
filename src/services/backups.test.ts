@@ -92,9 +92,9 @@ it('restores a backup without cash rules, and keeps the ones here', async () => 
   await second.backups.restore(second.store, await second.backups.open(text, passphrase));
   expect(second.choices.get().cashGoals).toEqual(mine);
   // One that has them brings them back.
-  first.choices.change({ cashGoals: { ...mine, percent: 20 } });
+  first.choices.change({ cashGoals: { ...mine, percent: 30 } });
   await second.backups.restore(second.store, await second.backups.open((await first.backups.prepare(first.store)).text, passphrase));
-  expect(second.choices.get().cashGoals?.percent).toBe(20);
+  expect(second.choices.get().cashGoals?.percent).toBe(30);
 }, 20_000);
 
 it('restores a backup that holds price alerts, which are no longer used', async () => {
