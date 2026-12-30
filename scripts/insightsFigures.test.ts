@@ -34,6 +34,25 @@ it('puts the figures beside the words, in the layout the app reads', () => {
   expect(page.writtenAt).toBe(Date.parse('2026-01-31T21:20:05Z'));
 });
 
+const section = (url: string) => [{ title: 'Demo Letter', stories: [{ title: 'A point', more: 'More.', link: { title: 'Demo Letter', url } }] }];
+
+it('keeps codes in email links out of the sheet', () => {
+  const { sections } = openInsightsRow(toInsightsRow(joinWords({ ...words, sections: section('https://www.example.com/post-1?token=secret&a=1#top') }, figures, new Date())));
+  expect(sections).toMatchObject(section('https://www.example.com/post-1'));
+  expect(joinWords(words, figures, new Date())).not.toHaveProperty('sections');
+});
+
+it('takes only new posts from X, by the time in their number', () => {
+  const now = new Date('2026-01-31T21:00:00Z');
+  const post = (hoursAgo: number) => `https://x.com/demo/status/${BigInt(now.getTime() - hoursAgo * 3_600_000 - 1_288_834_974_657) << 22n}`;
+  const join = (url: string) => () => joinWords({ ...words, sections: section(url) }, figures, now);
+  expect(join(post(30))()['sections']).toEqual(section(post(30)));
+  expect(join(post(40))).toThrow('posted 40 hours ago');
+  expect(join('https://twitter.com/demo')).toThrow('one post');
+  // A known post: its number says 21 March 2006, before X counted this way, so it is far too old.
+  expect(join('https://x.com/jack/status/20')).toThrow('too old');
+});
+
 it('accepts the layout in the words for Claude', () => {
   const task = insightsTask({ times: ['07:15'], zone: 'Australia/Brisbane' }, 0);
   const example = task.slice(task.indexOf('\n{\n'), task.indexOf('\n}\n') + 2).replaceAll('https://…', 'https://www.example.com/story');

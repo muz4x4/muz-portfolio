@@ -42,7 +42,8 @@ Agreed with the owner on 27 December 2026. Sections below describe the whole app
 18. **0.20.0:** New Insights now, and the watchlist in Insights (owner, 30 December 2026; `docs/screens.md`).
 19. **0.22.0:** Insights at times each user chooses, using less of their Claude allowance (owner, 30 December 2026; `docs/screens.md`).
 20. **0.23.0:** price alerts removed (owner, 30 December 2026).
-21. **Later:** help with raising cash, and pairs trading.
+21. **0.24.0:** extra parts in Insights, such as a newsletter's emails, for a task that writes them (owner, 30 December 2026; `docs/screens.md`).
+22. **Later:** help with raising cash, and pairs trading.
 
 ## 2. Screens
 **Read [docs/screens.md](docs/screens.md) before changing a screen.** It holds every design decision and why. The ones that apply everywhere:

@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { CLAUDE_TASKS, type InsightLink, type InsightMover, type Insights, type InsightStory } from '../../domain';
+import { CLAUDE_TASKS, type InsightLink, type InsightMover, type Insights, type InsightSection, type InsightStory } from '../../domain';
 import { isAwaited } from '../../services';
 import { Actions, Amounts, Button, formatMove, formatPercent, formatWeekdayTime, Icon, LinkButton, Message, Move, moveColour, Note, ScreenHeader, Stack } from '../../ui';
 import { DriveProblem, NotConnected } from '../drive/SignInButton';
@@ -103,7 +103,7 @@ function Header({ insights }: { insights: Insights | null }) {
 }
 
 function Page({ insights }: { insights: Insights }) {
-  const { market, shares, summary, markets, movers, others, watching, news, comingUp, holdingsAt } = insights;
+  const { market, shares, summary, markets, movers, others, watching, news, comingUp, sections, holdingsAt } = insights;
   const isHidden = useStore(useApp().areAmountsHidden);
   const moved = [...movers, ...others].map(({ change }) => (change === null ? WATCHING : formatMove(change, { isHidden })));
   return (
@@ -137,6 +137,7 @@ function Page({ insights }: { insights: Insights }) {
       )}
       <Stories title="The market" stories={news} />
       <Stories title="Coming up (your time)" stories={comingUp} />
+      {sections.map(({ title, stories }) => <Extra key={title} title={title} stories={stories} />)}
       <footer className={styles.quiet}>
         <p>Holdings as of {formatWeekdayTime(holdingsAt)}.</p>
         <p>Written by Claude, so it can be wrong. Not financial advice.</p>
@@ -173,13 +174,34 @@ function Stories({ title, stories }: { title: string; stories: readonly InsightS
   return (
     <section>
       <h2>{title}</h2>
+      <StoryList stories={stories} />
+    </section>
+  );
+}
+
+/** These can be long, so the whole part opens and closes. */
+function Extra({ title, stories }: InsightSection) {
+  if (stories.length === 0) return null;
+  return (
+    <section>
+      <details className={styles.extra}>
+        <summary><Icon name="next" size={16} weight={2.6} /><h2>{title}</h2><span className={styles.quiet}>{stories.length}</span></summary>
+        <StoryList stories={stories} />
+      </details>
+    </section>
+  );
+}
+
+function StoryList({ stories }: { stories: readonly InsightStory[] }) {
+  return (
+    <>
       {stories.map(({ title: name, when, more, link }, index) => (
         <More key={index} title={when ? <><strong>{when}:</strong> {name}</> : name} isPlain>
           <p><Amounts>{more}</Amounts></p>
           <StoryLink link={link} />
         </More>
       ))}
-    </section>
+    </>
   );
 }
 

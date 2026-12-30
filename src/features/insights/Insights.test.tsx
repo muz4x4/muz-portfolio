@@ -77,6 +77,24 @@ it('shows everything closed, as plain text, with links that tell the site nothin
   cleanup();
 });
 
+it('shows extra parts only to someone who has them, folded away', async () => {
+  const value = JSON.parse(example) as object;
+  await open('insights', [toInsightsRow(value)]);
+  await screen.findByText('Biggest moves');
+  expect(screen.queryByRole('heading', { name: 'Demo Letter' })).toBeNull();
+  cleanup();
+  const sections = [
+    { title: 'Demo Letter', stories: [{ title: 'A point from an email', more: 'More about it.', link: { title: 'Read the post', url: 'https://www.example.com/post' } }] },
+    { title: 'Nothing today', stories: [] },
+  ];
+  await open('insights', [toInsightsRow({ ...value, written: '2026-01-31T22:20:00Z', sections })]);
+  const part = (await screen.findByRole('heading', { name: 'Demo Letter' })).closest('details');
+  expect(part?.open).toBe(false);
+  expect(within(part as HTMLElement).getByText('Read the post', { exact: false }).closest('a')?.href).toBe('https://www.example.com/post');
+  expect(screen.queryByText('Nothing today')).toBeNull();
+  cleanup();
+});
+
 it('opens Claude for a new one, waits in yellow, then says it is here', async () => {
   const rows = [toInsightsRow(JSON.parse(example))];
   const { user, insights, choices } = await open('insights', rows);
