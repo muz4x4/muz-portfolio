@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button, Message, Stack } from '../../ui';
 import { UpdatePrompt } from '../home/UpdatePrompt';
 import { useApp, useStore, useWorkspace } from '../hooks';
+import { SlowUpdate } from '../SlowUpdate';
 import { useUpdateCheck } from '../useUpdateCheck';
 
 /** Sync has stopped here because another device saved something this version can't read. Says so, with the way to fix it. */
@@ -21,10 +22,7 @@ export function OldVersion() {
       {update.stage === 'downloading' && (
         <>
           <Button disabled>Getting the update…</Button>
-          <div role="status">
-            <Message tone="plain">{update.isSlow ? 'This is taking longer than usual. The app will open itself again once you stop touching the screen.' : 'This can take a minute. You can keep using the app.'}</Message>
-          </div>
-          {update.isSlow && <Button look="raised" onClick={updates.reopen}>Open the app again now</Button>}
+          {update.isSlow ? <SlowUpdate hasReopened={update.hasReopened} /> : <div role="status"><Message tone="plain">This can take a minute. You can keep using the app.</Message></div>}
         </>
       )}
       {update.stage === 'current' && (

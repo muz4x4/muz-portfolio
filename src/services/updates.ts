@@ -10,15 +10,17 @@ const SLOW_AFTER = 60_000;
 /** Waits this long after each failed download. After the last, it waits for the next check. */
 const RETRY_AFTER = [10_000, 60_000, 5 * 60_000];
 const ANSWER_WITHIN = 10_000;
+const ASK_WITHIN = 2_000;
 /** Reopening by itself doesn't always help, so it waits this long before doing it again. */
 const REOPEN_AGAIN_AFTER = 10 * 60_000;
 const REOPENED_KEY = 'muz-portfolio:reopened-at';
 const REOPENED_FROM_KEY = 'muz-portfolio:reopened-from';
 
+/** `hasReopened` means the app has already opened itself afresh to get the new version, and that didn't help. */
 export type UpdateState =
   | { stage: 'current' }
-  | { stage: 'downloading'; isSlow: boolean }
-  | { stage: 'ready'; version: string | null };
+  | { stage: 'downloading'; isSlow: boolean; hasReopened: boolean }
+  | { stage: 'ready'; version: string | null; hasReopened: boolean };
 
 /** `failed` covers no answer from the app's address, and a version that is there but couldn't be fetched. */
 export type CheckResult = 'found' | 'newest' | 'failed';
@@ -59,6 +61,10 @@ export async function switchBeforeStart(): Promise<boolean> {
  *
  * An iPad was cut off earlier still: its browser found nothing, or never answered, though a new version was out
  * (29 December 2026). So each check also reads the published version number and trusts that over the browser.
+ *
+ * A download that never ends outlives opening afresh, and holds up every later version and even letting go of the
+ * version held (seen in Chromium, 31 December 2026). `worker-fetch.js` ends one it can. For the rest only closing the
+ * app fully is known to help, so the user is told that as soon as opening afresh hasn't.
  */
 export function createUpdates(version: string, mayReopen: () => boolean, reopen = () => location.reload()): Updates {
   const state = createStore<UpdateState>({ stage: 'current' });
@@ -69,6 +75,8 @@ export function createUpdates(version: string, mayReopen: () => boolean, reopen 
   let failures = 0;
   /** A newer version is out, but the browser hasn't brought it. The app then says it is ready, and gets it by reopening. */
   let isCutOff = false;
+  /** The new version has arrived, but only the worker in use can see it. This page has lost touch with it. */
+  let isOutOfTouch = false;
 
   const quietMoment = createQuietMoment({
     isWanted: () => !isSwitching && (state.get().stage === 'ready' || isStuck()) && !hasJustReopened() && !(isCutOff && hasReopenedFrom(version)),
@@ -106,8 +114,9 @@ export function createUpdates(version: string, mayReopen: () => boolean, reopen 
 
   function switchNow(): void {
     isSwitching = true;
-    if (!registration?.waiting) return isCutOff ? void switchCutOff() : reopen();
-    registration.waiting.postMessage({ type: 'SKIP_WAITING' });
+    if (registration?.waiting) registration.waiting.postMessage({ type: 'SKIP_WAITING' });
+    else if (isOutOfTouch) navigator.serviceWorker.controller?.postMessage({ type: 'PASS_ON_SKIP_WAITING' });
+    else return isCutOff ? void switchCutOff() : reopen();
     // The new version should take over at once. If not, opening afresh gives it another chance to.
     takingOver = setTimeout(reopenStuck, SWITCH_WITHIN);
   }
@@ -117,26 +126,36 @@ export function createUpdates(version: string, mayReopen: () => boolean, reopen 
     clearInterval(watching);
     failures = 0;
     isCutOff = false;
-    state.set({ stage: 'ready', version: null });
+    const hasReopened = hasReopenedFrom(version);
+    state.set({ stage: 'ready', version: null, hasReopened });
     void publishedVersion().then((published) => {
-      if (published && state.get().stage === 'ready') state.set({ stage: 'ready', version: published });
+      if (published && state.get().stage === 'ready') state.set({ stage: 'ready', version: published, hasReopened });
     });
   }
 
-  function follow(worker: ServiceWorker | null): void {
+  function follow(worker: ServiceWorker | null, isHeldOver = false): void {
     // With no controller this is the first visit, so there is nothing to update from.
     if (!worker || !navigator.serviceWorker.controller) return;
     clearInterval(watching);
     isCutOff = false;
+    isOutOfTouch = false;
     const startedAt = Date.now();
-    state.set({ stage: 'downloading', isSlow: false });
+    const hasReopened = hasReopenedFrom(version);
+    // Still going after opening afresh, so it was slow already. Another silent minute would look stuck.
+    state.set({ stage: 'downloading', isSlow: isHeldOver, hasReopened });
 
     const look = () => {
       if (state.get().stage !== 'downloading') return;
       if (registration?.waiting) return announce();
       if (worker.state === 'redundant') return retryLater();
       if (worker.state !== 'installing') return announce();
-      if (Date.now() - startedAt >= SLOW_AFTER) state.set({ stage: 'downloading', isSlow: true });
+      // Asked only until the app has opened itself again. After that, what helps is closing it, and Home says so.
+      if (!hasReopened) void isWaitingUnseen().then((isWaiting) => {
+        if (!isWaiting || state.get().stage !== 'downloading') return;
+        announce();
+        isOutOfTouch = true;
+      });
+      if (Date.now() - startedAt >= SLOW_AFTER) state.set({ stage: 'downloading', isSlow: true, hasReopened });
     };
     worker.addEventListener('statechange', look);
     watching = setInterval(look, LOOK_EVERY);
@@ -159,7 +178,7 @@ export function createUpdates(version: string, mayReopen: () => boolean, reopen 
     registration = found;
     registration.addEventListener('updatefound', () => follow(registration?.installing ?? null));
     if (registration.waiting && navigator.serviceWorker.controller) announce();
-    follow(registration.installing);
+    follow(registration.installing, hasReopenedFrom(version));
   }
 
   async function start(): Promise<void> {
@@ -201,7 +220,7 @@ export function createUpdates(version: string, mayReopen: () => boolean, reopen 
     // A failed download has its own tries first.
     if (failures > 0 && failures <= RETRY_AFTER.length) return 'failed';
     isCutOff = true;
-    state.set({ stage: 'ready', version: published });
+    state.set({ stage: 'ready', version: published, hasReopened: hasReopenedFrom(version) });
     return 'found';
   }
 
@@ -222,6 +241,22 @@ function within<T>(time: number, answer: Promise<T> | undefined): Promise<T | un
     setTimeout(() => resolve(undefined), time);
     Promise.resolve(answer).then(resolve, () => resolve(undefined));
   });
+}
+
+/**
+ * Asks the worker in use whether a new version is waiting, because an iPhone page can miss that: one sat on
+ * "Getting update" though closing the app opened the new version at once (31 December 2026).
+ */
+async function isWaitingUnseen(): Promise<boolean> {
+  const { controller } = navigator.serviceWorker;
+  if (!controller) return false;
+  const { port1, port2 } = new MessageChannel();
+  const answer = new Promise<boolean>((resolve) => { port1.onmessage = ({ data }) => resolve(data === true); });
+  controller.postMessage({ type: 'IS_ANY_WAITING' }, [port2]);
+  // An older worker doesn't know the question.
+  const isWaiting = await within(ASK_WITHIN, answer);
+  port1.close();
+  return isWaiting === true;
 }
 
 function canUpdate(): boolean {

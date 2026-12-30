@@ -33,12 +33,12 @@ it('tells the user on Home that this device needs an update, and leads to it', a
   await user.click(screen.getByRole('button', { name: 'Check for update' }));
   expect(await screen.findByText(/Check that you’re online/)).toBeTruthy();
 
-  act(() => state.set({ stage: 'downloading', isSlow: false }));
+  act(() => state.set({ stage: 'downloading', isSlow: false, hasReopened: false }));
   expect(screen.getByText(/This can take a minute/)).toBeTruthy();
-  act(() => state.set({ stage: 'downloading', isSlow: true }));
+  act(() => state.set({ stage: 'downloading', isSlow: true, hasReopened: false }));
   expect(screen.getByRole('button', { name: 'Open the app again now' })).toBeTruthy();
 
-  act(() => state.set({ stage: 'ready', version: '9.9.9' }));
+  act(() => state.set({ stage: 'ready', version: '9.9.9', hasReopened: false }));
   await user.click(screen.getByRole('button', { name: 'Update now' }));
   expect(screen.getByRole('alertdialog', { name: 'Update to 9.9.9 now?' })).toBeTruthy();
 

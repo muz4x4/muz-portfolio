@@ -5,6 +5,9 @@
 - **Sell, hold or buy, by your own cash rules.** Say how much cash you like to keep and what you take out each month, and the top of that screen shows which way your cash and share prices lean, and why. It’s information, not advice.
 - **Time to settle.** A share isn’t sold for two trading days after a big drop, or bought for two after a big rise. The screen names it and says when it’s clear.
 
+## 0.26.1
+- **Fixed: an update could sit on “Getting update” without a word.** The app now notices a new version it had lost touch with, and a download that stalls is dropped and tried again. If an update is slow or doesn’t take over, Home says so and what to do.
+
 ## 0.26.0
 - **Indicators, at the bottom of Home.** Add market levels such as the S&P 500 (^GSPC) or ^VIX, put them in your own order, and tap one for its graph. They need a free key from Financial Modeling Prep, whose free plan has nine indexes with one level a day, so there’s no graph within the day. They never count in your totals.
 
