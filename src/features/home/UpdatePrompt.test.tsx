@@ -29,7 +29,7 @@ async function open(update: UpdateState, isWorking = () => false) {
   await act(async () => { render(<App services={{ ...real, updates, drive: { ...real.drive, isWorking } }} />); });
 }
 const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name });
-const READY: UpdateState = { stage: 'ready', version: '1.1.0' };
+const READY: UpdateState = { stage: 'ready', version: '1.1.0', hasReopened: false };
 
 it('asks on Home, and updates only on a yes', async () => {
   const user = userEvent.setup();
@@ -49,10 +49,28 @@ it('asks on Home, and updates only on a yes', async () => {
 
 it('offers to open the app again when a download is going nowhere', async () => {
   const user = userEvent.setup();
-  await open({ stage: 'downloading', isSlow: true });
-  await user.click(button(/^Version/));
+  await open({ stage: 'downloading', isSlow: true, hasReopened: false });
+  expect(screen.getByText(/taking longer than usual/)).toBeTruthy();
   await user.click(button('Open the app again now'));
   expect(reopen).toHaveBeenCalledTimes(1);
+});
+
+it('says on Home to close the app fully when opening it again did not help', async () => {
+  await open({ stage: 'downloading', isSlow: true, hasReopened: true });
+  expect(screen.getByText(/close the app fully/)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Open the app again now' })).toBeNull();
+});
+
+it('says on Home when a new version is here but opening the app again did not switch to it', async () => {
+  await open({ ...READY, hasReopened: true });
+  expect(screen.getByText(/hasn’t taken over/)).toBeTruthy();
+  await userEvent.click(button('Update now'));
+  expect(screen.getByRole('alertdialog', { name: 'Update to 1.1.0 now?' })).toBeTruthy();
+});
+
+it('says nothing on Home about a download that has only just begun', async () => {
+  await open({ stage: 'downloading', isSlow: false, hasReopened: false });
+  expect(screen.queryByText(/longer than usual|close the app fully/)).toBeNull();
 });
 
 it('says what updating would take away, and waits for a sync to finish', async () => {

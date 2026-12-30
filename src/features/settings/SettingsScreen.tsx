@@ -4,6 +4,7 @@ import { Button, Card, Message, Row, ScreenHeader } from '../../ui';
 import { describeSync } from '../drive/syncText';
 import { useApp, useNow, usePortfolio, useStore, useWorkspace } from '../hooks';
 import { go, goBack } from '../router';
+import { SlowUpdate } from '../SlowUpdate';
 import { useUpdateCheck } from '../useUpdateCheck';
 
 export function SettingsScreen() {
@@ -71,7 +72,7 @@ function VersionCard({ isBackupNeeded }: { isBackupNeeded: boolean }) {
           newest: 'This is the newest version.',
           failed: 'Couldn’t check or get a new version. Check that you’re online, then try again in a minute.',
         }[looking]}
-        {update.stage === 'downloading' && (update.isSlow ? 'The new version is taking longer than usual. The app will try opening again by itself, once you stop touching the screen. If this is still here in a few minutes, close the app fully and open it again. Your data stays.' : 'Getting a new version. This can take a minute, and you can keep using the app.')}
+        {update.stage === 'downloading' && !update.isSlow && 'Getting a new version. This can take a minute, and you can keep using the app.'}
         {update.stage === 'ready' && `${update.version ? `Version ${update.version}` : 'A new version'} is ready. ${canUndo ? 'It’s waiting because you can still undo your last change. It switches by itself when you next close and open the app.' : 'It switches by itself in a few seconds, once you stop touching the screen.'} Your data stays.`}
       </p>
       {update.stage === 'ready' && (
@@ -87,7 +88,7 @@ function VersionCard({ isBackupNeeded }: { isBackupNeeded: boolean }) {
           <Button look="raised" disabled={isSwitching} onClick={switchNow}>{isSwitching ? 'Switching…' : 'Switch now'}</Button>
         </>
       )}
-      {update.stage === 'downloading' && update.isSlow && <Button look="raised" onClick={updates.reopen}>Open the app again now</Button>}
+      {update.stage === 'downloading' && update.isSlow && <SlowUpdate hasReopened={update.hasReopened} />}
       {update.stage === 'current' && <Button look="raised" disabled={looking === 'yes'} onClick={() => void look()}>{looking === 'yes' ? 'Checking…' : 'Check for a new version'}</Button>}
     </Card>
   );
