@@ -35,11 +35,14 @@ function conclude({ call, mood, isShort, isWaiting, monthsLeft }: CashAdvice, ke
 }
 
 /** Why this share, and why this much of it. */
-export function describeTrade(side: PlanSide, { share: { signal, lean }, isLimited }: PlannedTrade): string {
-  const limit = isLimited ? ` Held to ${Math.round(HOLDING_LIMIT * 100)}% of your holding.` : '';
-  if (!signal) return `Too little price history to judge, so it gets its even part.${limit}`;
-  const part = lean > 0.15 ? 'more than' : lean < -0.15 ? 'less than' : 'about';
-  return `RSI ${Math.round(signal.rsi)}, ${describeBand(signal.band)}. ${describeTrend(signal)} So it ${side === 'sell' ? 'sells' : 'buys'} ${part} its even part.${limit}`;
+export function describeTrade(side: PlanSide, { share: { signal, lean, units: held }, units, isLimited }: PlannedTrade): string {
+  const percent = Math.round((units / held) * 100);
+  const isLarge = percent > HOLDING_LIMIT * 100;
+  const limit = isLarge ? (side === 'sell' ? ` That’s ${percent}% of your holding.` : ` That adds ${percent}% to your holding.`)
+    : isLimited ? ` Held to ${HOLDING_LIMIT * 100}% of your holding.` : '';
+  if (!signal) return `Too little price history to judge, so it leans neither way.${limit}`;
+  const way = Math.abs(lean) <= 0.15 ? 'neither way' : `${lean > 0 ? 'towards' : 'against'} ${side === 'sell' ? 'selling' : 'buying'} it`;
+  return `RSI ${Math.round(signal.rsi)}, ${describeBand(signal.band)}. ${describeTrend(signal)} That leans ${way}.${limit}`;
 }
 
 function describeBand(band: number): string {

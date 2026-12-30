@@ -96,7 +96,7 @@ const PlanList = memo(function PlanList({ side, plan: { trades, totalHome }, isH
           <p>
             Each share’s even part is what it would get if all your shares were treated alike, by how much of each you hold. {side === 'sell' ? 'Overbought shares, and those in a long fall, sell up to twice that. Oversold ones, and those in a long rise, sell as little as half.' : 'Oversold shares, and those in a long rise, get up to twice that. Overbought ones, and those in a long fall, get as little as half.'}
           </p>
-          <p>Up to $10,000 it uses three trades at most, then about one more for each extra $5,000. It adds another when one would pass a quarter of a holding, until every share is in. It avoids trades under $500.</p>
+          <p>Up to $10,000 it uses three trades at most, then about one more for each extra $5,000. Within that, it takes no more than a quarter of a holding if it can. If not, it takes up to three quarters before adding a trade. It avoids trades under $500.</p>
           <p>RSI and Bollinger Bands are weak guides. On past prices of about 100 US companies, these choices leaned slightly the right way, because of the long trend. That’s a tie-breaker, not a forecast.</p>
         </details>
       )}

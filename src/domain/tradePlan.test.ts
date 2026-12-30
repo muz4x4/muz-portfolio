@@ -43,12 +43,29 @@ describe('which shares', () => {
     expect(counts).toEqual([1, 1, 2, 3, 4, 5, 9, 15]);
   });
 
-  it('adds another rather than sell over a quarter of one, and lets go of that once all are in', () => {
-    const small = EVEN.map((each) => ({ ...each, units: each.units / 2 }));
-    const ten = plan('sell', small, 10_000);
-    expect(ten.trades).toHaveLength(4);
-    for (const { totalHome } of ten.trades) expect(totalHome).toBeLessThan(2500 + 50);
-    expect(Math.max(...plan('sell', small, 100_000).trades.map(({ totalHome }) => totalHome))).toBeGreaterThan(2500);
+  it('sells more of a holding rather than make more trades', () => {
+    // Holdings of $5,000, so three trades are over a quarter of each.
+    const small = EVEN.map((each) => ({ ...each, units: each.units / 4 }));
+    for (const side of ['sell', 'buy'] as const) {
+      for (const amount of [2000, 5000, 8000, 10_000]) expect(plan(side, small, amount).trades.length).toBeLessThanOrEqual(3);
+      expect(plan(side, small, 16_000).trades).toHaveLength(5);
+    }
+    // A quarter is still enough here, with a trade to spare.
+    for (const { totalHome } of plan('sell', small, 3000).trades) expect(totalHome).toBeLessThan(1250 + 50);
+  });
+
+  it('goes over the count only when the holdings can’t cover the amount, and never sells one almost whole before that', () => {
+    const tiny = EVEN.map((each) => ({ ...each, units: each.units / 10 }));
+    const { trades } = plan('sell', tiny, 10_000);
+    expect(trades).toHaveLength(7);
+    for (const { units, share: each } of trades) expect(units).toBeLessThanOrEqual(Math.ceil(each.units * 0.75));
+  });
+
+  it('takes a larger holding from further back rather than make another trade', () => {
+    const shares = [share('HIGH1', 200, 10, signal(1, 'fall')), share('HIGH2', 200, 10, signal(1, 'fall')), share('HIGH3', 200, 10, signal(1, 'fall')), share('BIG', 700, 10), share('LARGE', 690, 10)];
+    const found = names(plan('sell', shares, 9000));
+    expect(found).toHaveLength(3);
+    expect(found).toEqual(expect.arrayContaining(['BIG', 'LARGE']));
   });
 
   it('skips a trade too small to bother with, or for less than one share', () => {

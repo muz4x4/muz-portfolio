@@ -18,9 +18,11 @@ it('says where cash and prices stand, and what the rules make of it', () => {
 
 it('gives the reason for a share, in the same words as its chart', () => {
   const dear: PriceSignal = { rsi: 78.4, band: 1.2, stretch: 1, trend: { direction: 'rise', fromAverage: 12.3 } };
-  expect(describeTrade('sell', trade(dear))).toBe('RSI 78, above its upper band. In a long rise, 12% above its 200-day average. So it sells about its even part.');
-  expect(describeTrade('buy', trade({ ...dear, band: -0.7, trend: null }, { lean: 0.5 }, true))).toBe('RSI 78, near its lower band. Too new for a long trend. So it buys more than its even part. Held to 25% of your holding.');
-  expect(describeTrade('sell', trade(null))).toBe('Too little price history to judge, so it gets its even part.');
+  expect(describeTrade('sell', trade(dear))).toBe('RSI 78, above its upper band. In a long rise, 12% above its 200-day average. That leans neither way.');
+  expect(describeTrade('buy', trade({ ...dear, band: -0.7, trend: null }, { lean: 0.5 }, true))).toBe('RSI 78, near its lower band. Too new for a long trend. That leans towards buying it. Held to 25% of your holding.');
+  expect(describeTrade('sell', trade(null))).toBe('Too little price history to judge, so it leans neither way.');
+  expect(describeTrade('sell', trade(null, { units: 8 }))).toMatch(/ That’s 63% of your holding\.$/);
+  expect(describeTrade('buy', trade(null, { units: 8 }, true))).toMatch(/ That adds 63% to your holding\.$/);
 });
 
 it('marks a bargain only when buying, and a large rise only when selling', () => {

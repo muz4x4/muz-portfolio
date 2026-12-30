@@ -58,8 +58,10 @@ const FEW_UP_TO = 10_000;
 const FEW = 3;
 /** Above it, one more share for each of these. */
 const NEXT_SHARE_EACH = 5_000;
-/** The most of one holding to sell or add while others can still join. */
+/** The most of one holding to sell or add, where that needs no more trades than the amount allows. */
 export const HOLDING_LIMIT = 0.25;
+/** Fewer trades matter more than the limit above, but no holding goes almost whole while others can still join (owner, 31 December 2026). */
+const MOST_OF_ONE = 0.75;
 /** Once every share is in, each can go this far past its plain part. */
 const LIMIT_ROOM = 1.5;
 /** Left alone if smaller, so the units don't jump about for the sake of a few dollars. */
@@ -130,19 +132,35 @@ function planFrom(side: PlanSide, shares: readonly RankedShare[], amount: number
   }
 }
 
-/** Few shares for a small amount and more for a larger one, or as many as it takes to stay within the limit on each. */
+/**
+ * Few shares for a small amount, and more for a larger one. Within that count it takes little of each if it can, and
+ * more of each if it can't. Only when the holdings are too small for the amount does it go over the count.
+ */
 function choose(pool: readonly RankedShare[], amount: number, wholeLimit: number, extra: number): { chosen: readonly RankedShare[]; limit: number } {
   const wanted = extra + (amount <= FEW_UP_TO ? Math.ceil((amount * FEW) / FEW_UP_TO) : FEW + Math.floor((amount - FEW_UP_TO) / NEXT_SHARE_EACH));
-  const chosen: RankedShare[] = [];
-  let room = 0;
-  for (const each of pool) {
-    if (chosen.length >= wanted && room >= amount) return { chosen, limit: HOLDING_LIMIT };
-    if (each.value * HOLDING_LIMIT < SMALLEST_TRADE) continue;
-    chosen.push(each);
-    room += each.value * HOLDING_LIMIT;
+  const usable = pool.filter(({ value }) => value * MOST_OF_ONE >= SMALLEST_TRADE);
+  const most = Math.max(wanted, FEW);
+  for (let count = wanted; count <= most && count < usable.length; count += 1) {
+    const chosen = usable.slice(0, count);
+    if (valueOf(chosen) * HOLDING_LIMIT >= amount) return { chosen, limit: HOLDING_LIMIT };
+  }
+  for (let count = most; count < usable.length; count += 1) {
+    const chosen = coverWith(usable, count, amount / MOST_OF_ONE);
+    if (chosen) return { chosen, limit: Math.min(MOST_OF_ONE, Math.max(HOLDING_LIMIT, (amount / valueOf(chosen)) * LIMIT_ROOM)) };
   }
   // Every share that is large enough is in. The rest join only if they are needed.
-  return room >= amount ? { chosen, limit: wholeLimit } : { chosen: pool, limit: wholeLimit };
+  return { chosen: valueOf(usable) * MOST_OF_ONE >= amount ? usable : pool, limit: wholeLimit };
+}
+
+/** The first shares in line that are worth enough together. A larger one further back takes the smallest one's place only if it must. */
+function coverWith(usable: readonly RankedShare[], count: number, value: number): readonly RankedShare[] | null {
+  let chosen = usable.slice(0, count);
+  for (const next of usable.slice(count)) {
+    if (valueOf(chosen) >= value) break;
+    const smallest = chosen.reduce((least, each) => (each.value < least.value ? each : least));
+    if (next.value > smallest.value) chosen = [...chosen.filter((each) => each !== smallest), next];
+  }
+  return valueOf(chosen) >= value ? chosen : null;
 }
 
 /** The limit once every share is in. It rises with the amount, until selling everything sells all of each. */
