@@ -4,6 +4,9 @@
 - **Trends, in Insights.** Once a week, your own Claude writes what has been building over the past one to three months: the economy, tech and AI, crypto, and why your shares have been moving. The first one each month looks back 6 to 12 months, and adds signs such as the money supply and a few new trends to look into. It says what would prove each big trend wrong, and later marks how its own ideas went. It stays there to read at any time.
 - If you already use Insights, your task in Claude needs the new words. Help, Insights says how.
 
+## 0.26.1
+- **Fixed: an update could sit on “Getting update” without a word.** The app now notices a new version it had lost touch with, and a download that stalls is dropped and tried again. If an update is slow or doesn’t take over, Home says so and what to do.
+
 ## 0.26.0
 - **Indicators, at the bottom of Home.** Add market levels such as the S&P 500 (^GSPC) or ^VIX, put them in your own order, and tap one for its graph. They need a free key from Financial Modeling Prep, whose free plan has nine indexes with one level a day, so there’s no graph within the day. They never count in your totals.
 
