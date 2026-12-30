@@ -124,6 +124,8 @@ it('asks for the user’s cash rules, and keeps them', async () => {
   await user.type(screen.getByLabelText('What I take out each month, $'), '1,000');
   await user.click(screen.getByRole('button', { name: 'Save' }));
   expect(choices.get().cashGoals).toEqual({ percent: 30, monthlyOut: 1000, months: 6 });
+  await user.click(screen.getByRole('button', { name: 'Change my cash rules' }));
+  await user.click(screen.getByRole('button', { name: 'Cancel' }));
   // The demo's $2,500 is well under six months of that.
   expect(screen.getByText(/^Sell/, { selector: 'div' })).toBeTruthy();
   act(() => choices.change({ cashGoals: before }));

@@ -1,4 +1,6 @@
-.callLabel { font-size: 14px; color: var(--muted); }
+.callLabel { display: flex; align-items: center; justify-content: space-between; font-size: 14px; color: var(--muted); }
+/* Small to look at, but still tall enough to tap. */
+.callLabel button { min-height: 44px; margin: -12px -16px -12px 0; padding: 0 16px; color: var(--accent); font-size: 15px; font-weight: 600; }
 .call { margin-bottom: 4px; font: 700 34px/1.15 var(--heading); }
 .call[data-side='sell'], .amount[data-side='sell'] b { color: var(--sell); }
 .call[data-side='buy'], .amount[data-side='buy'] b { color: var(--buy); }

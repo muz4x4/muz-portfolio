@@ -32,7 +32,7 @@ One word for one idea. Use these words in code, tests and comments. The types ar
 | **lean** | How far a trade plan moves a share from its even part: twice as much at 1, half at −1. |
 | **even part** | What a share would get of an amount split by value alone. |
 | **settling** | Too soon after a big move to sell, or to buy. |
-| **cash goals** | How much cash the user likes to keep, and what they take out. On screen: "My cash rules". |
+| **cash goals** | How much cash the user likes to keep, and what they take out. On screen: "your cash rules". |
 | **cash check** | The balance the user typed, set against the cash record, with how recent the broker's file is. |
 | **statement** | IG's daily PDF: the trades, payments, cash and holdings of one day. |
 | **sold stock** | A stock once held and since sold completely. Listed on Home as No longer held. |

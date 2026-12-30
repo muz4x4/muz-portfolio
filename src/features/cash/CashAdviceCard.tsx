@@ -25,9 +25,12 @@ export function CashAdviceCard({ shares, cash, isPriceMissing, onShow }: Pick<Pl
   const advice = cash === null || isPriceMissing ? null : adviseOnCash(shares, cash, cashGoals);
   return (
     <Card>
+      <div className={styles.callLabel}>
+        <span>By your cash rules</span>
+        <button type="button" aria-label="Change my cash rules" onClick={() => setIsEditing(true)}>Change</button>
+      </div>
       {advice ? (
         <>
-          <div className={styles.callLabel}>By your cash rules</div>
           <div className={styles.call} data-side={advice.call.split('-')[0]}>{CALLS[advice.call]}</div>
           <p>{describeAdvice(advice, cashGoals, isHidden)}</p>
           <details className={styles.how}>
@@ -37,12 +40,11 @@ export function CashAdviceCard({ shares, cash, isPriceMissing, onShow }: Pick<Pl
           </details>
         </>
       ) : <p>{cash === null ? 'Set your cash first, on the Cash screen.' : 'This needs a price for every share, and its history.'}</p>}
-      <div className={styles.buttons}>
-        {advice && advice.amount > 0 && (
+      {advice && advice.amount > 0 && (
+        <div className={styles.buttons}>
           <Button look="light" onClick={() => onShow({ side: advice.call.startsWith('sell') ? 'sell' : 'buy', amount: advice.amount })}>Show which shares</Button>
-        )}
-        <Button look="raised" onClick={() => setIsEditing(true)}>My cash rules</Button>
-      </div>
+        </div>
+      )}
     </Card>
   );
 }
