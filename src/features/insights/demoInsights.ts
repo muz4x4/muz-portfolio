@@ -35,7 +35,7 @@ export function demoInsights({ holdings }: PortfolioSummary, watching: InsightWa
       { title: 'Interest rates stayed the same', when: null, link: null, more: 'It says what happened and how it could affect what you hold.' },
     ],
     comingUp: [{ title: `${first?.name ?? 'A company'} reports its profit`, when: 'Thu 7 am', link: null, more: 'It says why the date matters to you.' }],
-    // Few people have this part, so the demo doesn't promise it.
-    emails: null,
+    // Few people have these, so the demo doesn't promise them.
+    sections: [],
   };
 }

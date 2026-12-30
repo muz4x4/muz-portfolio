@@ -107,7 +107,7 @@ export function recentHeadlines(news: readonly Headline[], nowSeconds: number, m
 
 /** Puts the figures beside the words an assistant wrote, in the layout that `domain/insights.ts` reads. */
 export function joinWords(words: unknown, figures: Figures, written: Date): Record<string, unknown> {
-  const { summary, movers, news, comingUp, emails } = words as Record<string, unknown>;
+  const { summary, movers, news, comingUp, sections } = words as Record<string, unknown>;
   if (!Array.isArray(movers)) throw new Error('movers must be a list');
   const { market, holdingsAsOf, shares, markets, held, watching } = figures;
   const told = (movers as Record<string, unknown>[]).map(({ symbol, reason, more, link }) => {
@@ -120,13 +120,31 @@ export function joinWords(words: unknown, figures: Figures, written: Date): Reco
   return {
     written: `${written.toISOString().slice(0, 19)}Z`, market, holdingsAsOf, shares, summary, markets, movers: told,
     others: held.filter(({ symbol }) => !isTold.has(symbol)).map(({ symbol, percent, change }) => ({ symbol, percent, change })),
-    watching, news, comingUp, ...(emails == null ? {} : { emails: withPlainLinks(emails) }),
+    watching, news, comingUp, ...(sections == null ? {} : { sections: withPlainLinks(sections, written) }),
   };
 }
 
-/** A link in an email often ends in a code that signs in whoever has it, so everything after the page's own address goes. */
-function withPlainLinks(emails: unknown): unknown {
-  return JSON.parse(JSON.stringify(emails), (key, value: unknown) => (key === 'url' && typeof value === 'string' ? value.replace(/[?#].*$/su, '') : value));
+/** The first moment that X counts from, in milliseconds. A post's number holds its time above its last 22 bits. */
+const X_STARTS = 1_288_834_974_657;
+/** Search finds posts of any age, and its results don't say when. */
+const OLDEST_POST = 36 * 3_600_000;
+
+/**
+ * A link in an email often ends in a code that signs in whoever has it, so everything after the page's own
+ * address goes. Throws for a post on X that is too old, or whose link isn't to one post.
+ */
+function withPlainLinks(sections: unknown, now: Date): unknown {
+  return JSON.parse(JSON.stringify(sections), (key, value: unknown) => {
+    if (key !== 'url' || typeof value !== 'string') return value;
+    const url = value.replace(/[?#].*$/su, '');
+    if (/^https:\/\/([\w-]+\.)?(x|twitter)\.com(\/|$)/i.test(url)) {
+      const post = /\/status\/(\d+)$/.exec(url)?.[1];
+      if (post === undefined) throw new Error(`${url} isn’t a link to one post on X`);
+      const age = now.getTime() - (Number(BigInt(post) >> 22n) + X_STARTS);
+      if (age > OLDEST_POST) throw new Error(`${url} was posted ${Math.round(age / 3_600_000)} hours ago, which is too old`);
+    }
+    return url;
+  });
 }
 
 /** Such as −0.3%, with a real minus sign, for the words the app shows as they are. */

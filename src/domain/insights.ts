@@ -47,6 +47,12 @@ export interface InsightMover extends Omit<InsightMove, 'change'> {
   link: InsightLink | null;
 }
 
+/** A part with a heading of its own. */
+export interface InsightSection {
+  title: string;
+  stories: InsightStory[];
+}
+
 /** One market summary, written by an assistant the user has chosen. */
 export interface Insights {
   writtenAt: Timestamp;
@@ -65,8 +71,8 @@ export interface Insights {
   watching: InsightWatched[];
   news: InsightStory[];
   comingUp: InsightStory[];
-  /** What mattered in one sender's emails. Null for the many people who don't ask for it. */
-  emails: { from: string; stories: InsightStory[] } | null;
+  /** Extra parts that only some tasks write, such as one on a newsletter's emails. */
+  sections: InsightSection[];
 }
 
 /** Raise it when the contents change, because rows can wait in the sheet across an update. */
@@ -142,7 +148,7 @@ function readContents(value: unknown): Insights {
     watching: list(all['watching'] ?? [], 'watching', readWatched),
     news: list(all['news'], 'news', readStory),
     comingUp: list(all['comingUp'], 'comingUp', readStory),
-    emails: all['emails'] == null ? null : readEmails(record(all['emails'], 'emails')),
+    sections: list(all['sections'] ?? [], 'sections', readSection),
   };
   checkSums(insights);
   return insights;
@@ -192,8 +198,8 @@ function readStory(item: Record<string, unknown>, at: string): InsightStory {
   };
 }
 
-function readEmails({ from, stories }: Record<string, unknown>): Insights['emails'] {
-  return { from: text(from, 'emails.from', 40), stories: list(stories, 'emails.stories', readStory) };
+function readSection({ title, stories }: Record<string, unknown>, at: string): InsightSection {
+  return { title: text(title, `${at}.title`, 40), stories: list(stories, `${at}.stories`, readStory) };
 }
 
 /** Only an ordinary secure web address, because the user will tap it. */

@@ -7,6 +7,7 @@
 .page { padding: 0 12px; display: grid; gap: 10px; font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
 .page section { border-radius: 22px; background: var(--card); padding: 14px 16px; }
 .page section:has(h2) { padding-bottom: 4px; }
+.page section:has(> .extra) { padding-block: 5px; }
 .page h2 { font-size: 19px; margin-bottom: 6px; }
 .page footer { padding: 4px 8px; text-align: center; }
 .age { text-align: center; }
@@ -17,8 +18,11 @@
 .more { border-top: 1px solid var(--card-raised); }
 .more summary { min-height: 48px; padding: 8px 0; display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; }
 .more summary::-webkit-details-marker { display: none; }
-.more svg { flex: none; color: var(--muted); }
-.more[open] svg { rotate: 90deg; }
+.extra > summary { min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; }
+.extra > summary::-webkit-details-marker { display: none; }
+.extra h2 { flex: 1; margin: 0; }
+.more svg, .extra svg { flex: none; color: var(--muted); }
+.more[open] > summary svg, .extra[open] > summary > svg { rotate: 90deg; }
 .line { flex: 1; min-width: 0; display: grid; }
 .name { display: flex; justify-content: space-between; gap: 12px; font-weight: 700; }
 .name[data-plain='true'] { font-weight: 500; }

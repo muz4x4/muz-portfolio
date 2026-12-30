@@ -77,16 +77,21 @@ it('shows everything closed, as plain text, with links that tell the site nothin
   cleanup();
 });
 
-it('shows a part about emails only to someone who has one', async () => {
+it('shows extra parts only to someone who has them, folded away', async () => {
   const value = JSON.parse(example) as object;
   await open('insights', [toInsightsRow(value)]);
   await screen.findByText('Biggest moves');
-  expect(screen.queryByText(/^From /)).toBeNull();
+  expect(screen.queryByRole('heading', { name: 'Demo Letter' })).toBeNull();
   cleanup();
-  const emails = { from: 'Demo Letter', stories: [{ title: 'A point from an email', more: 'More about it.', link: { title: 'Read the post', url: 'https://www.example.com/post' } }] };
-  await open('insights', [toInsightsRow({ ...value, written: '2026-01-31T22:20:00Z', emails })]);
-  expect(await screen.findByRole('heading', { name: 'From Demo Letter' })).toBeTruthy();
-  expect(screen.getByText('Read the post', { exact: false }).closest('a')?.href).toBe('https://www.example.com/post');
+  const sections = [
+    { title: 'Demo Letter', stories: [{ title: 'A point from an email', more: 'More about it.', link: { title: 'Read the post', url: 'https://www.example.com/post' } }] },
+    { title: 'Nothing today', stories: [] },
+  ];
+  await open('insights', [toInsightsRow({ ...value, written: '2026-01-31T22:20:00Z', sections })]);
+  const part = (await screen.findByRole('heading', { name: 'Demo Letter' })).closest('details');
+  expect(part?.open).toBe(false);
+  expect(within(part as HTMLElement).getByText('Read the post', { exact: false }).closest('a')?.href).toBe('https://www.example.com/post');
+  expect(screen.queryByText('Nothing today')).toBeNull();
   cleanup();
 });
 
