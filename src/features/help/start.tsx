@@ -35,6 +35,7 @@ export const features: HelpSection = {
       <ul className={styles.points}>
         <li>Live US stock, Bitcoin, gold and exchange rate prices</li>
         <li>A watchlist, apart from what you hold</li>
+        <li>Indicators: market levels such as the S&amp;P 500 at the bottom of Home, each with its graph</li>
         <li>Graphs of your portfolio, your profit, your cash and each stock</li>
         <li>Any number of assets, each with its own graph, dated valuations and comments</li>
         <li>Total assets, always on Home, with its own graph</li>
