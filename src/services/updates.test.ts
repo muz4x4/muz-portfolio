@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createUpdates, switchBeforeStart } from './updates';
 
 class PretendWorker extends EventTarget {
@@ -28,7 +28,7 @@ beforeEach(() => {
   sessionStorage.clear();
   vi.stubEnv('PROD', true);
   registration = new PretendRegistration();
-  Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: Object.assign(new EventTarget(), { controller: {}, register: async () => registration, getRegistration: async () => registration }) });
+  Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: Object.assign(new EventTarget(), { controller: { postMessage: () => undefined }, register: async () => registration, getRegistration: async () => registration }) });
   fetchVersion = vi.fn(async () => new Response('{"version":"9.9.9"}'));
   vi.stubGlobal('fetch', fetchVersion);
 });
@@ -55,24 +55,24 @@ it('is ready when the download ends, even if the version’s number never arrive
   fetchVersion.mockImplementation(() => new Promise(() => undefined));
   const updates = await start();
   const worker = registration.begin();
-  expect(updates.state.get()).toEqual({ stage: 'downloading', isSlow: false });
+  expect(updates.state.get()).toEqual({ stage: 'downloading', isSlow: false, hasReopened: false });
   finish(worker);
   worker.dispatchEvent(new Event('statechange'));
-  expect(updates.state.get()).toEqual({ stage: 'ready', version: null });
+  expect(updates.state.get()).toEqual({ stage: 'ready', version: null, hasReopened: false });
 });
 
 it('notices a download that ended while the device slept, when no event came', async () => {
   const updates = await start();
   finish(registration.begin());
   await vi.advanceTimersByTimeAsync(5_000);
-  expect(updates.state.get()).toEqual({ stage: 'ready', version: '9.9.9' });
+  expect(updates.state.get()).toEqual({ stage: 'ready', version: '9.9.9', hasReopened: false });
 });
 
 it('says when a download is slow', async () => {
   const updates = await start();
   registration.begin();
   await vi.advanceTimersByTimeAsync(60_000);
-  expect(updates.state.get()).toEqual({ stage: 'downloading', isSlow: true });
+  expect(updates.state.get()).toEqual({ stage: 'downloading', isSlow: true, hasReopened: false });
 });
 
 it('tries a failed download again a few times, and then waits for the next check', async () => {
@@ -141,6 +141,43 @@ it('reopens the app when a download goes nowhere, but only at a quiet moment', a
   expect(reopen).toHaveBeenCalledTimes(1);
 });
 
+describe('when only the worker in use can see that the new version has arrived', () => {
+  const ask = vi.fn((message: { type: string }, ports?: MessagePort[]) => ports?.[0]?.postMessage(message.type === 'IS_ANY_WAITING'));
+  beforeEach(() => {
+    ask.mockClear();
+    vi.useRealTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
+    Object.assign(navigator.serviceWorker, { controller: { postMessage: ask } });
+  });
+  const answered = () => new Promise((resolve) => setImmediate(() => setImmediate(resolve)));
+
+  it('says it is ready, and switches through that worker', async () => {
+    const updates = await start();
+    registration.begin();
+    await vi.advanceTimersByTimeAsync(5_000);
+    await vi.waitFor(async () => { await answered(); expect(updates.state.get().stage).toBe('ready'); });
+    updates.switchNow();
+    expect(ask).toHaveBeenLastCalledWith({ type: 'PASS_ON_SKIP_WAITING' });
+    expect(reopen).not.toHaveBeenCalled();
+    // This page may miss the change too, so it opens afresh anyway.
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(reopen).toHaveBeenCalledTimes(1);
+  });
+});
+
+it('says at once that opening afresh did not help, when the same download is still going', async () => {
+  await start(() => true);
+  registration.begin();
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(reopen).toHaveBeenCalledTimes(1);
+
+  const updates = await start(() => true);
+  expect(updates.state.get()).toEqual({ stage: 'downloading', isSlow: true, hasReopened: true });
+  finish(registration.installing as PretendWorker);
+  await vi.advanceTimersByTimeAsync(5_000);
+  expect(updates.state.get().stage).toBe('ready');
+});
+
 it.each(['a stuck download', 'a stuck switch'])('does not keep reopening by itself for %s', async (problem) => {
   await start(() => true);
   const worker = registration.begin();
@@ -179,14 +216,14 @@ it.each(['finds nothing', 'never answers', 'fails'])('says a published version i
   const result = updates.check();
   await vi.advanceTimersByTimeAsync(10_000);
   expect(await result).toBe('found');
-  expect(updates.state.get()).toEqual({ stage: 'ready', version: '9.9.9' });
+  expect(updates.state.get()).toEqual({ stage: 'ready', version: '9.9.9', hasReopened: false });
   await vi.advanceTimersByTimeAsync(1_000);
   expect(reopen).toHaveBeenCalledTimes(1);
 
   // Opening afresh didn't help. It says so again, and leaves the next step to the user.
   const again = await start(() => true);
   await vi.advanceTimersByTimeAsync(60 * 60_000);
-  expect(again.state.get()).toEqual({ stage: 'ready', version: '9.9.9' });
+  expect(again.state.get()).toEqual({ stage: 'ready', version: '9.9.9', hasReopened: true });
   expect(reopen).toHaveBeenCalledTimes(1);
   expect(registration.unregister).not.toHaveBeenCalled();
 });
@@ -239,5 +276,5 @@ it('still finds a new version when the browser never answers as the app opens', 
   await vi.advanceTimersByTimeAsync(10_000);
   document.dispatchEvent(new Event('visibilitychange'));
   await vi.advanceTimersByTimeAsync(20_000);
-  expect(updates.state.get()).toEqual({ stage: 'ready', version: '9.9.9' });
+  expect(updates.state.get()).toMatchObject({ stage: 'ready', version: '9.9.9' });
 });

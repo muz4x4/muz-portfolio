@@ -16,16 +16,20 @@ async function openSite(before: string) {
   let folder = before;
   let isReleased = false;
   let onlyNumber: string | null = null;
+  let isSavingStuck = false;
   const server = createServer((request, response) => {
     const path = normalize(new URL(request.url ?? '/', 'http://localhost').pathname.replace(BASE, '/'));
     if (onlyNumber && path.endsWith('version.json')) return void response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ version: onlyNumber }));
     const file = join(folder, path === '/' ? 'index.html' : path);
     if (!existsSync(file)) return void response.writeHead(404).end();
+    if (isSavingStuck && path.endsWith('sw.js')) return void response.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-cache' }).end(`${readFileSync(file, 'utf8')}\nCacheStorage.prototype.match = () => new Promise(() => undefined);`);
+    // The real limit is too long to sit through.
+    if (path.endsWith('worker-fetch.js')) return void response.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-cache' }).end(readFileSync(file, 'utf8').replace('GIVE_UP_AFTER = 90_000', 'GIVE_UP_AFTER = 3_000'));
     response.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-cache' });
     response.end(isReleased && path.endsWith('sw.js') ? `${readFileSync(file, 'utf8')}\n// Released` : readFileSync(file));
   });
   await new Promise<void>((resolve) => server.listen(0, 'localhost', resolve));
-  return { address: `http://localhost:${(server.address() as AddressInfo).port}${BASE}`, release: () => { folder = AFTER; isReleased = true; }, publishNumberOnly: (version: string) => { onlyNumber = version; }, close: () => server.close() };
+  return { address: `http://localhost:${(server.address() as AddressInfo).port}${BASE}`, release: () => { folder = AFTER; isReleased = true; isSavingStuck = false; }, releaseStuck: () => { isSavingStuck = true; }, publishNumberOnly: (version: string) => { onlyNumber = version; }, close: () => server.close() };
 }
 
 test('the released version updates to this one by itself, and its data is still there', async ({ page }) => {
@@ -78,6 +82,61 @@ test('an update that never takes over is tried again by opening the app afresh',
     await expect(page.getByRole('button', { name: 'Switching…' })).toBeDisabled();
     await expect(page.getByRole('button', { name: 'Check for a new version' })).toBeVisible({ timeout: 15_000 });
     expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting ?? null)).toBeNull();
+  } finally {
+    site.close();
+  }
+});
+
+test('a download that stalls while saving is dropped, so the next version can arrive', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.context().route((url) => url.hostname !== 'localhost', (route) => route.abort());
+  const site = await openSite(AFTER);
+  try {
+    await page.goto(site.address);
+    await page.getByRole('button', { name: /Do it later/ }).click();
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await page.evaluate(() => { location.hash = '#/settings'; });
+    await page.reload();
+    site.releaseStuck();
+    await page.getByRole('button', { name: 'Check for a new version' }).click();
+    await expect(page.getByText(/Getting a new version/)).toBeVisible();
+    // A newer version comes out while the older one is still stuck.
+    site.release();
+    const opened = page.waitForEvent('load', { timeout: 40_000 });
+    await opened;
+    await expect(page.getByRole('button', { name: 'Check for a new version' })).toBeVisible();
+    const held = await page.evaluate(async () => { const found = await navigator.serviceWorker.getRegistration(); return [found?.installing ?? null, found?.waiting ?? null]; });
+    expect(held).toEqual([null, null]);
+  } finally {
+    site.close();
+  }
+});
+
+test('a version that arrived without the page noticing is switched to through the worker in use', async ({ page }) => {
+  await page.context().route((url) => url.hostname !== 'localhost', (route) => route.abort());
+  // The page goes on seeing a download, as an iPhone did.
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('muz-portfolio:reopened-at')) return;
+    const worker = Object.assign(new EventTarget(), { state: 'installing' });
+    const read = Object.getOwnPropertyDescriptor(ServiceWorkerRegistration.prototype, 'waiting')?.get;
+    Object.defineProperty(ServiceWorkerRegistration.prototype, 'installing', { get(this: ServiceWorkerRegistration) { return read?.call(this) ? worker : null; } });
+    Object.defineProperty(ServiceWorkerRegistration.prototype, 'waiting', { get: () => null });
+  });
+  const site = await openSite(AFTER);
+  try {
+    await page.goto(site.address);
+    await page.getByRole('button', { name: /Do it later/ }).click();
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await page.evaluate(() => { location.hash = '#/settings'; });
+    await page.reload();
+    site.release();
+    await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())?.update(); });
+    await page.waitForTimeout(1_000);
+    const opened = page.waitForEvent('load', { timeout: 20_000 });
+    await page.getByRole('button', { name: 'Check for a new version' }).click();
+    await opened;
+    await expect(page.getByRole('button', { name: 'Check for a new version' })).toBeVisible();
+    expect(await page.evaluate(() => sessionStorage.getItem('muz-portfolio:reopened-at'))).toBeNull();
   } finally {
     site.close();
   }
