@@ -19,6 +19,8 @@ export * from './companyName';
 export * from './insights';
 export * from './insightsAbout';
 export * from './insightsSchedule';
+export * from './trends';
+export type { InsightLink } from './writtenValues';
 export * from './instrument';
 export * from './knownIndicators';
 export * from './knownInstruments';

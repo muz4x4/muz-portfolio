@@ -13,6 +13,15 @@ export const insights: HelpSection = {
         <p>To see one now, open the demo from Settings and tap Insights at the top of Home. Your own Insights button shows there once you’ve set it up.</p>
       </Illustrated>
     )],
+    ['Trends', (
+      <Illustrated name="trends" label="Trends: the big picture, and why each share has been moving">
+        <p>At the top of Insights, tap Trends. It looks past one day. Claude writes it on its first run after the US market closes on Friday, and it stays there to read at any time, offline too.</p>
+        <p><strong>Every week:</strong> the economy, tech and AI, and crypto, and why your shares that moved most have been rising or falling.</p>
+        <p><strong>First weekend of the month:</strong> a longer look over 6 to 12 months. It covers all your shares, up to 20. It adds signs in the background, such as the money supply, and up to three new trends to look into.</p>
+        <p>Each big trend says what would prove it wrong. Each new idea is checked a month later against the US market, by its price, and the ones that failed stay on the page for a year.</p>
+        <p>If you set up Insights before version 0.28.0, your task needs the new words. In Insights settings, tap Show the steps again, then See the words. Copy only the part between the lines, and use it to replace the instructions of your task in Claude.</p>
+      </Illustrated>
+    )],
     ['How it works', (
       <ol className={styles.points}>
         <li>While you use it, the app keeps a plain list of what you hold and watch in your Google Drive.</li>
@@ -57,10 +66,10 @@ export const insights: HelpSection = {
       <>
         <p>You choose. The setup suggests two times for where you live: one while the US market is still open, and one after it closes. In Brisbane that’s 4:15 and 7:15 am, from Tuesday to Saturday. The US changes its clocks in March and November, so the second time is late enough all year.</p>
         <p>To change the times later, send Claude this in a new chat, with your own times: “{CHANGE_TIMES}”</p>
-        <p>The schedule writes nothing on a US public holiday, so the last one stays, with its date. Each run uses some of your Claude allowance, whether you read it or not, so fewer times cost less.</p>
+        <p>The schedule writes nothing on a US public holiday, so the last one stays, with its date. Trends still come that weekend. Each run uses some of your Claude allowance, whether you read it or not, so fewer times cost less.</p>
       </>
     )],
-    ['How far to trust it', 'Claude writes it from news pages, so it can be wrong. The app refuses one whose figures don’t add up, but it can’t check the prices or the reasons. It uses what you held when you last opened this app, and says when that was. It isn’t financial advice.'],
+    ['How far to trust it', 'Claude writes it from news pages, so it can be wrong. The app refuses one whose figures don’t add up, but it can’t check the prices or the reasons. News finds a neat reason for every trend, often a wrong one. It uses what you held when you last opened this app, and says when that was. It isn’t financial advice.'],
     ['Who can read it', 'The sheet and your guide aren’t locked. Google, and anything you let into your Drive, can see which stocks you hold, what they’ve gained or lost, and what you watch. To stop, delete the task in Claude, turn off Show Insights on Home, and delete the sheet in your Drive.'],
   ],
 };

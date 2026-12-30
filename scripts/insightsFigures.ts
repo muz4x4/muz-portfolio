@@ -156,7 +156,7 @@ export function inWords(price: number, currency: string): string {
   return currency === HOME ? `$${amount}` : currency === 'USD' ? `US$${amount}` : `${currency} ${amount}`;
 }
 
-function round(value: number, digits: number): number {
+export function round(value: number, digits: number): number {
   const scale = 10 ** digits;
   // Adding 0 turns −0 into 0.
   return Math.round(value * scale) / scale + 0;

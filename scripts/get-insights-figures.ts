@@ -9,48 +9,21 @@
  * The prices and headlines come from Yahoo. It needs no account, but nobody promises that this keeps working.
  */
 import { writeFile } from 'node:fs/promises';
-import { expectedSession, followedFrom, percentInWords, recentHeadlines, workOut, type Figures, type Headline, type Price } from './insightsFigures.ts';
-
-interface Chart {
-  meta: {
-    currency: string;
-    regularMarketPrice: number;
-    regularMarketTime: number;
-    exchangeTimezoneName: string;
-    currentTradingPeriod: { regular: { start: number; end: number } };
-  };
-  timestamp: number[];
-  indicators: { quote: [{ close: (number | null)[] }] };
-}
+import { expectedSession, followedFrom, percentInWords, recentHeadlines, workOut, type Figures, type Price } from './insightsFigures.ts';
+import { coinSymbol, headlinesOn, isRate, priceChart, yahooSymbol, type Chart } from './yahoo.ts';
 
 const DAY = 86_400;
 /** A price this old during trading hours means that the market is closed for the day. */
 const QUIET = 1_800;
 const NEW_YORK = 'America/New_York';
 const dayIn = (timeZone: string, seconds: number) => new Date(seconds * 1000).toLocaleDateString('en-CA', { timeZone });
-const isRate = (symbol: string) => symbol.includes('/');
 
-async function yahoo(path: string): Promise<unknown> {
-  const response = await fetch(`https://query1.finance.yahoo.com/${path}`, { headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(20_000) });
-  if (!response.ok) throw new Error(`Yahoo answered ${response.status}`);
-  return response.json();
-}
-
-async function chart(symbol: string, interval: '1d' | '1h'): Promise<Chart> {
-  const { chart: { result } } = await yahoo(`v8/finance/chart/${encodeURIComponent(symbol)}?range=5d&interval=${interval}`) as { chart: { result: [Chart] } };
-  return result[0];
-}
+const chart = (symbol: string, interval: '1d' | '1h') => priceChart(symbol, '5d', interval);
 
 function closesBefore({ timestamp, indicators }: Chart, isBefore: (seconds: number) => boolean): number {
   const close = indicators.quote[0].close.findLast((value, index) => value !== null && isBefore(timestamp[index] ?? Infinity));
   if (close == null) throw new Error('no earlier price');
   return close;
-}
-
-/** Yahoo writes a share class with a dash, and an exchange rate without its slash. */
-function yahooSymbol(symbol: string): string {
-  if (isRate(symbol)) return `${symbol.replace('/', '')}=X`;
-  return /\.[A-Z]$/.test(symbol) ? symbol.replace('.', '-') : symbol;
 }
 
 async function stockPrice(symbol: string): Promise<Price & { day: string }> {
@@ -61,8 +34,7 @@ async function stockPrice(symbol: string): Promise<Price & { day: string }> {
 }
 
 async function coinPrice(symbol: string): Promise<Price> {
-  // Gold is a coin in the app. This one stands for an ounce of it, and trades all day.
-  const found = await chart(`${symbol === 'XAU' ? 'PAXG' : symbol}-USD`, '1h');
+  const found = await chart(coinSymbol(symbol), '1h');
   const { currency, regularMarketPrice, regularMarketTime } = found.meta;
   // Each time is when the hour starts, and its price is when the hour ends.
   return { currency, now: regularMarketPrice, before: closesBefore(found, (seconds) => seconds + 3_600 <= regularMarketTime - DAY) };
@@ -131,8 +103,7 @@ console.log('Headlines, in UTC:');
 const headlines = await Promise.all([...topics, '^GSPC'].map(async (topic) => {
   const name = topic === '^GSPC' ? 'The market' : topic;
   try {
-    const { news } = await yahoo(`v1/finance/search?q=${encodeURIComponent(topic)}&newsCount=10&quotesCount=0`) as { news: Headline[] };
-    return [`${name}:`, ...recentHeadlines(news, now, 8)];
+    return [`${name}:`, ...recentHeadlines(await headlinesOn(topic), now, 8)];
   } catch {
     return [`${name}: none could be read`];
   }

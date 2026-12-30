@@ -9,6 +9,7 @@ import { go, goBack } from '../router';
 import styles from './insights.module.css';
 import { lastColumn, More, Moved, StoryLink, StoryList, WATCHING } from './insightsParts';
 import { isBehind, isOld } from './insightsText';
+import { InsightsTabs } from './InsightsTabs';
 import { useDemoInsights } from './useDemoInsights';
 
 /** The newest market summary. Short, with more under each line for anyone who wants it. */
@@ -19,7 +20,7 @@ export function InsightsScreen() {
 
 function DemoInsights() {
   const insights = useDemoInsights();
-  return <><Header insights={insights} /><Page insights={insights} /><Actions><GuideButton /></Actions></>;
+  return <><Header insights={insights} /><InsightsTabs shown="insights" /><Page insights={insights} /><Actions><GuideButton /></Actions></>;
 }
 
 function RealInsights() {
@@ -51,6 +52,7 @@ function RealInsights() {
   return (
     <>
       <Header insights={latest} />
+      <InsightsTabs shown="insights" />
       <div role="status">{isLooking && <Note>Looking for a newer one…</Note>}</div>
       <DriveProblem problem={problem} />
       {askedAt !== null && <Waiting />}

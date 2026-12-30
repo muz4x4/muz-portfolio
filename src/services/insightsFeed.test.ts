@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { toInsightsRow } from '../domain';
+import { toInsightsRow, toTrendsRow } from '../domain';
 import { createMemorySettings } from '../storage';
 import { createChoices } from './choices';
 import type { SheetRows } from './driveSheet';
@@ -135,4 +135,23 @@ it('keeps what the user wants in one text file, and removes it when they want th
   expect(phone.wishes.write.mock.lastCall?.[0]).toHaveLength(1_000);
   await phone.feed.saveWishes('  ');
   expect(phone.wishes.remove).toHaveBeenCalledTimes(1);
+});
+
+it('keeps the trends long after their rows are written over, and is new again when they come', async () => {
+  const trends = toTrendsRow({ kind: 'month', written: '2026-01-06T20:30:00Z', summary: 'Made up.', markets: [], topics: [], shares: [] });
+  const sheet = { rows: [rowAt('2026-01-06T20:00:00Z')] };
+  const phone = await app(sheet);
+  await phone.feed.check();
+  phone.feed.markRead();
+  sheet.rows.push(trends);
+  await phone.feed.check();
+  expect(phone.feed.state.get()).toMatchObject({ isRead: false, trends: { newest: { kind: 'month' } } });
+  phone.feed.markRead();
+
+  sheet.rows = [rowAt('2026-01-06T20:00:00Z')];
+  const reopened = await app(sheet, phone.settings);
+  await reopened.feed.check();
+  expect(reopened.feed.state.get()).toMatchObject({ isRead: true, trends: { newest: { kind: 'month' } } });
+  reopened.driveState.set({ ...reopened.driveState.get(), stage: 'off' });
+  expect(reopened.feed.state.get().trends).toBeNull();
 });

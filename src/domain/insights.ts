@@ -1,4 +1,6 @@
 import type { Timestamp } from './types';
+// The scripts run this file without a build, so it needs the ending.
+import { list, moment, number, PARAGRAPH, readLink, record, text, webAddress, type InsightLink } from './writtenValues.ts';
 
 /** The headings of the Insights sheet, in order. */
 export const INSIGHTS_COLUMNS = ['version', 'key', 'contents'] as const;
@@ -13,12 +15,6 @@ export interface InsightStory {
   when: string | null;
   more: string;
   link: InsightLink | null;
-}
-
-export interface InsightLink {
-  /** Who published it. */
-  title: string;
-  url: string;
 }
 
 /** A stock's move that day, in the home currency. */
@@ -78,13 +74,9 @@ export interface Insights {
 /** Raise it when the contents change, because rows can wait in the sheet across an update. */
 const VERSION = '1';
 /** Google Sheets allows 50,000 characters in a cell. */
-const MOST_CHARACTERS = 50_000;
-const MOST_ITEMS = 60;
-const LINE = 160;
-const PARAGRAPH = 1_200;
+export const MOST_CHARACTERS = 50_000;
 /** A clock may be a little fast, but one far ahead would hide every later summary. */
-const CLOCK_SLACK = 10 * 60_000;
-const DATE_TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?Z$/;
+export const CLOCK_SLACK = 10 * 60_000;
 
 /**
  * Reads a row of the sheet, or throws an error that says what is wrong with it. Its words come from news
@@ -202,25 +194,6 @@ function readSection({ title, stories }: Record<string, unknown>, at: string): I
   return { title: text(title, `${at}.title`, 40), stories: list(stories, `${at}.stories`, readStory) };
 }
 
-/** Only an ordinary secure web address, because the user will tap it. */
-function readLink(value: unknown, at: string): InsightLink | null {
-  if (value == null) return null;
-  const link = record(value, at);
-  const title = text(link['title'], `${at}.title`, 60);
-  const url = webAddress(text(link['url'], `${at}.url`, 2_000));
-  if (url === null) throw new Error(`${at}.url must be an https address`);
-  return { title, url };
-}
-
-function webAddress(address: string): string | null {
-  try {
-    const { protocol, username, password, hostname, href } = new URL(address);
-    return protocol === 'https:' && username === '' && password === '' && hostname.includes('.') ? href : null;
-  } catch {
-    return null;
-  }
-}
-
 /** Where Claude lists the user's scheduled tasks. */
 export const CLAUDE_TASKS = 'https://claude.ai/code/routines';
 
@@ -230,32 +203,4 @@ export function claudeAddress(address: string): string | null {
   if (url === null) return null;
   const { host, origin, pathname } = new URL(url);
   return host === 'claude.ai' && pathname !== '/' && url.length <= 300 ? `${origin}${pathname}` : null;
-}
-
-function record(value: unknown, at: string): Record<string, unknown> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new Error(`${at} must be an object`);
-  return value as Record<string, unknown>;
-}
-
-function list<T>(value: unknown, at: string, read: (item: Record<string, unknown>, at: string) => T): T[] {
-  if (!Array.isArray(value) || value.length > MOST_ITEMS) throw new Error(`${at} must be a list of at most ${MOST_ITEMS}`);
-  return value.map((item, index) => read(record(item, `${at}[${index}]`), `${at}[${index}]`));
-}
-
-function number(value: unknown, at: string): number {
-  if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error(`${at} must be a number`);
-  return value;
-}
-
-function text(value: unknown, at: string, most = LINE): string {
-  if (typeof value !== 'string' || value.trim() === '' || value.length > most) throw new Error(`${at} must be text of 1 to ${most} characters`);
-  // Marks that turn text around could make a line read as something else.
-  if (/[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(value.replaceAll('\n', ''))) throw new Error(`${at} has characters that can’t be shown`);
-  return value.trim();
-}
-
-function moment(value: unknown, at: string): Timestamp {
-  const time = typeof value === 'string' && DATE_TIME.test(value) ? Date.parse(value) : Number.NaN;
-  if (Number.isNaN(time)) throw new Error(`${at} must be a UTC time such as 2026-01-31T21:15:00Z`);
-  return time;
 }

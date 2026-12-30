@@ -45,7 +45,8 @@ Agreed with the owner on 27 December 2026. Sections below describe the whole app
 21. **0.24.0:** extra parts in Insights, such as a newsletter's emails, for a task that writes them (owner, 30 December 2026; `docs/screens.md`).
 22. **0.25.0:** Insights on a stock's graph, and Value or Price for shares (owner, 31 December 2026; `docs/screens.md`).
 23. **0.26.0:** Indicators, market indexes at the bottom of Home (owner, 31 December 2026; `docs/screens.md`).
-24. **Later:** help with raising cash, and pairs trading.
+24. **0.28.0:** Trends in Insights, weekly and monthly (owner, 31 December 2026; `docs/screens.md`).
+25. **Later:** help with raising cash, and pairs trading.
 
 ## 2. Screens
 **Read [docs/screens.md](docs/screens.md) before changing a screen.** It holds every design decision and why. The ones that apply everywhere:
@@ -96,7 +97,7 @@ No company should need to know more about a user than a phone number and email a
 3. Price requests carry ticker symbols only. A search sends what the user types, or one company name from a file, and nothing else. Never send units, values, costs, names or any identity.
 4. All data stays on the device, except the encrypted backup. **Three agreed exceptions** (owner, 29 and 30 December 2026), all off until the user turns them on. The first is the statement inbox, a Google Sheet that isn't encrypted, made only if the user asks for it, with a warning on its screen. Only the user can turn on loading from it (section 4). VERIFIED 29 December 2026: an assistant's Google connection can add rows to it, and the app reads them.
    The second is the summary for an assistant: `Portfolio summary.txt` in the app's Drive folder, with what is held, cash, profit and the watchlist in plain words (`summaryText.ts`). It never holds assets, trades, notes, broker references, keys or the passphrase, and a test checks that. `sharedSummary.ts` writes it after a sync, when the data has changed or an hour has passed, and bins it when turned off. The choice goes to the user's other devices, but restoring a backup never turns it on. VERIFIED 30 December 2026: an assistant's Google connection can read it in real Drive.
-   The third is the `Insights` sheet, where the user's own assistant leaves a market summary that names their stocks, what they gained or lost, and what they watch. The app only reads it. Beside it, `Insights wishes.txt` holds what the user typed about what they want. The sheet's words come from news pages, so `openInsightsRow` takes them as plain text, refuses a row with any fault whole, and allows only https links. Nothing in it reaches the user's data.
+   The third is the `Insights` sheet, where the user's own assistant leaves a market summary that names their stocks, what they gained or lost, and what they watch, and the trends in what they hold. The app only reads it. Beside it, `Insights wishes.txt` holds what the user typed about what they want. The sheet's words come from news pages, so `openInsightsRow` takes them as plain text, refuses a row with any fault whole, and allows only https links. Nothing in it reaches the user's data.
 5. API keys are typed into Settings on each device. They are never in the repo, the logs, an import file or a backup.
 
 What this cannot hide:
@@ -285,7 +286,7 @@ This covers code, tests, comments, commit messages, branch names, pull requests,
 - `src/`: the app. Section 8 says what each folder is for.
 - `docs/`: the glossary, and the details of the screens, loading files, data sources, and backup and sync.
 - `CHANGELOG.md`: what each version changed, for users.
-- `scripts/`: the personal-data check, the readers an assistant runs (`read-statement.ts`, `get-insights-figures.ts`, `check-insights.ts`), the licence list made by the build, and the help's pictures.
+- `scripts/`: the personal-data check, the readers an assistant runs (`read-statement.ts`, `get-insights-figures.ts`, `check-insights.ts`, and `trend-steps.ts`, `get-trend-figures.ts` and `check-trends.ts` for Trends), the licence list made by the build, and the help's pictures.
 - `.github/workflows/checks.yml`: the checks on every pull request, and the release when `main` changes. `browser.yml` beside it runs the browser tests, fast or full.
 - `e2e/`: the tests that use real browsers.
 - `tests/api-test.html`: browser test page for Finnhub, Coinbase, CoinGecko, Frankfurter and Twelve Data.
