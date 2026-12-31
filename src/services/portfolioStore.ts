@@ -3,7 +3,7 @@ import {
   restoreEverywhere, saveAsset, saveSplit, saveValuation, saveTrade, snoozeReminder, typeCash,
   type Asset, type CashEntry, type Clash, type EditResult, type Instrument, type Portfolio, type StockSplit, type Timestamp, type Trade, type UserData, type Valuation,
 } from '../domain';
-import { SaveRefusedError, type PortfolioRepository, type PortfolioState } from '../storage';
+import { SaveRefusedError, StuckSaveError, type PortfolioRepository, type PortfolioState } from '../storage';
 import { createStore, type Store } from './store';
 
 const MOST_STEPS = 50;
@@ -95,7 +95,7 @@ export function createPortfolioStore(
         store.set(next);
         return null;
       } catch (error) {
-        const problem = error instanceof SaveRefusedError ? error.message : NOT_SAVED;
+        const problem = error instanceof SaveRefusedError || error instanceof StuckSaveError ? error.message : NOT_SAVED;
         saveProblem.set(problem);
         return problem;
       }

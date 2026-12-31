@@ -1,5 +1,10 @@
 # Changes
 
+## 0.37.1
+- **A stuck sync now ends by itself.** On an iPad, a save to the device never finished. Google Drive kept showing “Sync problem” and “AbortError”, and new versions waited for ever. The app now stops waiting after 15 seconds, says to close it fully and open it again, and lets updates through.
+- **The same goes for your own changes.** If the device doesn’t confirm a save, the app says so, instead of saying nothing.
+- **A save that the device cuts short is tried again by itself.** If it still fails, the app says so in plain words.
+
 ## 0.35.0
 - **The app opens on 1D every time,** and goes back to it when you return after half an hour. On any other time range, a yellow label under your total says so, such as “past 5 days, not today”.
 - **Choose the order of your shares.** Tap the button at the right of the Shares heading: largest value first, biggest profit first over the time you’re viewing, or ticker from A to Z.

@@ -30,6 +30,10 @@ export function wordsFor(reason: DriveProblem): string {
   return DRIVE_PROBLEMS[reason];
 }
 
+/** The browser's own errors, such as a save to the device that was cut short. What the user entered is saved apart from this. */
+const DEVICE_PROBLEM = 'This device couldn’t finish syncing. Nothing you entered was lost, and the app will try again by itself. If this stays, close and reopen the app.';
+
 export function textOf(error: unknown): string {
+  if (error instanceof DOMException) return DEVICE_PROBLEM;
   return error instanceof Error ? error.message : 'Something went wrong with Google Drive.';
 }

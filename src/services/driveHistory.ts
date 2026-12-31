@@ -1,6 +1,6 @@
 import { openHistory, readEnvelope, sealHistory, toBase64, type BackupLock, type DriveFile, type GoogleDrive } from '../backup';
 import type { IsoDate, Timestamp } from '../domain';
-import type { DriveRecord, SavedHistory } from '../storage';
+import { createSaveLimit, type DriveRecord, type SavedHistory } from '../storage';
 import type { DriveFolder } from './driveFolder';
 import type { SharedHistory } from './sharedHistory';
 
@@ -35,6 +35,8 @@ export function createDriveHistory({ drive, folder, history, record, keepRecord,
   let waitsUntil = 0;
   /** A file that couldn't be opened, so it isn't downloaded again just to fail. */
   let unreadable: string | null = null;
+  /** The device's storage may never answer, and an update waits for this to end. */
+  const limit = createSaveLimit();
 
   async function take(files: readonly DriveFile[], lock: BackupLock): Promise<void> {
     const [file] = filesIn(files);
@@ -42,7 +44,7 @@ export function createDriveHistory({ drive, folder, history, record, keepRecord,
     const text = await drive.read(file.id, file.size);
     try {
       const shared = await openHistory(readEnvelope(text), lock);
-      await history.take(shared);
+      await limit(() => history.take(shared));
       await keep(file.checksum, shared, lock);
     } catch {
       // Damaged, or locked with an older passphrase. This device's own prices replace it.
@@ -56,10 +58,10 @@ export function createDriveHistory({ drive, folder, history, record, keepRecord,
     const id = file?.id ?? fileId;
     const isKnown = id !== null && (!file || record()?.checksum === file.checksum) && record()?.salt === toBase64(lock.salt);
     const there = isKnown ? (record()?.dates ?? {}) : {};
-    const here = await history.dates();
+    const here = await limit(history.dates);
     const isMissing = Object.keys(here).some((series) => !(series in there));
     if (history.isSettled() && (isMissing || newest(here) > newest(there))) {
-      const all = await history.all();
+      const all = await limit(history.all);
       const text = await sealHistory(all, lock);
       const saved = id ? await drive.replace(id, text) : await drive.create({ name: 'Price history', role: 'history', text }, await folder.idIn(files));
       fileId = saved.id;

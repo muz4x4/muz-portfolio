@@ -46,3 +46,11 @@ it('says Drive can’t be reached when the connection drops part-way through a f
   pretendGoogle(() => new Response(new ReadableStream({ start: (stream) => stream.error(new Error('dropped')) })));
   await expect(createGoogleDrive(() => 'pass').read('file-1')).rejects.toMatchObject({ reason: 'unreachable' });
 });
+
+it('says the same when it drops part-way through any other answer', async () => {
+  pretendGoogle(() => new Response(new ReadableStream({ start: (stream) => stream.error(new DOMException('Fetch is aborted', 'AbortError')) })));
+  const drive = createGoogleDrive(() => 'pass');
+  for (const ask of [drive.list, drive.email, () => drive.readSheet('sheet-1'), () => drive.isThere('file-1'), () => drive.replace('file-1', 'sealed')]) {
+    await expect(ask()).rejects.toMatchObject({ reason: 'unreachable' });
+  }
+});

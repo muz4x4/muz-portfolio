@@ -1,6 +1,6 @@
 import { createGoogleDrive, DriveError, type BackupLock, type GoogleDrive } from '../backup';
 import type { Timestamp } from '../domain';
-import type { DriveRecord, SettingsStore } from '../storage';
+import { StuckSaveError, type DriveRecord, type SettingsStore } from '../storage';
 import type { Backups } from './backups';
 import type { ChoiceStore } from './choices';
 import { createDriveAccount } from './driveAccount';
@@ -64,7 +64,11 @@ export async function createDriveSync({
 
   async function keepRecord(change: Partial<DriveRecord>): Promise<void> {
     record = { ...record, ...change };
-    await settings.set('drive', record);
+    // An iPad can cut a save short, leaving what was saved before. That is thought to happen when it pauses the app, so try once more.
+    await settings.set('drive', record).catch((error: unknown) => {
+      if (error instanceof StuckSaveError) throw error;
+      return settings.set('drive', record);
+    });
   }
 
   const folder = createDriveFolder(drive);

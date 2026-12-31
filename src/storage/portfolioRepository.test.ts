@@ -1,9 +1,10 @@
 import 'fake-indexeddb/auto';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EMPTY_PORTFOLIO, EMPTY_SYNC_RECORD, NEVER_CHANGED } from '../domain';
 import { openDatabase, type Database } from './database';
 import { PORTFOLIO_FORMAT } from './portfolioFormat';
 import { createPortfolioRepository } from './portfolioRepository';
+import { StuckSaveError } from './saveLimit';
 
 let database: Database;
 let count = 0;
@@ -31,6 +32,28 @@ describe('portfolio repository', () => {
     await elsewhere.load();
     await elsewhere.save({ portfolio: cash, backup: NEVER_CHANGED, sync: EMPTY_SYNC_RECORD });
     await expect(here.save({ portfolio: EMPTY_PORTFOLIO, backup: NEVER_CHANGED, sync: EMPTY_SYNC_RECORD })).rejects.toThrow(/another window/);
+    expect((await createPortfolioRepository(database).load())?.portfolio).toEqual(cash);
+  });
+
+  it('stops waiting for a save that never ends, and never saves over it if it goes in late', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    let release = () => {};
+    const isReleased = new Promise<void>((resolve) => (release = resolve));
+    const slow = new Proxy(database, {
+      get: (target, name) => name !== 'transaction' ? Reflect.get(target, name) as unknown : () => ({
+        objectStore: () => ({ get: async () => isReleased.then(() => undefined), put: async (value: never, key: 'current') => database.put('portfolio', value, key) }),
+        done: Promise.resolve(),
+      }),
+    });
+    const repository = createPortfolioRepository(slow);
+    const failed = expect(repository.save({ portfolio: cash, backup: NEVER_CHANGED, sync: EMPTY_SYNC_RECORD })).rejects.toThrow(StuckSaveError);
+    await vi.advanceTimersByTimeAsync(15_000);
+    await failed;
+    vi.useRealTimers();
+
+    release();
+    await vi.waitFor(async () => expect((await createPortfolioRepository(database).load())?.portfolio).toEqual(cash));
+    await expect(repository.save({ portfolio: EMPTY_PORTFOLIO, backup: NEVER_CHANGED, sync: EMPTY_SYNC_RECORD })).rejects.toThrow(StuckSaveError);
     expect((await createPortfolioRepository(database).load())?.portfolio).toEqual(cash);
   });
 

@@ -88,7 +88,7 @@ export function createGoogleDrive(getToken: () => string | null): GoogleDrive {
     throw new DriveError(await problemIn(response));
   }
 
-  const readFile = async (response: Response) => toFile(await response.json());
+  const readFile = async (response: Response) => toFile(await whole(response.json()));
 
   /** Sends a file's details and its contents in one request. */
   async function upload(details: object, contents: string, contentType: string): Promise<DriveFile> {
@@ -111,13 +111,10 @@ export function createGoogleDrive(getToken: () => string | null): GoogleDrive {
         orderBy: 'createdTime desc',
         pageSize: '100',
       });
-      const { files } = (await (await send(`${FILES}?${query}`)).json()) as { files?: unknown[] };
+      const { files } = (await whole((await send(`${FILES}?${query}`)).json())) as { files?: unknown[] };
       return (files ?? []).map(toFile);
     },
-    read: async (fileId, size) => (await send(`${FILES}/${encodeURIComponent(fileId)}?alt=media`, {}, size)).text().catch(() => {
-      // The connection dropped part-way, which says nothing about the file.
-      throw new DriveError('unreachable');
-    }),
+    read: async (fileId, size) => whole((await send(`${FILES}/${encodeURIComponent(fileId)}?alt=media`, {}, size)).text()),
     create: ({ name, role, deviceId, isAutomatic, text }, folderId) => upload({
       name,
       parents: [folderId],
@@ -127,7 +124,7 @@ export function createGoogleDrive(getToken: () => string | null): GoogleDrive {
     createSheet: ({ name, role, csv }, folderId) => upload(
       { name, parents: [folderId], mimeType: SHEET_TYPE, appProperties: { app: APP, role } }, csv, 'text/csv; charset=UTF-8',
     ),
-    readSheet: async (fileId) => (await send(`${FILES}/${encodeURIComponent(fileId)}/export?mimeType=text%2Fcsv`)).text(),
+    readSheet: async (fileId) => whole((await send(`${FILES}/${encodeURIComponent(fileId)}/export?mimeType=text%2Fcsv`)).text()),
     createFolder: async (name) => readFile(await send(`${FILES}?fields=${FILE_FIELDS}`, {
       method: 'POST',
       body: JSON.stringify({ name, mimeType: FOLDER_TYPE, appProperties: { app: APP, role: 'folder' } }),
@@ -143,7 +140,7 @@ export function createGoogleDrive(getToken: () => string | null): GoogleDrive {
     },
     async isThere(fileId) {
       try {
-        const { trashed } = (await (await send(`${FILES}/${encodeURIComponent(fileId)}?fields=trashed`)).json()) as { trashed?: boolean };
+        const { trashed } = (await whole((await send(`${FILES}/${encodeURIComponent(fileId)}?fields=trashed`)).json())) as { trashed?: boolean };
         return trashed !== true;
       } catch (error) {
         if (error instanceof DriveError && error.reason === 'gone') return false;
@@ -151,10 +148,17 @@ export function createGoogleDrive(getToken: () => string | null): GoogleDrive {
       }
     },
     async email() {
-      const { user } = (await (await send(ABOUT)).json()) as { user?: { emailAddress?: unknown } };
+      const { user } = (await whole((await send(ABOUT)).json())) as { user?: { emailAddress?: unknown } };
       return typeof user?.emailAddress === 'string' ? user.emailAddress : null;
     },
   };
+}
+
+/** The rest of an answer. If the connection drops part-way, that says nothing about the file. */
+function whole<T>(answer: Promise<T>): Promise<T> {
+  return answer.catch(() => {
+    throw new DriveError('unreachable');
+  });
 }
 
 function toFile(value: unknown): DriveFile {
