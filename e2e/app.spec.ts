@@ -201,6 +201,8 @@ test('setup left part way can be finished from Home', async ({ app }) => {
   await app.getByRole('button', { name: /^Set up/ }).click();
   await app.getByRole('button', { name: 'Next', exact: true }).click();
   await app.getByRole('button', { name: 'Do the rest later' }).click();
+  // WebKit reports an error if the page goes while the app is still being stored for offline use.
+  await app.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await app.reload();
   await app.getByRole('button', { name: 'Finish setup' }).click();
   await expect(app.getByText(/^Step 2 of/).filter({ visible: true })).toBeVisible();
