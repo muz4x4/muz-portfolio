@@ -145,6 +145,9 @@ test('an asset’s value over time is saved, graphed and counted, and totals ove
   await app.getByRole('button', { name: /Do it later/ }).click();
   await enterCash(app, '1,234,567.89');
   await show(app, 'home');
+  // The bar with Undo slides up over Add an asset, and could catch the end of a tap on it.
+  await app.getByRole('button', { name: 'Dismiss' }).click();
+  await expect(app.getByRole('button', { name: 'Undo' })).toHaveCount(0);
   await app.getByRole('button', { name: 'Add an asset' }).click();
   await app.getByLabel('Name', { exact: true }).fill('Demo flat');
   await app.getByLabel('What it’s worth, $').fill('1,400,000');
