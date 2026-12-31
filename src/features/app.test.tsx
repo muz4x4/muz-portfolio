@@ -3,7 +3,7 @@ import 'fake-indexeddb/auto';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { addDays, assetsNow, exchangeDate, positionOf, splitId } from '../domain';
+import { addDays, assetsNow, exchangeDate, NOTHING_PLANNED, positionOf, splitId } from '../domain';
 import { startApp, type AppServices } from '../services';
 import { App } from './App';
 import { CrashScreen } from './CrashScreen';
@@ -106,10 +106,42 @@ it('plans which shares to sell or buy as the slider moves, and changes nothing',
   // The far right spends the cash and no more.
   fireEvent.change(slider, { target: { value: '2000' } });
   expect(slider.getAttribute('aria-valuetext')).toBe('Buy $2,500');
-  expect(screen.getByRole('button', { name: 'Buy more, or sell less' }).hasAttribute('disabled')).toBe(true);
-  await user.click(screen.getByRole('button', { name: 'Sell more, or buy less' }));
-  expect(slider.getAttribute('aria-valuetext')).toBe('Buy $2,400');
+  expect(screen.getByRole('button', { name: /^Buy \$500 more/ }).hasAttribute('disabled')).toBe(true);
+  await user.click(screen.getByRole('button', { name: /^Sell \$500 more/ }));
+  expect(slider.getAttribute('aria-valuetext')).toBe('Buy $2,000');
   expect(store.get().portfolio).toBe(before);
+});
+
+it('takes a typed amount exactly, and still has it on coming back', async () => {
+  const user = userEvent.setup();
+  const { plannedAmount } = services.workspace.get();
+  const sliderSays = () => screen.getByRole('slider').getAttribute('aria-valuetext');
+  act(() => plannedAmount.change(NOTHING_PLANNED));
+  await open({ screen: 'cash-and-shares' });
+  await user.click(screen.getByRole('button', { name: /^Type the amount/ }));
+  // The sign is what happens to the cash, so a minus buys and a plus sells.
+  await user.type(screen.getByLabelText('Raise from shares, $'), '-');
+  await user.type(screen.getByLabelText('Spend on shares, $'), '9,000');
+  await user.click(screen.getByRole('button', { name: 'Use this amount' }));
+  expect(sliderSays()).toBe('Buy $2,500');
+  expect(screen.getByText('You chose $9,000, but there’s only $2,500 of cash to spend now.')).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: /^Type the amount/ }));
+  await user.clear(screen.getByLabelText('Spend on shares, $'));
+  await user.type(screen.getByLabelText('Spend on shares, $'), '+');
+  await user.type(screen.getByLabelText('Raise from shares, $'), '40');
+  await user.click(screen.getByRole('button', { name: 'Use this amount' }));
+  expect(screen.getByText(/^Enter \$500 or more/)).toBeTruthy();
+  await user.clear(screen.getByLabelText('Raise from shares, $'));
+  await user.type(screen.getByLabelText('Raise from shares, $'), '7,340{Enter}');
+  expect(sliderSays()).toBe('Sell $7,340');
+  expect(screen.getByText('Kept on this device for next time.')).toBeTruthy();
+  cleanup();
+  await open({ screen: 'cash-and-shares' });
+  expect(sliderSays()).toBe('Sell $7,340');
+  expect(screen.getByText('Shares to sell')).toBeTruthy();
+  expect(screen.getByText(/^Your amount from last time/)).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Back to $0' }));
+  expect(plannedAmount.get().amount).toBe(0);
 });
 
 it('asks for the user’s cash rules, and keeps them', async () => {

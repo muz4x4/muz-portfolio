@@ -52,7 +52,8 @@ Agreed with the owner on 27 December 2026. Sections below describe the whole app
 28. **0.31.0:** a window that asks for a lapsed Google sign-in (owner, 31 December 2026; `docs/backup-and-sync.md`).
 29. **0.34.0:** the times chosen for Insights are saved, and either can be emptied (owner, 1 January 2027; `docs/screens.md`).
 30. **0.35.0:** opens on 1D, and an order for the shares (owner, 1 January 2027; `docs/screens.md`).
-31. **Later:** pairs trading.
+31. **0.36.0:** Cash and shares keeps its amount, which can be typed (owner, 1 January 2027; `docs/screens.md`).
+32. **Later:** pairs trading.
 
 ## 2. Screens
 **Read [docs/screens.md](docs/screens.md) before changing a screen.** It holds every design decision and why. The ones that apply everywhere:
