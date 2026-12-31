@@ -1,5 +1,8 @@
 # Changes
 
+## 0.38.2
+- **The top of the app is sharp again on an iPhone or iPad.** iOS 26 and later blurs the top edge of an app opened from the Home Screen. If yours is still blurred after this update, don’t remove the app to clear it: that deletes what is on that device.
+
 ## 0.38.1
 - **Press and hold on a stock’s graph to see the % change since the graph’s start,** beside the time and price. Analyse shows it too, as From start. Volume is no longer in that label. Its bars are still under Show or hide.
 

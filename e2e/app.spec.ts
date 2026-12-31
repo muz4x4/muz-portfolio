@@ -134,6 +134,31 @@ test('the last button on a screen scrolls clear of the edge', async ({ app }) =>
   expect(await app.evaluate(() => innerHeight) - (button.y + button.height)).toBeGreaterThanOrEqual(14);
 });
 
+test('the top edge has what iOS needs to leave out its blur, and nobody sees or feels it', async ({ app }) => {
+  const edge = app.locator('.top-edge');
+  await expect(edge).toBeHidden();
+  // No engine here can pretend to be on the Home Screen, so the rules for it are made to count everywhere.
+  const found = await app.evaluate(() => [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules])
+    .filter((rule) => rule instanceof CSSMediaRule && rule.media.mediaText.includes('standalone'))
+    .map((rule) => { (rule as CSSMediaRule).media.mediaText = 'all'; }).length);
+  expect(found).toBeGreaterThan(0);
+  await expect(edge).toBeVisible();
+  const size = app.viewportSize();
+  expect(await edge.boundingBox()).toEqual({ x: 0, y: 0, width: size?.width, height: 12 });
+  await expect(edge).toHaveCSS('position', 'fixed');
+  await expect(edge).toHaveCSS('background-color', 'rgb(21, 22, 28)');
+  await expect(edge).toHaveCSS('background-clip', 'text');
+  // The app still fills the screen, and no more.
+  expect(await app.evaluate(() => document.getElementById('root')?.getBoundingClientRect().height)).toBe(size?.height);
+  expect(await edge.evaluate((part) => {
+    const under = document.elementFromPoint(innerWidth / 2, 4);
+    part.style.pointerEvents = 'auto';
+    const top = document.elementFromPoint(innerWidth / 2, 4);
+    part.style.pointerEvents = '';
+    return under !== part && top === part;
+  })).toBe(true);
+});
+
 test('Back leads Home from every screen, and never out of the app', async ({ app }) => {
   await app.getByRole('button', { name: /Do it later/ }).click();
   await app.getByRole('button', { name: 'Cash Set', exact: true }).click();
