@@ -269,6 +269,7 @@ test('a new version takes over while Cash and shares is left open with an amount
     await page.evaluate(() => { location.hash = '#/cash'; });
     await page.getByLabel('New cash balance, $').fill('5,000');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('$5,000.00').first()).toBeVisible();
     await page.evaluate(() => { location.hash = '#/cash-and-shares'; });
     // Opened again, so that nothing is left to undo.
     await page.reload();

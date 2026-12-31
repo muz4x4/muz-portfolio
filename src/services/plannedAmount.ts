@@ -7,7 +7,10 @@ const SAVE_AFTER = 400;
 
 /** The amount last chosen on Cash and shares. It is one of the user's choices, so it is in backups and on their other devices. */
 export interface PlannedAmount extends Store<SliderChoice> {
+  /** Saved at once, because the app may be closed straight after. */
   change(choice: SliderChoice): void;
+  /** One of many on the way, so it is saved once the finger rests. */
+  drag(choice: SliderChoice): void;
   /** Saves it now if it is still waiting to be. */
   flush(): void;
 }
@@ -31,6 +34,12 @@ export function createPlannedAmount(choices: ChoiceStore): PlannedAmount {
     get: store.get,
     subscribe: store.subscribe,
     change(choice) {
+      clearTimeout(timer);
+      timer = undefined;
+      store.set(choice);
+      choices.change({ plannedAmount: choice });
+    },
+    drag(choice) {
       store.set(choice);
       clearTimeout(timer);
       timer = setTimeout(flush, SAVE_AFTER);

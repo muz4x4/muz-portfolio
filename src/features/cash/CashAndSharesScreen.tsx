@@ -24,7 +24,12 @@ export function CashAndSharesScreen() {
   const { side } = chosen;
   const amount = amountNow(chosen, limits);
   const position = (isMine ? mine.at : null) ?? sliderPosition({ side, amount }, limits);
-  const choose = (choice: SliderChoice, at: number | null = null) => { setMine({ choice, at }); plannedAmount.change(choice); };
+  const choose = (choice: SliderChoice) => { setMine({ choice, at: null }); plannedAmount.change(choice); };
+  const drag = (at: number) => {
+    const choice = amountAt(at, limits);
+    setMine({ choice, at });
+    plannedAmount.drag(choice);
+  };
   const plan = useMemo(() => ({ side, ...planTrades(side, ranked[side], amount) }), [side, ranked, amount]);
   // The slider and its amount are drawn first. On a slow device the list may follow a moment later.
   const listed = useDeferredValue(plan);
@@ -36,7 +41,7 @@ export function CashAndSharesScreen() {
       <CashAdviceCard shares={shares} cash={cash} isPriceMissing={isPriceMissing} onShow={choose} />
       <div style={{ height: 10 }} />
       <Card>
-        <PlanSlider position={position} side={side} amount={amount} plan={plan} isSettling={settling.length > 0} limits={limits} isHidden={isHidden} onDrag={(at) => choose(amountAt(at, limits), at)} onChoose={choose} />
+        <PlanSlider position={position} side={side} amount={amount} plan={plan} isSettling={settling.length > 0} limits={limits} isHidden={isHidden} onDrag={drag} onChoose={choose} />
         {chosen.amount > 0 && <p className={styles.kept}>{explainKept(chosen, amount, isMine, isHidden)}</p>}
       </Card>
       {amount === 0

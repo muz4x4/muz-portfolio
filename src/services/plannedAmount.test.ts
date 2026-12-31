@@ -17,7 +17,7 @@ it('is still there next time, saved once after a drag through many amounts', asy
   expect(planned.get()).toEqual({ side: 'sell', amount: 0 });
   let saves = 0;
   choices.subscribe(() => { saves += 1; });
-  for (let amount = 500; amount <= 10_000; amount += 100) planned.change({ side: 'sell', amount });
+  for (let amount = 500; amount <= 10_000; amount += 100) planned.drag({ side: 'sell', amount });
   expect(planned.get().amount).toBe(10_000);
   expect(saves).toBe(0);
   await vi.runAllTimersAsync();
@@ -35,11 +35,8 @@ it('keeps an amount saved by 0.36.0, and starts at nothing when it is damaged', 
 it('ends the same on two devices that changed it while apart, with the later one', async () => {
   const [phone, pad] = [await device(), await device()];
   phone.planned.change({ side: 'sell', amount: 5000 });
-  phone.planned.flush();
   pad.planned.change({ side: 'buy', amount: 900 });
-  pad.planned.flush();
   pad.planned.change({ side: 'buy', amount: 1000 });
-  pad.planned.flush();
   await phone.choices.merge(pad.choices.records());
   await pad.choices.merge(phone.choices.records());
   expect(phone.planned.get()).toEqual({ side: 'buy', amount: 1000 });
@@ -49,11 +46,19 @@ it('ends the same on two devices that changed it while apart, with the later one
 it('takes in another device’s amount, but never over one being chosen here', async () => {
   const [phone, pad] = [await device(), await device()];
   pad.planned.change({ side: 'buy', amount: 1000 });
-  pad.planned.flush();
-  phone.planned.change({ side: 'sell', amount: 5000 });
+  phone.planned.drag({ side: 'sell', amount: 5000 });
   await phone.choices.merge(pad.choices.records());
   expect(phone.planned.get().amount).toBe(5000);
   phone.planned.flush();
   await pad.choices.merge(phone.choices.records());
   expect(pad.planned.get()).toEqual({ side: 'sell', amount: 5000 });
+});
+
+it('saves a typed amount at once, even in the middle of a drag', async () => {
+  const { choices, planned } = await device();
+  planned.drag({ side: 'sell', amount: 500 });
+  planned.change({ side: 'buy', amount: 700 });
+  expect(choices.get().plannedAmount).toEqual({ side: 'buy', amount: 700 });
+  await vi.runAllTimersAsync();
+  expect(choices.get().plannedAmount).toEqual({ side: 'buy', amount: 700 });
 });
