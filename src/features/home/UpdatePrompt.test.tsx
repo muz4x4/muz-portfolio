@@ -25,7 +25,7 @@ const reopen = vi.fn();
 async function open(update: UpdateState, isWorking = () => false) {
   switchNow.mockClear();
   location.hash = '#/home';
-  const updates = { ...real.updates, version: '1.0.0', state: createStore(update), switchNow, reopen };
+  const updates = { ...real.updates, version: '1.0.0', state: createStore(update), switchNow, reopen, isQuiet: () => false };
   await act(async () => { render(<App services={{ ...real, updates, drive: { ...real.drive, isWorking } }} />); });
 }
 const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name });
@@ -98,9 +98,9 @@ it('opens Settings when there is nothing to update to', async () => {
 it('says on Home why a new version is waiting, and leads to the update', async () => {
   const user = userEvent.setup();
   await open(READY);
-  expect(screen.queryByText(/is waiting because/)).toBeNull();
+  expect(screen.queryByText(/new version is waiting/)).toBeNull();
   await act(async () => { await real.workspace.get().portfolio.edit((data) => setCash(data, { id: 'c', balance: 5, enteredAt: 1, note: null })); });
-  expect(await screen.findByText('The new version is waiting because you can still undo your last change.', {}, { timeout: 2_000 })).toBeTruthy();
+  expect(await screen.findByText(/^The new version is waiting. You can still undo your last change/, {}, { timeout: 2_000 })).toBeTruthy();
   await user.click(button('Update now'));
   expect(screen.getByRole('alertdialog', { name: 'Update to 1.1.0 now?' })).toBeTruthy();
 });

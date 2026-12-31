@@ -259,6 +259,58 @@ test('a new version takes over while Set up Insights is left open beside Home', 
   }
 });
 
+test('a new version takes over while Cash and shares is left open with an amount on its slider', async ({ page }) => {
+  await page.context().route((url) => url.hostname !== 'localhost', (route) => route.abort());
+  const site = await openSite(AFTER);
+  try {
+    await page.goto(site.address);
+    await page.getByRole('button', { name: /Do it later/ }).click();
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await page.evaluate(() => { location.hash = '#/cash'; });
+    await page.getByLabel('New cash balance, $').fill('5,000');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('$5,000.00').first()).toBeVisible();
+    await page.evaluate(() => { location.hash = '#/cash-and-shares'; });
+    // Opened again, so that nothing is left to undo.
+    await page.reload();
+    const slider = page.getByRole('slider');
+    await slider.fill('900');
+    await expect(slider).toHaveAttribute('aria-valuetext', /^Buy \$/);
+    const chosen = (await slider.getAttribute('aria-valuetext')) ?? '';
+    site.release();
+    const opened = page.waitForEvent('load', { timeout: 25_000 });
+    await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())?.update(); });
+    await opened;
+    await expect(slider).toHaveAttribute('aria-valuetext', chosen);
+  } finally {
+    site.close();
+  }
+});
+
+test('says that a trade being entered is holding up an update, once the user has paused', async ({ page }) => {
+  await page.context().route((url) => url.hostname !== 'localhost', (route) => route.abort());
+  const site = await openSite(AFTER);
+  try {
+    await page.goto(site.address);
+    await page.getByRole('button', { name: /Do it later/ }).click();
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await page.evaluate(() => { location.hash = '#/trade'; });
+    await page.reload();
+    site.release();
+    await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())?.update(); });
+    const popUp = page.getByRole('alertdialog', { name: 'New version waiting' });
+    await expect(popUp).toContainText('Save this trade, or leave the screen', { timeout: 20_000 });
+    await popUp.getByRole('button', { name: 'Go back to it' }).click();
+    await expect(popUp).toBeHidden();
+    // Leaving the screen is enough for it to update by itself.
+    const opened = page.waitForEvent('load', { timeout: 25_000 });
+    await page.evaluate(() => { location.hash = '#/home'; });
+    await opened;
+  } finally {
+    site.close();
+  }
+});
+
 test('a release that arrives with the page of another version is refused, and comes once it is whole', async ({ page }) => {
   test.setTimeout(60_000);
   await page.context().route((url) => url.hostname !== 'localhost', (route) => route.abort());

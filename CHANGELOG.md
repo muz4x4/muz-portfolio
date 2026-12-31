@@ -1,7 +1,12 @@
 # Changes
 
-## 0.37.2
+## 0.38.1
 - **Press and hold on a stock’s graph to see the % change since the graph’s start,** beside the time and price. Analyse shows it too, as From start. Volume is no longer in that label. Its bars are still under Show or hide.
+
+## 0.38.0
+- **The app tells you when something is holding up a new version.** Once you pause, a message says what to finish, on whatever screen you’re on. Before, only Home said so.
+- **Cash and shares, and the Statement inbox, no longer hold up a new version** just by being open.
+- **The amount on Cash and shares goes to your other devices.** If two change it while offline, the later one wins.
 
 ## 0.37.1
 - **A stuck sync now ends by itself.** On an iPad, a save to the device never finished. Google Drive kept showing “Sync problem” and “AbortError”, and new versions waited for ever. The app now stops waiting after 15 seconds, says to close it fully and open it again, and lets updates through.

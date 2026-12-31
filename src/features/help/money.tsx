@@ -14,7 +14,7 @@ export const money: HelpSection = {
     ['Use my own figure', 'A box on Cash, off to start with. Tick it to type a figure that’s used in place of the one from your files. The app shows how far apart the two are, to the cent. Untick it to go back. Past balances always come from your files.'],
     ['Cash and shares', (
       <Illustrated name="cash-and-shares" label="The slider, set to raise cash, and the shares to sell for it">
-        <p>Open it from Cash to work out which shares to sell for cash, or to buy with it. Slide left to sell and right to buy. For an exact amount, tap the figure, choose Sell or Buy and type it, or tap an arrow to move by $500. The amount stays on this device for next time, and the shares are worked out again from prices then. The list shows each share, how many, its price, how much of your holding that is, and why. It doesn’t place trades, so make them with your broker.</p>
+        <p>Open it from Cash to work out which shares to sell for cash, or to buy with it. Slide left to sell and right to buy. For an exact amount, tap the figure, choose Sell or Buy and type it, or tap an arrow to move by $500. The amount is kept for next time, on your other devices too if you use Google Drive, and the shares are worked out again from prices then. The list shows each share, how many, its price, how much of your holding that is, and why. It doesn’t place trades, so make them with your broker.</p>
         <p>Every share starts with its even part, by how much of it you hold. Overbought shares and those in a long fall are sold more. Oversold ones and those in a long rise are bought more. A small amount uses three trades at most.</p>
       </Illustrated>
     )],

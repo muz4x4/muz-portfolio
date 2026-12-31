@@ -138,7 +138,7 @@ it('takes a typed amount exactly, and still has it on coming back', async () => 
   await user.clear(screen.getByLabelText('Raise from shares, $'));
   await user.type(screen.getByLabelText('Raise from shares, $'), '7,340{Enter}');
   expect(sliderSays()).toBe('Sell $7,340');
-  expect(screen.getByText('Kept on this device for next time.')).toBeTruthy();
+  expect(screen.getByText('Kept for next time.')).toBeTruthy();
   cleanup();
   await open({ screen: 'cash-and-shares' });
   expect(sliderSays()).toBe('Sell $7,340');

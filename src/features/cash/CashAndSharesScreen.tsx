@@ -17,14 +17,19 @@ export function CashAndSharesScreen() {
   const isHidden = useStore(useApp().areAmountsHidden);
   const { plannedAmount } = useWorkspace();
   const chosen = useStore(plannedAmount);
-  // While it is dragged, the slider stays under the finger and not at the round amount nearest to it.
-  const [dragged, setDragged] = useState<number | null>(null);
-  const [isFromBefore, setIsFromBefore] = useState(true);
+  // The choice made here, until another device's takes its place. Once dragged, the slider stays under the finger and not at the round amount nearest to it.
+  const [mine, setMine] = useState<{ choice: SliderChoice; at: number | null } | null>(null);
+  const isMine = mine?.choice === chosen;
   const limits = { sell: sharesValue, buy: Math.max(0, cash ?? 0) };
   const { side } = chosen;
   const amount = amountNow(chosen, limits);
-  const position = dragged ?? sliderPosition({ side, amount }, limits);
-  const choose = (choice: SliderChoice, at: number | null = null) => { setDragged(at); setIsFromBefore(false); plannedAmount.change(choice); };
+  const position = (isMine ? mine.at : null) ?? sliderPosition({ side, amount }, limits);
+  const choose = (choice: SliderChoice) => { setMine({ choice, at: null }); plannedAmount.change(choice); };
+  const drag = (at: number) => {
+    const choice = amountAt(at, limits);
+    setMine({ choice, at });
+    plannedAmount.drag(choice);
+  };
   const plan = useMemo(() => ({ side, ...planTrades(side, ranked[side], amount) }), [side, ranked, amount]);
   // The slider and its amount are drawn first. On a slow device the list may follow a moment later.
   const listed = useDeferredValue(plan);
@@ -36,8 +41,8 @@ export function CashAndSharesScreen() {
       <CashAdviceCard shares={shares} cash={cash} isPriceMissing={isPriceMissing} onShow={choose} />
       <div style={{ height: 10 }} />
       <Card>
-        <PlanSlider position={position} side={side} amount={amount} plan={plan} isSettling={settling.length > 0} limits={limits} isHidden={isHidden} onDrag={(at) => choose(amountAt(at, limits), at)} onChoose={choose} />
-        {chosen.amount > 0 && <p className={styles.kept}>{explainKept(chosen, amount, isFromBefore, isHidden)}</p>}
+        <PlanSlider position={position} side={side} amount={amount} plan={plan} isSettling={settling.length > 0} limits={limits} isHidden={isHidden} onDrag={drag} onChoose={choose} />
+        {chosen.amount > 0 && <p className={styles.kept}>{explainKept(chosen, amount, isMine, isHidden)}</p>}
       </Card>
       {amount === 0
         ? <Note>{explainNothing(sharesValue, cash)}</Note>
@@ -53,9 +58,9 @@ export function CashAndSharesScreen() {
 }
 
 /** The amount outlives the screen, so it says so. Otherwise an old one could pass for a new one. */
-function explainKept(chosen: SliderChoice, amount: number, isFromBefore: boolean, isHidden: boolean): string {
+function explainKept(chosen: SliderChoice, amount: number, isMine: boolean, isHidden: boolean): string {
   if (!chosen.isAll && amount < chosen.amount) return `You chose ${formatMoney(chosen.amount, { isHidden })}, but there’s only ${formatMoney(amount, { isHidden })} ${chosen.side === 'sell' ? 'of shares to sell' : 'of cash to spend'} now.`;
-  return isFromBefore ? 'Your amount from last time, with the shares worked out again now.' : 'Kept on this device for next time.';
+  return isMine ? 'Kept for next time.' : 'Your amount from last time, with the shares worked out again now.';
 }
 
 function explainNothing(sharesValue: number, cash: number | null): string {

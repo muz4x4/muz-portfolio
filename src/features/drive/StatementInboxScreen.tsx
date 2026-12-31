@@ -28,7 +28,7 @@ export function StatementInboxScreen() {
       {mode === 'demo' && <Note>Leave the demo first. Demo data is never sent anywhere.</Note>}
       {mode === 'real' && (stage !== 'on' ? <NotConnected />
         : !opened ? <Inbox onOpen={setOpened} />
-          : isLoading ? <LoadOne item={opened} onClose={close} />
+          : isLoading ? <div data-holds-work><LoadOne item={opened} onClose={close} /></div>
             : <InboxStatement item={opened} onLoad={() => setIsLoading(true)} onClose={close} />)}
     </>
   );
@@ -98,12 +98,12 @@ function Inbox({ onOpen }: { onOpen(item: InboxItem): void }) {
           {waiting.map((item) => <Statement key={item.checksum} item={item} isHidden={isHidden} onOpen={onOpen} />)}
         </>
       )}
-      <Actions>
+      <div aria-busy={isBusy}><Actions>
         {ready > 0 && <Button disabled={isBusy} onClick={() => void run(statements.loadReady)}>{`Load ${countOf(ready, 'statement')}`}</Button>}
         {!needsSignIn && (contents === null
           ? <Button disabled={isBusy} onClick={() => void run(statements.create)}>{isBusy ? 'Making the sheet…' : 'Make the sheet'}</Button>
           : <Button look="raised" disabled={isBusy} onClick={() => void run(statements.check)}>{isBusy ? 'Looking in your Drive…' : 'Check again'}</Button>)}
-      </Actions>
+      </Actions></div>
       {contents && contents.unreadable.length > 0 && (
         <Stack><Message tone="warning">{countOf(contents.unreadable.length, 'row')} failed a check, so nothing on {contents.unreadable.length === 1 ? 'it' : 'them'} can be used: {contents.unreadable.join(', ')}.</Message></Stack>
       )}

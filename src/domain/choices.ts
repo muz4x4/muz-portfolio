@@ -2,6 +2,7 @@ import { DEFAULT_ANALYSIS_OPTIONS, type AnalysisOptions } from './analysisOption
 import type { CashGoals } from './cashAdvice';
 import { timeAfter } from './changeLog';
 import { DEFAULT_CHART_OPTIONS, type ChartOptions } from './chartOptions';
+import type { SliderChoice } from './planSlider';
 import type { Timestamp } from './types';
 import { plainText } from './versions';
 
@@ -25,9 +26,11 @@ export interface Choices {
   insightsTimes: readonly string[] | null;
   /** How much cash the user likes to keep. Null until they say. */
   cashGoals: CashGoals | null;
+  /** The amount last chosen on Cash and shares. Null until there is one. */
+  plannedAmount: SliderChoice | null;
 }
 
-export const DEFAULT_CHOICES: Choices = { chart: DEFAULT_CHART_OPTIONS, analysis: DEFAULT_ANALYSIS_OPTIONS, accounts: [], loadsStatements: false, doneStatements: [], sharesSummary: false, showsInsights: false, insightsTask: '', insightsTimes: null, cashGoals: null };
+export const DEFAULT_CHOICES: Choices = { chart: DEFAULT_CHART_OPTIONS, analysis: DEFAULT_ANALYSIS_OPTIONS, accounts: [], loadsStatements: false, doneStatements: [], sharesSummary: false, showsInsights: false, insightsTask: '', insightsTimes: null, cashGoals: null, plannedAmount: null };
 
 /**
  * The choices one by one, each with the time it last changed, so that each merges on its own.
@@ -46,6 +49,7 @@ const SHOWS_INSIGHTS = 'insights shown';
 const INSIGHTS_TASK = 'insights task';
 const INSIGHTS_TIMES = 'insights times';
 const CASH_GOALS = 'cash goals';
+const PLANNED_AMOUNT = 'planned amount';
 
 /** Price alerts went in 0.23.0. A device can still hold what an earlier version saved about them, which is never sent on. */
 const isRetired = (key: string) => key.startsWith('alert ') || key === 'analysis alerts';
@@ -85,6 +89,7 @@ export function toChoices(records: ChoiceRecords): Choices {
     insightsTask: (records[INSIGHTS_TASK]?.value ?? '') as string,
     insightsTimes: (records[INSIGHTS_TIMES]?.value ?? null) as readonly string[] | null,
     cashGoals: (records[CASH_GOALS]?.value ?? null) as CashGoals | null,
+    plannedAmount: (records[PLANNED_AMOUNT]?.value ?? null) as SliderChoice | null,
   };
 }
 
@@ -95,7 +100,7 @@ export function timeChoices(before: Choices, after: Choices, times: ChoiceTimes,
   return { ...times, ...Object.fromEntries(changed.map((key) => [key, timeAfter(times[key] ?? null, at)])) };
 }
 
-function toValues({ chart, analysis, accounts, loadsStatements, doneStatements, sharesSummary, showsInsights, insightsTask, insightsTimes, cashGoals }: Choices): Record<string, unknown> {
+function toValues({ chart, analysis, accounts, loadsStatements, doneStatements, sharesSummary, showsInsights, insightsTask, insightsTimes, cashGoals, plannedAmount }: Choices): Record<string, unknown> {
   const withPrefix = (prefix: string, items: object) => Object.entries(items).map(([name, value]) => [`${prefix}${name}`, value] as const);
   return Object.fromEntries([
     ...withPrefix(CHART, chart),
@@ -107,6 +112,7 @@ function toValues({ chart, analysis, accounts, loadsStatements, doneStatements, 
     [INSIGHTS_TASK, insightsTask] as const,
     [INSIGHTS_TIMES, insightsTimes] as const,
     [CASH_GOALS, cashGoals] as const,
+    [PLANNED_AMOUNT, plannedAmount] as const,
     ...doneStatements.map((checksum) => [`${STATEMENT}${checksum}`, true] as const),
   ]);
 }

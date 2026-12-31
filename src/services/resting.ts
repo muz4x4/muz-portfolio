@@ -6,10 +6,14 @@ import type { Workspace } from './workspace';
  * display is here because it may be left on, and a page that has just opened may not be allowed to keep the screen on.
  * Any other screen is safe unless something on it is half done. `resting.test.ts` asks about every new screen.
  */
-const HOLDS_WORK = /^#\/?(trade|edit-trade\/.*|add-movement|edit-movement\/.*|load-files|statement-inbox|loaded-statements|backup|restore|cash-and-shares|ticker\/.*)$/;
+const HOLDS_WORK = /^#\/?(trade|edit-trade\/.*|add-movement|edit-movement\/.*|load-files|loaded-statements|backup|restore|ticker\/.*)$/;
 /** A question that wouldn't come back by itself, a running job, or a box being typed in. A password box may stand beside words not yet saved elsewhere. */
 const HALF_DONE = '[role="alertdialog"]:not([data-may-close]), [aria-busy="true"], input[name="password"]';
-const FOCUSED = 'input:not([type="checkbox"]):focus, textarea:focus';
+/** Part of a screen that holds such work, on one that is otherwise safe. */
+const PART_HOLDS_WORK = '[data-holds-work]';
+/** Boxes that take typing. A slider isn't one: what it is moved to is saved at once. */
+const BOXES = 'input:not([type="checkbox"], [type="range"])';
+const FOCUSED = `${BOXES}:focus, textarea:focus`;
 
 /** What keeps the page from closing and reopening by itself. `moment` passes without the user doing anything about it. */
 export type Hold = 'undo' | 'typing' | 'screen' | 'unsaved' | 'moment';
@@ -21,7 +25,7 @@ export function whatHolds(workspace: Store<Workspace>, real: Workspace['portfoli
   if (real.saveProblem.get() !== null) return 'unsaved';
   if (document.querySelector(HALF_DONE) !== null) return 'moment';
   if (document.querySelector(FOCUSED) !== null || isAnythingTyped()) return 'typing';
-  if (HOLDS_WORK.test(location.hash)) return 'screen';
+  if (HOLDS_WORK.test(location.hash) || document.querySelector(PART_HOLDS_WORK) !== null) return 'screen';
   return past.length + undone.length > 0 ? 'undo' : null;
 }
 
@@ -30,7 +34,7 @@ type Box = HTMLInputElement | HTMLTextAreaElement;
 const before = new WeakMap<Element, string>();
 
 const isBox = (target: EventTarget | null): target is Box =>
-  target instanceof HTMLTextAreaElement || (target instanceof HTMLInputElement && target.type !== 'checkbox');
+  target instanceof HTMLTextAreaElement || (target instanceof HTMLInputElement && target.matches(BOXES));
 
 /** Notes what boxes hold as the user reaches them. Call it once, before any screen shows. */
 export function watchTyping(): void {
@@ -44,5 +48,5 @@ export function watchTyping(): void {
 }
 
 function isAnythingTyped(): boolean {
-  return [...document.querySelectorAll<Box>('input:not([type="checkbox"]), textarea')].some((box) => before.has(box) && box.value !== before.get(box));
+  return [...document.querySelectorAll<Box>(`${BOXES}, textarea`)].some((box) => before.has(box) && box.value !== before.get(box));
 }

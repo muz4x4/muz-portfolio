@@ -357,7 +357,7 @@ test('the amount on Cash and shares is still there after reopening', async ({ ap
   await app.getByRole('button', { name: /^Type the amount/ }).click();
   await app.getByLabel('Raise from shares, $').pressSequentially('-3250');
   await app.getByRole('button', { name: 'Use this amount' }).click();
-  await expect(app.getByText('Kept on this device for next time.')).toBeVisible();
+  await expect(app.getByText('Kept for next time.')).toBeVisible();
   await app.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await app.reload();
   await expect(app.getByRole('slider')).toHaveAttribute('aria-valuetext', 'Buy $3,250');

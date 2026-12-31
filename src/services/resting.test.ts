@@ -64,3 +64,14 @@ it('is held while something could be undone, is not saved, or is not the user’
   workspace.set({ mode: 'demo' });
   expect(held()).toBe('moment');
 });
+
+it('is not held by a slider that was moved, but is by a part of a screen that holds work', () => {
+  const slider = document.createElement('input');
+  slider.type = 'range';
+  document.body.append(slider);
+  type(slider, '40');
+  slider.focus();
+  expect(held()).toBeNull();
+  document.body.innerHTML = '<div data-holds-work></div>';
+  expect(held()).toBe('screen');
+});
