@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createIndicator, createInstrument } from '../domain';
-import { createIndexCheck, createIndexHistory, createIndexQuotes, testModelingPrepKey } from './modelingPrep';
+import { createIndexHistory, createIndexQuotes, testModelingPrepKey } from './modelingPrep';
 import type { QuoteEvents } from './provider';
 
 const index = createIndicator('DEMO500', 'Demo 500');
@@ -100,15 +100,4 @@ it('never sends a stock, and says when an index isn’t in the plan', async () =
   await expect(history.daily(other, null)).rejects.toMatchObject({ reason: 'not-covered' });
   fetchMock.mockResolvedValueOnce(reply({}, 401) as never);
   await expect(testModelingPrepKey('wrong')).rejects.toMatchObject({ reason: 'key-refused' });
-});
-
-it('checks whether the plan has an index, and never takes a failure for a no', async () => {
-  const isInPlan = createIndexCheck('demo-key');
-  await expect(isInPlan(index)).resolves.toBe(true);
-  for (const answer of [reply({}, 402), reply([])]) {
-    fetchMock.mockResolvedValueOnce(answer as never);
-    await expect(isInPlan(other)).resolves.toBe(false);
-  }
-  fetchMock.mockResolvedValueOnce(reply({}, 429) as never);
-  await expect(isInPlan(other)).rejects.toMatchObject({ reason: 'too-many-requests' });
 });

@@ -5,8 +5,8 @@ import { createFinnhubQuotes, createFinnhubSearch } from './finnhub';
 import { createFrankfurter } from './frankfurter';
 import { createKrakenQuotes } from './kraken';
 import { krakenIntraday } from './krakenIntraday';
-import { createIndexCheck, createIndexHistory, createIndexQuotes } from './modelingPrep';
-import type { HistoryProvider, IndicatorCheck, QuoteProviderFactory, RateHistoryProvider, RateProvider, SymbolSearch } from './provider';
+import { createIndexHistory, createIndexQuotes } from './modelingPrep';
+import type { HistoryProvider, QuoteProviderFactory, RateHistoryProvider, RateProvider, SymbolSearch } from './provider';
 import { createTwelveData } from './twelveData';
 
 /** Which provider supplies each kind of data. To swap one, change it here and nowhere else. */
@@ -18,7 +18,6 @@ export interface ProviderSet {
   history: HistoryProvider | null;
   /** Daily levels only. */
   indicatorHistory: HistoryProvider | null;
-  indicatorCheck: IndicatorCheck | null;
   rates: RateProvider[];
   rateHistory: RateHistoryProvider;
   search: SymbolSearch | null;
@@ -38,7 +37,6 @@ export function realProviders({ finnhub, twelveData, modelingPrep }: ProviderKey
     stockQuotes: finnhub ? [createFinnhubQuotes(finnhub)] : [],
     indicatorQuotes: modelingPrep ? [createIndexQuotes(modelingPrep)] : [],
     indicatorHistory: modelingPrep ? createIndexHistory(modelingPrep) : null,
-    indicatorCheck: modelingPrep ? createIndexCheck(modelingPrep) : null,
     history: twelve && withGold(withCoins(twelve)),
     rates: twelve ? [twelve, frankfurter] : [frankfurter],
     rateHistory: frankfurter,
@@ -72,7 +70,6 @@ export function demoProviders(): ProviderSet {
     indicatorQuotes: [market.quotes],
     history: market.history,
     indicatorHistory: market.history,
-    indicatorCheck: null,
     rates: [market.rates],
     rateHistory: market.rates,
     search: market.search,

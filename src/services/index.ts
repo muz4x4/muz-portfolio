@@ -12,7 +12,6 @@ export type { Connection } from './liveQuotes';
 export { TOTAL_FRESH_FOR, type IntradayPrices, type MarketData } from './marketData';
 export type { ChoiceStore } from './choices';
 export type { PortfolioStore, Step, Steps } from './portfolioStore';
-export type { PlanCheck } from './planCheck';
 export type { KeyedStore, Store } from './store';
 export { stayAwake } from './stayAwake';
 export { switchBeforeStart, type CheckResult, type UpdateState, type Updates } from './updates';

@@ -1,7 +1,7 @@
 import { isIndicator, type DailyClose, type Instrument } from '../domain';
 import { asList, asPrice, getJson } from './http';
 import { pollInTurn } from './pollInTurn';
-import { ProviderError, type HistoryProvider, type IndicatorCheck, type QuoteProviderFactory } from './provider';
+import { ProviderError, type HistoryProvider, type QuoteProviderFactory } from './provider';
 
 /**
  * Financial Modeling Prep, for market indexes only: their level, and their closes for five years.
@@ -83,18 +83,6 @@ export function createIndexHistory(key: string): HistoryProvider {
       return { currency: instrument.currency, closes: closes.sort((a, b) => a.date.localeCompare(b.date)) };
     },
     intraday: () => Promise.reject(new ProviderError('not-covered')),
-  };
-}
-
-export function createIndexCheck(key: string): IndicatorCheck {
-  return async ({ symbol }) => {
-    try {
-      const [level] = await ask(key, 'quote', { symbol });
-      return asPrice(level?.['price']) !== null;
-    } catch (error) {
-      if (error instanceof ProviderError && error.reason === 'not-covered') return false;
-      throw error;
-    }
   };
 }
 
