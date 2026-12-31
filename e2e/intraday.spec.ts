@@ -77,6 +77,7 @@ test('1D and 5D graphs open from saved prices, with nothing to download while th
   isOnline = false;
   await page.clock.fastForward('05:00:00');
   await page.reload();
+  await page.getByRole('button', { name: '5D' }).last().click();
   await expect(graph).toBeVisible();
   await expect(page.getByText(/^Saved /)).toBeVisible();
   await page.getByRole('button', { name: '1D' }).last().click();
