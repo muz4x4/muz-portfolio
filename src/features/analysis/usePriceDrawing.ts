@@ -2,6 +2,7 @@ import { useCallback, useMemo } from 'react';
 import { averagePaidIn, bollingerBands, closeOn, movingAverage, positionsByDay, relativeStrength, type AnalysisOptions, type CurrencyCode, type DailyClose, type Instrument, type Trade } from '../../domain';
 import { formatCount } from '../../ui';
 import type { AnalysisLine, ChartDay } from '../../ui/AnalysisChart';
+import { changeFromStart } from '../charts/changeFromStart';
 import { showPrice } from '../showPrice';
 import { BARE, COLOURS, datedValues, valueOn, type Drawing, type ReadoutItem } from './drawing';
 import type { DailyPrices } from './useDailyPrices';
@@ -42,8 +43,8 @@ export function usePriceDrawing({ history, days }: DailyPrices, instrument: Inst
 
   return useMemo(() => {
     const prices = days.map(({ date, close }) => ({ date, value: close }));
-    const start = closeOn({ currency: instrument.currency, closes: [...days] }, from) ?? prices[0]?.value ?? 0;
-    const colour = (prices.at(-1)?.value ?? 0) < start ? COLOURS.down : COLOURS.up;
+    const start = closeOn({ currency: instrument.currency, closes: [...days] }, from) ?? prices[0]?.value;
+    const colour = (prices.at(-1)?.value ?? 0) < (start ?? 0) ? COLOURS.down : COLOURS.up;
     const candles = options.candles && hasCandles
       ? days.map(({ date, close, open = close, high = close, low = close }) => ({ date, open, high, low, close }))
       : null;
@@ -62,9 +63,12 @@ export function usePriceDrawing({ history, days }: DailyPrices, instrument: Inst
       const others = candles && day?.open !== undefined && day.high !== undefined && day.low !== undefined
         ? [{ name: 'Open', value: formatValue(day.open) }, { name: 'High', value: formatValue(day.high) }, { name: 'Low', value: formatValue(day.low) }]
         : [];
+      // The user can drag back to days before the start.
+      const change = day && day.date >= from ? changeFromStart(day.close, start) : '';
       return [
         ...others,
         ...(day ? [{ name: others.length > 0 ? 'Close' : 'Price', value: formatValue(day.close), colour }] : []),
+        ...(change ? [{ name: 'From start', value: change }] : []),
         ...line('50-day', 'short'),
         ...line('200-day', 'long'),
         ...line('Upper band', 'upper'),

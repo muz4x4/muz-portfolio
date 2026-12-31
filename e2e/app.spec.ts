@@ -52,6 +52,20 @@ test('the demo opens, draws a chart and fits the screen', async ({ app }) => {
   await expect(app.locator('canvas').first()).toBeVisible();
 });
 
+test('pointing at a stock’s graph gives the change from its start, and no volume', async ({ app }) => {
+  await app.getByRole('button', { name: /Try the demo/ }).click();
+  await show(app, 'stock/stock:DEMO1');
+  await app.getByRole('button', { name: '1Y', exact: true }).click();
+  await app.getByRole('button', { name: 'Show or hide' }).click();
+  await app.getByRole('button', { name: 'Volume', exact: true }).click();
+  const chart = app.getByRole('img', { name: /^Price chart of/ });
+  await expect(chart.locator('canvas').first()).toBeVisible();
+  // At the top, clear of the bar at the bottom of a short display.
+  await chart.hover({ position: { x: 120, y: 40 } });
+  await expect(chart).toContainText(/, US\$[\d.,]+, [+−]?[\d.,]+% from start/);
+  await expect(chart).not.toContainText('traded');
+});
+
 test('dragging the slider plans trades at once, and dragging it back clears them', async ({ app, browserName }) => {
   await app.getByRole('button', { name: /Try the demo/ }).click();
   await show(app, 'cash-and-shares');

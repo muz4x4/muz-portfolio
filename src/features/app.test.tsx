@@ -7,11 +7,14 @@ import { addDays, assetsNow, exchangeDate, NOTHING_PLANNED, positionOf, splitId 
 import { startApp, type AppServices } from '../services';
 import { App } from './App';
 import { CrashScreen } from './CrashScreen';
+import type { PriceChartProps } from '../ui/PriceChart';
 import { routeAddress, type Route } from './router';
 
 /** The whole app in its demo, so every screen is drawn with real services and made-up data. */
 vi.mock('../ui/PriceChart', () => ({
-  default: ({ label, reference, referenceName }: { label: string; reference: number | null; referenceName?: string }) => <div role="img" aria-label={label}>{reference !== null && `Line: ${referenceName}`}</div>,
+  default: ({ label, lines, reference, referenceName, formatChange }: PriceChartProps) => (
+    <div role="img" aria-label={label} data-change-at-start={formatChange?.(lines.flatMap(({ points }) => points).sort((a, b) => a.time - b.time)[0]?.price ?? 0)}>{reference !== null && `Line: ${referenceName}`}</div>
+  ),
 }));
 vi.mock('../ui/AnalysisChart', () => ({ default: ({ label }: { label: string }) => <div role="img" aria-label={label} /> }));
 
@@ -499,6 +502,18 @@ it('has the same switches on the ticker display as on other charts, and never sh
   expect(services.chartOptions.get().reference).toBe(false);
   await user.click(screen.getByRole('button', { name: 'Reset' }));
   expect(await screen.findByText('Line: Start')).toBeTruthy();
+});
+
+it('measures the change on a stock’s graph from its first point, and leaves it off the portfolio’s', async () => {
+  const user = userEvent.setup();
+  await open({ screen: 'stock', id: 'stock:DEMO1' });
+  for (const range of ['1D', '1Y']) {
+    await user.click(screen.getByRole('button', { name: range }));
+    expect((await screen.findByRole('img', { name: /^Price chart of/ })).getAttribute('data-change-at-start')).toBe('0.0%');
+  }
+  cleanup();
+  await open({ screen: 'graph', id: 'value' });
+  expect((await screen.findByRole('img', { name: /over time$/ })).getAttribute('data-change-at-start')).toBeNull();
 });
 
 it('adds an indicator, shows it on Home as a level, and removes it', async () => {

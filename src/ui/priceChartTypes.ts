@@ -46,4 +46,6 @@ export interface PriceChartProps {
   /** Shaded background, for the main trading session. */
   shade: { start: number; end: number } | null;
   formatPrice(price: number): string;
+  /** The change since the graph's start, such as `+4.2%`, shown with the price under a finger. Left out where money in or out moves the line too. */
+  formatChange?: ((price: number) => string) | undefined;
 }

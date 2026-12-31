@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { isGold, isIndicator, type ChartSpan, type Instrument, type PricePoint } from '../../domain';
 import type { ChartHandle } from '../../ui/PriceChart';
+import { changeFromStart } from '../charts/changeFromStart';
 import { ChartTools } from '../charts/ChartTools';
 import { SavedPrices, useSavedNote } from '../charts/SavedPrices';
 import { useApp, useIndicatorProblem, useIsOffline, useStore, useWorkspace } from '../hooks';
@@ -58,6 +59,9 @@ export function StockChart({ instrument, range, state, isTicker = false }: Stock
   }, [points, extendedPoints, day, colour]);
 
   const show = (price: number) => showPrice(instrument, price);
+  // A day's line can start before the market opens.
+  const [first, early] = [points[0], extendedPoints[0]];
+  const start = early && (!first || early.time < first.time) ? early : first;
   const tools = !isTicker && <div className={styles.tools}><ChartTools chart={handle} offered={OFFERED} onReset={() => setResets(resets + 1)} /></div>;
   // Beside the user's own figures this line keeps its place while empty, so nothing below it jumps from one stock to the next.
   const hasSessions = isTicker ? sessions !== null : range === '1D' && instrument.kind === 'stock' && !isIndicator(instrument);
@@ -80,6 +84,7 @@ export function StockChart({ instrument, range, state, isTicker = false }: Stock
             volumes={options.volumes ? volumes : undefined}
             hasExtremes={options.extremes} hasTimeLines={options.timeLines}
             step={range === '1H' || range === '4H' ? MINUTE : range === '1D' ? DAY_STEP : range === '5D' && !isIndicator(instrument) ? 15 * MINUTE : 'days'} formatPrice={show}
+            formatChange={(price) => changeFromStart(price, start?.price)}
           />
         </Suspense>
         <SavedPrices note={note} />
