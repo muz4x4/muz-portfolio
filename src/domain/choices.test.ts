@@ -61,6 +61,7 @@ it('ends the same on three devices, in whatever order they merge', () => {
       if (random(4) === 0) each.take(pick().records());
       else if (random(2) === 0) each.change({ chart: { ...chart, volumes: random(2) === 0, flows: random(2) === 0 } }, random(20));
       else if (random(3) === 0) each.change({ accounts: accounts.slice(1) }, random(20));
+      else if (random(3) === 0) each.change({ insightsTimes: [null, [], ['07:15'], ['04:15', '07:15']][random(4)] ?? null }, random(20));
       else each.change({ accounts: [...new Set([...accounts, `sha256:${random(3)}`])] }, random(20));
     }
     for (let pass = 0; pass < 2; pass += 1) for (const each of devices) for (const other of devices) each.take(other.records());

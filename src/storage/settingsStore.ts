@@ -23,7 +23,7 @@ export interface DeviceSettings {
   foldedLists: readonly HomeList[];
   /** Whether Home's shares show the price on the top line, with the value under it. Missing before 0.25.0. */
   showPriceFirst: boolean;
-  /** The order of Home's shares. Missing before 0.33.0. */
+  /** The order of Home's shares. Missing before 0.35.0. */
   holdingOrder: HoldingOrder;
   /** Splits the app asked about that the user said never happened, such as `stock:DEMO1 10:1`. */
   declinedSplits: readonly string[];
@@ -43,6 +43,7 @@ export interface DeviceSettings {
   sharesSummary: boolean;
   showsInsights: boolean;
   insightsTask: string;
+  insightsTimes: readonly string[] | null;
   /** How much cash the user likes to keep. Missing before 0.27.0. */
   cashGoals: CashGoals | null;
   /** The newest market summary and looks at the trends, as they came, so they open offline. `trends` is missing before 0.29.0. `readKey` is the last one the user opened, and `askedAt` when they went to ask for a new one that hasn't come. */

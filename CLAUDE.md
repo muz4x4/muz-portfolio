@@ -6,7 +6,7 @@ Muz owns the project and is its first user. Everywhere else, this brief says "th
 
 **Stage: Live** (owner, 29 December 2026), because the app holds real data. Section 8, Releases, says what may be merged without asking. The repo is public.
 
-Read this file first, then `docs/glossary.md` for the words the code uses, and the file in `docs` for the part you are changing. Updated 31 December 2026.
+Read this file first, then `docs/glossary.md` for the words the code uses, and the file in `docs` for the part you are changing. Updated 1 January 2027.
 
 - **VERIFIED**: seen working in a real browser on 19 December 2026.
 - **DOCUMENTED**: stated in the provider's own documentation, checked 27 December 2026, but not run.
@@ -50,8 +50,9 @@ Agreed with the owner on 27 December 2026. Sections below describe the whole app
 26. **0.29.0:** Trends in Insights, weekly and monthly (owner, 31 December 2026; `docs/screens.md`).
 27. **0.30.0:** Risk, a check of the whole portfolio, in Insights (owner, 31 December 2026; `docs/screens.md`).
 28. **0.31.0:** a window that asks for a lapsed Google sign-in (owner, 31 December 2026; `docs/backup-and-sync.md`).
-29. **0.33.0:** opens on 1D, and an order for the shares (owner, 1 January 2027; `docs/screens.md`).
-30. **Later:** pairs trading.
+29. **0.34.0:** the times chosen for Insights are saved, and either can be emptied (owner, 1 January 2027; `docs/screens.md`).
+30. **0.35.0:** opens on 1D, and an order for the shares (owner, 1 January 2027; `docs/screens.md`).
+31. **Later:** pairs trading.
 
 ## 2. Screens
 **Read [docs/screens.md](docs/screens.md) before changing a screen.** It holds every design decision and why. The ones that apply everywhere:
