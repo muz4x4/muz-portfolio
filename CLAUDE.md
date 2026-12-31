@@ -203,7 +203,7 @@ What no test covers is a real iPhone or iPad, the real price feeds and real Goog
 Where the shared release steps for Muz's apps ask for more testing or help updates on each change, this section and the help section below win. Say in each pull request what was not tested. Every browser on an iPhone or iPad here runs on Safari's engine, so a pass in desktop Chrome is not proof.
 
 ### Releases
-1. Small, frequent versions. Merging to `main` updates the live app, and GitHub deploys only when the checks pass. The app switches by itself (section 7).
+1. Small, frequent versions. Merging to `main` updates the live app, and GitHub deploys only when the checks pass. The deploy refuses a commit older than the live one, so re-running an old release can't put it back. The app switches by itself (section 7).
 2. **A small change goes out by itself:** Claude may squash-merge it once the checks pass (owner, 27 December 2026). GitHub then runs the full browser tests on it as well, without holding up the release. If they fail, fix it or roll back.
 3. **A major change needs the owner's yes each time** (owner, 29 December 2026). Major means it touches saved data, backup, syncing, updating, security or money, how money is calculated included. So does removing a feature, adding a paid service, account or permission, replacing a main part of the stack, or weakening privacy. If `pick-tests` says `full`, or you are unsure, treat it as major, unless it changes only tests or checks.
 4. **Rolling back** means releasing the earlier code again as a new version. It does not undo changes to saved data, so a new data format must keep the old data until the new version is proven. That is why those changes are always major.
