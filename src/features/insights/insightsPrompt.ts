@@ -43,3 +43,6 @@ In this chat, only set up the task. Don't look up any prices or news, don't open
 
 /** The times are in the task's words too, so that it can tell a scheduled run from one the user asked for. */
 export const CHANGE_TIMES = 'Change my Insights task to run at 5 am and 8 am, and change the times in its step 1 to match.';
+
+/** The same with the user's own times. */
+export const changeTimes = (times: readonly string[]) => `Change my Insights task to run at ${timesInWords(times)}, and change the times in its step 1 to match.`;

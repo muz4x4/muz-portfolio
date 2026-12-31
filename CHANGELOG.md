@@ -1,5 +1,8 @@
 # Changes
 
+## 0.34.0
+- **Each Insights time has a cross that empties it,** because an iPhone or iPad had no way to. The app now saves the times you choose and says so. If you already have a task in Claude, it gives you the words to send so its times change too.
+
 ## 0.32.1
 - **Insights settings no longer looks as if yours runs twice a day.** The two times there are suggestions for a new task. The app can’t see the times your own task uses, so it says so, with a button to see them in Claude.
 
