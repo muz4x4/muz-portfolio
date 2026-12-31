@@ -3,6 +3,10 @@
 ## 0.37.0
 - **See what each statement changed.** When statements load by themselves, tap See what changed on the message. Each one opens to show your cash and units before and after, average cost or the profit on a sale, and everything on it. One with no trades or payments says that nothing changed.
 
+## 0.36.0
+- **Cash and shares keeps your amount for next time,** and works the shares out again when you open it. Back to $0 clears it.
+- **An exact amount is easy to set.** Tap the figure and type it, with a plus to sell or a minus to buy, or tap an arrow to move by $500.
+
 ## 0.35.0
 - **The app opens on 1D every time,** and goes back to it when you return after half an hour. On any other time range, a yellow label under your total says so, such as “past 5 days, not today”.
 - **Choose the order of your shares.** Tap the button at the right of the Shares heading: largest value first, biggest profit first over the time you’re viewing, or ticker from A to Z.

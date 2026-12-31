@@ -1,26 +1,30 @@
 import { memo, useDeferredValue, useMemo, useState } from 'react';
-import { amountAt, planTrades, settlingMove, SLIDER_END, sliderPosition, stepFrom, type PlannedTrade, type PlanShare, type PlanSide, type SliderChoice, type SliderLimits, type TradePlan } from '../../domain';
+import { amountAt, amountNow, planTrades, settlingMove, sliderPosition, type PlannedTrade, type PlanShare, type PlanSide, type SliderChoice, type TradePlan } from '../../domain';
 import { Amounts, Card, formatCash, formatMoney, formatPrice, formatUnits, MASK, Note, Row, ScreenHeader, SectionTitle } from '../../ui';
-import { useApp, useStore } from '../hooks';
+import { useApp, useStore, useWorkspace } from '../hooks';
 import { ShareTrend } from '../insights/ShareTrend';
 import { goBack } from '../router';
 import { showPrice } from '../showPrice';
 import { CashAdviceCard } from './CashAdviceCard';
 import styles from './cashAndShares.module.css';
+import { PlanSlider } from './PlanSlider';
 import { describePart, describeSettling, describeTrade, tagOf } from './planText';
 import { usePlanning } from './usePlanning';
 
-/** Turns an amount of cash into the shares to sell for it, or to buy with it. It only does the sums, and saves nothing but the user's rules. */
+/** Turns an amount of cash into the shares to sell for it, or to buy with it. It only does the sums, and saves nothing but the user's rules and the amount. */
 export function CashAndSharesScreen() {
   const { shares, leftOut, isPriceMissing, ranked, sharesValue, cash } = usePlanning();
   const isHidden = useStore(useApp().areAmountsHidden);
-  const [position, setPosition] = useState(0);
-  const [chosen, setChosen] = useState<SliderChoice>({ side: 'sell', amount: 0 });
+  const { plannedAmount } = useWorkspace();
+  const chosen = useStore(plannedAmount);
+  // While it is dragged, the slider stays under the finger and not at the round amount nearest to it.
+  const [dragged, setDragged] = useState<number | null>(null);
+  const [isFromBefore, setIsFromBefore] = useState(true);
   const limits = { sell: sharesValue, buy: Math.max(0, cash ?? 0) };
   const { side } = chosen;
-  // A new price must not change the amount chosen, except that everything still means everything.
-  const amount = Math.abs(position) === SLIDER_END ? limits[side] : Math.min(chosen.amount, limits[side]);
-  const move = (next: number) => { setPosition(next); setChosen(amountAt(next, limits)); };
+  const amount = amountNow(chosen, limits);
+  const position = dragged ?? sliderPosition({ side, amount }, limits);
+  const choose = (choice: SliderChoice, at: number | null = null) => { setDragged(at); setIsFromBefore(false); plannedAmount.change(choice); };
   const plan = useMemo(() => ({ side, ...planTrades(side, ranked[side], amount) }), [side, ranked, amount]);
   // The slider and its amount are drawn first. On a slow device the list may follow a moment later.
   const listed = useDeferredValue(plan);
@@ -29,10 +33,11 @@ export function CashAndSharesScreen() {
   return (
     <>
       <ScreenHeader title="Cash and shares" subtitle="Work out what to sell or buy" onBack={goBack} />
-      <CashAdviceCard shares={shares} cash={cash} isPriceMissing={isPriceMissing} onShow={(choice) => move(sliderPosition(choice, limits))} />
+      <CashAdviceCard shares={shares} cash={cash} isPriceMissing={isPriceMissing} onShow={choose} />
       <div style={{ height: 10 }} />
       <Card>
-        <PlanSlider position={position} side={side} amount={amount} plan={plan} isSettling={settling.length > 0} limits={limits} isHidden={isHidden} onMove={move} />
+        <PlanSlider position={position} side={side} amount={amount} plan={plan} isSettling={settling.length > 0} limits={limits} isHidden={isHidden} onDrag={(at) => choose(amountAt(at, limits), at)} onChoose={choose} />
+        {chosen.amount > 0 && <p className={styles.kept}>{explainKept(chosen, amount, isFromBefore, isHidden)}</p>}
       </Card>
       {amount === 0
         ? <Note>{explainNothing(sharesValue, cash)}</Note>
@@ -47,41 +52,16 @@ export function CashAndSharesScreen() {
   );
 }
 
+/** The amount outlives the screen, so it says so. Otherwise an old one could pass for a new one. */
+function explainKept(chosen: SliderChoice, amount: number, isFromBefore: boolean, isHidden: boolean): string {
+  if (!chosen.isAll && amount < chosen.amount) return `You chose ${formatMoney(chosen.amount, { isHidden })}, but there’s only ${formatMoney(amount, { isHidden })} ${chosen.side === 'sell' ? 'of shares to sell' : 'of cash to spend'} now.`;
+  return isFromBefore ? 'Your amount from last time, with the shares worked out again now.' : 'Kept on this device for next time.';
+}
+
 function explainNothing(sharesValue: number, cash: number | null): string {
   if (sharesValue === 0) return 'You need shares with a price first.';
   if (cash === null) return 'Slide left to sell. To buy, set your cash first, on the Cash screen.';
   return 'Slide left to turn shares into cash, or right to turn cash into shares.';
-}
-
-function PlanSlider({ position, side, amount, plan, isSettling, limits, isHidden, onMove }:
-  { position: number; side: PlanSide; amount: number; plan: TradePlan; isSettling: boolean; limits: SliderLimits; isHidden: boolean; onMove(position: number): void }) {
-  const title = amount === 0 ? 'Nothing to sell or buy' : side === 'sell' ? 'Raise from shares' : 'Spend on shares';
-  const move = (direction: -1 | 1) => onMove(stepFrom({ side, amount }, direction, limits));
-  const count = plan.trades.length;
-  return (
-    <>
-      <div className={styles.amount} data-side={amount === 0 ? undefined : side}>
-        <span>{title}</span>
-        <b>{formatMoney(amount, { isHidden })}</b>
-        <small>
-          {amount === 0 ? '\u00a0' : `${count} ${count === 1 ? 'trade' : 'trades'}, ${formatMoney(plan.totalHome, { isHidden })}${plan.leftOver >= 0.5 && !isHidden ? `. ${formatMoney(plan.leftOver)} short${isSettling && plan.leftOver > amount * 0.05 ? ' while some shares settle' : ', as shares are whole'}` : ''}`}
-        </small>
-      </div>
-      <div className={styles.slider}>
-        <button type="button" aria-label="Sell more, or buy less" disabled={position <= -SLIDER_END} onClick={() => move(-1)}>−</button>
-        <input
-          type="range" min={-SLIDER_END} max={SLIDER_END} step={1} value={position} aria-label="Sell or buy"
-          aria-valuetext={amount === 0 ? 'Nothing' : `${side === 'sell' ? 'Sell' : 'Buy'} ${formatMoney(amount, { isHidden })}`}
-          onChange={(event) => onMove(Number(event.target.value))}
-        />
-        <button type="button" aria-label="Buy more, or sell less" disabled={position >= SLIDER_END} onClick={() => move(1)}>+</button>
-      </div>
-      <div className={styles.ends}>
-        <span>Sell all<br />{formatMoney(limits.sell, { isHidden })}</span>
-        <span>Spend all cash<br />{formatMoney(limits.buy, { isHidden })}</span>
-      </div>
-    </>
-  );
 }
 
 const PlanList = memo(function PlanList({ side, plan: { trades, totalHome }, isHidden }: { side: PlanSide; plan: TradePlan; isHidden: boolean }) {
