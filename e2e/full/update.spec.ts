@@ -298,7 +298,7 @@ test('says that a trade being entered is holding up an update, once the user has
     await page.reload();
     site.release();
     await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())?.update(); });
-    const popUp = page.getByRole('alertdialog', { name: 'Update ready' });
+    const popUp = page.getByRole('alertdialog', { name: 'New version waiting' });
     await expect(popUp).toContainText('Save this trade, or leave the screen', { timeout: 20_000 });
     await popUp.getByRole('button', { name: 'Go back to it' }).click();
     await expect(popUp).toBeHidden();

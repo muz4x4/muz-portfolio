@@ -53,8 +53,8 @@ export function HeldUpdate() {
     </Button>
   );
   return (
-    <Dialog mayClose label="Update ready">
-      <h2 style={{ fontSize: 24 }}>Update ready</h2>
+    <Dialog mayClose label="New version waiting">
+      <h2 style={{ fontSize: 24 }}>New version waiting</h2>
       <p style={{ margin: '8px 0 14px', lineHeight: 1.4 }}>{describeHold(asked.hold, asked.screen)}</p>
       {isBusy && <div style={{ marginBottom: 10 }}><Message tone="warning">A sync or backup is running. You can update as soon as it finishes.</Message></div>}
       {isRisky && !isSwitching && <Button onClick={later}>Go back to it</Button>}

@@ -26,8 +26,8 @@ async function open(hold: Hold | null, hash = '#/trade', { isQuiet = true, isWor
   await act(async () => { render(<App services={{ ...real, whatHolds: () => hold, updates, drive: { ...real.drive, isWorking: () => isWorking } }} />); });
   return quiet;
 }
-const popUp = () => screen.queryByRole('alertdialog', { name: 'Update ready' });
-const appears = () => screen.findByRole('alertdialog', { name: 'Update ready' }, { timeout: 2_500 });
+const popUp = () => screen.queryByRole('alertdialog', { name: 'New version waiting' });
+const appears = () => screen.findByRole('alertdialog', { name: 'New version waiting' }, { timeout: 2_500 });
 const pause = () => act(() => new Promise((resolve) => { setTimeout(resolve, 1_300); }));
 
 it('names what to finish, over the screen that is open, and leaves it alone after that', async () => {
