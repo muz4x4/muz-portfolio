@@ -44,6 +44,8 @@ export interface Updates {
   check(): Promise<CheckResult>;
   /** Reopens the app on the new version. Saved data stays. */
   switchNow(): void;
+  /** Whether nobody has touched the app for a while, or the user has only just come back to it. */
+  isQuiet(): boolean;
   /** Opens the app afresh, for a download that is going nowhere. Saved data stays. */
   reopen(): void;
 }
@@ -249,7 +251,7 @@ export function createUpdates(version: string, mayReopen: () => boolean, reopen:
       quietMoment.cameBack();
     });
     // A finger resting on a chart still moves a little.
-    for (const event of ['pointerdown', 'pointermove', 'touchmove', 'keydown', 'wheel']) window.addEventListener(event, quietMoment.touched, { passive: true });
+    for (const event of ['pointerdown', 'pointermove', 'touchmove', 'keydown', 'input', 'wheel']) window.addEventListener(event, quietMoment.touched, { passive: true });
     quietMoment.start();
     await connect();
     // Always, because a new version can take over just as this page opens. Nothing here hears of that, so an old page would
@@ -306,6 +308,7 @@ export function createUpdates(version: string, mayReopen: () => boolean, reopen:
     state,
     check,
     switchNow,
+    isQuiet: quietMoment.isQuiet,
     reopen: reopenStuck,
   };
 }

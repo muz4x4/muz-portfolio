@@ -16,9 +16,11 @@ const SCREENS: Record<Route['screen'], 'safe' | 'holds'> = {
   insights: 'safe', trends: 'safe', risk: 'safe',
   'stock-insights': 'safe', 'insights-setup': 'safe', 'insights-guide': 'safe', assets: 'safe', asset: 'safe', split: 'safe',
   // Only boxes, which are watched on every screen.
-  'typed-price': 'safe', 'add-split': 'safe', 'add-asset': 'safe', 'edit-asset': 'safe', 'add-valuation': 'safe', 'edit-valuation': 'safe',
+  'cash-and-shares': 'safe', 'typed-price': 'safe', 'add-split': 'safe', 'add-asset': 'safe', 'edit-asset': 'safe', 'add-valuation': 'safe', 'edit-valuation': 'safe',
+  // Only the step that loads a statement, which marks itself.
+  'statement-inbox': 'safe',
   trade: 'holds', 'edit-trade': 'holds', 'add-movement': 'holds', 'edit-movement': 'holds', 'load-files': 'holds',
-  'statement-inbox': 'holds', 'loaded-statements': 'holds', backup: 'holds', restore: 'holds', 'cash-and-shares': 'holds', ticker: 'holds',
+  'loaded-statements': 'holds', backup: 'holds', restore: 'holds', ticker: 'holds',
 };
 const WITHOUT_ID = new Set(['home', 'cash', 'money', 'ig-check', 'cash-and-shares', 'watchlist', 'indicators', 'changes', 'settings', 'keys', 'help', 'drive', 'assistant-summary', 'insights', 'trends', 'risk', 'insights-setup', 'insights-guide', 'assets', 'add-asset', 'trade', 'add-movement', 'load-files', 'statement-inbox', 'loaded-statements', 'backup', 'restore']);
 

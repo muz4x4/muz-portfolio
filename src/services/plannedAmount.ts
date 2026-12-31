@@ -1,40 +1,49 @@
-import { NOTHING_PLANNED, readSliderChoice, type SliderChoice } from '../domain';
-import type { SettingsStore } from '../storage';
+import { NOTHING_PLANNED, type SliderChoice } from '../domain';
+import type { ChoiceStore } from './choices';
 import { createStore, type Store } from './store';
 
-/** The amount last chosen on Cash and shares, kept for next time. On this device only: never in a backup, and never synced. */
+/** A drag changes it many times a second, and each save is of every choice, so it waits for the finger to rest. */
+const SAVE_AFTER = 400;
+
+/** The amount last chosen on Cash and shares. It is one of the user's choices, so it is in backups and on their other devices. */
 export interface PlannedAmount extends Store<SliderChoice> {
+  /** Saved at once, because the app may be closed straight after. */
   change(choice: SliderChoice): void;
+  /** One of many on the way, so it is saved once the finger rests. */
+  drag(choice: SliderChoice): void;
+  /** Saves it now if it is still waiting to be. */
+  flush(): void;
 }
 
-/** `onUnsaved` is told when it couldn't be saved. It still works until the app closes. */
-export async function openPlannedAmount(settings: SettingsStore, onUnsaved: () => void = () => undefined): Promise<PlannedAmount> {
-  const store = createStore(readSliderChoice(await settings.get('plannedAmount')) ?? NOTHING_PLANNED);
-  let isSaving = false;
+export function createPlannedAmount(choices: ChoiceStore): PlannedAmount {
+  const saved = () => choices.get().plannedAmount ?? NOTHING_PLANNED;
+  const store = createStore(saved());
+  let timer: ReturnType<typeof setTimeout> | undefined;
 
-  // A drag changes it many times a second, so while one is being saved the rest are skipped, except the last.
-  async function save(): Promise<void> {
-    if (isSaving) return;
-    isSaving = true;
-    try {
-      let saved: SliderChoice | null = null;
-      while (saved !== store.get()) {
-        saved = store.get();
-        await settings.set('plannedAmount', saved);
-      }
-    } catch {
-      onUnsaved();
-    } finally {
-      isSaving = false;
-    }
+  function flush(): void {
+    if (timer === undefined) return;
+    clearTimeout(timer);
+    timer = undefined;
+    choices.change({ plannedAmount: store.get() });
   }
+
+  // Another device's choice, or a backup's, shows at once, but never over one being made here, which is later.
+  choices.subscribe(() => { if (timer === undefined) store.set(saved()); });
 
   return {
     get: store.get,
     subscribe: store.subscribe,
     change(choice) {
+      clearTimeout(timer);
+      timer = undefined;
       store.set(choice);
-      void save();
+      choices.change({ plannedAmount: choice });
     },
+    drag(choice) {
+      store.set(choice);
+      clearTimeout(timer);
+      timer = setTimeout(flush, SAVE_AFTER);
+    },
+    flush,
   };
 }

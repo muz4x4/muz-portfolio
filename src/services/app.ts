@@ -48,7 +48,7 @@ export async function startApp(version: string): Promise<AppServices> {
     return null;
   });
 
-  let real = await openRealWorkspace(repository, saved, history.cache, settings, choices, providerKeys, onUnsaved);
+  let real = await openRealWorkspace(repository, saved, history.cache, settings, choices, providerKeys);
   let demo: Workspace | null = null;
   const workspace = createStore(real);
   const keys = createStore(whichKeys(providerKeys));
@@ -59,6 +59,8 @@ export async function startApp(version: string): Promise<AppServices> {
   void navigator.storage?.persist?.().catch(() => false);
 
   followVisibility(workspace);
+  // The last move of the slider may not be saved yet, and an iPhone can close the app without another word.
+  document.addEventListener('visibilitychange', () => { if (document.hidden) real.plannedAmount.flush(); });
 
   const backups = await createBackups(settings, version, choices, history);
   const drive = await createDriveSync({ settings, portfolio: real.portfolio, backups, choices, history, signIn, signInProblem, justSignedIn, isStartingOver: damage.get() !== null, appVersion: version });

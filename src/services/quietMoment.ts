@@ -26,6 +26,8 @@ export function createQuietMoment({ isWanted, isAllowed, run }: Parts) {
     touched() {
       quietFrom = Date.now() + QUIET_FOR;
     },
+    /** Whether the user has paused. */
+    isQuiet: () => Date.now() >= quietFrom,
     /** The user has just come back and hasn't started anything, so there is no need to wait. */
     cameBack() {
       quietFrom = 0;
