@@ -43,6 +43,7 @@ export interface DeviceSettings {
   sharesSummary: boolean;
   showsInsights: boolean;
   insightsTask: string;
+  insightsTimes: readonly string[] | null;
   /** How much cash the user likes to keep. Missing before 0.27.0. */
   cashGoals: CashGoals | null;
   /** The newest market summary and looks at the trends, as they came, so they open offline. `trends` is missing before 0.29.0. `readKey` is the last one the user opened, and `askedAt` when they went to ask for a new one that hasn't come. */

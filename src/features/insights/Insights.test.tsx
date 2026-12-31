@@ -144,7 +144,7 @@ it('puts the steps in Claude away once one has come, so a second task isn’t ma
   expect(screen.getByRole<HTMLAnchorElement>('link', { name: 'See its times in Claude' }).href).toBe('https://claude.ai/code/routines');
   await user.click(screen.getByRole('button', { name: 'Show the steps again' }));
   // The app doesn't know the times in use, so it must not seem to.
-  expect(screen.getByText(/suggestions, not the ones your own task runs at/)).toBeTruthy();
+  expect(screen.getByText(/can’t see the times your own task runs at/)).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Copy the words for Claude' })).toBeTruthy();
   cleanup();
 });
@@ -207,16 +207,36 @@ it('shows what was asked for, saves a change, and goes back to the standard vers
   cleanup();
 });
 
-it('lets the user change the suggested times, and puts them in the words for Claude', async () => {
-  const { user } = await open('insights-setup', []);
+it('saves the times the user chooses, lets either be emptied, and puts them in the words for Claude', async () => {
+  const boxes = () => [screen.getByLabelText<HTMLInputElement>('First time'), screen.getByLabelText<HTMLInputElement>('Second time')] as const;
+  const { user, choices } = await open('insights-setup', []);
   await user.click(await screen.findByRole('button', { name: 'See the words' }));
-  const [first, second] = [screen.getByLabelText<HTMLInputElement>('First time'), screen.getByLabelText<HTMLInputElement>(/^Second/)];
-  expect([first.value, second.value].every((time) => /^\d\d:\d\d$/.test(time))).toBe(true);
-  fireEvent.change(first, { target: { value: '08:30' } });
-  fireEvent.change(second, { target: { value: '' } });
-  expect(screen.getByText(/^With these times, a new task will run from .+ at 8:30 am\./)).toBeTruthy();
+  expect(boxes().every(({ value }) => /^\d\d:\d\d$/.test(value))).toBe(true);
+  expect(choices.get().insightsTimes).toBeNull();
+  fireEvent.change(boxes()[1], { target: { value: '08:30' } });
+  await user.click(screen.getByRole('button', { name: 'Empty the first time' }));
+  expect(boxes().map(({ value }) => value)).toEqual(['', '08:30']);
+  expect(choices.get().insightsTimes).toEqual(['08:30']);
+  expect(screen.getByText('Saved in this app ✓')).toBeTruthy();
+  expect(screen.getByText(/^With this time, a new task will run from .+ at 8:30 am\./)).toBeTruthy();
   // Once for the schedule, and once for the task to know its own times.
   expect(screen.getByText(/^Please set up one scheduled task/).textContent?.match(/at 8:30 am[.,]/g)).toHaveLength(2);
+  // Without a time there is nothing to ask Claude for.
+  await user.click(screen.getByRole('button', { name: 'Empty the second time' }));
+  expect(choices.get().insightsTimes).toEqual([]);
+  expect(screen.getByText(/Choose at least one time/)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Copy the words for Claude' })).toBeNull();
+  expect(screen.queryByText(/^Please set up one scheduled task/)).toBeNull();
+  fireEvent.change(boxes()[1], { target: { value: '07:15' } });
+  cleanup();
+  // It is still there next time, with the words that change a task already made.
+  const again = await open('insights-setup', [toInsightsRow(JSON.parse(example))]);
+  await again.user.click(await screen.findByRole('button', { name: 'Show the steps again' }));
+  expect(boxes().map(({ value }) => value)).toEqual(['07:15', '']);
+  expect(screen.getByText(/Change my Insights task to run at 7:15 am, and change/)).toBeTruthy();
+  await again.user.click(screen.getByRole('button', { name: 'Empty the first time' }));
+  expect(screen.getByText(/^Saved in this app ✓ This doesn’t change the task you already have/)).toBeTruthy();
+  act(() => choices.change({ insightsTimes: null }));
   cleanup();
 });
 

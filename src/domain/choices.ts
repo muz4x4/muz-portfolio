@@ -21,11 +21,13 @@ export interface Choices {
   showsInsights: boolean;
   /** The web page of the user's scheduled task in Claude, where they can run it now. Empty until they paste it. */
   insightsTask: string;
+  /** When the user would like Insights written, such as `07:15`, earliest first. Null until they change the suggestion. Their task in Claude has its own times. */
+  insightsTimes: readonly string[] | null;
   /** How much cash the user likes to keep. Null until they say. */
   cashGoals: CashGoals | null;
 }
 
-export const DEFAULT_CHOICES: Choices = { chart: DEFAULT_CHART_OPTIONS, analysis: DEFAULT_ANALYSIS_OPTIONS, accounts: [], loadsStatements: false, doneStatements: [], sharesSummary: false, showsInsights: false, insightsTask: '', cashGoals: null };
+export const DEFAULT_CHOICES: Choices = { chart: DEFAULT_CHART_OPTIONS, analysis: DEFAULT_ANALYSIS_OPTIONS, accounts: [], loadsStatements: false, doneStatements: [], sharesSummary: false, showsInsights: false, insightsTask: '', insightsTimes: null, cashGoals: null };
 
 /**
  * The choices one by one, each with the time it last changed, so that each merges on its own.
@@ -42,6 +44,7 @@ const LOADS_STATEMENTS = 'inbox automatic';
 const SHARES_SUMMARY = 'summary shared';
 const SHOWS_INSIGHTS = 'insights shown';
 const INSIGHTS_TASK = 'insights task';
+const INSIGHTS_TIMES = 'insights times';
 const CASH_GOALS = 'cash goals';
 
 /** Price alerts went in 0.23.0. A device can still hold what an earlier version saved about them, which is never sent on. */
@@ -80,6 +83,7 @@ export function toChoices(records: ChoiceRecords): Choices {
     sharesSummary: records[SHARES_SUMMARY]?.value === true,
     showsInsights: records[SHOWS_INSIGHTS]?.value === true,
     insightsTask: (records[INSIGHTS_TASK]?.value ?? '') as string,
+    insightsTimes: (records[INSIGHTS_TIMES]?.value ?? null) as readonly string[] | null,
     cashGoals: (records[CASH_GOALS]?.value ?? null) as CashGoals | null,
   };
 }
@@ -91,7 +95,7 @@ export function timeChoices(before: Choices, after: Choices, times: ChoiceTimes,
   return { ...times, ...Object.fromEntries(changed.map((key) => [key, timeAfter(times[key] ?? null, at)])) };
 }
 
-function toValues({ chart, analysis, accounts, loadsStatements, doneStatements, sharesSummary, showsInsights, insightsTask, cashGoals }: Choices): Record<string, unknown> {
+function toValues({ chart, analysis, accounts, loadsStatements, doneStatements, sharesSummary, showsInsights, insightsTask, insightsTimes, cashGoals }: Choices): Record<string, unknown> {
   const withPrefix = (prefix: string, items: object) => Object.entries(items).map(([name, value]) => [`${prefix}${name}`, value] as const);
   return Object.fromEntries([
     ...withPrefix(CHART, chart),
@@ -101,6 +105,7 @@ function toValues({ chart, analysis, accounts, loadsStatements, doneStatements, 
     [SHARES_SUMMARY, sharesSummary] as const,
     [SHOWS_INSIGHTS, showsInsights] as const,
     [INSIGHTS_TASK, insightsTask] as const,
+    [INSIGHTS_TIMES, insightsTimes] as const,
     [CASH_GOALS, cashGoals] as const,
     ...doneStatements.map((checksum) => [`${STATEMENT}${checksum}`, true] as const),
   ]);

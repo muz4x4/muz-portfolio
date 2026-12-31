@@ -84,7 +84,7 @@ export function Row({ icon, title, detail, end, onClick }:
 }
 
 export function Field({ label, hint, problem, isLarge = false, action, ...input }:
-  { label: string; hint?: ReactNode; problem?: string | undefined; /** For a figure that must be easy to read. */ isLarge?: boolean; /** A `FieldAction`, shown at the end of the box. */ action?: ReactNode } & InputHTMLAttributes<HTMLInputElement>) {
+  { label: string; hint?: ReactNode; problem?: string | undefined; /** For a figure that must be easy to read. */ isLarge?: boolean; /** A `FieldAction` or `FieldClear`, shown at the end of the box. */ action?: ReactNode } & InputHTMLAttributes<HTMLInputElement>) {
   const id = useId();
   return (
     <div className={styles.field}>
@@ -105,6 +105,11 @@ export function Field({ label, hint, problem, isLarge = false, action, ...input 
 
 export function FieldAction({ label, onClick, children }: { label: string; onClick(): void; children: ReactNode }) {
   return <button type="button" aria-label={label} onClick={onClick} className={styles.fieldAction}>{children}</button>;
+}
+
+/** A cross inside the end of the box. An iPhone's own time picker has no way to empty one. */
+export function FieldClear({ label, onClick }: { label: string; onClick(): void }) {
+  return <button type="button" aria-label={label} onClick={onClick} className={styles.fieldClear}><Icon name="close" size={18} /></button>;
 }
 
 /** A promise the user must tick before going on. The whole box can be tapped. */

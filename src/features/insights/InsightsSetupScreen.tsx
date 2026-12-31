@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { claudeAddress, CLAUDE_TASKS, daysOf, placeOf, suggestTimes, timesInWords } from '../../domain';
-import { Actions, Button, Card, Field, LinkButton, Message, Note, ScreenHeader, SectionTitle, Stack } from '../../ui';
+import { Actions, Button, Card, Field, FieldClear, LinkButton, Message, Note, ScreenHeader, SectionTitle, Stack } from '../../ui';
 import { CopyButton } from '../CopyButton';
 import { DriveProblem, NotConnected, useNeedsSignIn } from '../drive/SignInButton';
 import { useApp, useStore, useWorkspace } from '../hooks';
 import { go, goBack } from '../router';
-import { CHANGE_TIMES, insightsPrompt } from './insightsPrompt';
+import { CHANGE_TIMES, changeTimes, insightsPrompt } from './insightsPrompt';
 import styles from '../drive/drive.module.css';
 
 /** Turns Insights on, and gives the steps outside the app: the user's own Claude writes them on a schedule. */
@@ -56,16 +56,17 @@ function Steps() {
 /** Done only once. When one has already come, the steps are put away, so nobody makes a second task by mistake. */
 function InClaude() {
   const { latest } = useStore(useApp().insights.state);
-  const { insightsTask } = useStore(useWorkspace().choices);
+  const { choices } = useWorkspace();
+  const { insightsTask, insightsTimes } = useStore(choices);
   const [isWanted, setIsWanted] = useState(false);
   const [isPromptOpen, setIsPromptOpen] = useState(false);
   const [zone] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
   const [now] = useState(() => Date.now());
   const suggested = useMemo(() => suggestTimes(zone, now), [zone, now]);
-  const [first = '', setFirst] = useState(suggested[0]);
-  const [second = '', setSecond] = useState(suggested[1]);
-  const chosen = [...new Set([first, second])].filter((time) => time !== '').sort();
-  const times = chosen.length > 0 ? chosen : suggested;
+  // Kept as the user left them, so that a time doesn't jump to the other box while it is being chosen.
+  const [boxes, setBoxes] = useState<{ first: string; second: string } | null>(null);
+  const times = insightsTimes ?? suggested;
+  const { first, second } = boxes ?? { first: times[0] ?? '', second: times[1] ?? '' };
   if (latest && !isWanted) {
     return (
       <>
@@ -74,17 +75,35 @@ function InClaude() {
       </>
     );
   }
-  const schedule = { times, zone };
+  const schedule = { times: [...times], zone };
   const words = insightsPrompt(schedule, now);
+  const hasTime = times.length > 0;
+
+  function choose(next: { first: string; second: string }): void {
+    setBoxes(next);
+    choices.change({ insightsTimes: [...new Set([next.first, next.second])].filter((time) => time !== '').sort() });
+  }
+
   return (
     <>
-      {latest && <Stack><Message tone="warning">These steps are for making a new task. The times below are suggestions, not the ones your own task runs at.</Message></Stack>}
-      <Note>Choose when Claude writes it, in {placeOf(zone)} time. We suggest {timesInWords(suggested)}: one while the US market is open, and one after it closes, whatever the clocks do during the year. One is enough: for that, clear the first.</Note>
+      {latest && <Stack><Message tone="warning">These steps are for making a new task. The app can’t see the times your own task runs at.</Message></Stack>}
+      <Note>Choose when Claude writes it, in {placeOf(zone)} time. We suggest {timesInWords(suggested)}: one while the US market is open, and one after it closes, whatever the clocks do during the year. One is enough: tap the cross in the other to empty it.</Note>
       <div className={styles.times}>
-        <Field label="First time" type="time" value={first} onChange={(event) => setFirst(event.target.value)} />
-        <Field label="Second, if you want it" type="time" value={second} onChange={(event) => setSecond(event.target.value)} />
+        <Field label="First time" type="time" value={first} hint={first === '' ? 'Empty' : undefined} onChange={(event) => choose({ first: event.target.value, second })}
+          action={first !== '' && <FieldClear label="Empty the first time" onClick={() => choose({ first: '', second })} />} />
+        <Field label="Second time" type="time" value={second} hint={second === '' ? 'Empty' : undefined} onChange={(event) => choose({ first, second: event.target.value })}
+          action={second !== '' && <FieldClear label="Empty the second time" onClick={() => choose({ first, second: '' })} />} />
       </div>
-      <Note>With these times, a new task will run {daysOf(schedule, now)} at {timesInWords(times)}. More runs use more of your Claude allowance.</Note>
+      <div role="status">{boxes && <Note>Saved in this app ✓{latest && ' This doesn’t change the task you already have, because its times are kept in Claude.'}</Note>}</div>
+      {hasTime
+        ? <Note>With {times.length > 1 ? 'these times' : 'this time'}, a new task will run {daysOf(schedule, now)} at {timesInWords(times)}. More runs use more of your Claude allowance.</Note>
+        : <Stack><Message tone="warning">Choose at least one time. Then you can copy the words for Claude.</Message></Stack>}
+      {latest && insightsTimes && hasTime && (
+        <>
+          <Note>To change that task too, send Claude this in the chat where you made it: “{changeTimes(times)}”</Note>
+          <Actions><CopyButton label="Copy the change for Claude" text={changeTimes(times)} fallback="Press and hold the words above to copy them." /></Actions>
+        </>
+      )}
       <ol className={styles.steps}>
         <li>You need a paid Claude account. In Settings, Connectors, connect <strong>Google Drive</strong> and <strong>Google Sheets</strong>.</li>
         <li>Copy the words below and send them to Claude in a new chat. It asks you to approve one scheduled task. Tap <strong>Schedule</strong>.</li>
@@ -92,11 +111,11 @@ function InClaude() {
         <li>Tap <strong>Run now</strong> for the first one.</li>
       </ol>
       <Actions>
-        <CopyButton label="Copy the words for Claude" text={words} fallback="Tap See the words, then press and hold to copy them." />
+        {hasTime && <CopyButton label="Copy the words for Claude" text={words} fallback="Tap See the words, then press and hold to copy them." />}
         <LinkButton look="raised" href="https://claude.ai/new">Open Claude</LinkButton>
-        <Button look="link" aria-expanded={isPromptOpen} onClick={() => setIsPromptOpen(!isPromptOpen)}>{isPromptOpen ? 'Hide the words' : 'See the words'}</Button>
+        {hasTime && <Button look="link" aria-expanded={isPromptOpen} onClick={() => setIsPromptOpen(!isPromptOpen)}>{isPromptOpen ? 'Hide the words' : 'See the words'}</Button>}
       </Actions>
-      {isPromptOpen && <p className={styles.words}>{words}</p>}
+      {isPromptOpen && hasTime && <p className={styles.words}>{words}</p>}
       <Note>If Claude starts opening web pages in that chat, stop it. It only needs to make the task.</Note>
     </>
   );

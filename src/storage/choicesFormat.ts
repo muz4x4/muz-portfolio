@@ -1,4 +1,4 @@
-import { ANALYSIS_MODES, areCashGoals, claudeAddress, DEFAULT_CHOICES, MOST_COMPARED, type ChoiceRecords } from '../domain';
+import { ANALYSIS_MODES, areCashGoals, areInsightsTimes, claudeAddress, DEFAULT_CHOICES, MOST_COMPARED, type ChoiceRecords } from '../domain';
 
 /** Reads choices from a backup or another device. One it doesn't know, such as a price alert from before 0.23.0, or that is damaged, is left out, because none is worth refusing the rest for. */
 export function readChoices(value: unknown): ChoiceRecords {
@@ -15,6 +15,7 @@ function isKnown(key: string, value: unknown): boolean {
   if (key === 'inbox automatic' || key === 'summary shared' || key === 'insights shown') return typeof value === 'boolean';
   // The app opens it, so it is checked again here.
   if (key === 'insights task') return value === '' || (typeof value === 'string' && claudeAddress(value) === value);
+  if (key === 'insights times') return value === null || areInsightsTimes(value);
   if (key === 'cash goals') return value === null || areCashGoals(value);
   if (group === 'account' || group === 'statement') return (value === true || value === null) && name !== '';
   if (group !== 'analysis' || !Object.hasOwn(DEFAULT_CHOICES.analysis, name)) return false;
