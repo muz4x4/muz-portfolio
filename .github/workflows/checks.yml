@@ -98,11 +98,37 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
+      contents: read
+      deployments: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # Running an old release again would otherwise put it back over a newer one (1 January 2027).
+      # It must be a step here, not a job of its own: "Re-run failed jobs" skips a job that has passed.
+      - name: Refuse to replace a newer version
+        shell: bash
+        run: |
+          releases=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=github-pages&per_page=100" --jq '.[] | "\(.id) \(.sha)"')
+          live=''
+          while read -r id commit; do
+            # GitHub marks a release inactive once another replaces it, so only the live one still says success.
+            state=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses?per_page=1" --jq '.[0].state')
+            if [ "$state" = success ]; then live=$commit; break; fi
+          done <<< "$releases"
+          if [ -z "$live" ]; then
+            echo "::warning::GitHub lists no live release, so there is nothing to compare with."
+            exit 0
+          fi
+          order=$(gh api "repos/$GITHUB_REPOSITORY/compare/$live...$GITHUB_SHA" --jq .status)
+          echo "Live now: $live. This run: $GITHUB_SHA, which is $order."
+          if [ "$order" != ahead ] && [ "$order" != identical ]; then
+            echo "::error::Not published: the live site already has a newer version. If something is missing from it, re-run the newest run on main instead. To go back to older code, release it as a new version."
+            exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
       - id: deployment
         uses: actions/deploy-pages@v4
