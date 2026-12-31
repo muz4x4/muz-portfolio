@@ -47,7 +47,7 @@ export async function startApp(version: string): Promise<AppServices> {
     return null;
   });
 
-  let real = await openRealWorkspace(repository, saved, history.cache, settings, choices, providerKeys);
+  let real = await openRealWorkspace(repository, saved, history.cache, settings, choices, providerKeys, onUnsaved);
   let demo: Workspace | null = null;
   const workspace = createStore(real);
   const keys = createStore(whichKeys(providerKeys));

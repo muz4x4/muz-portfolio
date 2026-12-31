@@ -1,4 +1,4 @@
-import type { AnalysisOptions, CashGoals, ChartOptions, ChoiceTimes, InsightsRow, IsoDate, Quote, Range, TickerPeriod, Timestamp } from '../domain';
+import type { AnalysisOptions, CashGoals, ChartOptions, ChoiceTimes, InsightsRow, IsoDate, Quote, Range, SliderChoice, TickerPeriod, Timestamp } from '../domain';
 import type { Database } from './database';
 
 /** Settings kept on this device. Only the choices are ever put in a backup or synced. */
@@ -29,6 +29,8 @@ export interface DeviceSettings {
   signInPutOffAt: Timestamp;
   /** How many times the user has been told where the list of changes is. */
   undoHints: number;
+  /** The amount last chosen on Cash and shares. Missing before 0.35.0. */
+  plannedAmount: SliderChoice;
   /** The time range last chosen, for Home and the charts. */
   range: Range;
   /** The period last chosen for each ticker on the ticker display, by instrument id. */

@@ -316,6 +316,20 @@ test('Help and Settings stay whole at the top of Home, whatever the sync says', 
   }
 });
 
+test('the amount on Cash and shares is still there after reopening', async ({ app }) => {
+  await app.getByRole('button', { name: /Do it later/ }).click();
+  await enterCash(app, '5,000');
+  await show(app, 'cash-and-shares');
+  await app.getByRole('button', { name: /^Type the amount/ }).click();
+  await app.getByLabel('Raise from shares, $').pressSequentially('-3250');
+  await app.getByRole('button', { name: 'Use this amount' }).click();
+  await expect(app.getByText('Kept on this device for next time.')).toBeVisible();
+  await app.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await app.reload();
+  await expect(app.getByRole('slider')).toHaveAttribute('aria-valuetext', 'Buy $3,250');
+  await expect(app.getByText(/^Your amount from last time/)).toBeVisible();
+});
+
 test('what is typed is still there after reopening', async ({ app }) => {
   await app.getByRole('button', { name: /Do it later/ }).click();
   await enterCash(app, '1,234.56');
