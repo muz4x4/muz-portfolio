@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { createInstrument, type CashAdvice, type PlannedTrade, type PriceSignal } from '../../domain';
-import { describeAdvice, describeTrade, tagOf } from './planText';
+import { describeAdvice, describePart, describeTrade, tagOf } from './planText';
 
 const goals = { percent: 10, monthlyOut: 1000, months: 6 };
 const advice: CashAdvice = { call: 'hold', amount: 0, mood: 'usual', isShort: false, isWaiting: false, cashPercent: 8.4, monthsLeft: 7.7, falling: 0, rising: 0.6 };
@@ -21,8 +21,16 @@ it('gives the reason for a share, in the same words as its chart', () => {
   expect(describeTrade('sell', trade(dear))).toBe('RSI 78, above its upper band. In a long rise, 12% above its 200-day average. That leans neither way.');
   expect(describeTrade('buy', trade({ ...dear, band: -0.7, trend: null }, { lean: 0.5 }, true))).toBe('RSI 78, near its lower band. Too new for a long trend. That leans towards buying it. Held to 25% of your holding.');
   expect(describeTrade('sell', trade(null))).toBe('Too little price history to judge, so it leans neither way.');
-  expect(describeTrade('sell', trade(null, { units: 8 }))).toMatch(/ That’s 63% of your holding\.$/);
-  expect(describeTrade('buy', trade(null, { units: 8 }, true))).toMatch(/ That adds 63% to your holding\.$/);
+  expect(describeTrade('buy', trade(null, { units: 8 }, true))).not.toContain('Held to');
+});
+
+it('sets a trade against the holding, without rounding some to none or most to all', () => {
+  expect(describePart('sell', trade(null), false)).toBe('10% of your $5,000 holding');
+  expect(describePart('buy', trade(null, { units: 4, value: 400 }), false)).toBe('Adds 125% to your $400 holding');
+  expect(describePart('sell', trade(null, { units: 5 }), false)).toMatch(/^100% /);
+  expect(describePart('sell', trade(null, { units: 5.01 }), false)).toMatch(/^99% /);
+  expect(describePart('buy', trade(null, { units: 5000 }), false)).toMatch(/^Adds under 1% /);
+  expect(describePart('sell', trade(null), true)).not.toContain('5,000');
 });
 
 it('marks a bargain only when buying, and a large rise only when selling', () => {

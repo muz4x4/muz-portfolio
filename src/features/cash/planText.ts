@@ -34,12 +34,19 @@ function conclude({ call, mood, isShort, isWaiting, monthsLeft }: CashAdvice, ke
   return monthsLeft === null ? 'So there’s no reason to do either.' : 'So your rules would live off the cash for now.';
 }
 
+/** The trade against what is held now, such as "80% of your $3,671 holding". */
+export function describePart(side: PlanSide, { share: { units: held, value }, units }: PlannedTrade, isHidden: boolean): string {
+  const percent = (units / held) * 100;
+  // Rounding must not make some look like none, or most look like all.
+  const shown = percent < 1 ? 'Under 1%' : `${percent < 100 ? Math.min(99, Math.round(percent)) : Math.round(percent)}%`;
+  const holding = `your ${formatMoney(value, { isHidden })} holding`;
+  return side === 'sell' ? `${shown} of ${holding}` : `Adds ${shown.toLowerCase()} to ${holding}`;
+}
+
 /** Why this share, and why this much of it. */
 export function describeTrade(side: PlanSide, { share: { signal, lean, units: held }, units, isLimited }: PlannedTrade): string {
-  const percent = Math.round((units / held) * 100);
-  const isLarge = percent > HOLDING_LIMIT * 100;
-  const limit = isLarge ? (side === 'sell' ? ` That’s ${percent}% of your holding.` : ` That adds ${percent}% to your holding.`)
-    : isLimited ? ` Held to ${HOLDING_LIMIT * 100}% of your holding.` : '';
+  // Whole shares can take it a little past the limit, and `describePart` says how far.
+  const limit = isLimited && Math.round((units / held) * 100) <= HOLDING_LIMIT * 100 ? ` Held to ${HOLDING_LIMIT * 100}% of your holding.` : '';
   if (!signal) return `Too little price history to judge, so it leans neither way.${limit}`;
   const way = Math.abs(lean) <= 0.15 ? 'neither way' : `${lean > 0 ? 'towards' : 'against'} ${side === 'sell' ? 'selling' : 'buying'} it`;
   return `RSI ${Math.round(signal.rsi)}, ${describeBand(signal.band)}. ${describeTrend(signal)} That leans ${way}.${limit}`;
