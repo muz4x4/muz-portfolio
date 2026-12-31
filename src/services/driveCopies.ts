@@ -11,6 +11,8 @@ import type { PortfolioStore } from './portfolioStore';
 
 /** Each device has one file in Drive, which only it writes. This sends this device's and merges in the others'. */
 export interface DriveCopies {
+  /** Whether Drive has everything on this device, as far as this device knows. */
+  isAllSent(): Promise<boolean>;
   mergeOthers(files: readonly DriveFile[]): Promise<string | null>;
   /** Does nothing if Drive already has it. */
   sendMine(files: readonly DriveFile[]): Promise<void>;
@@ -75,12 +77,17 @@ export function createDriveCopies({ drive, folder, portfolio, choices, record, k
     return isTooOld ? 'old-version' : problem;
   }
 
-  async function sendMine(files: readonly DriveFile[]): Promise<void> {
-    const lock = needLock();
+  async function whatToSend(lock: BackupLock) {
     const { portfolio: data, sync: syncRecord, backup } = portfolio.get();
     const backedUpAt = backup.firstUnsavedChangeAt === null ? backup.lastBackupAt : null;
     const chosen = choices.records();
     const print = await fingerprint(JSON.stringify([data, syncRecord, chosen, backedUpAt, toBase64(lock.salt)]));
+    return { data, syncRecord, backedUpAt, chosen, print };
+  }
+
+  async function sendMine(files: readonly DriveFile[]): Promise<void> {
+    const lock = needLock();
+    const { data, syncRecord, backedUpAt, chosen, print } = await whatToSend(lock);
     const [mine, ...extra] = files.filter(({ role, deviceId }) => role === 'device' && deviceId === record().deviceId);
     if (mine && record().sent?.fingerprint === print && record().sent?.checksum === mine.checksum) return;
 
@@ -100,6 +107,10 @@ export function createDriveCopies({ drive, folder, portfolio, choices, record, k
   }
 
   return {
+    async isAllSent() {
+      const { print } = await whatToSend(needLock());
+      return record().sent?.fingerprint === print;
+    },
     mergeOthers,
     sendMine,
     forget() {

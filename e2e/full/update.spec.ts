@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -40,6 +40,14 @@ async function openSite(before: string) {
   });
   await new Promise<void>((resolve) => server.listen(0, 'localhost', resolve));
   return { address: `http://localhost:${(server.address() as AddressInfo).port}${BASE}`, release: () => { folder = AFTER; isReleased = true; isSavingStuck = false; }, releaseStuck: () => { isSavingStuck = true; }, releaseWithOldPage: () => { folder = AFTER; hasNewPage = true; isPageOld = true; }, oldPagesGiven: () => oldPagesGiven, pageArrives: () => { isPageOld = false; }, publishNumberOnly: (version: string) => { onlyNumber = version; }, close: () => server.close() };
+}
+
+/** The app looks for a new version as it opens. This waits for that, so that a release after it is found by the tap alone. */
+async function reopenAndLook(page: Page): Promise<void> {
+  const looked = page.waitForResponse((response) => response.url().endsWith('version.json'));
+  await page.reload();
+  await (await looked).finished();
+  await page.waitForTimeout(500);
 }
 
 test('the released version updates to this one by itself, and its data is still there', async ({ page }) => {
@@ -85,7 +93,7 @@ test('an update that never takes over is tried again by opening the app afresh',
     await page.getByRole('button', { name: /Do it later/ }).click();
     await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
     await page.evaluate(() => { location.hash = '#/settings'; });
-    await page.reload();
+    await reopenAndLook(page);
     site.release();
     await page.getByRole('button', { name: 'Check for a new version' }).click();
     await page.getByRole('button', { name: 'Switch now' }).click();
@@ -209,7 +217,7 @@ test('a new version that the browser never brings is loaded from the start, and 
     await expect(page.getByText('$1,234.56').first()).toBeVisible();
     await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
     await page.evaluate(() => { location.hash = '#/settings'; });
-    await page.reload();
+    await reopenAndLook(page);
     expect(await isHeld()).toBe(true);
 
     site.publishNumberOnly('99.0.0');

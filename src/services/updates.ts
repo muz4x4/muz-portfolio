@@ -14,6 +14,9 @@ const ANSWER_WITHIN = 10_000;
 const ASK_WITHIN = 2_000;
 /** Reopening by itself doesn't always help, so it waits this long before doing it again. */
 const REOPEN_AGAIN_AFTER = 10 * 60_000;
+/** Long enough for a slow connection, so that a page on its way isn't cut off. */
+const STILL_HERE_AFTER = 10_000;
+const MORE_TRIES = 3;
 const REOPENED_KEY = 'muz-portfolio:reopened-at';
 const REOPENED_FROM_KEY = 'muz-portfolio:reopened-from';
 const REOPENED_TO_SWITCH_KEY = 'muz-portfolio:reopened-to-switch';
@@ -41,6 +44,20 @@ export interface Updates {
 }
 
 /**
+ * Opens the page afresh, and tries again while this page is still here. In Muz Core, Safari's engine once took on a new version and
+ * then never opened the page again, which left "Updating…" up for good (seen once in several hundred runs, 31 December 2026).
+ */
+export function reopenForSure(reload = () => location.reload()): void {
+  reload();
+  let triesLeft = MORE_TRIES;
+  const again = setInterval(() => {
+    reload();
+    triesLeft -= 1;
+    if (triesLeft === 0) clearInterval(again);
+  }, STILL_HERE_AFTER);
+}
+
+/**
  * Moves to a version that has already downloaded, before the app shows anything. True if the page is about to reopen.
  * Left alone when Google has just sent the user back, because its answer is in the address and works only once.
  */
@@ -53,7 +70,7 @@ export async function switchBeforeStart(): Promise<boolean> {
     setTimeout(() => resolve(false), SWITCH_WITHIN);
     waiting.postMessage({ type: 'SKIP_WAITING' });
   });
-  if (hasSwitched) location.reload();
+  if (hasSwitched) reopenForSure();
   return hasSwitched;
 }
 
@@ -71,7 +88,7 @@ export async function switchBeforeStart(): Promise<boolean> {
  * version held (seen in Chromium, 31 December 2026). `worker-fetch.js` ends one it can. For the rest only closing the
  * app fully is known to help, so the user is told that as soon as opening afresh hasn't.
  */
-export function createUpdates(version: string, mayReopen: () => boolean, reopen = () => location.reload()): Updates {
+export function createUpdates(version: string, mayReopen: () => boolean, reopen: () => void = reopenForSure): Updates {
   const state = createStore<UpdateState>({ stage: 'current' });
   let registration: ServiceWorkerRegistration | undefined;
   let isSwitching = false;
@@ -228,8 +245,9 @@ export function createUpdates(version: string, mayReopen: () => boolean, reopen 
     for (const event of ['pointerdown', 'pointermove', 'touchmove', 'keydown', 'wheel']) window.addEventListener(event, quietMoment.touched, { passive: true });
     quietMoment.start();
     await connect();
-    // It opened itself afresh to get a new version, so see whether that worked.
-    if (hasReopenedFrom(version)) void check();
+    // Always, because a new version can take over just as this page opens. Nothing here hears of that, so an old page would
+    // stay until the next look, half an hour later (seen in Muz Core, 31 December 2026). It also shows whether opening afresh worked.
+    void check();
   }
 
   async function check(): Promise<CheckResult> {

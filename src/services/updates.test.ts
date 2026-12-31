@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createUpdates, switchBeforeStart } from './updates';
+import { createUpdates, reopenForSure, switchBeforeStart } from './updates';
 
 class PretendWorker extends EventTarget {
   state = 'installing';
@@ -85,6 +85,7 @@ it('says when a download is slow', async () => {
 
 it('tries a failed download again a few times, and then waits for the next check', async () => {
   const updates = await start();
+  registration.update.mockClear();
   registration.update.mockImplementation(async () => {
     const worker = registration.begin();
     worker.state = 'redundant';
@@ -96,6 +97,13 @@ it('tries a failed download again a few times, and then waits for the next check
   expect(updates.state.get()).toEqual({ stage: 'current' });
   await vi.advanceTimersByTimeAsync(20 * 60_000);
   expect(registration.update).toHaveBeenCalledTimes(4);
+});
+
+it('notices as it opens that a newer version took over just before, when no event came', async () => {
+  // The new version is in control already, so nothing is waiting or on its way.
+  await start(() => true);
+  await vi.advanceTimersByTimeAsync(2_000);
+  expect(reopen).toHaveBeenCalledTimes(1);
 });
 
 it('keeps following a newer version when an older download is dropped for it', async () => {
@@ -208,6 +216,17 @@ it.each(['a stuck download', 'a stuck switch'])('does not keep reopening by itse
   expect(reopen).toHaveBeenCalledTimes(1);
   updates.reopen();
   expect(reopen).toHaveBeenCalledTimes(2);
+});
+
+it('opens the page again if the first try never lands, and stops after a few', async () => {
+  const reload = vi.fn();
+  reopenForSure(reload);
+  await vi.advanceTimersByTimeAsync(9_000);
+  expect(reload).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(2_000);
+  expect(reload).toHaveBeenCalledTimes(2);
+  await vi.advanceTimersByTimeAsync(10 * 60_000);
+  expect(reload).toHaveBeenCalledTimes(4);
 });
 
 it('gives up on a check that never answers', async () => {

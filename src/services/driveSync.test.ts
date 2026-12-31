@@ -707,3 +707,50 @@ it('keeps one summary for every device, and removes it for them all', async () =
   await expect(phone.sync.summaryFile.write('x')).rejects.toThrow('Sign in to Google again');
   expect(phone.sync.state.get().status).toBe('sign-in');
 });
+
+it.each([[true, 'saving'], [false, 'offline']] as const)('never says synced while a change waits for a Google that doesn’t answer (says online: %s)', async (saysOnline, status) => {
+  const cloud = pretendDrive();
+  let list = cloud.drive.list;
+  const phone = await device({ ...cloud.drive, list: () => list() }, PASSPHRASE, { isOnline: () => saysOnline });
+  await phone.sync.join('combine', null);
+  await phone.cash(100);
+  await phone.syncAll();
+  expect(phone.sync.state.get().status).toBe('synced');
+
+  let giveUp = () => {};
+  list = () => new Promise((_, fail) => { giveUp = () => fail(new DriveError('unreachable')); });
+  const looking = phone.sync.sync();
+  await vi.waitFor(() => expect(phone.sync.isWorking()).toBe(true));
+  // Nothing waits, so nothing has changed for the user.
+  expect(phone.sync.state.get().status).toBe('synced');
+  await phone.cash(200);
+  void phone.sync.sync();
+  await vi.waitFor(() => expect(phone.sync.state.get().status).toBe(status));
+  giveUp();
+  await looking;
+  expect(phone.sync.state.get().status).toBe('offline');
+
+  list = cloud.drive.list;
+  await phone.syncAll();
+  expect(phone.sync.state.get().status).toBe('synced');
+});
+
+it('sends a change made while the sync before it was still going', async () => {
+  const cloud = pretendDrive();
+  let list = cloud.drive.list;
+  const phone = await device({ ...cloud.drive, list: () => list() });
+  await phone.sync.join('combine', null);
+  let answer = () => {};
+  list = () => new Promise((resolve) => { answer = () => { list = cloud.drive.list; resolve(cloud.drive.list()); }; });
+  const before = cloud.writes();
+  const looking = phone.sync.sync();
+  await vi.waitFor(() => expect(phone.sync.isWorking()).toBe(true));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  await phone.cash(300);
+  void phone.sync.sync();
+  await vi.waitFor(() => expect(phone.sync.state.get().status).toBe('saving'));
+  answer();
+  await looking;
+  expect(phone.sync.state.get().status).toBe('synced');
+  expect(cloud.writes()).toBeGreaterThan(before);
+});
