@@ -27,7 +27,7 @@ npm run privacy  # looks for personal data; runs before every push
 
 Start with [CLAUDE.md](CLAUDE.md), the project brief, then the [glossary](docs/glossary.md). Section 8 of the brief shows how the folders fit together.
 
-`npm run privacy` needs a file called `.personal-words` holding words that must never be published, such as your own name, one a line. Git ignores the file. Use only invented data in code, tests and issues.
+`npm run privacy` needs a file called `.personal-words` holding words that must never be published, such as your own name, one a line. Git ignores the file. Where only a one-line setting is possible, put them in the environment variable `PERSONAL_WORDS_LINE` instead, with `|` between them. Use only invented data in code, tests and issues.
 
 ## Licence
 © 2026 Muz. All rights reserved. Provided as is, with no warranty. Charts by [TradingView Lightweight Charts](https://www.tradingview.com/), under the Apache 2.0 licence.

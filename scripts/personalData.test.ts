@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findPersonalData, isPrivateAddress, parseWordList } from './personalData.ts';
+import { findPersonalData, isPrivateAddress, parseWordLine, parseWordList } from './personalData.ts';
 
 const kinds = (text: string, words: string[] = []) => findPersonalData(text, words).map(({ line, kind }) => `${line} ${kind}`);
 // Built from parts, so this file doesn't trip the check itself.
@@ -44,4 +44,13 @@ describe('findPersonalData', () => {
 
 it('reads a word list, skipping blank lines, notes and words too short to mean anything', () => {
   expect(parseWordList('# names\nExample Family\n\n  Demo Fund \nab\n')).toEqual(['Example Family', 'Demo Fund']);
+});
+
+it('reads the same list from one line, with items separated by |', () => {
+  expect(parseWordLine('Example Family| Demo Fund |ab||A & B Sample')).toEqual(['Example Family', 'Demo Fund', 'A & B Sample']);
+  expect(parseWordLine('')).toEqual([]);
+});
+
+it('refuses a one-line list with no |, without repeating it', () => {
+  expect(() => parseWordLine('Example, Sample')).toThrow('The one-line word list needs a | between its items.');
 });
