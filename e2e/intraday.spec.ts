@@ -41,18 +41,6 @@ async function setUp(page: Page): Promise<void> {
   }), STOCKS);
 }
 
-/** The range as this device has saved it. Reloading in the same instant as the tap would lose it. */
-function savedRange(page: Page): Promise<unknown> {
-  return page.evaluate(() => new Promise((resolve, reject) => {
-    const opening = indexedDB.open('muz-portfolio');
-    opening.onerror = () => reject(opening.error ?? new Error('The data did not open.'));
-    opening.onsuccess = () => {
-      const reading = opening.result.transaction('settings').objectStore('settings').get('range');
-      reading.onsuccess = () => { opening.result.close(); resolve(reading.result); };
-    };
-  }));
-}
-
 test('1D and 5D graphs open from saved prices, with nothing to download while the market is closed', async ({ page, context }) => {
   const asked: string[] = [];
   let isOnline = true;
@@ -77,8 +65,10 @@ test('1D and 5D graphs open from saved prices, with nothing to download while th
   await expect(graph).toBeVisible();
   await page.getByRole('button', { name: '5D' }).last().click();
   await expect(graph).toBeVisible();
-  await expect.poll(() => savedRange(page)).toBe('5D');
+  // Each opening starts on 1D, whatever was chosen last.
   await page.reload();
+  await expect(page.getByRole('button', { name: '1D' }).last()).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: '5D' }).last().click();
   await expect(graph).toBeVisible();
   await expect(page.getByText(/updating/)).toHaveCount(0);
   expect(asked).toHaveLength(STOCKS);
@@ -87,6 +77,7 @@ test('1D and 5D graphs open from saved prices, with nothing to download while th
   isOnline = false;
   await page.clock.fastForward('05:00:00');
   await page.reload();
+  await page.getByRole('button', { name: '5D' }).last().click();
   await expect(graph).toBeVisible();
   await expect(page.getByText(/^Saved /)).toBeVisible();
   await page.getByRole('button', { name: '1D' }).last().click();
@@ -110,7 +101,6 @@ test('a 1D graph waits for the main session, and says so if it can’t be had', 
       const saving = opening.result.transaction('settings', 'readwrite');
       const quote = { price: 14, time: now - 7_200_000, previousClose: 13, delivery: 'live', extended: { price: 15, time: now - 60_000, session: 'after-hours' } };
       saving.objectStore('settings').put([['stock:DEMO0', quote]], 'lastQuotes');
-      saving.objectStore('settings').put('1D', 'range');
       saving.oncomplete = () => { opening.result.close(); resolve(); };
       saving.onabort = () => reject(saving.error ?? new Error('Nothing was saved.'));
     };

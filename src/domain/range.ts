@@ -4,11 +4,6 @@ import type { IsoDate } from './types';
 export const RANGES = ['1D', '5D', '1M', '6M', 'YTD', '1Y', '5Y', 'ALL'] as const;
 export type Range = (typeof RANGES)[number];
 
-/** The range saved from last time, or 1D when there is none this version knows. */
-export function readRange(saved: unknown): Range {
-  return RANGES.find((range) => range === saved) ?? '1D';
-}
-
 export const RANGE_NAMES: Record<Range, string> = {
   '1D': 'today',
   '5D': 'past 5 days',

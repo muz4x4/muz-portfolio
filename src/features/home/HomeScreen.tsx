@@ -1,4 +1,4 @@
-import { assetsNow, currentPoint, gainPercent, RANGE_NAMES, splitProfit, splitWatchlist, type PortfolioSummary, type Range } from '../../domain';
+import { assetsNow, currentPoint, gainPercent, orderHoldings, RANGE_NAMES, splitProfit, splitWatchlist, type HoldingOrder, type PortfolioSummary, type Range } from '../../domain';
 import { Button, Icon, formatDate, formatMoney, formatMove, formatPercent, moveColour, SectionTitle, Segments } from '../../ui';
 import { HomeCashButton, HomeCashNote } from '../cash/HomeCash';
 import { OldVersion } from '../drive/OldVersion';
@@ -17,7 +17,13 @@ import { WatchRow } from './WatchRow';
 
 const LINES = [{ value: 'value', text: 'Value' }, { value: 'price', text: 'Price' }] as const;
 
-/** The main screen: what it's all worth, then each holding, largest first. */
+const ORDERS: Record<HoldingOrder, { name: string; spoken: string }> = {
+  value: { name: 'Value', spoken: 'largest value first' },
+  profit: { name: 'Profit', spoken: 'biggest profit first' },
+  name: { name: 'A to Z', spoken: 'ticker, A to Z' },
+};
+
+/** The main screen: what it's all worth, then each holding. */
 export function HomeScreen({ openId, isChartBeside }: { openId: string | null; isChartBeside: boolean }) {
   const app = useApp();
   const range = useStore(app.range);
@@ -28,6 +34,7 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
   const isEmpty = summary.holdings.length === 0;
   const folded = useStore(app.foldedLists);
   const isPriceFirst = useStore(app.isPriceFirst);
+  const order = useStore(app.holdingOrder);
   const areHoldingsOpen = !folded.includes('holdings');
   const { prices: watched, indicators } = splitWatchlist(portfolio);
   const areIndicatorsOpen = !folded.includes('indicators');
@@ -52,8 +59,10 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
               <FoldHeading isOpen={areHoldingsOpen} onToggle={() => app.toggleList('holdings')}>{areHoldingsOpen ? 'Shares' : `Shares (${summary.holdings.length})`}</FoldHeading>
               {areHoldingsOpen ? <>
                 <div className={styles.topLine}><Segments label="Top line" options={LINES} value={isPriceFirst ? 'price' : 'value'} onChange={(line) => app.setPriceFirst(line === 'price')} /></div>
-                {/* Beside prices, "largest" would seem to mean the price. */}
-                <span>{isPriceFirst ? 'By value' : 'Largest first'}</span>
+                {/* Profit is over the range chosen above, so the button names it. */}
+                <button type="button" className={styles.order} aria-label={`Order: ${ORDERS[order].spoken}. Change`} onClick={app.changeHoldingOrder}>
+                  {ORDERS[order].name}{order === 'profit' && ` ${range}`}<Icon name="next" size={14} weight={2.6} />
+                </button>
               </> : <b>{formatMoney(summary.stocksValue, { isHidden })}</b>}
             </header>
           )}
@@ -65,7 +74,7 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
               {mode === 'real' && <Button look="link" onClick={() => void app.enterDemo()}>Try the demo</Button>}
             </div>
           )}
-          {areHoldingsOpen && summary.holdings.map(({ instrument, value, gain }) => (
+          {areHoldingsOpen && orderHoldings(summary.holdings, order).map(({ instrument, value, gain }) => (
             <HoldingRow
               key={instrument.id} id={instrument.id} symbol={instrument.symbol} name={instrument.name} kind={instrument.kind}
               currency={instrument.currency}
@@ -152,7 +161,8 @@ function Hero({ summary, range, isHidden }: { summary: PortfolioSummary; range: 
           <div className={styles.gain} data-direction={moveColour(isGainKnown ? gain.amount : null)}>
             {isGainKnown && <>
               <div><span>{formatMove(gain.amount, { isHidden })}</span> <span>{formatPercent(gainPercent(gain))}</span></div>
-              <small>{period}</small>
+              {/* Yellow on every other range, so that an older loss isn't taken for today's. */}
+              <small>{range === '1D' ? period : <mark>{period}<span>, not today</span></mark>}</small>
             </>}
           </div>
         )}
