@@ -7,6 +7,7 @@ import {
 import { createChoices, type ChoiceStore } from './choices';
 import { createDemoPortfolio, DEMO_CASH_GOALS } from './demoPortfolio';
 import { createMarketData, type MarketData } from './marketData';
+import { openPlannedAmount, type PlannedAmount } from './plannedAmount';
 import { createPortfolioStore, type PortfolioStore } from './portfolioStore';
 
 /**
@@ -18,6 +19,7 @@ export interface Workspace {
   portfolio: PortfolioStore;
   market: MarketData;
   choices: ChoiceStore;
+  plannedAmount: PlannedAmount;
   /** Stops prices and lets go of the data. */
   close(): Promise<void>;
 }
@@ -29,15 +31,16 @@ export async function openRealWorkspace(
   settings: SettingsStore,
   choices: ChoiceStore,
   keys: ProviderKeys,
+  onUnsaved: () => void,
 ): Promise<Workspace> {
   const state = saved ?? { portfolio: EMPTY_PORTFOLIO, backup: NEVER_CHANGED, sync: EMPTY_SYNC_RECORD };
-  return join('real', createPortfolioStore(repository, state), createMarketData(realProviders(keys), cache, settings), choices);
+  return join('real', createPortfolioStore(repository, state), createMarketData(realProviders(keys), cache, settings), choices, await openPlannedAmount(settings, onUnsaved));
 }
 
 /** New keys need new price feeds. The user's data carries on untouched. */
 export async function withNewKeys(workspace: Workspace, cache: HistoryCache, settings: SettingsStore, choices: ChoiceStore, keys: ProviderKeys): Promise<Workspace> {
   await workspace.close();
-  return join('real', workspace.portfolio, createMarketData(realProviders(keys), cache, settings), choices);
+  return join('real', workspace.portfolio, createMarketData(realProviders(keys), cache, settings), choices, workspace.plannedAmount);
 }
 
 export async function openDemoWorkspace(): Promise<Workspace> {
@@ -47,15 +50,15 @@ export async function openDemoWorkspace(): Promise<Workspace> {
   const market = createMarketData(providers, createMemoryHistoryCache(), settings);
   const choices = await createChoices(settings);
   choices.change({ cashGoals: DEMO_CASH_GOALS });
-  return join('demo', createPortfolioStore(createMemoryRepository(state), state), market, choices);
+  return join('demo', createPortfolioStore(createMemoryRepository(state), state), market, choices, await openPlannedAmount(settings));
 }
 
-async function join(mode: Workspace['mode'], portfolio: PortfolioStore, market: MarketData, choices: ChoiceStore): Promise<Workspace> {
+async function join(mode: Workspace['mode'], portfolio: PortfolioStore, market: MarketData, choices: ChoiceStore, plannedAmount: PlannedAmount): Promise<Workspace> {
   await market.open(portfolio.get().portfolio);
   const unfollow = portfolio.subscribe(() => market.setPortfolio(portfolio.get().portfolio));
   const close = () => {
     unfollow();
     return market.stop();
   };
-  return { mode, portfolio, market, choices, close };
+  return { mode, portfolio, market, choices, plannedAmount, close };
 }
