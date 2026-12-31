@@ -519,6 +519,17 @@ it('shares chart options and accepted accounts, each on its own', async () => {
   expect(phone.choices.get().accounts).toEqual([]);
 });
 
+it('shares the amount planned on Cash and shares, and the later one wins when both changed it while apart', async () => {
+  const { phone, pad } = await pair();
+  phone.choices.change({ plannedAmount: { side: 'sell', amount: 10_000 } });
+  for (const each of [phone, pad]) await each.sync.sync();
+  expect(pad.choices.get().plannedAmount).toEqual({ side: 'sell', amount: 10_000 });
+  phone.choices.change({ plannedAmount: { side: 'sell', amount: 2000 } });
+  pad.choices.change({ plannedAmount: { side: 'buy', amount: 700 } });
+  for (const each of [phone, pad, phone]) await each.sync.sync();
+  for (const each of [phone, pad]) expect(each.choices.get().plannedAmount).toEqual({ side: 'buy', amount: 700 });
+});
+
 it('syncs with a device that still has price alerts, without taking them in or telling it to delete them', async () => {
   const { phone, pad } = await pair();
   const alert = { id: 'a', instrumentId: 'stock:DEMO1', price: 12, currency: 'USD' };

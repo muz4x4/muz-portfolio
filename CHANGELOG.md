@@ -1,5 +1,10 @@
 # Changes
 
+## 0.38.0
+- **The app tells you when something is holding up a new version.** Once you pause, a message says what to finish, on whatever screen you’re on. Before, only Home said so.
+- **Cash and shares, and the Statement inbox, no longer hold up a new version** just by being open.
+- **The amount on Cash and shares goes to your other devices.** If two change it while offline, the later one wins.
+
 ## 0.37.1
 - **A stuck sync now ends by itself.** On an iPad, a save to the device never finished. Google Drive kept showing “Sync problem” and “AbortError”, and new versions waited for ever. The app now stops waiting after 15 seconds, says to close it fully and open it again, and lets updates through.
 - **The same goes for your own changes.** If the device doesn’t confirm a save, the app says so, instead of saying nothing.

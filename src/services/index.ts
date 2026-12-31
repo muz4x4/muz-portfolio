@@ -14,6 +14,7 @@ export type { ChoiceStore } from './choices';
 export type { PortfolioStore, Step, Steps } from './portfolioStore';
 export type { KeyedStore, Store } from './store';
 export { stayAwake } from './stayAwake';
+export type { Hold } from './resting';
 export { switchBeforeStart, type CheckResult, type UpdateState, type Updates } from './updates';
 export type { Workspace } from './workspace';
 export { isSamePassphrase, passphraseProblem } from '../backup';

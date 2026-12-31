@@ -1,30 +1,59 @@
-import { expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createMemorySettings } from '../storage';
-import { openPlannedAmount } from './plannedAmount';
+import { createChoices } from './choices';
+import { createPlannedAmount } from './plannedAmount';
 
-const settle = () => new Promise((resolve) => { setTimeout(resolve); });
+beforeEach(() => { vi.useFakeTimers(); });
+afterEach(() => { vi.useRealTimers(); });
 
-it('is still there next time, after a drag through many amounts', async () => {
-  const settings = createMemorySettings();
-  let writes = 0;
-  const slow = { ...settings, set: async (...change: Parameters<typeof settings.set>) => { writes += 1; await settle(); await settings.set(...change); } };
-  const planned = await openPlannedAmount(slow);
+async function device(settings = createMemorySettings()) {
+  let time = 100;
+  const choices = await createChoices(settings, () => (time += 1));
+  return { settings, choices, planned: createPlannedAmount(choices) };
+}
+
+it('is still there next time, saved once after a drag through many amounts', async () => {
+  const { settings, choices, planned } = await device();
   expect(planned.get()).toEqual({ side: 'sell', amount: 0 });
+  let saves = 0;
+  choices.subscribe(() => { saves += 1; });
   for (let amount = 500; amount <= 10_000; amount += 100) planned.change({ side: 'sell', amount });
-  await settle(); await settle(); await settle();
-  expect(writes).toBe(2);
-  expect((await openPlannedAmount(settings)).get()).toEqual({ side: 'sell', amount: 10_000 });
+  expect(planned.get().amount).toBe(10_000);
+  expect(saves).toBe(0);
+  await vi.runAllTimersAsync();
+  expect(saves).toBe(1);
+  expect((await device(settings)).planned.get()).toEqual({ side: 'sell', amount: 10_000 });
 });
 
-it('starts at nothing when what was saved is damaged, and says when it can’t save', async () => {
-  for (const bad of [null, 5, {}, { side: 'hold', amount: 500 }, { side: 'buy', amount: -1 }, { side: 'buy', amount: NaN }]) {
-    expect((await openPlannedAmount(createMemorySettings({ plannedAmount: bad as never }))).get().amount).toBe(0);
+it('keeps an amount saved by 0.36.0, and starts at nothing when it is damaged', async () => {
+  expect((await device(createMemorySettings({ plannedAmount: { side: 'buy', amount: 700 } }))).planned.get().amount).toBe(700);
+  for (const bad of [5, {}, { side: 'hold', amount: 500 }, { side: 'buy', amount: -1 }, { side: 'buy', amount: NaN }]) {
+    expect((await device(createMemorySettings({ plannedAmount: bad as never }))).planned.get().amount).toBe(0);
   }
-  let told = 0;
-  const full = { ...createMemorySettings(), set: () => Promise.reject(new Error('Full')) };
-  const planned = await openPlannedAmount(full, () => { told += 1; });
-  planned.change({ side: 'buy', amount: 500 });
-  await settle();
-  expect(told).toBe(1);
-  expect(planned.get().amount).toBe(500);
+});
+
+it('ends the same on two devices that changed it while apart, with the later one', async () => {
+  const [phone, pad] = [await device(), await device()];
+  phone.planned.change({ side: 'sell', amount: 5000 });
+  phone.planned.flush();
+  pad.planned.change({ side: 'buy', amount: 900 });
+  pad.planned.flush();
+  pad.planned.change({ side: 'buy', amount: 1000 });
+  pad.planned.flush();
+  await phone.choices.merge(pad.choices.records());
+  await pad.choices.merge(phone.choices.records());
+  expect(phone.planned.get()).toEqual({ side: 'buy', amount: 1000 });
+  expect(pad.planned.get()).toEqual(phone.planned.get());
+});
+
+it('takes in another device’s amount, but never over one being chosen here', async () => {
+  const [phone, pad] = [await device(), await device()];
+  pad.planned.change({ side: 'buy', amount: 1000 });
+  pad.planned.flush();
+  phone.planned.change({ side: 'sell', amount: 5000 });
+  await phone.choices.merge(pad.choices.records());
+  expect(phone.planned.get().amount).toBe(5000);
+  phone.planned.flush();
+  await pad.choices.merge(phone.choices.records());
+  expect(pad.planned.get()).toEqual({ side: 'sell', amount: 5000 });
 });

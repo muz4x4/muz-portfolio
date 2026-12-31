@@ -6,6 +6,7 @@ import styles from './App.module.css';
 import { BackupReminder } from './backups/BackupReminder';
 import { ResumeBackup } from './backups/ResumeBackup';
 import { SignInReminder } from './drive/SignInReminder';
+import { HeldUpdate } from './HeldUpdate';
 import { HomeScreen } from './home/HomeScreen';
 import { AppContext, useApp, useMediaQuery, usePortfolio, useStore, useSummary, useWorkspace } from './hooks';
 import { Notices } from './Notices';
@@ -61,6 +62,7 @@ function Shell() {
       {!isSettingUp && <BackupReminder />}
       {!isSettingUp && <ResumeBackup />}
       {!isSettingUp && <SignInReminder />}
+      {!isSettingUp && <HeldUpdate />}
       <SaveProblem />
       <UnsavedSetting />
     </div>

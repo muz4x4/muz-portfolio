@@ -32,8 +32,6 @@ export interface DeviceSettings {
   signInPutOffAt: Timestamp;
   /** How many times the user has been told where the list of changes is. */
   undoHints: number;
-  /** The amount last chosen on Cash and shares. Missing before 0.36.0. */
-  plannedAmount: SliderChoice;
   /** The period last chosen for each ticker on the ticker display, by instrument id. */
   tickerPeriods: Readonly<Record<string, TickerPeriod>>;
   /** The choices (domain/choices.ts): what the charts show. Any that a later version adds are missing here until chosen. */
@@ -49,6 +47,8 @@ export interface DeviceSettings {
   insightsTimes: readonly string[] | null;
   /** How much cash the user likes to keep. Missing before 0.27.0. */
   cashGoals: CashGoals | null;
+  /** The amount last chosen on Cash and shares. Missing before 0.36.0, and not a choice that syncs until 0.38.0. */
+  plannedAmount: SliderChoice | null;
   /** The newest market summary and looks at the trends, as they came, so they open offline. `trends` is missing before 0.29.0. `readKey` is the last one the user opened, and `askedAt` when they went to ask for a new one that hasn't come. */
   insights: { row: InsightsRow | null; trends?: readonly InsightsRow[]; readKey: string | null; askedAt?: Timestamp | null };
   /** When each of those last changed, for merging. Missing before 0.6.6. */
