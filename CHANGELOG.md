@@ -1,5 +1,9 @@
 # Changes
 
+## 0.35.0
+- **The app opens on 1D every time,** and goes back to it when you return after half an hour. On any other time range, a yellow label under your total says so, such as “past 5 days, not today”.
+- **Choose the order of your shares.** Tap the button at the right of the Shares heading: largest value first, biggest profit first over the time you’re viewing, or ticker from A to Z.
+
 ## 0.34.0
 - **Each Insights time has a cross that empties it,** because an iPhone or iPad had no way to. The app now saves the times you choose and says so. If you already have a task in Claude, it gives you the words to send so its times change too.
 

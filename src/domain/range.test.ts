@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rangeStart, readRange } from './range';
+import { rangeStart } from './range';
 
 describe('rangeStart', () => {
   it.each([
@@ -8,9 +8,4 @@ describe('rangeStart', () => {
   ] as const)('%s', (range, start) => {
     expect(rangeStart(range, '2026-03-31')).toBe(start);
   });
-});
-
-it('reads back a saved range, and starts at 1D when there is none it knows', () => {
-  expect(readRange('6M')).toBe('6M');
-  expect([undefined, null, '2W', 5].map(readRange)).toEqual(['1D', '1D', '1D', '1D']);
 });

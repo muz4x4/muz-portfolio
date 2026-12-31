@@ -145,6 +145,9 @@ test('an asset’s value over time is saved, graphed and counted, and totals ove
   await app.getByRole('button', { name: /Do it later/ }).click();
   await enterCash(app, '1,234,567.89');
   await show(app, 'home');
+  // The bar with Undo slides up over Add an asset, and could catch the end of a tap on it.
+  await app.getByRole('button', { name: 'Dismiss' }).click();
+  await expect(app.getByRole('button', { name: 'Undo' })).toHaveCount(0);
   await app.getByRole('button', { name: 'Add an asset' }).click();
   await app.getByLabel('Name', { exact: true }).fill('Demo flat');
   await app.getByLabel('What it’s worth, $').fill('1,400,000');
@@ -198,6 +201,8 @@ test('setup left part way can be finished from Home', async ({ app }) => {
   await app.getByRole('button', { name: /^Set up/ }).click();
   await app.getByRole('button', { name: 'Next', exact: true }).click();
   await app.getByRole('button', { name: 'Do the rest later' }).click();
+  // WebKit reports an error if the page goes while the app is still being stored for offline use.
+  await app.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await app.reload();
   await app.getByRole('button', { name: 'Finish setup' }).click();
   await expect(app.getByText(/^Step 2 of/).filter({ visible: true })).toBeVisible();
