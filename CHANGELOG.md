@@ -1,5 +1,8 @@
 # Changes
 
+## 0.31.3
+- **All nine free indicators are listed straight away,** now that a real free plan has shown which they are: S&P 500, Nasdaq Composite, Dow Jones, Russell 2000, VIX, FTSE 100, Euro Stoxx 50, Nikkei 225 and Hang Seng. So the button that checked your plan is gone. Names that were cut off on Home are shorter.
+
 ## 0.31.2
 - Cash and shares shows what each holding is worth now, and what percentage of it you’d sell or add.
 

@@ -60,10 +60,10 @@ The owner may change sources later, Kraken included. No screen or calculation ma
 - **Limit:** a split too small to tell from a day's normal move, such as 21-for-20, can be judged wrongly.
 
 ## Financial Modeling Prep (market indexes)
-- DOCUMENTED 31 December 2026: the free plan allows 250 requests a day, holds 5 years of daily closes, is for personal use, and covers `^GSPC`, `^DJI`, `^IXIC` and six more it doesn't name. It has nothing within the day. So each level is asked for at most every 20 minutes.
+- DOCUMENTED 31 December 2026: the free plan allows 250 requests a day, holds 5 years of daily closes, and is for personal use. It has nothing within the day. So each level is asked for at most every 20 minutes.
 - VERIFIED the same day: it lets a browser read its replies (`access-control-allow-origin: *`), checked with a wrong key, which gives 401.
-- Seen by the owner in the live app with a free key, 31 December 2026: the key is accepted, and `^VIX` and `^IXIC` work. `^NDX`, `^TNX`, `^RUT` and `^DJI` showed no level, although the pricing page names `^DJI`. The app didn't say why then, so whether the plan refused them or a limit was reached is UNVERIFIED.
-- UNVERIFIED: how late the level is, which others are among the nine (the user can ask with a button, `planCheck.ts`, one request each), and exactly how it refuses an index outside the plan (the app takes 402, 403 or 404 as that, 429 as a limit, and names an empty reply separately).
+- VERIFIED 31 December 2026 in the live app with a real free key: the plan has nine indexes, `^GSPC`, `^IXIC`, `^DJI`, `^RUT`, `^VIX`, `^FTSE`, `^STOXX50E`, `^N225` and `^HSI`. It refuses `^NDX`, `^SOX`, `^NYA`, `^TNX`, `^TYX`, `^IRX`, `^AXJO` and `^GDAXI`.
+- UNVERIFIED: how late the level is, and which code it refuses an index with (the app takes 402, 403 or 404 as not in the plan, 429 as a limit, and names an empty reply separately).
 - Looked at and left, 31 December 2026: Yahoo and FRED don't let a web page read their replies. Twelve Data, Alpha Vantage and Massive want a paid plan for these indexes. Cboe refused the test machine.
 
 ## Frankfurter (daily exchange rates)
