@@ -15,6 +15,7 @@ export * from './dailySeries';
 export * from './dates';
 export * from './dealCode';
 export * from './heldLately';
+export * from './holdingOrder';
 export * from './indicators';
 export * from './companyName';
 export * from './insights';
