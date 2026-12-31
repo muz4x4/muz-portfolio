@@ -10,6 +10,7 @@ export * from './planInbox';
 export * from './readImportFile';
 export * from './readSlips';
 export * from './slip';
+export * from './statementChanges';
 export * from './statements';
 export * from './stockNames';
 export * from './tickerMatch';

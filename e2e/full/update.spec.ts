@@ -274,8 +274,10 @@ test('a release that arrives with the page of another version is refused, and co
     await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())?.update(); });
     await expect.poll(held, { timeout: 20_000 }).toEqual([null, null]);
     expect(site.oldPagesGiven()).toBeGreaterThan(0);
-    await page.reload();
+    // The app's own look has to be over and refused too, or the whole release could arrive in the middle of it.
+    await reopenAndLook(page);
     await expect(page.getByRole('button', { name: 'Check for a new version' })).toBeVisible();
+    await expect.poll(held, { timeout: 20_000 }).toEqual([null, null]);
     site.pageArrives();
     const opened = page.waitForEvent('load', { timeout: 30_000 });
     await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())?.update(); });

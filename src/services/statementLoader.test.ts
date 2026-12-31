@@ -52,7 +52,9 @@ it('loads proved statements in order as one step, whatever order the rows are in
   expect(phone.units()).toBe(100);
   expect(phone.store.get().portfolio.movements).toHaveLength(2);
   expect(phone.store.steps.get().past).toHaveLength(1);
-  expect(phone.loader.notice.get()).toEqual({ kind: 'loaded', statements: 2, trades: 1, movements: 1, canUndo: true });
+  const notice = phone.loader.notice.get();
+  expect(notice).toMatchObject({ kind: 'loaded', trades: 1, movements: 1, canUndo: true });
+  expect(notice?.kind === 'loaded' && notice.statements.map(({ statement, newIds }) => [statement.printedOn, newIds.length])).toEqual([['2026-01-06', 1], ['2026-01-09', 1]]);
 });
 
 it('never loads again what was undone, on this device or after reopening', async () => {

@@ -78,3 +78,24 @@ it('keeps a stranger’s statement out once the user has said no', async () => {
   expect(await screen.findByText('Left out')).toBeTruthy();
   expect(portfolio.get().portfolio.trades).toHaveLength(0);
 });
+
+it('opens from the message to what each statement changed, one that changed nothing included', async () => {
+  const user = userEvent.setup();
+  const sources: MadeUpStatement[] = [{ printed: '6 January 2026', lines: [boughtLine()] }, { printed: '9 January 2026', opening: 8500, lines: [dividendLine()] }, { printed: '10 January 2026', opening: 8515 }];
+  const { portfolio } = await open(...sources);
+  await user.click(screen.getAllByRole('button', { name: /2026/ })[0] as HTMLElement);
+  await user.click(button('Yes, it’s mine to load'));
+  await screen.findAllByText('New, and it all adds up');
+  await user.click(button('Load 3 statements'));
+  await user.click(await screen.findByRole('button', { name: /See what changed/ }));
+
+  const parts = (await screen.findAllByRole('group')).map(({ textContent }) => textContent);
+  expect(parts).toHaveLength(3);
+  expect(parts[0]).toMatch(/No trades or payments, so nothing changed.*Cash: no change.*Still \$8,515.00/);
+  expect(parts[1]).toMatch(/1 cash line.*Cash: \$8,500.00 → \$8,515.00/);
+  expect(parts[2]).toMatch(/1 trade.*Cash: \$10,000.00 → \$8,500.00.*DEMA: 0 → 100 units.*Average cost: none → \$15.00.*Bought 100/);
+  expect(screen.queryByText('3 statements loaded')).toBeNull();
+
+  await user.click(button('Undo them all'));
+  await vi.waitFor(() => expect(portfolio.get().portfolio.trades).toHaveLength(0));
+});

@@ -14,3 +14,15 @@
 .words { margin: 0 16px 12px; padding: 12px 14px; border-radius: 14px; background: var(--card); font-size: 15px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
 .times { padding: 4px 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
 .box { padding: 4px 12px; }
+.loaded { margin: 10px 12px; border-radius: 22px; background: var(--card); overflow: hidden; }
+.loaded > :last-child { border-bottom: 0; }
+.loaded summary { min-height: 64px; padding: 8px 16px 8px 12px; display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; }
+.loaded summary::-webkit-details-marker { display: none; }
+.loaded summary svg { flex: none; color: var(--muted); }
+.loaded[open] summary svg { rotate: 90deg; }
+.loaded summary span { flex: 1; min-width: 0; }
+.loaded summary b { display: block; font-size: 17px; }
+.loaded summary small { display: block; font-size: 14px; color: var(--muted); }
+.loaded summary em { display: block; font-size: 14px; font-style: normal; color: var(--up); }
+.loaded summary strong { flex: none; text-align: right; }
+.loaded h3 { padding: 10px 16px 0; font-size: 14px; color: var(--muted); }

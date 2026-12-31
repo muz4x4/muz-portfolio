@@ -14,8 +14,8 @@ export type InboxState =
   | { is: 'here' }
   /** Dealt with once, and not in the portfolio now: undone, deleted, or left out by the user. */
   | { is: 'left-out' }
-  /** Proved, so it can load with nobody looking. */
-  | { is: 'ready' }
+  /** Proved, so it can load with nobody looking. `newIds` are the trades and cash lines on it that aren't here yet. */
+  | { is: 'ready'; newIds: string[] }
   | { is: 'unclear'; doubt: Doubt }
   /** An older one has to be settled first, or this one's cash can't be checked. */
   | { is: 'behind' }
@@ -60,7 +60,7 @@ export function planInbox(portfolio: Portfolio, inbox: readonly InboxStatement[]
     current = plan.portfolio;
     added.trades += plan.addedTrades.length;
     added.movements += plan.addedMovements.length;
-    return { is: 'ready' };
+    return { is: 'ready', newIds: [...plan.addedTrades, ...plan.addedMovements].map(({ id }) => id) };
   }
 
   const once = [...new Map(inbox.map((item) => [item.checksum, item])).values()];
