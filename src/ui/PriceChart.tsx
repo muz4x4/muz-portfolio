@@ -6,7 +6,6 @@ import { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { Amounts } from './Amounts';
 import { isNear } from './chartLayout';
 import { CHART_LOOK, DOT, VOLUME_COLOUR, zoomChart } from './chartSetup';
-import { formatCount } from './format';
 import { Icon } from './Icon';
 import styles from './PriceChart.module.css';
 import { EMPTY_LAYOUT, measure, type Layout, type Position } from './priceChartLabels';
@@ -66,14 +65,15 @@ export default function PriceChart(props: PriceChartProps) {
       place();
     });
     api.subscribeCrosshairMove(({ time, seriesData }) => {
-      const valueOf = (line: ISeriesApi<'Area' | 'Histogram'> | null | undefined) => {
-        const data = line && seriesData.get(line);
+      const valueOf = (line: ISeriesApi<'Area'>) => {
+        const data = seriesData.get(line);
         return data && 'value' in data ? data : undefined;
       };
       const point = series.current.map(valueOf).find((value) => value !== undefined);
-      const volume = valueOf(volumeSeries.current);
-      const isOut = time === undefined || !point;
-      setInspected(isOut ? null : `${momentLabel(time, latest.current.step)}, ${latest.current.formatPrice(point.value)}${volume ? `, ${formatCount(volume.value)} traded` : ''}`);
+      if (time === undefined || !point) return setInspected(null);
+      const { step: size, formatPrice: priceText, formatChange } = latest.current;
+      const change = formatChange?.(point.value);
+      setInspected(`${momentLabel(time, size)}, ${priceText(point.value)}${change ? `, ${change} from start` : ''}`);
     });
     return () => {
       cancelAnimationFrame(frameRequest);

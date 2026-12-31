@@ -32,7 +32,7 @@ export const graphs: HelpSection = {
     ['Moving around', (
       <ol key="moving" className={styles.points}>
         <li>Pinch to zoom, or use − and +. Drag sideways to move.</li>
-        <li>Press and hold to see the price at any moment.</li>
+        <li>Press and hold to see the price at any moment. On a stock’s graph you also see how far it is up or down since the graph’s start.</li>
         <li>Show or hide chooses the extras, such as volume, and the app remembers.</li>
         <li>Reset puts everything back.</li>
       </ol>
