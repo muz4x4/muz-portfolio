@@ -20,6 +20,21 @@ async function show(app: Page, screen: string): Promise<void> {
   await app.evaluate((hash) => { location.hash = hash; }, `#/${screen}`);
 }
 
+/**
+ * Reloads, then waits for the app's own look for a new version to end. Reloading again in the middle of one makes WebKit
+ * report the cut-off request for sw.js as an error in the page, though the app handles it.
+ */
+async function reloadAndSettle(app: Page): Promise<void> {
+  const looking = app.waitForRequest(/version\.json/);
+  await app.reload();
+  await looking;
+  // The browser does these in turn, so this one ends after the app's. WebKit has been seen never to answer, so it isn't waited for long.
+  await app.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration();
+    await Promise.race([registration?.update().catch(() => undefined), new Promise((resolve) => setTimeout(resolve, 3_000))]);
+  });
+}
+
 async function enterCash(app: Page, amount: string): Promise<void> {
   await show(app, 'cash');
   await app.getByLabel('New cash balance, $').fill(amount);
@@ -390,10 +405,10 @@ test('damaged data is kept aside, and a backup takes its place', async ({ app })
     };
   }), isDamaging);
   await saved(true);
-  await app.reload();
+  await reloadAndSettle(app);
   await expect(app.getByRole('heading', { name: 'Get your data back' })).toBeVisible();
   // Looking changes nothing.
-  await app.reload();
+  await reloadAndSettle(app);
   expect((await saved(false))['current']).toContain('"damaged"');
 
   await app.locator('input[type="file"]').setInputFiles(file);
@@ -405,7 +420,7 @@ test('damaged data is kept aside, and a backup takes its place', async ({ app })
   const after = await saved(false);
   expect(after['current']).toContain('1234.56');
   expect(Object.entries(after).filter(([name]) => name.startsWith('unreadable-')).map(([, value]) => value)).toEqual([expect.stringContaining('"damaged"')]);
-  await app.reload();
+  await reloadAndSettle(app);
   await expect(app.getByText('$1,234.56').first()).toBeVisible();
 });
 
