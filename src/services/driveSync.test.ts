@@ -67,7 +67,7 @@ function pretendDrive() {
   return { drive, files, moveToBin, signInAs: (value: string) => (account = value), backups: () => [...files.values()].filter(({ role }) => role === 'backup'), writes: () => writes, setDown: (value: boolean) => (isDown = value) };
 }
 
-async function device(cloud: GoogleDrive, passphrase: string | null = PASSPHRASE, { settings = createMemorySettings({ finnhubKey: 'demo-key' }), isStartingOver = false, appVersion = '0.6.0' } = {}) {
+async function device(cloud: GoogleDrive, passphrase: string | null = PASSPHRASE, { settings = createMemorySettings({ finnhubKey: 'demo-key' }), isStartingOver = false, appVersion = '0.6.0', isOnline = (): boolean => true, canReach = async (): Promise<boolean> => true } = {}) {
   const start = { portfolio: EMPTY_PORTFOLIO, backup: NEVER_CHANGED, sync: EMPTY_SYNC_RECORD };
   const store = createPortfolioStore(createMemoryRepository(start), start, () => time);
   const choices = await createChoices(settings, () => (time += 1));
@@ -85,14 +85,14 @@ async function device(cloud: GoogleDrive, passphrase: string | null = PASSPHRASE
     return (call as (...all: unknown[]) => unknown)(...given);
   }])) as unknown as GoogleDrive;
   const signIn = {
-    isOffered: true, token: () => token, email: () => email, setEmail: async (value: string) => void (email = value), begin: async () => true,
+    isOffered: true, token: () => token, email: () => email, setEmail: async (value: string) => void (email = value), begin: async () => true, canReach,
     needsUser: () => token === null,
     renewQuietly: async () => undefined, dropToken: async (isWrong?: boolean) => {
       token = null;
       mustAsk = isWrong ?? false;
     }, forget: async () => void (token = null),
   };
-  const sync = await createDriveSync({ settings, portfolio: store, backups, choices, history, signIn, signInProblem: null, justSignedIn: true, isStartingOver, appVersion, drive, now: () => time, isOnline: () => true });
+  const sync = await createDriveSync({ settings, portfolio: store, backups, choices, history, signIn, signInProblem: null, justSignedIn: true, isStartingOver, appVersion, drive, now: () => time, isOnline });
   const cash = (balance: number) => store.edit((p) => setCash(p, { id: crypto.randomUUID(), balance, enteredAt: (time += 1_000), note: null }));
   const balance = () => latestCash(store.get().portfolio)?.balance;
   /** A sync, and then the price history that follows it. */
@@ -332,6 +332,28 @@ it('says when it is offline or signed out, and catches up afterwards', async () 
   await phone.sync.sync();
   await pad.sync.sync();
   expect(pad.balance()).toBe(3);
+});
+
+it('syncs and backs up while the device wrongly says it is offline', async () => {
+  const cloud = pretendDrive();
+  const phone = await device(cloud.drive, PASSPHRASE, { isOnline: () => false });
+  await phone.cash(100);
+  await phone.sync.join('combine', null);
+  await phone.cash(3);
+  time += MINUTE;
+  await phone.sync.sync();
+  expect(phone.sync.state.get().status).toBe('synced');
+  expect(cloud.backups()).toHaveLength(1);
+});
+
+it.each([[true, 'sign-in'], [false, 'offline']] as const)('asks for a sign-in while the device says it is offline only if Google answers (%s)', async (isThere, status) => {
+  const cloud = pretendDrive();
+  const phone = await device(cloud.drive, PASSPHRASE, { isOnline: () => false, canReach: async () => isThere });
+  await phone.cash(100);
+  await phone.sync.join('combine', null);
+  phone.setToken(null);
+  await phone.sync.sync();
+  expect(phone.sync.state.get().status).toBe(status);
 });
 
 it('reports a damaged file, changes nothing, and still sends its own data', async () => {
@@ -684,4 +706,51 @@ it('keeps one summary for every device, and removes it for them all', async () =
   phone.setToken(null);
   await expect(phone.sync.summaryFile.write('x')).rejects.toThrow('Sign in to Google again');
   expect(phone.sync.state.get().status).toBe('sign-in');
+});
+
+it.each([[true, 'saving'], [false, 'offline']] as const)('never says synced while a change waits for a Google that doesn’t answer (says online: %s)', async (saysOnline, status) => {
+  const cloud = pretendDrive();
+  let list = cloud.drive.list;
+  const phone = await device({ ...cloud.drive, list: () => list() }, PASSPHRASE, { isOnline: () => saysOnline });
+  await phone.sync.join('combine', null);
+  await phone.cash(100);
+  await phone.syncAll();
+  expect(phone.sync.state.get().status).toBe('synced');
+
+  let giveUp = () => {};
+  list = () => new Promise((_, fail) => { giveUp = () => fail(new DriveError('unreachable')); });
+  const looking = phone.sync.sync();
+  await vi.waitFor(() => expect(phone.sync.isWorking()).toBe(true));
+  // Nothing waits, so nothing has changed for the user.
+  expect(phone.sync.state.get().status).toBe('synced');
+  await phone.cash(200);
+  void phone.sync.sync();
+  await vi.waitFor(() => expect(phone.sync.state.get().status).toBe(status));
+  giveUp();
+  await looking;
+  expect(phone.sync.state.get().status).toBe('offline');
+
+  list = cloud.drive.list;
+  await phone.syncAll();
+  expect(phone.sync.state.get().status).toBe('synced');
+});
+
+it('sends a change made while the sync before it was still going', async () => {
+  const cloud = pretendDrive();
+  let list = cloud.drive.list;
+  const phone = await device({ ...cloud.drive, list: () => list() });
+  await phone.sync.join('combine', null);
+  let answer = () => {};
+  list = () => new Promise((resolve) => { answer = () => { list = cloud.drive.list; resolve(cloud.drive.list()); }; });
+  const before = cloud.writes();
+  const looking = phone.sync.sync();
+  await vi.waitFor(() => expect(phone.sync.isWorking()).toBe(true));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  await phone.cash(300);
+  void phone.sync.sync();
+  await vi.waitFor(() => expect(phone.sync.state.get().status).toBe('saving'));
+  answer();
+  await looking;
+  expect(phone.sync.state.get().status).toBe('synced');
+  expect(cloud.writes()).toBeGreaterThan(before);
 });

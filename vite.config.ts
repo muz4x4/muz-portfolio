@@ -1,5 +1,7 @@
 import react from '@vitejs/plugin-react';
-import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
@@ -7,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { collectLicences } from './scripts/licences.ts';
 import { ALLOWED_HOSTS } from './src/providers/allowedHosts.ts';
 
+const root = fileURLToPath(new URL('.', import.meta.url));
 const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
 
 /** Where the build puts the files that read screenshots. */
@@ -44,10 +47,25 @@ function releaseFiles(): Plugin {
     name: 'release-files',
     generateBundle() {
       this.emitFile({ type: 'asset', fileName: 'version.json', source: `${JSON.stringify({ version })}\n` });
-      this.emitFile({ type: 'asset', fileName: 'licences.txt', source: collectLicences(fileURLToPath(new URL('.', import.meta.url))) });
+      this.emitFile({ type: 'asset', fileName: 'licences.txt', source: collectLicences(root) });
     },
   };
 }
+
+let outDir = 'dist';
+const rememberOutDir = (): Plugin => ({ name: 'remember-out-dir', configResolved(found) { outDir = found.build.outDir; } });
+
+/**
+ * Says what each stored file must add up to, so the browser refuses any other. Just after a release GitHub can still
+ * hand out the page of the version before. Stored with the new files, that page asks for a script that is gone, and
+ * the app opens blank from then on (an iPhone, 31 December 2026).
+ */
+const withChecksums = (entries: { url: string; revision: string | null; size: number }[]) => ({
+  manifest: entries.map((entry) => {
+    const file = resolve(root, outDir, entry.url);
+    return existsSync(file) ? { ...entry, integrity: `sha384-${createHash('sha384').update(readFileSync(file)).digest('base64')}` } : entry;
+  }),
+});
 
 export default defineConfig({
   base: '/muz-portfolio/',
@@ -56,6 +74,7 @@ export default defineConfig({
     react(),
     securityPolicy(),
     releaseFiles(),
+    rememberOutDir(),
     VitePWA({
       // src/services/updates.ts registers the worker and decides when to switch versions.
       injectRegister: false,
@@ -88,6 +107,7 @@ export default defineConfig({
           },
         ],
         importScripts: ['worker-fetch.js'],
+        manifestTransforms: [withChecksums],
         cleanupOutdatedCaches: true,
         // All of Muz's apps share one address, so keep this app's cache apart.
         cacheId: 'muz-portfolio',

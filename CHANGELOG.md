@@ -1,5 +1,10 @@
 # Changes
 
+## 0.32.0
+- **An update can no longer leave the app black.** It now checks that every file belongs to the same version before it uses any. If the app still can’t open, it says so and can fetch a fresh copy of itself. Your saved data isn’t touched.
+- **Syncing and backing up to Google Drive carry on when the device wrongly says it’s offline.** Until Google has your latest change, the app no longer says Synced.
+- **A new copy of the app gets its first update by itself,** and one update no longer holds up the next.
+
 ## 0.31.3
 - **All nine free indicators are listed straight away,** now that a real free plan has shown which they are: S&P 500, Nasdaq Composite, Dow Jones, Russell 2000, VIX, FTSE 100, Euro Stoxx 50, Nikkei 225 and Hang Seng. So the button that checked your plan is gone. Names that were cut off on Home are shorter.
 

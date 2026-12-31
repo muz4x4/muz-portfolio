@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -11,25 +11,43 @@ const BASE = '/muz-portfolio/';
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const versionIn = (folder: string) => (JSON.parse(readFileSync(join(folder, 'version.json'), 'utf8')) as { version: string }).version;
 
+const askForGoneScript = (page: string) => page.replace(/assets\/index-[^"]+\.js/, 'assets/index-gone.js');
+
 /** Serves one build, then the other from the same address, as a release does. The same build twice only looks new. */
 async function openSite(before: string) {
   let folder = before;
   let isReleased = false;
   let onlyNumber: string | null = null;
   let isSavingStuck = false;
+  let isPageOld = false;
+  let hasNewPage = false;
+  let oldPagesGiven = 0;
   const server = createServer((request, response) => {
     const path = normalize(new URL(request.url ?? '/', 'http://localhost').pathname.replace(BASE, '/'));
     if (onlyNumber && path.endsWith('version.json')) return void response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ version: onlyNumber }));
     const file = join(folder, path === '/' ? 'index.html' : path);
     if (!existsSync(file)) return void response.writeHead(404).end();
+    // Just after a release GitHub can still hand out the page of the version before, whose script is gone.
+    if (isPageOld && /^\/(index\.html)?$/.test(path)) oldPagesGiven += 1;
+    if (isPageOld && /^\/(index\.html)?$/.test(path)) return void response.writeHead(200, { 'Content-Type': 'text/html', 'Cache-Control': 'no-cache' }).end(askForGoneScript(readFileSync(file, 'utf8')));
     if (isSavingStuck && path.endsWith('sw.js')) return void response.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-cache' }).end(`${readFileSync(file, 'utf8')}\nCacheStorage.prototype.match = () => new Promise(() => undefined);`);
     // The real limit is too long to sit through.
     if (path.endsWith('worker-fetch.js')) return void response.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-cache' }).end(readFileSync(file, 'utf8').replace('GIVE_UP_AFTER = 90_000', 'GIVE_UP_AFTER = 3_000'));
+    // The worker fetches a page again only if its revision is new.
+    if (hasNewPage && path.endsWith('sw.js')) return void response.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-cache' }).end(readFileSync(file, 'utf8').replace(/("?url"?:"index\.html","?revision"?:")\w+/, '$1new').replace(/("?revision"?:")\w+(","?url"?:"index\.html")/, '$1new$2'));
     response.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-cache' });
     response.end(isReleased && path.endsWith('sw.js') ? `${readFileSync(file, 'utf8')}\n// Released` : readFileSync(file));
   });
   await new Promise<void>((resolve) => server.listen(0, 'localhost', resolve));
-  return { address: `http://localhost:${(server.address() as AddressInfo).port}${BASE}`, release: () => { folder = AFTER; isReleased = true; isSavingStuck = false; }, releaseStuck: () => { isSavingStuck = true; }, publishNumberOnly: (version: string) => { onlyNumber = version; }, close: () => server.close() };
+  return { address: `http://localhost:${(server.address() as AddressInfo).port}${BASE}`, release: () => { folder = AFTER; isReleased = true; isSavingStuck = false; }, releaseStuck: () => { isSavingStuck = true; }, releaseWithOldPage: () => { folder = AFTER; hasNewPage = true; isPageOld = true; }, oldPagesGiven: () => oldPagesGiven, pageArrives: () => { isPageOld = false; }, publishNumberOnly: (version: string) => { onlyNumber = version; }, close: () => server.close() };
+}
+
+/** The app looks for a new version as it opens. This waits for that, so that a release after it is found by the tap alone. */
+async function reopenAndLook(page: Page): Promise<void> {
+  const looked = page.waitForResponse((response) => response.url().endsWith('version.json'));
+  await page.reload();
+  await (await looked).finished();
+  await page.waitForTimeout(500);
 }
 
 test('the released version updates to this one by itself, and its data is still there', async ({ page }) => {
@@ -75,7 +93,7 @@ test('an update that never takes over is tried again by opening the app afresh',
     await page.getByRole('button', { name: /Do it later/ }).click();
     await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
     await page.evaluate(() => { location.hash = '#/settings'; });
-    await page.reload();
+    await reopenAndLook(page);
     site.release();
     await page.getByRole('button', { name: 'Check for a new version' }).click();
     await page.getByRole('button', { name: 'Switch now' }).click();
@@ -185,6 +203,7 @@ test('a new version that the browser never brings is loaded from the start, and 
   const site = await openSite(AFTER);
   const isHeld = () => page.evaluate(() => navigator.serviceWorker.controller !== null);
   const update = async () => {
+    await page.getByRole('button', { name: 'Check for a new version' }).click();
     await expect(page.getByText(/Version 99\.0\.0 is ready/)).toBeVisible({ timeout: 15_000 });
     const opened = page.waitForEvent('load');
     await page.getByRole('button', { name: 'Switch now' }).click();
@@ -199,14 +218,16 @@ test('a new version that the browser never brings is loaded from the start, and 
     await expect(page.getByText('$1,234.56').first()).toBeVisible();
     await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
     await page.evaluate(() => { location.hash = '#/settings'; });
-    await page.reload();
+    await reopenAndLook(page);
     expect(await isHeld()).toBe(true);
 
     site.publishNumberOnly('99.0.0');
-    await page.getByRole('button', { name: 'Check for a new version' }).click();
     await update();
-    // Opening it again changed nothing, so this time it lets go of the version it holds.
     expect(await isHeld()).toBe(true);
+    // Just after a release that is normal, so it says nothing by itself for 10 minutes.
+    await page.waitForTimeout(3_000);
+    await expect(page.getByText(/Version 99\.0\.0 is ready/)).toHaveCount(0);
+    // Opening it again changed nothing, so this time it lets go of the version it holds.
     await update();
     expect(await isHeld()).toBe(false);
     await page.evaluate(() => { location.hash = '#/cash'; });
@@ -233,6 +254,61 @@ test('a new version takes over while Set up Insights is left open beside Home', 
     await opened;
     await expect(page.getByRole('heading', { name: 'Set up Insights' })).toBeVisible();
     expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting ?? null)).toBeNull();
+  } finally {
+    site.close();
+  }
+});
+
+test('a release that arrives with the page of another version is refused, and comes once it is whole', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.context().route((url) => url.hostname !== 'localhost', (route) => route.abort());
+  const site = await openSite(AFTER);
+  const held = () => page.evaluate(async () => { const found = await navigator.serviceWorker.getRegistration(); return [found?.installing ?? null, found?.waiting ?? null]; });
+  try {
+    await page.goto(site.address);
+    await page.getByRole('button', { name: /Do it later/ }).click();
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await page.evaluate(() => { location.hash = '#/settings'; });
+    await page.reload();
+    site.releaseWithOldPage();
+    await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())?.update(); });
+    await expect.poll(held, { timeout: 20_000 }).toEqual([null, null]);
+    expect(site.oldPagesGiven()).toBeGreaterThan(0);
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Check for a new version' })).toBeVisible();
+    site.pageArrives();
+    const opened = page.waitForEvent('load', { timeout: 30_000 });
+    await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())?.update(); });
+    await opened;
+    await expect(page.getByRole('button', { name: 'Check for a new version' })).toBeVisible();
+  } finally {
+    site.close();
+  }
+});
+
+test('a stored page whose script is gone repairs itself, and saved data stays', async ({ page }) => {
+  await page.context().route((url) => url.hostname !== 'localhost', (route) => route.abort());
+  const site = await openSite(AFTER);
+  try {
+    await page.goto(site.address);
+    await page.getByRole('button', { name: /Do it later/ }).click();
+    await page.evaluate(() => { location.hash = '#/cash'; });
+    await page.getByLabel('New cash balance, $').fill('1,234.56');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('$1,234.56').first()).toBeVisible();
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await page.evaluate(async () => {
+      for (const name of await caches.keys()) {
+        const cache = await caches.open(name);
+        for (const request of await cache.keys()) {
+          if (!new URL(request.url).pathname.endsWith('/index.html')) continue;
+          const words = (await (await cache.match(request))?.text())?.replace(/assets\/index-[^"]+\.js/, 'assets/index-gone.js');
+          await cache.put(request, new Response(words, { headers: { 'Content-Type': 'text/html' } }));
+        }
+      }
+    });
+    await page.reload();
+    await expect(page.getByText('$1,234.56').first()).toBeVisible({ timeout: 20_000 });
   } finally {
     site.close();
   }

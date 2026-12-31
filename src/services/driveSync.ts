@@ -85,23 +85,34 @@ export async function createDriveSync({
   function sync(): Promise<void> {
     if (running) {
       isAskedAgain = true;
+      void sayWaiting();
       return running;
     }
     running = (async () => {
       do {
         isAskedAgain = false;
         await runOnce();
-      } while (isAskedAgain && state.get().status === 'synced');
+      } while (isAskedAgain && ['synced', 'saving'].includes(state.get().status));
     })().finally(() => {
       running = null;
     });
     return running;
   }
 
+  /** Google can take a long time to answer, or never do it. Until it has a change made here, it must not say synced. */
+  async function sayWaiting(): Promise<void> {
+    if (state.get().stage !== 'on' || state.get().status !== 'synced' || !backups.lock() || (await copies.isAllSent())) return;
+    if (state.get().stage === 'on' && state.get().status === 'synced') say({ status: isOnline() ? 'saving' : 'offline' });
+  }
+
   async function runOnce(): Promise<void> {
     if (state.get().stage !== 'on') return;
-    if (!isOnline()) return say({ status: 'offline', problem: null });
-    if (!signIn.token()) return say({ status: 'sign-in', problem: account.problem() });
+    await sayWaiting();
+    // Not whether the device says it is online: an iPhone app can go on saying no after the connection is back. So it tries.
+    if (!signIn.token()) {
+      const isOffline = !isOnline() && !(await signIn.canReach());
+      return isOffline ? say({ status: 'offline', problem: null }) : say({ status: 'sign-in', problem: account.problem() });
+    }
     try {
       await account.needSame();
       const files = await drive.list();
