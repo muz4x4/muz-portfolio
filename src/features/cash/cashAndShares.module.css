@@ -26,6 +26,7 @@
 .trade header { display: flex; align-items: baseline; gap: 8px; font-size: 17px; }
 .trade header span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--muted); }
 .sums { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; margin-top: 2px; font-size: 15px; }
+.part { margin-top: 2px; font-size: 15px; }
 .trade p { margin-top: 4px; font-size: 14px; line-height: 1.4; color: var(--muted); }
 .tag { display: inline-block; margin-top: 6px; padding: 3px 10px; border-radius: 12px; background: #433512; color: #ffeab0; font-size: 13px; font-weight: 600; }
 .sum { display: flex; justify-content: space-between; padding: 12px 16px; font-size: 17px; font-weight: 700; }

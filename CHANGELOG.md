@@ -5,6 +5,9 @@
 - **Syncing and backing up to Google Drive carry on when the device wrongly says it’s offline.** Until Google has your latest change, the app no longer says Synced.
 - **A new copy of the app gets its first update by itself,** and one update no longer holds up the next.
 
+## 0.31.2
+- Cash and shares shows what each holding is worth now, and what percentage of it you’d sell or add.
+
 ## 0.31.1
 - Help lists Trends, Risk and Indicators among the features, and its pictures of Insights show all three tabs.
 
