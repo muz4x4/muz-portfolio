@@ -84,6 +84,7 @@ it('says when a download is slow', async () => {
 });
 
 it('tries a failed download again a few times, and then waits for the next check', async () => {
+  fetchVersion.mockImplementation(async () => new Response('{"version":"1.0.0"}'));
   const updates = await start();
   registration.update.mockClear();
   registration.update.mockImplementation(async () => {
@@ -99,11 +100,34 @@ it('tries a failed download again a few times, and then waits for the next check
   expect(registration.update).toHaveBeenCalledTimes(4);
 });
 
-it('notices as it opens that a newer version took over just before, when no event came', async () => {
+it('leaves an old page within about a minute, if a newer version took over just as it opened and no event came', async () => {
   // The new version is in control already, so nothing is waiting or on its way.
   await start(() => true);
-  await vi.advanceTimersByTimeAsync(2_000);
+  await vi.advanceTimersByTimeAsync(62_000);
   expect(reopen).toHaveBeenCalledTimes(1);
+});
+
+it('says nothing and doesn’t reopen while the number is new but the files are old, and gets the version once it is out', async () => {
+  const updates = await start(() => true);
+  await vi.advanceTimersByTimeAsync(30_000);
+  expect(updates.state.get()).toEqual({ stage: 'current' });
+  registration.update.mockImplementation(async () => void registration.begin());
+  await vi.advanceTimersByTimeAsync(35_000);
+  expect(updates.state.get().stage).toBe('downloading');
+  expect(reopen).not.toHaveBeenCalled();
+});
+
+it('after opening afresh, looks again 1, 5 and 10 minutes later before it says that it didn’t help', async () => {
+  (await start()).reopen();
+  // The page before is gone.
+  vi.clearAllTimers();
+  registration.update.mockClear();
+  const updates = await start(() => true);
+  await vi.advanceTimersByTimeAsync(9.9 * 60_000);
+  expect(registration.update).toHaveBeenCalledTimes(3);
+  expect(updates.state.get()).toEqual({ stage: 'current' });
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(updates.state.get()).toMatchObject({ stage: 'ready', isOverdue: true });
 });
 
 it('keeps following a newer version when an older download is dropped for it', async () => {
@@ -268,7 +292,7 @@ async function startStillCutOff() {
   (await start()).reopen();
   reopen.mockClear();
   const updates = await start();
-  await vi.advanceTimersByTimeAsync(0);
+  await updates.check();
   expect(updates.state.get().stage).toBe('ready');
   return updates;
 }

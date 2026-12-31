@@ -203,6 +203,7 @@ test('a new version that the browser never brings is loaded from the start, and 
   const site = await openSite(AFTER);
   const isHeld = () => page.evaluate(() => navigator.serviceWorker.controller !== null);
   const update = async () => {
+    await page.getByRole('button', { name: 'Check for a new version' }).click();
     await expect(page.getByText(/Version 99\.0\.0 is ready/)).toBeVisible({ timeout: 15_000 });
     const opened = page.waitForEvent('load');
     await page.getByRole('button', { name: 'Switch now' }).click();
@@ -221,10 +222,12 @@ test('a new version that the browser never brings is loaded from the start, and 
     expect(await isHeld()).toBe(true);
 
     site.publishNumberOnly('99.0.0');
-    await page.getByRole('button', { name: 'Check for a new version' }).click();
     await update();
-    // Opening it again changed nothing, so this time it lets go of the version it holds.
     expect(await isHeld()).toBe(true);
+    // Just after a release that is normal, so it says nothing by itself for 10 minutes.
+    await page.waitForTimeout(3_000);
+    await expect(page.getByText(/Version 99\.0\.0 is ready/)).toHaveCount(0);
+    // Opening it again changed nothing, so this time it lets go of the version it holds.
     await update();
     expect(await isHeld()).toBe(false);
     await page.evaluate(() => { location.hash = '#/cash'; });
