@@ -39,6 +39,12 @@ export function parseWordList(text: string): string[] {
   return text.split('\n').map((line) => line.trim()).filter((line) => line.length > 2 && !line.startsWith('#'));
 }
 
+/** The same list on one line, for settings that can't hold several. Without a `|`, a list would be read as one long phrase that never matches. */
+export function parseWordLine(text: string): string[] {
+  if (text.trim() !== '' && !text.includes('|')) throw new Error('The one-line word list needs a | between its items.');
+  return parseWordList(text.replaceAll('|', '\n'));
+}
+
 function escape(word: string): string {
   return word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
 }
