@@ -88,9 +88,10 @@ it('restores a backup without cash rules, and keeps the ones here', async () => 
   await first.backups.setPassphrase(passphrase);
   const { text } = await first.backups.prepare(first.store);
   const mine = { percent: 10, monthlyOut: 100, months: 6 };
-  second.choices.change({ cashGoals: mine });
+  second.choices.change({ cashGoals: mine, insightsTimes: ['07:15'] });
   await second.backups.restore(second.store, await second.backups.open(text, passphrase));
   expect(second.choices.get().cashGoals).toEqual(mine);
+  expect(second.choices.get().insightsTimes).toEqual(['07:15']);
   // One that has them brings them back.
   first.choices.change({ cashGoals: { ...mine, percent: 30 } });
   await second.backups.restore(second.store, await second.backups.open((await first.backups.prepare(first.store)).text, passphrase));
