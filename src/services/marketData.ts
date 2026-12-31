@@ -6,7 +6,6 @@ import type { ProviderFailure, ProviderSet, SymbolSearch, Urgency } from '../pro
 import type { HistoryCache, SavedIntraday, SettingsStore } from '../storage';
 import { createExchangeRates, type ExchangeRates } from './exchangeRates';
 import { createLiveQuotes, type Connection, type LiveQuotes } from './liveQuotes';
-import { createPlanCheck, type PlanCheck } from './planCheck';
 import { createPriceHistory } from './priceHistory';
 import { createPriceSamples } from './priceSamples';
 import { convertQuote, pairHistory, stillFollowed } from './pricedInstruments';
@@ -35,8 +34,6 @@ export interface MarketData {
   hasHistory: boolean;
   hasIndicatorFeed: boolean;
   indicatorProblems: LiveQuotes['indicatorProblems'];
-  /** Null in the demo, and without a key. */
-  planCheck: PlanCheck | null;
   /** Loads what is stored on the device. Call once, before `start`. */
   open(portfolio: Portfolio): Promise<void>;
   /** Call whenever the user's data changes. */
@@ -238,7 +235,6 @@ export function createMarketData(providers: ProviderSet, cache: HistoryCache, se
     hasHistory: providers.history !== null,
     hasIndicatorFeed: providers.indicatorHistory !== null,
     indicatorProblems: live.indicatorProblems,
-    planCheck: providers.indicatorCheck && createPlanCheck(providers.indicatorCheck),
     view: {
       quoteOf,
       rateOf: rates.rateOf,

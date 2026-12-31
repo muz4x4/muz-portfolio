@@ -58,9 +58,6 @@ export interface SymbolSearch {
   search(text: string): Promise<SearchResult[]>;
 }
 
-/** Whether the user's plan has this indicator. Throws a ProviderError if that can't be found out now. */
-export type IndicatorCheck = (indicator: Instrument) => Promise<boolean>;
-
 export type ProviderFailure = 'key-refused' | 'too-many-requests' | 'not-covered' | 'unreachable';
 
 /** `empty` is an answer with no level in it. */
