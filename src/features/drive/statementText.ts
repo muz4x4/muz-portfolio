@@ -6,9 +6,17 @@ export function countOf(count: number, thing: string): string {
 }
 
 export function describeAdded({ trades, movements }: { trades: number; movements: number }): string {
-  if (trades + movements === 0) return 'No trades or payments. Your cash agrees to the cent.';
+  if (trades + movements === 0) return 'Nothing new to add. Your cash agrees to the cent.';
   const added = [trades > 0 && countOf(trades, 'trade'), movements > 0 && countOf(movements, 'cash line')].filter(Boolean).join(' and ');
   return `Added ${added}. Your cash agrees to the cent.`;
+}
+
+/** One loaded statement in a few words, such as `1 trade, 2 cash lines`. */
+export function describeLoaded({ trades, movements }: InboxItem['statement'], newIds: readonly string[]): string {
+  if (trades.length + movements.length === 0) return 'No trades or payments, so nothing changed';
+  if (newIds.length === 0) return 'You already had everything on it';
+  const added = (records: readonly { id: string }[]) => records.filter(({ id }) => newIds.includes(id)).length;
+  return [added(trades) > 0 && countOf(added(trades), 'trade'), added(movements) > 0 && countOf(added(movements), 'cash line')].filter(Boolean).join(', ');
 }
 
 /** What the inbox says about one statement. */

@@ -78,6 +78,7 @@ One word for one idea. Use these words in code, tests and comments. The types ar
 | **statement inbox** | A Google Sheet the app makes in Drive, so an assistant can pass it broker statements, one a row. Not encrypted. |
 | **clean statement** | One in the inbox that is proved right, so it can load with nobody looking: known account and stocks, and cash that agrees to the cent. |
 | **doubt** | Why a statement in the inbox needs the user. |
+| **loaded statement** | A clean statement that has just loaded by itself, with which trades and cash lines on it were new. |
 | **settled** | Said of a statement in the inbox that has been loaded or left out, so it never loads by itself again. |
 | **summary** | A plain text file the app can keep in Drive for an assistant to read. Not encrypted. Off until the user turns it on. |
 | **original** | What a broker's file gave for a trade that the user has corrected since. |
