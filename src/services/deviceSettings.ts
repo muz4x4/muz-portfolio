@@ -1,4 +1,4 @@
-import { readRange, type Range, type TickerPeriod } from '../domain';
+import { nextHoldingOrder, readHoldingOrder, type HoldingOrder, type Range, type TickerPeriod } from '../domain';
 import type { HomeList, SettingsStore } from '../storage';
 import { createStore, type Store, type WritableStore } from './store';
 
@@ -26,6 +26,9 @@ export interface DeviceSettings {
   /** Whether Home's shares show the price on the top line, with the value under it. */
   isPriceFirst: Store<boolean>;
   setPriceFirst(isPriceFirst: boolean): void;
+  /** The order of Home's shares. */
+  holdingOrder: Store<HoldingOrder>;
+  changeHoldingOrder(): void;
   /** Splits the user has said never happened, so the app stops asking. */
   declinedSplits: Store<readonly string[]>;
   declineSplit(key: string): void;
@@ -35,7 +38,7 @@ export interface DeviceSettings {
   /** Whether the user has put off signing in to Google again within the last day. */
   isSignInPutOff(): boolean;
   putOffSignIn(): void;
-  /** The one time range that Home and the charts share. */
+  /** The one time range that Home and the charts share. Never saved, so that each opening starts on 1D and an older loss isn't taken for today's. */
   range: Store<Range>;
   setRange(range: Range): void;
   /** The ticker display's period for each ticker, by instrument id. */
@@ -54,9 +57,11 @@ export async function openDeviceSettings(settings: SettingsStore, onUnsaved: () 
   const isProfitSplitOpen = createStore((await settings.get('showProfitSplit')) ?? false);
   const foldedLists = createStore((await settings.get('foldedLists')) ?? []);
   const isPriceFirst = createStore((await settings.get('showPriceFirst')) ?? false);
+  const holdingOrder = createStore(readHoldingOrder(await settings.get('holdingOrder')));
+  const saveHoldingOrder = remember(holdingOrder, (order) => settings.set('holdingOrder', order), onUnsaved);
   const declinedSplits = createStore((await settings.get('declinedSplits')) ?? []);
   const saveDeclined = remember(declinedSplits, (keys) => settings.set('declinedSplits', keys), onUnsaved);
-  const range = createStore(readRange(await settings.get('range')));
+  const range = createStore<Range>('1D');
   const tickerPeriods = createStore((await settings.get('tickerPeriods')) ?? {});
   const saveTickerPeriods = remember(tickerPeriods, (periods) => settings.set('tickerPeriods', periods), onUnsaved);
 
@@ -104,13 +109,15 @@ export async function openDeviceSettings(settings: SettingsStore, onUnsaved: () 
     },
     isPriceFirst,
     setPriceFirst: remember(isPriceFirst, (isFirst) => settings.set('showPriceFirst', isFirst), onUnsaved),
+    holdingOrder,
+    changeHoldingOrder: () => saveHoldingOrder(nextHoldingOrder(holdingOrder.get())),
     toggleAmounts() {
       hideAmounts(!areAmountsHidden.get());
     },
     declinedSplits,
     declineSplit: (key) => saveDeclined([...declinedSplits.get(), key]),
     range,
-    setRange: remember(range, (chosen) => settings.set('range', chosen), onUnsaved),
+    setRange: range.set,
     tickerPeriods,
     setTickerPeriod: (id, period) => saveTickerPeriods({ ...tickerPeriods.get(), [id]: period }),
   };

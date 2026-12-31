@@ -1,4 +1,4 @@
-import type { AnalysisOptions, CashGoals, ChartOptions, ChoiceTimes, InsightsRow, IsoDate, Quote, Range, SliderChoice, TickerPeriod, Timestamp } from '../domain';
+import type { AnalysisOptions, CashGoals, ChartOptions, ChoiceTimes, HoldingOrder, InsightsRow, IsoDate, Quote, SliderChoice, TickerPeriod, Timestamp } from '../domain';
 import type { Database } from './database';
 
 /** Settings kept on this device. Only the choices are ever put in a backup or synced. */
@@ -23,6 +23,8 @@ export interface DeviceSettings {
   foldedLists: readonly HomeList[];
   /** Whether Home's shares show the price on the top line, with the value under it. Missing before 0.25.0. */
   showPriceFirst: boolean;
+  /** The order of Home's shares. Missing before 0.35.0. */
+  holdingOrder: HoldingOrder;
   /** Splits the app asked about that the user said never happened, such as `stock:DEMO1 10:1`. */
   declinedSplits: readonly string[];
   /** When the user last put off signing in to Google again. */
@@ -31,8 +33,6 @@ export interface DeviceSettings {
   undoHints: number;
   /** The amount last chosen on Cash and shares. Missing before 0.36.0. */
   plannedAmount: SliderChoice;
-  /** The time range last chosen, for Home and the charts. */
-  range: Range;
   /** The period last chosen for each ticker on the ticker display, by instrument id. */
   tickerPeriods: Readonly<Record<string, TickerPeriod>>;
   /** The choices (domain/choices.ts): what the charts show. Any that a later version adds are missing here until chosen. */

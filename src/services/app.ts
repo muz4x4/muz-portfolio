@@ -8,6 +8,7 @@ import type { AppServices, KeyName } from './appServices';
 import { createBackups } from './backups';
 import { createChoices } from './choices';
 import { openDeviceSettings } from './deviceSettings';
+import { onReturn } from './freshOpening';
 import { scheduleDriveSync } from './driveSchedule';
 import { createDriveSync } from './driveSync';
 import { openGoogleSignIn } from './googleSignIn';
@@ -52,6 +53,7 @@ export async function startApp(version: string): Promise<AppServices> {
   const workspace = createStore(real);
   const keys = createStore(whichKeys(providerKeys));
   const deviceSettings = await openDeviceSettings(settings, onUnsaved);
+  onReturn(() => deviceSettings.setRange('1D'));
 
   // Asks the browser not to clear this app's data when space runs low.
   void navigator.storage?.persist?.().catch(() => false);

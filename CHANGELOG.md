@@ -4,6 +4,10 @@
 - **Cash and shares keeps your amount for next time,** and works the shares out again when you open it. Back to $0 clears it.
 - **An exact amount is easy to set.** Tap the figure and type it, with a plus to sell or a minus to buy, or tap an arrow to move by $500.
 
+## 0.35.0
+- **The app opens on 1D every time,** and goes back to it when you return after half an hour. On any other time range, a yellow label under your total says so, such as “past 5 days, not today”.
+- **Choose the order of your shares.** Tap the button at the right of the Shares heading: largest value first, biggest profit first over the time you’re viewing, or ticker from A to Z.
+
 ## 0.34.0
 - **Each Insights time has a cross that empties it,** because an iPhone or iPad had no way to. The app now saves the times you choose and says so. If you already have a task in Claude, it gives you the words to send so its times change too.
 

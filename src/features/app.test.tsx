@@ -201,15 +201,33 @@ it('swaps the value and the price of each share, and remembers it', async () => 
   expect(lines()[2]).toMatch(/^\$/);
 });
 
+it('puts the shares in order of value, profit or ticker, and remembers it', async () => {
+  const user = userEvent.setup();
+  const tickers = () => screen.getAllByRole('button', { name: /^DEMO\d+\D/ }).map((row) => row.querySelector('b')?.textContent).slice(0, 15);
+  const button = () => screen.getByRole('button', { name: /^Order:/ });
+  await open({ screen: 'home' });
+  const byValue = tickers();
+  await user.click(button());
+  expect(button().textContent).toBe(`Profit ${services.range.get()}`);
+  expect(tickers()).not.toEqual(byValue);
+  await user.click(button());
+  cleanup();
+  await open({ screen: 'home' });
+  expect(button().textContent).toBe('A to Z');
+  expect(tickers()).toEqual(Array.from({ length: 15 }, (_, index) => `DEMO${index + 1}`));
+  await user.click(button());
+  expect(tickers()).toEqual(byValue);
+});
+
 it('folds a list on Home away, and remembers it', async () => {
   const user = userEvent.setup();
   await open({ screen: 'home' });
-  expect(screen.getByText('Largest first')).toBeTruthy();
+  expect(screen.getByRole('button', { name: /^Order:/ })).toBeTruthy();
   await user.click(screen.getByRole('button', { name: 'Shares' }));
   await user.click(screen.getByRole('button', { name: 'Watching' }));
   cleanup();
   await open({ screen: 'home' });
-  expect(screen.queryByText('Largest first')).toBeNull();
+  expect(screen.queryByRole('button', { name: /^Order:/ })).toBeNull();
   expect(screen.queryByRole('button', { name: /^DEMO3/ })).toBeNull();
   await user.click(screen.getByRole('button', { name: /^Shares \(15\)/ }));
   await user.click(screen.getByRole('button', { name: /^Watching \(/ }));
@@ -367,6 +385,10 @@ describe('Home', () => {
     await open({ screen: 'home' });
     await userEvent.click(screen.getByRole('button', { name: '1M' }));
     expect(services.range.get()).toBe('1M');
+    expect(screen.getByText(/^past month/).textContent).toBe('past month, not today');
+    await userEvent.click(screen.getByRole('button', { name: '1D' }));
+    expect(screen.queryByText(/not today/)).toBeNull();
+    expect(screen.getByText('today')).toBeTruthy();
   });
 });
 
@@ -409,7 +431,7 @@ it('offers a way out when a screen breaks', async () => {
 it('warns when a setting couldn’t be saved', async () => {
   await open({ screen: 'home' });
   const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => { throw new DOMException('Full', 'QuotaExceededError'); });
-  await userEvent.click(screen.getByRole('button', { name: '5D' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Price' }));
   expect(await screen.findByRole('alertdialog', { name: 'That setting wasn’t saved' })).toBeTruthy();
   put.mockRestore();
   await userEvent.click(screen.getByRole('button', { name: 'OK' }));
