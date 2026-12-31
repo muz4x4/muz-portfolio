@@ -76,7 +76,8 @@ export const insights: HelpSection = {
     )],
     ['When it’s written', (
       <>
-        <p>You choose. The setup suggests two times for where you live: one while the US market is still open, and one after it closes. In Brisbane that’s 4:15 and 7:15 am, from Tuesday to Saturday. The US changes its clocks in March and November, so the second time is late enough all year.</p>
+        <p>At the times you set in your task in Claude. The app can’t see them, so it doesn’t say when the next one is due. Your task’s page in Claude shows them. One you ask for with New Insights now is extra: the next scheduled run still happens.</p>
+        <p>When you make the task, the setup suggests two times for where you live: one while the US market is still open, and one after it closes. In Brisbane that’s 4:15 and 7:15 am, from Tuesday to Saturday. The US changes its clocks in March and November, so the second time is late enough all year. One time is enough if you like.</p>
         <p>To change the times later, send Claude this in a new chat, with your own times: “{CHANGE_TIMES}”</p>
         <p>The schedule writes nothing on a US public holiday, so the last one stays, with its date. Trends still come that weekend. Each run uses some of your Claude allowance, whether you read it or not, so fewer times cost less.</p>
       </>

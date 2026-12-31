@@ -141,7 +141,10 @@ it('puts the steps in Claude away once one has come, so a second task isn’t ma
   const { user } = await open('insights-setup', [toInsightsRow(JSON.parse(example))]);
   expect(await screen.findByText(/already writing your Insights/)).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Copy the words for Claude' })).toBeNull();
+  expect(screen.getByRole<HTMLAnchorElement>('link', { name: 'See its times in Claude' }).href).toBe('https://claude.ai/code/routines');
   await user.click(screen.getByRole('button', { name: 'Show the steps again' }));
+  // The app doesn't know the times in use, so it must not seem to.
+  expect(screen.getByText(/suggestions, not the ones your own task runs at/)).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Copy the words for Claude' })).toBeTruthy();
   cleanup();
 });
@@ -211,7 +214,7 @@ it('lets the user change the suggested times, and puts them in the words for Cla
   expect([first.value, second.value].every((time) => /^\d\d:\d\d$/.test(time))).toBe(true);
   fireEvent.change(first, { target: { value: '08:30' } });
   fireEvent.change(second, { target: { value: '' } });
-  expect(screen.getByText(/^It will run from .+ at 8:30 am\./)).toBeTruthy();
+  expect(screen.getByText(/^With these times, a new task will run from .+ at 8:30 am\./)).toBeTruthy();
   // Once for the schedule, and once for the task to know its own times.
   expect(screen.getByText(/^Please set up one scheduled task/).textContent?.match(/at 8:30 am[.,]/g)).toHaveLength(2);
   cleanup();

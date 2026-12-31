@@ -1,5 +1,8 @@
 # Changes
 
+## 0.32.1
+- **Insights settings no longer looks as if yours runs twice a day.** The two times there are suggestions for a new task. The app can’t see the times your own task uses, so it says so, with a button to see them in Claude.
+
 ## 0.32.0
 - **An update can no longer leave the app black.** It now checks that every file belongs to the same version before it uses any. If the app still can’t open, it says so and can fetch a fresh copy of itself. Your saved data isn’t touched.
 - **Syncing and backing up to Google Drive carry on when the device wrongly says it’s offline.** Until Google has your latest change, the app no longer says Synced.

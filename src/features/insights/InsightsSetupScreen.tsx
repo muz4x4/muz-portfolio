@@ -56,6 +56,7 @@ function Steps() {
 /** Done only once. When one has already come, the steps are put away, so nobody makes a second task by mistake. */
 function InClaude() {
   const { latest } = useStore(useApp().insights.state);
+  const { insightsTask } = useStore(useWorkspace().choices);
   const [isWanted, setIsWanted] = useState(false);
   const [isPromptOpen, setIsPromptOpen] = useState(false);
   const [zone] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
@@ -68,8 +69,8 @@ function InClaude() {
   if (latest && !isWanted) {
     return (
       <>
-        <Stack><Message tone="good">Claude is already writing your Insights ✓ There’s nothing more to do here.</Message></Stack>
-        <Actions><Button look="link" onClick={() => setIsWanted(true)}>Show the steps again</Button></Actions>
+        <Stack><Message tone="good">Claude is already writing your Insights ✓ There’s nothing more to do here. It runs at the times set in your task in Claude. This app can’t see them.</Message></Stack>
+        <Actions><LinkButton look="raised" href={insightsTask || CLAUDE_TASKS}>See its times in Claude</LinkButton><Button look="link" onClick={() => setIsWanted(true)}>Show the steps again</Button></Actions>
       </>
     );
   }
@@ -77,12 +78,13 @@ function InClaude() {
   const words = insightsPrompt(schedule, now);
   return (
     <>
-      <Note>Choose when Claude writes it, in {placeOf(zone)} time. We suggest {timesInWords(suggested)}: one while the US market is open, and one after it closes, whatever the clocks do during the year.</Note>
+      {latest && <Stack><Message tone="warning">These steps are for making a new task. The times below are suggestions, not the ones your own task runs at.</Message></Stack>}
+      <Note>Choose when Claude writes it, in {placeOf(zone)} time. We suggest {timesInWords(suggested)}: one while the US market is open, and one after it closes, whatever the clocks do during the year. One is enough: for that, clear the first.</Note>
       <div className={styles.times}>
         <Field label="First time" type="time" value={first} onChange={(event) => setFirst(event.target.value)} />
         <Field label="Second, if you want it" type="time" value={second} onChange={(event) => setSecond(event.target.value)} />
       </div>
-      <Note>It will run {daysOf(schedule, now)} at {timesInWords(times)}. More runs use more of your Claude allowance.</Note>
+      <Note>With these times, a new task will run {daysOf(schedule, now)} at {timesInWords(times)}. More runs use more of your Claude allowance.</Note>
       <ol className={styles.steps}>
         <li>You need a paid Claude account. In Settings, Connectors, connect <strong>Google Drive</strong> and <strong>Google Sheets</strong>.</li>
         <li>Copy the words below and send them to Claude in a new chat. It asks you to approve one scheduled task. Tap <strong>Schedule</strong>.</li>
