@@ -1,5 +1,8 @@
 # Changes
 
+## 0.37.0
+- **See what each statement changed.** When statements load by themselves, tap See what changed on the message. Each one opens to show your cash and units before and after, average cost or the profit on a sale, and everything on it. One with no trades or payments says that nothing changed.
+
 ## 0.34.0
 - **Each Insights time has a cross that empties it,** because an iPhone or iPad had no way to. The app now saves the times you choose and says so. If you already have a task in Claude, it gives you the words to send so its times change too.
 
