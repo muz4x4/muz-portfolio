@@ -36,14 +36,25 @@
 html, body, #root { height: 100%; }
 :root { --hidden-strip: 0px; }
 /*
- * Opened upright from the Home Screen, an iPhone first gives the app one status bar less than the
- * screen, and 100% then keeps it that short, with an empty strip at the bottom. Asking for the
- * whole screen makes it grow. In a browser tab 100vh can reach under the browser's own bars.
+ * A copy added to the Home Screen before 0.38.2 is drawn under the clock. Opened upright, an iPhone first gives it one
+ * status bar less than the screen, and 100% then keeps it that short, with an empty strip at the bottom. Asking for the
+ * whole screen makes it grow. A later copy starts below the clock, so its top inset is 0 and 100% is already right.
+ * There 100vh would reach past the bottom of the screen (WebKit 316008).
  */
 @media (display-mode: standalone), (display-mode: fullscreen) {
-  html, body, #root { height: 100vh; }
+  html, body, #root { height: min(100vh, 100% + env(safe-area-inset-top)); }
   /* Nothing once it has grown. If it doesn't, the last button can still be scrolled into view. */
-  :root { --hidden-strip: calc(100lvh - 100dvh); }
+  :root { --hidden-strip: min(100lvh - 100dvh, env(safe-area-inset-top)); }
+}
+
+/*
+ * From iOS 26, an app on the Home Screen has a blur over its top edge, unless WebKit finds something fixed there with a
+ * colour of its own: at least 90% of the width, over 10px tall, and in front at the middle, 4px down. This is only that.
+ * It paints nothing, takes no taps, and stays in front of messages, so the edge never changes.
+ */
+.top-edge { display: none; }
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  .top-edge { display: block; position: fixed; inset: 0 0 auto; height: 12px; z-index: 2147483647; pointer-events: none; background-color: var(--ground); -webkit-background-clip: text; background-clip: text; }
 }
 
 body {
