@@ -86,7 +86,7 @@ function InClaude() {
 
   return (
     <>
-      {latest && <Stack><Message tone="warning">These steps are for making a new task. The app can’t see the times your own task runs at, and choosing times here doesn’t change them.</Message></Stack>}
+      {latest && <Stack><Message tone="warning">These steps are for making a new task. The app can’t see the times your own task runs at.</Message></Stack>}
       <Note>Choose when Claude writes it, in {placeOf(zone)} time. We suggest {timesInWords(suggested)}: one while the US market is open, and one after it closes, whatever the clocks do during the year. One is enough: tap the cross in the other to empty it.</Note>
       <div className={styles.times}>
         <Field label="First time" type="time" value={first} hint={first === '' ? 'Empty' : undefined} onChange={(event) => choose({ first: event.target.value, second })}
@@ -94,13 +94,13 @@ function InClaude() {
         <Field label="Second time" type="time" value={second} hint={second === '' ? 'Empty' : undefined} onChange={(event) => choose({ first, second: event.target.value })}
           action={second !== '' && <FieldClear label="Empty the second time" onClick={() => choose({ first, second: '' })} />} />
       </div>
-      <div role="status">{boxes && <Note>Saved in this app ✓</Note>}</div>
+      <div role="status">{boxes && <Note>Saved in this app ✓{latest && ' This doesn’t change the task you already have, because its times are kept in Claude.'}</Note>}</div>
       {hasTime
         ? <Note>With {times.length > 1 ? 'these times' : 'this time'}, a new task will run {daysOf(schedule, now)} at {timesInWords(times)}. More runs use more of your Claude allowance.</Note>
         : <Stack><Message tone="warning">Choose at least one time. Then you can copy the words for Claude.</Message></Stack>}
       {latest && insightsTimes && hasTime && (
         <>
-          <Note>To change the task you already have, send Claude this in the chat where you made it: “{changeTimes(times)}”</Note>
+          <Note>To change that task too, send Claude this in the chat where you made it: “{changeTimes(times)}”</Note>
           <Actions><CopyButton label="Copy the change for Claude" text={changeTimes(times)} fallback="Press and hold the words above to copy them." /></Actions>
         </>
       )}

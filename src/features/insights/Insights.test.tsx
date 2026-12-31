@@ -234,6 +234,8 @@ it('saves the times the user chooses, lets either be emptied, and puts them in t
   await again.user.click(await screen.findByRole('button', { name: 'Show the steps again' }));
   expect(boxes().map(({ value }) => value)).toEqual(['07:15', '']);
   expect(screen.getByText(/Change my Insights task to run at 7:15 am, and change/)).toBeTruthy();
+  await again.user.click(screen.getByRole('button', { name: 'Empty the first time' }));
+  expect(screen.getByText(/^Saved in this app ✓ This doesn’t change the task you already have/)).toBeTruthy();
   act(() => choices.change({ insightsTimes: null }));
   cleanup();
 });
