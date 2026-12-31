@@ -32,6 +32,10 @@ export function suggestTimes(zone: string, now: Timestamp): string[] {
   return [latest + AFTER_CLOSE - APART, latest + AFTER_CLOSE].map(toTime);
 }
 
+/** As the setup saves them: at most two, each on its own, earliest first. None when the user has emptied both boxes. */
+export const areInsightsTimes = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.length <= 2 && value.every((time, index) => typeof time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(time) && (index === 0 || time > value[index - 1]));
+
 /** The days in words. Each time runs on the days when the US market has opened since the day before. */
 export function daysOf({ times, zone }: InsightsSchedule, now: Timestamp): string {
   const today = localClock(now, zone).date;

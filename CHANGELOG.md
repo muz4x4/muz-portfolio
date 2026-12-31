@@ -1,8 +1,11 @@
 # Changes
 
-## 0.35.0
+## 0.36.0
 - **Cash and shares keeps your amount for next time,** and works the shares out again when you open it. Back to $0 clears it.
 - **An exact amount is easy to set.** Tap the figure and type it, with a plus to sell or a minus to buy, or tap an arrow to move by $500.
+
+## 0.34.0
+- **Each Insights time has a cross that empties it,** because an iPhone or iPad had no way to. The app now saves the times you choose and says so. If you already have a task in Claude, it gives you the words to send so its times change too.
 
 ## 0.32.1
 - **Insights settings no longer looks as if yours runs twice a day.** The two times there are suggestions for a new task. The app can’t see the times your own task uses, so it says so, with a button to see them in Claude.

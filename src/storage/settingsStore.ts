@@ -29,7 +29,7 @@ export interface DeviceSettings {
   signInPutOffAt: Timestamp;
   /** How many times the user has been told where the list of changes is. */
   undoHints: number;
-  /** The amount last chosen on Cash and shares. Missing before 0.35.0. */
+  /** The amount last chosen on Cash and shares. Missing before 0.36.0. */
   plannedAmount: SliderChoice;
   /** The time range last chosen, for Home and the charts. */
   range: Range;
@@ -45,6 +45,7 @@ export interface DeviceSettings {
   sharesSummary: boolean;
   showsInsights: boolean;
   insightsTask: string;
+  insightsTimes: readonly string[] | null;
   /** How much cash the user likes to keep. Missing before 0.27.0. */
   cashGoals: CashGoals | null;
   /** The newest market summary and looks at the trends, as they came, so they open offline. `trends` is missing before 0.29.0. `readKey` is the last one the user opened, and `askedAt` when they went to ask for a new one that hasn't come. */

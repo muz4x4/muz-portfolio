@@ -29,6 +29,7 @@ export async function createChoices(settings: SettingsStore, now: () => Timestam
     sharesSummary: (await settings.get('sharesSummary')) ?? false,
     showsInsights: (await settings.get('showsInsights')) ?? false,
     insightsTask: (await settings.get('insightsTask')) ?? '',
+    insightsTimes: (await settings.get('insightsTimes')) ?? null,
     cashGoals: (await settings.get('cashGoals')) ?? null,
   });
   let times: ChoiceTimes = (await settings.get('choiceTimes')) ?? {};
@@ -41,7 +42,7 @@ export async function createChoices(settings: SettingsStore, now: () => Timestam
       settings.set('statementAccounts', next.accounts),
       settings.set('statementInbox', { isAutomatic: next.loadsStatements, done: next.doneStatements }), settings.set('choiceTimes', times),
       settings.set('sharesSummary', next.sharesSummary), settings.set('showsInsights', next.showsInsights), settings.set('insightsTask', next.insightsTask),
-      settings.set('cashGoals', next.cashGoals),
+      settings.set('insightsTimes', next.insightsTimes), settings.set('cashGoals', next.cashGoals),
     ]);
   }
 
@@ -60,8 +61,8 @@ export async function createChoices(settings: SettingsStore, now: () => Timestam
       if (Object.keys(merged).some((key) => merged[key] !== mine[key])) await adopt(merged);
     },
     replaceWith: adopt,
-    // A backup from before 0.27.0 has no cash rules, which is no reason to lose them.
+    // A backup from before 0.27.0 has no cash rules, and one from before 0.34.0 no Insights times, which is no reason to lose them.
     // An old backup must never start sharing something that isn't encrypted, or stop it unasked.
-    restore: (theirs) => change({ ...toChoices(theirs), sharesSummary: store.get().sharesSummary, cashGoals: toChoices(theirs).cashGoals ?? store.get().cashGoals }),
+    restore: (theirs) => change({ ...toChoices(theirs), sharesSummary: store.get().sharesSummary, cashGoals: toChoices(theirs).cashGoals ?? store.get().cashGoals, insightsTimes: toChoices(theirs).insightsTimes ?? store.get().insightsTimes }),
   };
 }
