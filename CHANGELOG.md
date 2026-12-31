@@ -1,5 +1,10 @@
 # Changes
 
+## 0.37.1
+- **A stuck sync now ends by itself.** On an iPad, a save to the device never finished. Google Drive kept showing “Sync problem” and “AbortError”, and new versions waited for ever. The app now stops waiting after 15 seconds, says to close it fully and open it again, and lets updates through.
+- **The same goes for your own changes.** If the device doesn’t confirm a save, the app says so, instead of saying nothing.
+- **A save that the device cuts short is tried again by itself.** If it still fails, the app says so in plain words.
+
 ## 0.37.0
 - **See what each statement changed.** When statements load by themselves, tap See what changed on the message. Each one opens to show your cash and units before and after, average cost or the profit on a sale, and everything on it. One with no trades or payments says that nothing changed.
 

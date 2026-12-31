@@ -2,7 +2,7 @@ import {
   DriveError, fingerprint, isSameLock, openSyncFile, readEnvelope, sealSyncFile, toBase64, type BackupLock, type DriveFile, type GoogleDrive, type SyncContents,
 } from '../backup';
 import type { Timestamp } from '../domain';
-import { NewerVersionError, UnreadableDataError, type DriveRecord } from '../storage';
+import { NewerVersionError, StuckSaveError, UnreadableDataError, type DriveRecord } from '../storage';
 import type { ChoiceStore } from './choices';
 import type { DriveEdits } from './driveEdits';
 import type { DriveFolder } from './driveFolder';
@@ -68,7 +68,7 @@ export function createDriveCopies({ drive, folder, portfolio, choices, record, k
         if (copy.choices) await choices.merge(copy.choices);
         await keepRecord({ merged: { ...record().merged, [file.id]: file.checksum } });
       } catch (error) {
-        if (error instanceof DriveError) throw error;
+        if (error instanceof DriveError || error instanceof StuckSaveError) throw error;
         // The other devices can still read this one's copy, so only their changes wait.
         if (error instanceof NewerVersionError) isTooOld = true;
         else problem = error instanceof UnreadableDataError ? error.message : 'The copy from your other device can’t be read. Open the app on that device, so it can send it again.';

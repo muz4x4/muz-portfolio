@@ -5,5 +5,6 @@ export * from './historyFormat';
 export * from './portfolioFormat';
 export * from './savedFields';
 export * from './portfolioRepository';
+export * from './saveLimit';
 export * from './settingsStore';
 export * from './syncFormat';

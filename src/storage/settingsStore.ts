@@ -1,5 +1,6 @@
 import type { AnalysisOptions, CashGoals, ChartOptions, ChoiceTimes, HoldingOrder, InsightsRow, IsoDate, Quote, SliderChoice, TickerPeriod, Timestamp } from '../domain';
 import type { Database } from './database';
+import { createSaveLimit } from './saveLimit';
 
 /** Settings kept on this device. Only the choices are ever put in a backup or synced. */
 export interface DeviceSettings {
@@ -102,13 +103,14 @@ export interface SettingsStore {
 }
 
 export function createSettingsStore(database: Database): SettingsStore {
+  const limit = createSaveLimit();
   return {
     get: async <K extends keyof DeviceSettings>(name: K) =>
       (await database.get('settings', name)) as DeviceSettings[K] | undefined,
     set: async (name, value) => {
-      await database.put('settings', value, name);
+      await limit(() => database.put('settings', value, name));
     },
-    remove: (name) => database.delete('settings', name),
+    remove: (name) => limit(() => database.delete('settings', name)),
   };
 }
 

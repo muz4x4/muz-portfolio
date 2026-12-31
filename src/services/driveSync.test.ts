@@ -1,7 +1,7 @@
-import { beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createLock, DriveError, seal, type DriveFile, type GoogleDrive } from '../backup';
 import { EMPTY_PORTFOLIO, EMPTY_SYNC_RECORD, latestCash, NEVER_CHANGED, setCash } from '../domain';
-import { createMemoryHistoryCache, createMemoryRepository, createMemorySettings, PORTFOLIO_FORMAT, type SavedSeries } from '../storage';
+import { createMemoryHistoryCache, createMemoryRepository, createMemorySettings, createSettingsStore, PORTFOLIO_FORMAT, type Database, type SavedSeries } from '../storage';
 import { createBackups } from './backups';
 import { createChoices } from './choices';
 import { createDriveSync } from './driveSync';
@@ -16,6 +16,7 @@ let time = 0;
 beforeEach(() => {
   time = new Date(2026, 0, 5, 9).getTime();
 });
+afterEach(() => void vi.useRealTimers());
 
 /** Google Drive in memory. Both devices see the same files. */
 function pretendDrive() {
@@ -753,4 +754,90 @@ it('sends a change made while the sync before it was still going', async () => {
   await looking;
   expect(phone.sync.state.get().status).toBe('synced');
   expect(cloud.writes()).toBeGreaterThan(before);
+});
+
+/** Settings on a device that cuts a save short, as an iPad can when it pauses the app. The words are those of the storage library. */
+function interruptedSettings() {
+  const settings = createMemorySettings();
+  let left = 0;
+  const cutShort: typeof settings = {
+    ...settings,
+    set: async (name, value) => {
+      if (name === 'drive' && left > 0) {
+        left -= 1;
+        throw new DOMException('AbortError', 'AbortError');
+      }
+      await settings.set(name, value);
+    },
+  };
+  return { settings: cutShort, cutShort: (times: number) => (left = times) };
+}
+
+it('saves its place again when the device cuts the save short', async () => {
+  const cloud = pretendDrive();
+  const { settings, cutShort } = interruptedSettings();
+  const tablet = await device(cloud.drive, PASSPHRASE, { settings });
+  await tablet.cash(100);
+  await tablet.sync.join('combine', null);
+  await tablet.cash(200);
+  cutShort(1);
+  time += 1_000;
+  await tablet.syncAll();
+  expect(tablet.sync.state.get()).toMatchObject({ status: 'synced', problem: null, lastSyncedAt: time });
+  expect((await settings.get('drive'))?.lastSyncedAt).toBe(time);
+});
+
+it('says so in plain words when the save keeps failing, loses nothing, and recovers at the next sync', async () => {
+  const cloud = pretendDrive();
+  const { settings, cutShort } = interruptedSettings();
+  const tablet = await device(cloud.drive, PASSPHRASE, { settings });
+  await tablet.cash(100);
+  await tablet.sync.join('combine', null);
+  const phone = await device(cloud.drive, null);
+  await phone.sync.join('combine', PASSPHRASE);
+  await tablet.cash(200);
+  cutShort(Infinity);
+  await tablet.syncAll();
+  const { status, problem } = tablet.sync.state.get();
+  expect(status).toBe('problem');
+  expect(problem).toMatch(/^This device couldn’t finish syncing/);
+  expect(tablet.balance()).toBe(200);
+
+  cutShort(0);
+  await tablet.syncAll();
+  await phone.syncAll();
+  expect(tablet.sync.state.get()).toMatchObject({ status: 'synced', problem: null });
+  expect([tablet.balance(), phone.balance()]).toEqual([200, 200]);
+});
+
+it('ends by itself when the device’s storage never answers, so an update isn’t held up for ever', async () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+  const saved = new Map<string, unknown>();
+  let isStuck = false;
+  const database = {
+    get: async (_store: string, name: string) => saved.get(name),
+    put: (_store: string, value: unknown, name: string) => (isStuck ? new Promise(() => undefined) : Promise.resolve(saved.set(name, value))),
+  } as unknown as Database;
+  const cloud = pretendDrive();
+  const tablet = await device(cloud.drive, PASSPHRASE, { settings: createSettingsStore(database) });
+  await tablet.cash(100);
+  await tablet.sync.join('combine', null);
+  await vi.waitFor(() => expect(tablet.sync.isWorking()).toBe(false));
+
+  isStuck = true;
+  await tablet.cash(200);
+  void tablet.sync.sync();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(tablet.sync.isWorking()).toBe(true);
+  for (let second = 0; second < 16; second += 1) await vi.advanceTimersByTimeAsync(1_000);
+  expect(tablet.sync.isWorking()).toBe(false);
+  expect(tablet.sync.state.get()).toMatchObject({ status: 'problem', problem: expect.stringMatching(/^This device has stopped saving. Close the app fully/) as string });
+
+  // The next one doesn't wait again, and what was entered still reaches the other devices.
+  await tablet.cash(300);
+  await tablet.sync.sync();
+  expect(tablet.sync.isWorking()).toBe(false);
+  const phone = await device(cloud.drive, null);
+  await phone.sync.join('combine', PASSPHRASE);
+  expect(phone.balance()).toBe(300);
 });
