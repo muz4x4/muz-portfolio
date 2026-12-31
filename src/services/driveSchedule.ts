@@ -22,8 +22,8 @@ export function scheduleDriveSync(drive: DriveSync, signIn: GoogleSignIn, real: 
     void drive.sync();
   };
 
-  // Renewing means leaving the page and coming straight back, so nothing may be half done.
-  const mayLeave = () => isOn() && !document.hidden && navigator.onLine && isResting();
+  // Renewing means leaving the page and coming straight back, so nothing may be half done. It asks for itself whether Google is there.
+  const mayLeave = () => isOn() && !document.hidden && isResting();
   const renew = () => {
     const startedAt = Date.now();
     if (mayLeave()) void signIn.renewQuietly(() => mayLeave() && touchedAt < startedAt);

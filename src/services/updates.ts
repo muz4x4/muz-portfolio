@@ -16,6 +16,7 @@ const ASK_WITHIN = 2_000;
 const REOPEN_AGAIN_AFTER = 10 * 60_000;
 const REOPENED_KEY = 'muz-portfolio:reopened-at';
 const REOPENED_FROM_KEY = 'muz-portfolio:reopened-from';
+const REOPENED_TO_SWITCH_KEY = 'muz-portfolio:reopened-to-switch';
 
 /**
  * `hasReopened` means the app has already opened itself afresh to get the new version, and that didn't help.
@@ -83,8 +84,11 @@ export function createUpdates(version: string, mayReopen: () => boolean, reopen 
   /** The new version has arrived, but only the worker in use can see it. This page has lost touch with it. */
   let isOutOfTouch = false;
 
+  /** Opening afresh can be what brought the new version here. Letting it take over is then a step not tried yet. */
+  const isNewStep = () => Boolean(registration?.waiting) && !isCutOff && !wasReopenedToSwitch();
+
   const quietMoment = createQuietMoment({
-    isWanted: () => !isSwitching && (state.get().stage === 'ready' || isStuck()) && !hasJustReopened() && !(isCutOff && hasReopenedFrom(version)),
+    isWanted: () => !isSwitching && (state.get().stage === 'ready' || isStuck()) && (isNewStep() || !hasJustReopenedFrom(version)) && !(isCutOff && hasReopenedFrom(version)),
     isAllowed: () => !document.hidden && mayReopen(),
     run: () => (isStuck() ? reopenStuck() : switchNow()),
   });
@@ -96,7 +100,7 @@ export function createUpdates(version: string, mayReopen: () => boolean, reopen 
 
   function reopenStuck(): void {
     isSwitching = true;
-    noteReopening(version);
+    noteReopening(version, registration?.waiting != null || isOutOfTouch);
     reopen();
   }
 
@@ -106,8 +110,8 @@ export function createUpdates(version: string, mayReopen: () => boolean, reopen 
    */
   async function switchCutOff(): Promise<void> {
     if (hasReopenedFrom(version)) {
-      // Without its stored copy the app needs the internet to open, so make sure that it is there.
-      if ((await publishedVersion()) === null) {
+      // Without its stored copy the app needs the internet to open, so make sure that all of it is there.
+      if ((await publishedVersion()) === null || !(await isWholeOnline())) {
         isSwitching = false;
         isCutOff = false;
         return state.set({ stage: 'current' });
@@ -121,7 +125,7 @@ export function createUpdates(version: string, mayReopen: () => boolean, reopen 
     isSwitching = true;
     if (registration?.waiting) registration.waiting.postMessage({ type: 'SKIP_WAITING' });
     else if (isOutOfTouch) navigator.serviceWorker.controller?.postMessage({ type: 'PASS_ON_SKIP_WAITING' });
-    else return isCutOff ? void switchCutOff() : reopen();
+    else return isCutOff ? void switchCutOff() : reopenStuck();
     // The new version should take over at once. If not, opening afresh gives it another chance to.
     takingOver = setTimeout(reopenStuck, SWITCH_WITHIN);
   }
@@ -129,7 +133,7 @@ export function createUpdates(version: string, mayReopen: () => boolean, reopen 
   /** Whatever keeps it from taking over, known or not, Home says so once it is overdue. */
   function sayReady(published: string | null): void {
     clearTimeout(waitingLong);
-    state.set({ stage: 'ready', version: published, isOverdue: hasReopenedFrom(version) });
+    state.set({ stage: 'ready', version: published, isOverdue: hasReopenedFrom(version) && !isNewStep() });
     waitingLong = setTimeout(() => {
       const now = state.get();
       if (now.stage === 'ready') state.set({ ...now, isOverdue: true });
@@ -148,9 +152,15 @@ export function createUpdates(version: string, mayReopen: () => boolean, reopen 
     });
   }
 
-  function follow(worker: ServiceWorker | null, isHeldOver = false): void {
-    // With no controller this is the first visit, so there is nothing to update from.
-    if (!worker || !navigator.serviceWorker.controller) return;
+  /**
+   * False while the first version ever is being stored, because there is nothing to update from. After that, a page can
+   * still have no controller: a new copy of the app has none until it is opened a second time (seen on an iPhone with
+   * Muz Core, 31 December 2026).
+   */
+  const isStored = () => navigator.serviceWorker.controller !== null || Boolean(registration?.active);
+
+  function follow(worker: ServiceWorker | null | undefined, isHeldOver = false): void {
+    if (!worker) return;
     clearInterval(watching);
     isCutOff = false;
     isOutOfTouch = false;
@@ -191,8 +201,9 @@ export function createUpdates(version: string, mayReopen: () => boolean, reopen 
     const found = await within(ANSWER_WITHIN, navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { updateViaCache: 'none' }));
     if (!found || registration) return;
     registration = found;
-    registration.addEventListener('updatefound', () => follow(registration?.installing ?? null));
-    if (registration.waiting && navigator.serviceWorker.controller) announce();
+    registration.addEventListener('updatefound', () => { if (isStored()) follow(registration?.installing); });
+    if (!isStored()) return;
+    if (registration.waiting) announce();
     follow(registration.installing, hasReopenedFrom(version));
   }
 
@@ -226,14 +237,19 @@ export function createUpdates(version: string, mayReopen: () => boolean, reopen 
     if (!registration) await connect();
     const [, published] = await Promise.all([within(ANSWER_WITHIN, registration?.update()), publishedVersion()]);
     // A device that slept can miss the events that say a version is on its way or here.
-    if (state.get().stage === 'current' && registration?.waiting && navigator.serviceWorker.controller) announce();
-    if (state.get().stage === 'current') follow(registration?.installing ?? null);
+    if (state.get().stage === 'current' && registration?.waiting && isStored()) announce();
+    if (state.get().stage === 'current' && isStored()) follow(registration?.installing);
     if (state.get().stage !== 'current') return 'found';
 
     if (published === null) return 'failed';
     if (!isNewer(published, version)) return 'newest';
     // A failed download has its own tries first.
     if (failures > 0 && failures <= RETRY_AFTER.length) return 'failed';
+    // The first version to be stored can be newer than this page. Opening afresh before it is here would only bring this one back.
+    if (registration?.installing) {
+      follow(registration.installing);
+      return 'found';
+    }
     isCutOff = true;
     sayReady(published);
     return 'found';
@@ -283,10 +299,11 @@ function isNewer(published: string, current: string): boolean {
   return published.localeCompare(current, 'en', { numeric: true }) > 0;
 }
 
-/** Kept only until the app is closed. */
-function noteReopening(version: string): void {
+/** Kept only until the app is closed. `isToSwitch` is false when the new version wasn't here yet, so opening afresh was to get it. */
+function noteReopening(version: string, isToSwitch: boolean): void {
   sessionStorage.setItem(REOPENED_KEY, String(Date.now()));
   sessionStorage.setItem(REOPENED_FROM_KEY, version);
+  sessionStorage.setItem(REOPENED_TO_SWITCH_KEY, String(isToSwitch));
 }
 
 /** True if this version has already opened itself afresh, and is still here. */
@@ -294,8 +311,13 @@ function hasReopenedFrom(version: string): boolean {
   return sessionStorage.getItem(REOPENED_FROM_KEY) === version;
 }
 
-function hasJustReopened(): boolean {
-  return Date.now() - Number(sessionStorage.getItem(REOPENED_KEY)) < REOPEN_AGAIN_AFTER;
+function wasReopenedToSwitch(): boolean {
+  return sessionStorage.getItem(REOPENED_TO_SWITCH_KEY) !== 'false';
+}
+
+/** An older version's try brought this one, so it worked, and must not delay the next version. */
+function hasJustReopenedFrom(version: string): boolean {
+  return hasReopenedFrom(version) && Date.now() - Number(sessionStorage.getItem(REOPENED_KEY)) < REOPEN_AGAIN_AFTER;
 }
 
 async function publishedVersion(): Promise<string | null> {
@@ -305,5 +327,21 @@ async function publishedVersion(): Promise<string | null> {
     return typeof version === 'string' ? version : null;
   } catch {
     return null;
+  }
+}
+
+/**
+ * True if the site gives a page and that page's script. Just after a release it can still give the page of the version
+ * before, whose script is gone. `start-help.js` asks the same, but can't share this, because it runs when the app can't.
+ */
+async function isWholeOnline(): Promise<boolean> {
+  // The stored files answer for the usual address, so this adds something they don't know.
+  const ask = (address: string, method: string) => fetch(`${address}?fresh=${Date.now()}`, { cache: 'no-store', method, signal: AbortSignal.timeout(ANSWER_WITHIN) });
+  try {
+    const page = await ask(import.meta.env.BASE_URL, 'GET');
+    const script = page.ok && /<script type="module"[^>]* src="([^"]+)"/.exec(await page.text())?.[1];
+    return Boolean(script) && (await ask(script || '', 'HEAD')).ok;
+  } catch {
+    return false;
   }
 }

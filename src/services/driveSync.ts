@@ -100,8 +100,11 @@ export async function createDriveSync({
 
   async function runOnce(): Promise<void> {
     if (state.get().stage !== 'on') return;
-    if (!isOnline()) return say({ status: 'offline', problem: null });
-    if (!signIn.token()) return say({ status: 'sign-in', problem: account.problem() });
+    // Not whether the device says it is online: an iPhone app can go on saying no after the connection is back. So it tries.
+    if (!signIn.token()) {
+      const isOffline = !isOnline() && !(await signIn.canReach());
+      return isOffline ? say({ status: 'offline', problem: null }) : say({ status: 'sign-in', problem: account.problem() });
+    }
     try {
       await account.needSame();
       const files = await drive.list();

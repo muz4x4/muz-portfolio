@@ -18,6 +18,8 @@ export interface GoogleSignIn {
   /** Whether a new pass is needed that the app can't get by itself. */
   needsUser(): boolean;
   setEmail(email: string): Promise<void>;
+  /** Whether Google answers, whatever the device says about its connection. */
+  canReach(): Promise<boolean>;
   /** Leaves for Google's page. Stays, and gives false, if Google can't be reached. */
   begin(): Promise<boolean>;
   /** Goes to Google and straight back for a new pass, if one is needed and `mayLeave` still says so at the last moment. */
@@ -65,6 +67,7 @@ export async function openGoogleSignIn(settings: SettingsStore): Promise<{ signI
       async setEmail(email) {
         if (session && session.email !== email) await keep({ ...session, email });
       },
+      canReach: canReachGoogle,
       async begin() {
         // An app on the Home Screen has no back button, so it must never leave for a page that won't load.
         if (!(await canReachGoogle())) return false;
