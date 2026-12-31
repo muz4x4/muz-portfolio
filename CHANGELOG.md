@@ -5,6 +5,9 @@
 - **The same goes for your own changes.** If the device doesn’t confirm a save, the app says so, instead of saying nothing.
 - **A save that the device cuts short is tried again by itself.** If it still fails, the app says so in plain words.
 
+## 0.37.0
+- **See what each statement changed.** When statements load by themselves, tap See what changed on the message. Each one opens to show your cash and units before and after, average cost or the profit on a sale, and everything on it. One with no trades or payments says that nothing changed.
+
 ## 0.36.0
 - **Cash and shares keeps your amount for next time,** and works the shares out again when you open it. Back to $0 clears it.
 - **An exact amount is easy to set.** Tap the figure and type it, with a plus to sell or a minus to buy, or tap an arrow to move by $500.

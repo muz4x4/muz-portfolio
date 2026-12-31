@@ -1,5 +1,5 @@
 import type { Portfolio, Timestamp } from '../domain';
-import { planInbox, type InboxPlan } from '../imports';
+import { planInbox, type InboxPlan, type InboxStatement } from '../imports';
 import type { ChoiceStore } from './choices';
 import type { DriveState } from './driveState';
 import type { PortfolioStore } from './portfolioStore';
@@ -9,8 +9,12 @@ import { createStore, type Store } from './store';
 /** Statements come once a day, so there is no hurry. */
 const LOOK_EVERY = 10 * 60_000;
 
+/** One that has just loaded, and which trades and cash lines on it were new. */
+export type LoadedStatement = InboxStatement & { newIds: readonly string[] };
+
 export type InboxNotice =
-  | { kind: 'loaded'; statements: number; trades: number; movements: number; canUndo: boolean }
+  /** `statements` are oldest first. */
+  | { kind: 'loaded'; statements: LoadedStatement[]; trades: number; movements: number; canUndo: boolean }
   | { kind: 'needs-user'; checksum: string };
 
 /** Loads the statements in the inbox: by itself when they are proved right, if the user has switched that on. */
@@ -68,12 +72,12 @@ export function createStatementLoader({ inbox, driveState, portfolio, choices, n
     });
     const done = made as InboxPlan | null;
     if (problem || !done) return problem;
-    const loaded = done.items.filter(({ state }) => state.is === 'ready');
+    const loaded = done.items.flatMap(({ checksum, statement, state }) => (state.is === 'ready' ? [{ checksum, statement, newIds: state.newIds }] : []));
     // Before anything else can happen, so one that is undone never comes back by itself, on this device or another.
     settle(done.items.filter(({ state }) => state.is === 'ready' || state.is === 'here').map(({ checksum }) => checksum));
     if (loaded.length > 0) {
       lastLoad = { before, after: portfolio.get().portfolio };
-      notice.set({ kind: 'loaded', statements: loaded.length, ...done.added, canUndo: true });
+      notice.set({ kind: 'loaded', statements: loaded, ...done.added, canUndo: true });
     }
     return null;
   }

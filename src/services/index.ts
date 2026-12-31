@@ -6,7 +6,7 @@ export type { SharedSummary, SummaryState } from './sharedSummary';
 export { isAwaited, MOST_WISHES } from './insightsFeed';
 export type { InsightsFeed, InsightsState } from './insightsFeed';
 export type { InboxContents } from './statementInbox';
-export type { InboxNotice, StatementLoader } from './statementLoader';
+export type { InboxNotice, LoadedStatement, StatementLoader } from './statementLoader';
 export type { ExchangeRate } from './exchangeRates';
 export type { Connection } from './liveQuotes';
 export { TOTAL_FRESH_FOR, type IntradayPrices, type MarketData } from './marketData';
@@ -22,5 +22,5 @@ export { UnreadableDataError } from '../storage';
 export { openFiles, type AccountQuestion, type FileQuestions, type OpenedFiles } from './fileImport';
 export { lookUpTickers } from './tickerLookup';
 export {
-  ImportError, instrumentFromYahoo, openStatement, planImport, planInbox, tradeFromSlip, type Doubt, type FileTrade, type SlipPicture, type ImportChoices, type InboxItem, type ImportPlan, type ImportQuestion, type StockName,
+  cashChange, ImportError, instrumentFromYahoo, listStockChanges, openStatement, planImport, planInbox, tradeFromSlip, type Doubt, type FileTrade, type SlipPicture, type ImportChoices, type InboxItem, type ImportPlan, type ImportQuestion, type StockChange, type StockName,
 } from '../imports';

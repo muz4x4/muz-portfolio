@@ -46,7 +46,8 @@ An assistant puts each statement in a Google Sheet, one a row, and the app loads
 3. Oldest first. The first unclear one stops those after it, because their cash builds on it (`planInbox.ts`).
 4. It looks after a sync, at most every 10 minutes (`statementLoader.ts`). **Always sync before reading the sheet,** and skip what another device has already loaded: a whole statement by its checksum, and each trade by IG's reference. One load is one Undo, offered in a message. Statements undone, left out or loaded are remembered by checksum, and never load by themselves again.
 5. The sheet isn't encrypted and others may write to it, so treat each row as untrusted text. A row that fails a check is named on the screen and never used.
-6. Tested with a pretend Google Drive, two devices included. UNVERIFIED with real statements through real Drive.
+6. **What changed** (owner, 1 January 2027): the message opens `LoadedStatementsScreen`, with a part to unfold for each statement, newest first: cash, units and average cost before and after, then every line on it. It shows only what the statement added, and marks what a screenshot had already. One with no trades or payments says that nothing changed. `listStockChanges` works units and cost out from the records, so a statement under Done in the inbox shows them too, on any device. "Agrees to the cent" is about cash alone. A statement also lists every holding, but the row doesn't carry them, so the app can't check units against it.
+7. Tested with a pretend Google Drive, two devices included. UNVERIFIED with real statements through real Drive.
 
 ## From a photo of a broker's trade slip
 Chosen in Load files with any other files, several at once (owner, 29 December 2026). `pictureText.ts` reads them on the device with Tesseract, `CheckSlips` shows each one beside what was read, and only approved details are kept. The picture is only ever held in memory.

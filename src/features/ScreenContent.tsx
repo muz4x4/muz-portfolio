@@ -9,6 +9,7 @@ import { CashScreen } from './cash/CashScreen';
 import { IgCheckScreen } from './cash/IgCheckScreen';
 import { DriveScreen } from './drive/DriveScreen';
 import { AssistantSummaryScreen } from './drive/AssistantSummaryScreen';
+import { LoadedStatementsScreen } from './drive/LoadedStatementsScreen';
 import { StatementInboxScreen } from './drive/StatementInboxScreen';
 import { HelpScreen } from './help/HelpScreen';
 import { InsightsGuideScreen } from './insights/InsightsGuideScreen';
@@ -128,6 +129,8 @@ export function Content({ route, isBeside }: { route: Route; isBeside: boolean }
       return <InsightsSetupScreen />;
     case 'statement-inbox':
       return <StatementInboxScreen />;
+    case 'loaded-statements':
+      return <LoadedStatementsScreen />;
     case 'help':
       return <HelpScreen />;
     default:
