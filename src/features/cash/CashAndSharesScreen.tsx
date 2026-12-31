@@ -7,7 +7,7 @@ import { goBack } from '../router';
 import { showPrice } from '../showPrice';
 import { CashAdviceCard } from './CashAdviceCard';
 import styles from './cashAndShares.module.css';
-import { describeSettling, describeTrade, tagOf } from './planText';
+import { describePart, describeSettling, describeTrade, tagOf } from './planText';
 import { usePlanning } from './usePlanning';
 
 /** Turns an amount of cash into the shares to sell for it, or to buy with it. It only does the sums, and saves nothing but the user's rules. */
@@ -133,6 +133,7 @@ function PlanRow({ side, trade, isHidden }: { side: PlanSide; trade: PlannedTrad
         <strong>{isHidden ? MASK : `${formatUnits(units)}${side === 'sell' ? ` of ${formatUnits(held)}` : ''}`} {units === 1 && side === 'buy' ? 'share' : 'shares'}</strong>
         <span><Amounts>{own ? `${own} = ` : ''}{formatPrice(priceHome)}</Amounts> each</span>
       </div>
+      <div className={styles.part}>{describePart(side, trade, isHidden)}</div>
       {tag && <span className={styles.tag}>{tag}</span>}
       <p>{describeTrade(side, trade)}</p>
       <ShareTrend instrument={instrument} />

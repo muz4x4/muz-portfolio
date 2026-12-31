@@ -1,5 +1,8 @@
 # Changes
 
+## 0.31.2
+- Cash and shares shows what each holding is worth now, and what percentage of it you’d sell or add.
+
 ## 0.31.1
 - Help lists Trends, Risk and Indicators among the features, and its pictures of Insights show all three tabs.
 
