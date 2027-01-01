@@ -1,11 +1,12 @@
 import { lazy, Suspense, useMemo, useRef, useState } from 'react';
-import { addDays, assetsChange, cashNow, gainPercent, gainSince, groupFlows, localDate, moneyMoved, RANGE_NAMES, type FlowPeriod, type HistoryPoint, type Range } from '../../domain';
+import { addDays, assetsChange, cashNow, gainPercent, gainSince, groupFlows, localDate, moneyMoved, RANGE_NAMES, withIncome, type FlowPeriod, type HistoryPoint, type Range } from '../../domain';
 import { formatDate, formatMoney, formatMove, formatPercent, formatShortMove, MASK, Move, moveColour, Note, ScreenHeader, Segments } from '../../ui';
 import type { ChartFlow, ChartHandle } from '../../ui/PriceChart';
 import { addedSince, AssetsGraph, startMarks } from '../assets/AssetsGraph';
 import { ChartTools } from '../charts/ChartTools';
 import { SavedPrices, useSavedNote } from '../charts/SavedPrices';
-import { useApp, usePortfolio, useStore, useSummary, useToday, useWorkspace } from '../hooks';
+import { describeDay } from '../describeDay';
+import { useApp, useLatestDay, usePortfolio, useStore, useSummary, useToday, useWorkspace } from '../hooks';
 import { RangePicker } from '../RangePicker';
 import { goBack, goInstead, type Graph } from '../router';
 import styles from './portfolio.module.css';
@@ -43,7 +44,8 @@ function PortfolioGraph({ graph }: { graph: Exclude<Graph, 'assets'> }) {
   const today = useToday();
   const isTotal = graph === 'total';
   const history = usePortfolioHistory(range, isTotal);
-  const dayGain = useSummary('1D').gain;
+  const day = useLatestDay();
+  const dayGain = withIncome(useSummary('1D').gain, portfolio, '1D', day.localDate);
   const current = history.now[graph];
 
   const [first] = history.points;
@@ -52,7 +54,7 @@ function PortfolioGraph({ graph }: { graph: Exclude<Graph, 'assets'> }) {
   // The value also moves when money goes in or out, so its change alone would show a deposit as a gain.
   const stocksGain = range === '1D' ? dayGain.amount : gainSince(first, history.now, range === 'ALL');
   // The first point of 5D is a moment, and of anything longer a date.
-  const from = range === 'ALL' ? null : range === '1D' ? addDays(today, -1) : first ? (range === '5D' ? localDate(first.time) : new Date(first.time).toISOString().slice(0, 10)) : today;
+  const from = range === 'ALL' ? null : range === '1D' ? addDays(day.localDate, -1) : first ? (range === '5D' ? localDate(first.time) : new Date(first.time).toISOString().slice(0, 10)) : today;
   const gain = isTotal && stocksGain !== null ? stocksGain + assetsChange(portfolio, from) : stocksGain;
   const base = range === '1D' && graph !== 'cash' ? current - (gain ?? 0) : (first?.[graph] ?? null);
   const change = graph === 'cash' ? (base === null ? null : current - base) : gain;
@@ -63,7 +65,7 @@ function PortfolioGraph({ graph }: { graph: Exclude<Graph, 'assets'> }) {
       <div className={styles.top}>
         <div className={styles.amount}>{graph === 'profit' ? formatMove(current, { isHidden }) : formatMoney(current, { decimals, isHidden })}</div>
         <div className={styles.change}>
-          {change !== null && <Move direction={moveColour(change)}>{formatMove(change, { decimals, isHidden })}{percent !== null && ` (${formatPercent(percent)})`}{graph === 'value' && (change < 0 ? ' lost on stocks' : ' made on stocks')}{isTotal && ' on stocks and valuations'} {RANGE_NAMES[range]}</Move>}
+          {change !== null && <Move direction={moveColour(change)}>{formatMove(change, { decimals, isHidden })}{percent !== null && ` (${formatPercent(percent)})`}{graph === 'value' && (change < 0 ? ' lost' : ' made')}{isTotal && ' with valuations'} {range === '1D' ? describeDay(day) : RANGE_NAMES[range]}</Move>}
         </div>
         {(graph === 'value' || isTotal) && <FlowsLeftOut from={first} isFromStart={range === 'ALL'} assetsAdded={isTotal ? addedSince(portfolio, from) : 0} isHidden={isHidden} />}
       </div>
@@ -177,7 +179,7 @@ function Caveats({ graph, history, range }: { graph: HistoryProps['graph']; hist
   const names = atCost.map((id) => portfolio.instruments[id]?.symbol ?? id);
   return (
     <>
-      {graph === 'profit' && <Note>Made or lost on stocks, sales included. Money in or out never changes it. Dividends and fees are left out.</Note>}
+      {graph === 'profit' && <Note>Made or lost on shares, sold ones included, with dividends, other fees and interest. Money in or out never changes it.</Note>}
       {graph === 'cash' && (!cash || cash.source === 'records') && <Note>Worked out from your {cash ? 'files, and anything you’ve added since' : 'records, because no balance has been entered'}.</Note>}
       {graph === 'cash' && cash?.source === 'override' && <Note>The past comes from your files. Only the last point is your own figure.</Note>}
       {graph !== 'cash' && names.length > 0 && <Note>Counted at what you paid on days with no price: {names.join(', ')}.</Note>}

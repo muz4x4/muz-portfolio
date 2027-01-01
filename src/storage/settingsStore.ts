@@ -20,6 +20,8 @@ export interface DeviceSettings {
   hideAmounts: boolean;
   /** Whether Home shows the profit split under the total. */
   showProfitSplit: boolean;
+  /** Whether a stock's own screen shows the parts of its profit. Missing before 0.41.0. */
+  showStockProfit: boolean;
   /** Lists on Home that the user has folded away. */
   foldedLists: readonly HomeList[];
   /** Whether Home's shares show the price on the top line. Only read, for a choice made before 0.40.0. */

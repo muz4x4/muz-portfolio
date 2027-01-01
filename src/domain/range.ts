@@ -18,7 +18,7 @@ export const RANGE_NAMES: Record<Range, string> = {
 /** The words for how far a price has moved. ALL starts at the first purchase, or at the first price if there is none. */
 export function priceSince(range: Range, hasTrades: boolean): string {
   if (range !== 'ALL') return RANGE_NAMES[range];
-  return hasTrades ? 'since you bought' : 'since records start';
+  return hasTrades ? 'since your first buy' : 'since records start';
 }
 
 /**

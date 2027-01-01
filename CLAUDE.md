@@ -16,7 +16,7 @@ Read this file first, then `docs/glossary.md` for the words the code uses, and t
 
 1. Each user runs their own private copy of the data on their own device. One stock portfolio each. Monitoring only: the app never trades.
 2. Sized for about 15 stocks held, plus a watchlist of about 5.
-3. Left out by decision: tax and capital gains, share parcels, debts, and more than one portfolio. The app fetches no news itself; Insights brings some, only if the user sets it up. Dividends and fees never count in a stock's gain; they show only on Money in and out. The help says so, because some users will expect them.
+3. Left out by decision: tax and capital gains, share parcels, debts, and more than one portfolio. The app fetches no news itself; Insights brings some, only if the user sets it up. Dividends, and fees and interest that belong to no trade, count in the portfolio's profit (owner, 2 January 2027). A dividend also counts in its stock's profit where the broker's line names it.
 4. Users type or import their own names, tickers, units and values. They never appear in this repo, and the app starts empty.
 
 ### What comes when
@@ -57,7 +57,8 @@ Agreed with the owner on 27 December 2026. Sections below describe the whole app
 33. **0.38.0:** a message when something holds up an update, and the Cash and shares amount on every device (owner, 1 January 2027; `docs/backup-and-sync.md`).
 34. **0.39.0:** when the US market opens and closes, and key dates from Insights (owner, 1 January 2027; `docs/screens.md`).
 35. **0.40.0:** profit on only what is still held, in Shares and on a stock's own screen, and how much came from the exchange rate (owner, 2 January 2027; `docs/screens.md`).
-36. **Later:** pairs trading.
+36. **0.41.0:** dividends and other fees in profit and its graph, and a profit line that opens on a stock's own screen. Also 1D on a day of trading, and labels that misled (owner, 2 January 2027; `docs/screens.md`).
+37. **Later:** pairs trading.
 
 ## 2. Screens
 **Read [docs/screens.md](docs/screens.md) before changing a screen.** It holds every design decision and why. The ones that apply everywhere:
@@ -78,9 +79,9 @@ Agreed with the owner on 27 December 2026. Sections below describe the whole app
 3. A buy adds units and re-averages the cost. A sell reduces units and leaves the average cost alone. Reject a sell larger than the position.
 4. Day gain = units × (price − previous close), at the current exchange rate. *Proposed default: Yahoo may calculate this differently, so compare the two.*
 5. Market value uses the latest regular-session price. Pre-market and after-hours moves are shown separately.
-6. Return measures stocks only and must not count a purchase as a gain or a sale as a loss:
+6. Return must not count a purchase as a gain or a sale as a loss. Home's card and the profit graph add dividends and other fees of the same days to it (`withIncome`), and a stock's row adds its own dividends:
    - Gain over a range = value now − value at the start − purchases + sales. Its percentage is that gain ÷ the most money in shares at once over the range: value at the start, plus purchases, less sales, at its highest (`mostInvested`; owner, 30 December 2026). Adding up every purchase would count money again each time it is reused after a sale, and make a loss look small.
-   - 1D uses the previous close, at the current exchange rate. ALL counts everything since the first trade, sales included, so it equals Total profit (owner, 30 December 2026). Home calls it "all time". A stock's row counts its own earlier sales too, as every other range does.
+   - 1D counts what was already held from the previous close, at the current exchange rate, and what was bought or sold since then from its own price (`isSincePreviousClose`; owner, 2 January 2027). ALL counts everything since the first trade, sales included, so it equals Total profit (owner, 30 December 2026). Home calls it "all time". A stock's row counts its own earlier sales too, as every other range does.
    - Stocks sold completely during the range still count. Cash never does, although the total includes it.
    - A sale takes the same share from each earlier buy, so the profits of the buys add up to the profit still held.
    - A position entered as "Already hold" counts from its entered date, and the screen says "since" that date.

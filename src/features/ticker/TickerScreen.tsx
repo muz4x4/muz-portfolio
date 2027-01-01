@@ -3,6 +3,7 @@ import { DEFAULT_CHART_OPTIONS, isGold, isIndicator, nameOf, TICKER_PERIODS, tic
 import { stayAwake } from '../../services';
 import { formatPercent, formatTime, Icon, Move, moveColour, Segments } from '../../ui';
 import { ChartSwitches } from '../charts/ChartTools';
+import { useDayName } from '../describeDay';
 import { useApp, useIsOffline, useNow, useQuote, useStore, useWorkspace } from '../hooks';
 import { PriceAge } from '../PriceAge';
 import { goBack } from '../router';
@@ -26,6 +27,7 @@ export function TickerScreen({ instrument }: { instrument: Instrument }) {
   const { value: range, name: periodName } = tickerPeriod(useStore(app.tickerPeriods)[instrument.id]);
   const [areButtonsShown, showButtons] = useShownForAWhile();
   const quote = useQuote(instrument.id);
+  const day = useDayName(instrument, quote);
   const state = useChart(instrument, range, { hidesHolding: true });
   const [areOptionsOpen, setAreOptionsOpen] = useState(false);
   const [resets, setResets] = useState(0);
@@ -56,7 +58,7 @@ export function TickerScreen({ instrument }: { instrument: Instrument }) {
         <div className={styles.change}>
           <Move direction={moveColour(change)}>
             {change !== null && changeBase !== null && (
-              <>{showPriceMove(instrument, change)} ({formatPercent((change / changeBase) * 100)}) {sinceWhen(range, periodName, state.chart.points, now)}</>
+              <>{showPriceMove(instrument, change)} ({formatPercent((change / changeBase) * 100)}) {sinceWhen(range, range === '1D' ? day : periodName, state.chart.points, now)}</>
             )}
           </Move>
           <span className={styles.age}>{isOffline ? 'Offline. ' : ''}{quote && <PriceAge kind={kind} quote={quote} />}</span>

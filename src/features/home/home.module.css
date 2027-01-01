@@ -53,9 +53,11 @@
 .gain small { display: block; font-size: 14px; font-weight: 500; color: var(--on-brand); }
 /* No taller than the plain words, so the box keeps its height. */
 .gain mark { display: inline-block; margin-left: -2px; padding: 0 9px; border-radius: 10px; line-height: 19px; font-weight: 700; background: #ffd23f; color: var(--ink-dark); }
-.soFar { width: calc(100% + 12px); min-height: 48px; margin: 10px -6px -6px; padding: 8px 6px 4px; border-top: 1px solid rgb(255 255 255 / 22%); display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: left; }
-.soFar small { display: block; font-size: 13px; color: var(--on-brand); }
-.soFar b { font-size: 17px; }
+.soFar { display: block; width: calc(100% + 12px); min-height: 48px; margin: 10px -6px -6px; padding: 8px 6px 4px; border-top: 1px solid rgb(255 255 255 / 22%); }
+.soFar span { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 2px 0; }
+.soFar small { font-size: 15px; color: var(--on-brand); }
+.soFar b { font-size: 16px; }
+.soFar span:last-child { margin-top: 4px; padding-top: 5px; border-top: 1px solid rgb(255 255 255 / 22%); }
 .soFar [data-direction='up'] { color: #9dffce; }
 .soFar [data-direction='down'] { color: #ffb0a6; }
 .hero:has(> :last-child[data-market]) { padding-bottom: 6px; }
@@ -104,6 +106,7 @@
 .sold summary { min-height: 52px; padding: 0 14px; display: flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; }
 .sold summary::-webkit-details-marker { display: none; }
 .sold summary h2 { flex: 1; font-size: 19px; }
+.sold summary small { font-size: 13px; color: var(--muted); }
 .sold summary b { font-size: 17px; }
 .sold summary svg { color: var(--muted); }
 .sold[open] summary svg { rotate: 90deg; }

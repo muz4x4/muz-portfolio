@@ -20,6 +20,9 @@ export interface DeviceSettings {
   /** Whether Home shows the profit split under the total. */
   isProfitSplitOpen: Store<boolean>;
   toggleProfitSplit(): void;
+  /** Whether a stock's own screen shows the parts of its profit. */
+  isStockProfitOpen: Store<boolean>;
+  toggleStockProfit(): void;
   /** The lists on Home that are folded away. */
   foldedLists: Store<readonly HomeList[]>;
   toggleList(list: HomeList): void;
@@ -55,6 +58,8 @@ export async function openDeviceSettings(settings: SettingsStore, onUnsaved: () 
   let undoHints = (await settings.get('undoHints')) ?? 0;
   let signInPutOffAt = (await settings.get('signInPutOffAt')) ?? 0;
   const isProfitSplitOpen = createStore((await settings.get('showProfitSplit')) ?? false);
+  const isStockProfitOpen = createStore((await settings.get('showStockProfit')) ?? false);
+  const showStockProfit = remember(isStockProfitOpen, (isOpen) => settings.set('showStockProfit', isOpen), onUnsaved);
   const foldedLists = createStore((await settings.get('foldedLists')) ?? []);
   const holdingView = createStore(readHoldingView(await settings.get('holdingView'), await settings.get('showPriceFirst')));
   const holdingOrder = createStore(readHoldingOrder(await settings.get('holdingOrder')));
@@ -101,6 +106,10 @@ export async function openDeviceSettings(settings: SettingsStore, onUnsaved: () 
     isProfitSplitOpen,
     toggleProfitSplit() {
       showProfitSplit(!isProfitSplitOpen.get());
+    },
+    isStockProfitOpen,
+    toggleStockProfit() {
+      showStockProfit(!isStockProfitOpen.get());
     },
     foldedLists,
     toggleList(list) {

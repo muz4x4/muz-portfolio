@@ -1,11 +1,12 @@
 import { typeCash } from './cashRecord';
 import { describe, expect, it } from 'vitest';
+import { withIncome } from './dividends';
 import { createInstrument } from './instrument';
 import { EMPTY_PORTFOLIO } from './portfolio';
 import { groupFlows, moneyMoved } from './moneyFlows';
 import type { HistoryPoint } from './pastRecord';
 import { currentPoint, dailyHistory, gainSince, intradayHistory, splitProfit, upToOldest } from './portfolioHistory';
-import type { MarketView } from './portfolioSummary';
+import { summarise, type MarketView } from './portfolioSummary';
 import type { Movement, Portfolio, Quote, Trade } from './types';
 
 const one = createInstrument('stock', 'DEMO1', 'Demo Company 1', 'USD');
@@ -40,12 +41,31 @@ describe('splitProfit', () => {
     ] });
     const now = currentPoint(portfolio, market({}, { [one.id]: { price: 15 } }), at('2026-01-08'));
     // Sold: 30 − 40, and 70 − 50. Held: 6 × 15 − 60.
-    expect(splitProfit(portfolio, now)).toEqual({ sold: 10, held: 30, total: 40, hasSales: true });
+    expect(splitProfit(portfolio, now)).toEqual({ sold: 10, held: 30, dividends: 0, other: 0, total: 40, hasSales: true });
     expect(splitProfit(portfolio, now).total).toBe(gainSince(now, now, true));
   });
 
+  it('adds dividends and other fees, and every part adds up to Home’s gain and the graph’s last point', () => {
+    const portfolio = portfolioWith({
+      trades: [trade('a', {}), trade('b', { side: 'sell', units: 4, totalHome: 30, date: '2026-01-06' })],
+      movements: [movement('in', 500, '2026-01-05'), movement('d', 12, '2026-01-06', 'dividend'), movement('f', -5, '2026-01-07', 'other'), movement('e', 3, '2026-01-08', 'dividend'), movement('out', -50, '2026-01-08')],
+    });
+    const prices = market({ [one.id]: DEMO1 }, { [one.id]: { price: 15, previousClose: 14, time: at('2026-01-08') } });
+    const now = currentPoint(portfolio, prices, at('2026-01-08'));
+    const split = splitProfit(portfolio, now);
+    // Sold: 30 − 40. Held: 6 × 15 − 60.
+    expect(split).toMatchObject({ sold: -10, held: 30, dividends: 15, other: -5, total: 30 });
+    const gain = (range: '1D' | 'ALL') => withIncome(summarise(portfolio, prices, range, '2026-01-08').gain, portfolio, range, '2026-01-08').amount;
+    expect(gain('ALL')).toBe(split.total);
+    // Six units up $1, and that day's dividend.
+    expect(gain('1D')).toBe(6 + 3);
+    // Each counts from its own day. At cost 10 × A$10: 60 + 30 − 100 less … plus 12, then the fee.
+    const { points } = dailyHistory(portfolio, prices, null, '2026-01-08');
+    expect(pick(points, 'profit')).toEqual([0, 6 * 12 - 60 - 10 + 12, 6 * 20 - 60 - 10 + 12 - 5]);
+  });
+
   it('has nothing to split before the first sale', () => {
-    expect(splitProfit(portfolioWith({ trades: [trade('a', {})] }), { profit: 5 })).toMatchObject({ sold: 0, held: 5, hasSales: false });
+    expect(splitProfit(portfolioWith({ trades: [trade('a', {})] }), { profit: 5, time: 0 })).toMatchObject({ sold: 0, held: 5, hasSales: false });
   });
 });
 

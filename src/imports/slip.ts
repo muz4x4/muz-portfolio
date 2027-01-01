@@ -1,4 +1,4 @@
-import type { IsoDate, Timestamp, TradeEntry } from '../domain';
+import { FROM_SLIP, type IsoDate, type Timestamp, type TradeEntry } from '../domain';
 import type { FileTrade } from './importedRecords';
 
 /** One trade as read from a screenshot of a broker's slip. Nothing here is saved until the user approves it. */
@@ -22,9 +22,6 @@ export type SlipFormat = (lines: readonly string[]) => SlipReading | null;
 
 /** A trade the user has approved. */
 export type SlipValues = Pick<FileTrade, 'stock' | 'units' | 'priceEach' | 'date' | 'reference'> & { side: 'buy' | 'sell'; totalHome: number };
-
-/** Starts the id of every trade that came from a slip. Unlike one typed by hand, its `enteredAt` is when it happened. */
-export const FROM_SLIP = 'slip:';
 
 export function tradeFromSlip(values: SlipValues, { entry, time }: Slip): FileTrade {
   const { stock, side, units, date, totalHome } = values;

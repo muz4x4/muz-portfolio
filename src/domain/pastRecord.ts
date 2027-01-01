@@ -1,6 +1,7 @@
 import { readAssets } from './assets';
 import { cashByDay, hasCashRecords, isCashWorkedOut } from './cashRecord';
 import { localDate } from './dates';
+import { incomeBetween } from './moneyFlows';
 import { tradesByInstrument } from './portfolioSummary';
 import { buildPosition } from './position';
 import type { IsoDate, Portfolio, Timestamp } from './types';
@@ -16,7 +17,7 @@ export interface HistoryPoint {
   assets: number;
   /** Everything: the value and the assets. */
   total: number;
-  /** Made or lost on stocks since the start, sold ones included. Money in or out never changes it. */
+  /** Made or lost since the start: on stocks, sold ones included, with dividends and other fees. Money in or out never changes it. */
   profit: number;
 }
 
@@ -30,13 +31,17 @@ export function readRecord(portfolio: Portfolio) {
     const dates = [...new Set(trades.map((trade) => trade.date))].sort();
     return { id, steps: dates.map((date) => ({ date, value: buildPosition(trades.filter((trade) => trade.date <= date)) })) };
   });
+  const income = [...new Set(portfolio.movements.map(({ date }) => date))].sort().map((date) => {
+    const { dividends, other } = incomeBetween(portfolio.movements, null, date);
+    return { date, value: dividends + other };
+  });
   const firstDate = [...stocks.map(({ steps }) => steps), cash.steps].flatMap((steps) => steps[0]?.date ?? []).sort()[0];
   const assets = readAssets(portfolio);
   if (firstDate === undefined && assets.firstDate === null) return null;
 
   function worthOn(date: IsoDate, priceOf: PriceOf, atCost: Set<string>): Worth {
     let held = 0;
-    let profit = 0;
+    let profit = stepOn(income, date) ?? 0;
     for (const { id, steps } of stocks) {
       const position = stepOn(steps, date);
       if (!position) continue;

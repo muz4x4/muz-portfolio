@@ -19,16 +19,25 @@
 .tools { margin: 0 -12px; }
 .fullScreen { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 12px 12px; }
 .fullScreen button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: 24px; background: var(--card-raised); font-weight: 700; }
-.facts { display: grid; grid-template-columns: 5fr 7fr; gap: 10px 12px; }
+.facts { display: grid; grid-template-columns: repeat(3, auto); gap: 10px 12px; }
+/* Longer figures, such as 10 → 100. */
+.facts.beforeAfter { grid-template-columns: 5fr 7fr; }
 .facts dt { font-size: 13px; color: var(--on-brand); }
 .facts dd { margin: 0; font-size: 18px; font-weight: 700; }
-.facts dd small { font-size: inherit; }
-/* Once some were sold there are three profits, which go in a row of their own. */
-.facts[data-has-sold] { grid-template-columns: repeat(3, auto); }
-.facts[data-has-sold] dd small { display: block; font-size: 14px; }
-.parts { margin: 10px 0 0; font-size: 13px; color: var(--on-brand); }
-.facts [data-direction='up'] { color: #9dffce; }
-.facts [data-direction='down'] { color: #ffb0a6; }
+.profit { margin: 10px 0 -8px; border-top: 1px solid rgb(255 255 255 / 22%); }
+.profit button, .profit p { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin: 0; font-size: 16px; text-align: left; }
+.profit button > span, .profit p > span { flex: 1; }
+.profit b { font-size: 18px; }
+.profit svg { flex: none; rotate: 90deg; }
+.profit [aria-expanded='true'] svg { rotate: -90deg; }
+.profit dl { margin: 0; padding-bottom: 10px; }
+.profit dl div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 26px 3px 0; }
+.profit dd { margin: 0; font-weight: 700; }
+.profit [data-within] { padding-left: 16px; font-size: 14px; }
+.profit [data-within] dt { color: var(--on-brand); }
+.profit [data-within] dd { font-weight: 400; }
+:is(.facts, .profit) [data-direction='up'] { color: #9dffce; }
+:is(.facts, .profit) [data-direction='down'] { color: #ffb0a6; }
 
 .trade { display: block; width: 100%; padding: 12px 16px; border-bottom: 1px solid var(--line); text-align: left; }
 .trade > span { display: flex; align-items: center; gap: 10px; }
@@ -70,7 +79,5 @@
   .chart { height: var(--chart-height, 380px); }
   .actions > div { flex-flow: row wrap; padding: 12px 12px 0; }
   .actions > div > * { flex: 1 1 40%; }
-  .facts:not([data-has-sold]) { grid-template-columns: repeat(4, auto); }
-  .facts[data-has-sold] { grid-template-columns: repeat(3, 1fr); }
-  .facts[data-has-sold] dd small { display: inline; font-size: inherit; }
+  .facts { grid-template-columns: repeat(3, 1fr); }
 }

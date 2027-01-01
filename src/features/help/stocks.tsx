@@ -27,7 +27,7 @@ export const stocks: HelpSection = {
     ['Adding by hand', 'Tap the gear at the top of Home, then Add a trade. Start typing the stock’s name or ticker, and pick it. Choose Already hold for something you owned before using this app, and Buy or Sell for new trades. Use the total in Australian dollars from your broker.'],
     ['Deleting several at once', 'Open the stock, then My buys and sells. Under the list, tap Select several to delete, then tap the trades. It shows when you’ve typed two or more. Trades from your broker can’t be selected.'],
     ['Gains over time', 'A holding added with Already hold counts from the day you choose, because the app can’t know what it did before. To see further back, load your broker’s files or add the real buys with their dates.'],
-    ['Stocks you’ve sold', 'A stock you no longer hold moves to No longer held on Home, under your shares and assets. Tap that line to open the list, and a stock to see its graph, buys and sells, and final profit. Brokerage is included. Dividends aren’t.'],
+    ['Stocks you’ve sold', 'A stock you no longer hold moves to No longer held on Home, under your shares and assets. Tap that line to open the list, and a stock to see its graph, buys and sells, and final profit. Brokerage is included, and dividends when your broker’s file names the stock.'],
     ['Undo', (
       <>
         <HelpPicture name="undo" label="The bar after a change, with Undo" />

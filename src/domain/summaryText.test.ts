@@ -8,7 +8,7 @@ import type { Portfolio, Trade } from './types';
 const one = createInstrument('stock', 'DEMO1', 'Demo Company One', 'USD');
 const two = createInstrument('stock', 'DEMO2', 'Demo Company Two', 'USD');
 const trade = (id: string, side: Trade['side'], units: number, priceEach: number, totalHome: number, instrumentId = one.id): Trade =>
-  ({ id, instrumentId, side, units, priceEach, totalHome, date: '2026-01-05', reference: 'SECRET-REF', source: 'file', enteredAt: Number(id) });
+  ({ id, instrumentId, side, units, priceEach, totalHome, date: '2026-01-02', reference: 'SECRET-REF', source: 'file', enteredAt: Number(id) });
 const portfolio: Portfolio = {
   ...EMPTY_PORTFOLIO,
   instruments: { [one.id]: one, [two.id]: two },

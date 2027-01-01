@@ -15,6 +15,7 @@ export function NoLongerHeld({ openId }: { openId: string | null }) {
       <summary>
         <Icon name="next" size={18} />
         <h2>No longer held ({sold.length})</h2>
+        <small>all time</small>
         <Move direction={moveColour(total)}><b>{formatMove(total, { isHidden })}</b></Move>
       </summary>
       {sold.map(({ instrument: { id, symbol, name }, profit, profitPercent, soldOn }) => (

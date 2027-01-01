@@ -19,7 +19,7 @@ export function useHoldingDrawing(days: readonly DailyClose[], trades: readonly 
       return [
         { name: 'Value', value: formatValue(value), colour },
         { name: 'You paid', value: formatValue(paid), colour: COLOURS.paid },
-        { name: 'Profit', value: formatMove(value - paid, { isHidden }) },
+        { name: 'Profit still held', value: formatMove(value - paid, { isHidden }) },
         { name: 'Units', value: isHidden ? MASK : formatUnits(Number(held.toFixed(4))) },
       ];
     }

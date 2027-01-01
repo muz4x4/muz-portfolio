@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { addToWatchlist, createInstrument, createStockInHome, EMPTY_PORTFOLIO, exchangeTime, saveSplit, saveTrade, splitId, setTypedPrice, type Portfolio } from '../domain';
+import { addToWatchlist, createInstrument, createStockInHome, EMPTY_PORTFOLIO, exchangeTime, localDate, saveSplit, saveTrade, splitId, setTypedPrice, type Portfolio } from '../domain';
 import { demoInstrument, demoProviders } from '../providers';
 import { createMemoryHistoryCache, createMemorySettings } from '../storage';
 import { createMarketData } from './marketData';
@@ -51,10 +51,10 @@ it('keeps the last exchange rate, so totals do not jump when the app opens offli
   expect(offline.view.rateOf('USD')).toBe(rateBefore);
 });
 
-it('asks for a sold stock’s price only while it is open', async () => {
+it('asks for a sold stock’s price only while it is open, or for some days after its last sale', async () => {
   const trade = { instrumentId: stock.id, units: 1, priceEach: 2, totalHome: 2, reference: null, source: 'typed' as const };
   const sold = { ...EMPTY_PORTFOLIO, instruments: { [stock.id]: stock }, trades: [
-    { ...trade, id: 'a', side: 'buy' as const, date: '2026-01-05', enteredAt: 1 }, { ...trade, id: 'b', side: 'sell' as const, date: '2026-01-06', enteredAt: 2 },
+    { ...trade, id: 'a', side: 'buy' as const, date: '2025-12-01', enteredAt: 1 }, { ...trade, id: 'b', side: 'sell' as const, date: '2025-12-02', enteredAt: 2 },
   ] };
   const market = createMarketData(demoProviders(), createMemoryHistoryCache(), createMemorySettings());
   await market.open(sold);
@@ -69,6 +69,13 @@ it('asks for a sold stock’s price only while it is open', async () => {
   await vi.advanceTimersByTimeAsync(10_000);
   expect(market.view.quoteOf(stock.id)?.time).toBe(time);
   await market.stop();
+  // 1D counts what was sold on the last day of trading, which needs its price.
+  const latest = createMarketData(demoProviders(), createMemoryHistoryCache(), createMemorySettings());
+  await latest.open({ ...sold, trades: sold.trades.map((each) => ({ ...each, date: localDate(Date.now()) })) });
+  latest.start();
+  await vi.advanceTimersByTimeAsync(3_000);
+  expect(latest.view.quoteOf(stock.id)).toBeDefined();
+  await latest.stop();
 });
 
 it('gives every price in today’s units once a split is entered, and goes back when it is taken out', async () => {

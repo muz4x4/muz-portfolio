@@ -36,7 +36,7 @@ it('sets a trade against the holding, without rounding some to none or most to a
 it('marks a bargain only when buying, and a large rise only when selling', () => {
   const past = trade(null, { sinceSold: -38, sincePaid: 140 });
   expect(tagOf('buy', past)).toBe('Bargain? 38% below your last sale');
-  expect(tagOf('sell', past)).toBe('Take profits? Up 140% since you bought');
+  expect(tagOf('sell', past)).toBe('Take profits? Up 140% on your average price');
   expect(tagOf('buy', trade(null, { sinceSold: -10 }))).toBeNull();
   expect(tagOf('sell', trade(null, { sincePaid: 49 }))).toBeNull();
 });

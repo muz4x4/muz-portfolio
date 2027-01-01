@@ -12,11 +12,13 @@ One word for one idea. Use these words in code, tests and comments. The types ar
 | **position** | The units held of one instrument and what they cost, worked out from its trades. |
 | **broker check** | The holdings worked out the way a broker shows them, to compare. On screen: "IG check". |
 | **split** | A share split or a reverse one: so many new units for so many old, from the start of a day. Not the **profit split**. |
+| **latest day** | The day the change on 1D is for: the last one stocks traded. |
 | **today's units** | Trades and prices from before a split, counted as if it had already happened. Names ending in `Now`, such as `unitsNow`, are in them. |
 | **split record** | A broker's own rows for a split: a sale of everything and a new buy. Counted as the split, not as trades. |
 | **left over** | What a split record leaves: part of a unit paid out in cash, or a fee. Counted with the profit on sales. |
 | **split suggestion** | A split the app thinks the user hasn't entered, because old trades don't fit the daily prices, or a sale and a new buy look like a split record. Only ever a question. |
-| **profit split** | Profit on stocks since the start, in two parts: sold, and still held. |
+| **profit split** | Profit since the start, in its parts: sold, still held, dividends, and other fees and interest. |
+| **income** | Dividends, and fees and interest that belong to no trade. A dividend is also part of its stock's profit where the broker's line names it. |
 | **holding** | A position as Home shows it, with its value and gain. |
 | **portfolio** | In the code, everything the user has entered, which is what a backup holds. On screen, only shares and cash. |
 | **asset** | Something the user values by hand, such as a home. Never a share or cash. |

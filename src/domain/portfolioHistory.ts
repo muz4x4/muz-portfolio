@@ -2,6 +2,7 @@ import { assetsNow } from './assets';
 import { cashNow } from './cashRecord';
 import { closeOn } from './dailySeries';
 import { addDays, localDate } from './dates';
+import { incomeBetween, type Income } from './moneyFlows';
 import { readRecord, type HistoryPoint } from './pastRecord';
 import { tradesByInstrument, type MarketView } from './portfolioSummary';
 import { buildPosition } from './position';
@@ -17,7 +18,7 @@ export interface PortfolioHistory {
 }
 
 /**
- * What was made or lost on stocks from the first point until now. The value can't show it, because
+ * What was made or lost from the first point until now, dividends and other fees included. The value can't show it, because
  * money put in or taken out moves the value too. Null if there is nothing to measure from.
  */
 export function gainSince(first: HistoryPoint | undefined, now: HistoryPoint, isFromStart: boolean): number | null {
@@ -73,8 +74,8 @@ export function currentPoint(portfolio: Portfolio, market: Pick<MarketView, 'quo
   return { time: now, stocks, cash, value, assets, total: value + assets, profit };
 }
 
-/** Everything made or lost on stocks since the start. The two parts add up to the profit on the graph. */
-export interface ProfitSplit {
+/** Everything made or lost since the start. The parts add up to the profit on the graph. */
+export interface ProfitSplit extends Income {
   /** On what has been sold, against the average cost at the time. */
   sold: number;
   /** On what is still held. */
@@ -88,9 +89,10 @@ export function hasSales(portfolio: Pick<Portfolio, 'trades' | 'splits'>): boole
   return inUnitsNow(portfolio.trades, portfolio.splits).some(({ side, units }) => side === 'sell' && units > 0);
 }
 
-export function splitProfit(portfolio: Portfolio, { profit }: Pick<HistoryPoint, 'profit'>): ProfitSplit {
+export function splitProfit(portfolio: Portfolio, { profit, time }: Pick<HistoryPoint, 'profit' | 'time'>): ProfitSplit {
   const sold = [...tradesByInstrument(portfolio).values()].reduce((sum, trades) => sum + buildPosition(trades).salesProfit, 0);
-  return { sold, held: profit - sold, total: profit, hasSales: hasSales(portfolio) };
+  const { dividends, other } = incomeBetween(portfolio.movements, null, localDate(time));
+  return { sold, held: profit - sold - dividends - other, dividends, other, total: profit, hasSales: hasSales(portfolio) };
 }
 
 /**
