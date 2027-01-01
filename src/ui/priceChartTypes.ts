@@ -10,6 +10,8 @@ export interface ChartPoint {
 export interface ChartLine {
   points: ChartPoint[];
   colour: string;
+  /** Drawn thinner and paler, for prices that count for less. */
+  isFaint?: boolean;
 }
 
 /** An upright line where money came in or went out. */

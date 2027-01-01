@@ -15,7 +15,9 @@ import type { PriceChartProps } from './priceChartTypes';
 export type { ChartHandle } from './chartSetup';
 export type { ChartFlow, ChartLine, ChartPoint, PriceChartProps } from './priceChartTypes';
 
-const LINE_WIDTH = 3;
+/** The line, and how solid it and the fill under it are, as the last two digits of a colour. */
+const SOLID = { width: 3, line: 'ff', fill: '4d' } as const;
+const FAINT = { width: 2, line: '8c', fill: '1f' } as const;
 const AREA = { hasVolumes: { top: 0.13, bottom: 0.26 }, plain: { top: 0.13, bottom: 0.13 }, /* Room for the amounts beyond the high and low. */ hasFlows: { top: 0.2, bottom: 0.2 } };
 
 /**
@@ -111,12 +113,13 @@ export default function PriceChart(props: PriceChartProps) {
     lines.forEach((line, index) => {
       const area = series.current[index] ?? api.addSeries(AreaSeries);
       series.current[index] = area;
+      const look = line.isFaint ? FAINT : SOLID;
       area.applyOptions({
         ...DOT,
-        lineColor: line.colour,
-        topColor: `${line.colour}4d`,
-        bottomColor: `${line.colour}4d`,
-        lineWidth: LINE_WIDTH,
+        lineColor: `${line.colour}${look.line}`,
+        topColor: `${line.colour}${look.fill}`,
+        bottomColor: `${line.colour}${look.fill}`,
+        lineWidth: look.width,
         lineType: isStepped ? LineType.WithSteps : LineType.Simple,
         priceLineVisible: false,
         lastValueVisible: false,

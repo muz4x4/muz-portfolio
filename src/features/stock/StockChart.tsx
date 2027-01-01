@@ -14,7 +14,6 @@ const PriceChart = lazy(() => import('../../ui/PriceChart'));
 
 const UP = '#45e397';
 const DOWN = '#ff8278';
-const LATE = '#aab5ff';
 const MINUTE = 60_000;
 /** How far apart the points of a 1D chart sit. */
 const DAY_STEP = 5 * MINUTE;
@@ -42,11 +41,12 @@ export function StockChart({ instrument, range, state, isTicker = false }: Stock
 
   const { sessions, ...drawing } = useMemo(() => {
     const isBefore = (point: PricePoint) => day !== null && point.time < day.regularOpens;
+    // The dashed line hangs on the first line, so that one can't be empty, as the main session's is before the market opens.
     const lines = [
       { points, colour },
-      { points: extendedPoints.filter(isBefore), colour: LATE },
-      { points: extendedPoints.filter((point) => !isBefore(point)), colour: LATE },
-    ];
+      { points: extendedPoints.filter(isBefore), colour, isFaint: true },
+      { points: extendedPoints.filter((point) => !isBefore(point)), colour, isFaint: true },
+    ].filter((line) => line.points.length > 0);
     return {
       lines,
       shade: day && { start: day.regularOpens, end: day.regularCloses },

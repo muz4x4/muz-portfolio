@@ -113,3 +113,32 @@ test('a 1D graph waits for the main session, and says so if it can’t be had', 
   await expect(page.getByRole('img', { name: /Price chart/ }).last()).toBeVisible();
   await expect(page.getByText('Only prices seen while the app was open')).toBeVisible();
 });
+
+test('a 1D graph of early prices alone still has its dashed line', async ({ page, context }) => {
+  /** Friday, an hour and a half before the market opens in New York. */
+  const EARLY = Date.parse('2026-01-09T13:00:00Z');
+  await page.clock.install({ time: EARLY });
+  await context.route((url) => url.hostname !== 'localhost', async (route) => {
+    const url = new URL(route.request().url());
+    if (url.hostname !== 'api.twelvedata.com') return route.abort();
+    return url.searchParams.get('interval') === '5min' ? route.fulfill({ json: { status: 'ok', values: week() } }) : route.abort();
+  });
+  await setUp(page);
+  await page.evaluate((now) => new Promise<void>((resolve, reject) => {
+    const opening = indexedDB.open('muz-portfolio');
+    opening.onsuccess = () => {
+      const saving = opening.result.transaction(['settings', 'samples'], 'readwrite');
+      const points = Array.from({ length: 24 }, (_, index) => ({ time: now - (24 - index) * 300_000, price: 14 + Math.sin(index / 5) / 2 }));
+      const quote = { price: 14, time: Date.parse('2026-01-08T21:00:00Z'), previousClose: 13, delivery: 'live', extended: { price: 14.2, time: now - 60_000, session: 'pre-market' } };
+      saving.objectStore('settings').put([['stock:DEMO0', quote]], 'lastQuotes');
+      saving.objectStore('samples').put({ points, savedAt: now }, 'stock:DEMO0');
+      saving.oncomplete = () => { opening.result.close(); resolve(); };
+      saving.onabort = () => reject(saving.error ?? new Error('Nothing was saved.'));
+    };
+  }), EARLY);
+  await page.evaluate(() => { location.hash = '#/stock/stock:DEMO0'; });
+  await page.reload();
+  const graph = page.getByRole('img', { name: /Price chart/ }).last();
+  await expect(graph.getByText(/^High /)).toBeVisible();
+  await expect(graph.getByText('Prev close US$14.00')).toBeVisible();
+});

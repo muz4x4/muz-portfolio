@@ -1,5 +1,9 @@
 # Changes
 
+## 0.39.2
+- **Early and after-hours prices are now a thinner, fainter line** on a stock’s 1D graph, so the main session stands out.
+- **The dashed Prev close line now shows before the US market opens too.** It was missing until the day’s first main session price.
+
 ## 0.39.1
 - **The US market line is now a very small dropdown in the coloured box on Home.** It says US Open when the market is trading (green dot) or opens later today or tonight (yellow dot), and US Closed when it doesn’t. Tap it for the hours, the reason and how long to go.
 
