@@ -3,7 +3,7 @@ import { Button, Icon, formatDate, formatMoney, formatMove, formatPercent, moveC
 import { HomeCashButton, HomeCashNote } from '../cash/HomeCash';
 import { OldVersion } from '../drive/OldVersion';
 import { useApp, useIsOffline, useNow, usePortfolio, useStore, useSummary, useWorkspace } from '../hooks';
-import { MarketLine } from '../market/MarketLine';
+import { MarketDropdown } from '../market/MarketDropdown';
 import { RangePicker } from '../RangePicker';
 import { go } from '../router';
 import { describeSplit } from '../describeSplit';
@@ -50,7 +50,6 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
         <LikelySplits />
         <div className={styles.oldVersion}><OldVersion /></div>
         <Hero summary={summary} range={range} isHidden={isHidden} />
-        <MarketLine />
         {/* The buttons under a chart beside Home change both, so there is only ever one set. */}
         {!isChartBeside && <div className={styles.ranges}><RangePicker /></div>}
       </div>
@@ -183,6 +182,7 @@ function Hero({ summary, range, isHidden }: { summary: PortfolioSummary; range: 
           {isOffline ? 'You’re offline.' : 'Can’t reach the price feeds.'} {newest > 0 && 'These are the last known prices.'} It reconnects by itself.
         </p>
       )}
+      <MarketDropdown />
     </section>
   );
 }

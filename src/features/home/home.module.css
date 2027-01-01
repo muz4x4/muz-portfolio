@@ -58,6 +58,7 @@
 .soFar b { font-size: 17px; }
 .soFar [data-direction='up'] { color: #9dffce; }
 .soFar [data-direction='down'] { color: #ffb0a6; }
+.hero:has(> :last-child[data-market]) { padding-bottom: 6px; }
 .heroNote:empty { display: none; }
 .heroNote { margin-top: 6px; font-size: 14px; color: #ffe9a8; }
 .ranges { margin: 8px 12px; }
