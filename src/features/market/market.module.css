@@ -1,8 +1,10 @@
 /* In the coloured box on Home, so its colours are the box's own. */
 .market { margin: 2px 0 0; }
 .market > button { min-height: 44px; margin: -4px 0 -4px -4px; padding: 0 4px; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--on-brand); }
+.market > button [data-label='US will open'] { color: #fff; }
+.market > button [data-label='US Open'] { color: #9dffce; }
 /* Red text alone is hard to read on the box's blue, so the red sits on white. */
-.market > button [data-closed] { padding: 1px 7px; border-radius: 6px; background: #fff; color: #c8102e; }
+.market > button [data-label='US Closed'] { padding: 1px 7px; border-radius: 6px; background: #fff; color: #c8102e; }
 .market > button svg { rotate: 90deg; }
 .market > button[aria-expanded='true'] svg { rotate: -90deg; }
 .market p { font-size: 14px; line-height: 1.35; }

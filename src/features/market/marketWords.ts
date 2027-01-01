@@ -32,9 +32,11 @@ export function timeLeft(until: Timestamp, now: Timestamp): string {
   return [hours > 0 && `${hours} h`, minutes % 60 > 0 && `${minutes % 60} min`].filter(Boolean).join(' ').replaceAll(' ', JOINED);
 }
 
-/** Whether it is trading now, or opens later today or tonight: an ordinary day or night (owner, 2 January 2027). */
-export const isOpenOrSoon = ({ isOpen, day }: MarketStatus, now: Timestamp): boolean =>
-  isOpen || ['today', 'tonight'].includes(dayInWords(day.opens, now));
+/** The small label on Home: trading now, opening later today or tonight, or neither (owner, 2 January 2027). */
+export function marketLabel({ isOpen, day }: MarketStatus, now: Timestamp): 'US Open' | 'US will open' | 'US Closed' {
+  if (isOpen) return 'US Open';
+  return ['today', 'tonight'].includes(dayInWords(day.opens, now)) ? 'US will open' : 'US Closed';
+}
 
 /** The state of the market in two lines. */
 export function marketInWords({ isOpen, day, closedFor }: MarketStatus, now: Timestamp): { title: string; detail: string; early: string | null } {
