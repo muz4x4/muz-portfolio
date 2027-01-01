@@ -26,7 +26,10 @@ beforeAll(async () => {
   Element.prototype.scrollTo = () => undefined;
   Element.prototype.scrollIntoView = () => undefined;
   services = await startApp('0.0.0');
+  // The demo's prices stand still, or one could move between reading the same figure on two screens.
+  const timers = vi.spyOn(globalThis, 'setInterval').mockReturnValue(0 as unknown as ReturnType<typeof setInterval>);
   await services.enterDemo();
+  timers.mockRestore();
 });
 beforeEach(() => {
   location.hash = '#/home';
