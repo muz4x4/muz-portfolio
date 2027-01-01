@@ -9,10 +9,11 @@ type Names = Pick<Portfolio, 'movements' | 'brokerNames'>;
 
 /**
  * The stock a dividend came from, or null. A broker's line names it as its trades do, such as `Demo Company One
- * DIVIDEND 100@0.1`, and the user has said which stock each of those names is. Anything else is left unmatched, never guessed.
+ * DIVIDEND 100@0.1`, and the user has said which stock each of those names is. Some lines
+ * say DISTRIBUTION instead. Anything else is left unmatched, never guessed.
  */
 function stockOf(note: string | null, brokerNames: Names['brokerNames']): string | null {
-  const name = /^(.+) DIVIDEND\b/i.exec(note ?? '')?.[1];
+  const name = /^(.+) (?:DIVIDEND|DISTRIBUTION)\b/i.exec(note ?? '')?.[1];
   return name !== undefined && Object.hasOwn(brokerNames, name) ? (brokerNames[name] ?? null) : null;
 }
 
