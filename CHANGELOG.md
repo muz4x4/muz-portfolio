@@ -1,5 +1,9 @@
 # Changes
 
+## 0.39.2
+- **Early and after-hours prices are now a thinner, fainter line** on a stock’s 1D graph, so the main session stands out.
+- **The dashed Prev close line now shows before the US market opens too.** It was missing until the day’s first main session price.
+
 ## 0.39.0
 - **See when the US market opens and closes, in your own time.** A line under your total says whether it’s open, such as “US market opens tonight”, with the hours and how long to go. When it’s closed, it says why, such as New Year’s Day or the weekend. It works offline, and the holidays never run out.
 - **Tap it for more:** early and after-hours trading, the next holidays and early closes, and the day your hours move because US clocks change.
