@@ -337,6 +337,8 @@ test('a stock’s dividends are lines on its graph, and holding one gives the ex
   const lines = graph.locator('[class*="_flow_"]');
   await expect(lines).toHaveCount(3);
   await expect(lines.first()).toContainText('+$24');
+  // On a phone held sideways the graph starts below the edge, where a finger can't reach.
+  await graph.scrollIntoViewIfNeeded();
   const box = await lines.first().boundingBox();
   if (!box) throw new Error('The line is missing.');
   await app.mouse.move(box.x + 2, box.y + box.height / 2);
