@@ -47,6 +47,15 @@ it('adds up: each share, those no longer held, and what belongs to no stock make
   expect(all.gain.amount).toBe(split.total);
 });
 
+it('knows a dividend by the other word a broker uses for it, and keeps similar names apart', () => {
+  const brokerNames = { 'Demo Company One': one.id, 'Demo Company One (DEMO2)': two.id, 'Demo Dividend Fund': 'stock:DEMO3' };
+  const movements = [
+    movement('a', 30, today, 'Demo Company One (DEMO2) DISTRIBUTION 100@0.3'), movement('b', 5, today, 'Demo Company One DIVIDEND 10@0.5'),
+    movement('c', 9, today, 'Demo Dividend Fund DISTRIBUTION 10@0.9'),
+  ];
+  expect([...dividendsByStock({ brokerNames, movements })]).toEqual([[two.id, 30], [one.id, 5], ['stock:DEMO3', 9]]);
+});
+
 it('counts a dividend only in a range that holds its day', () => {
   const day = summaryWithIncome(summarise(portfolio, market, '1D', today), portfolio, '1D', today);
   expect(day.holdings[0]?.gain?.amount).toBe(6 + 2);

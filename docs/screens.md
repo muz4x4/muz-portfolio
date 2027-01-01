@@ -59,7 +59,7 @@ The blue box under a stock's graph, and above its trades: average price, value a
 
 1. **The parts** are Still held, Sold and Dividends, in the same words as Profit so far. A part with nothing in it is left out, and with only one part there is nothing to open. Open, every figure shows cents so that it can be added up by hand. Whether it is open is kept on the device (`isStockProfitOpen`).
 2. **Under Still held,** a stock in another currency shows Price, and Exchange rate and fees, with the same sum as IG check (`brokerCheck`). Fees are named because the average price paid leaves them out while the dollars paid include them. It is left out when a price paid isn't known.
-3. **Dividends** are matched by the name in the broker's line, which must be one the user has already matched to a stock (`brokerNames`). Any other, such as one typed by hand, counts only in the total on Home and is never guessed at. UNVERIFIED that real IG lines always use the same name for a dividend as for a trade.
+3. **Dividends** are matched by the name in the broker's line, which must be one the user has already matched to a stock (`brokerNames`). Any other, such as one typed by hand, counts only in the total on Home and is never guessed at. IG's line says DIVIDEND or DISTRIBUTION. VERIFIED 2 January 2027 against one real set of IG files: every dividend line used the same name as the trades.
 4. Held in Shares is the units still held alone, so it has no dividends.
 
 ## Trades of one stock

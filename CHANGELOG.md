@@ -1,5 +1,8 @@
 # Changes
 
+## 0.42.2
+- **Dividends that IG calls a “distribution” now count in their own share’s profit,** sold shares included. They were already in Total profit on Home, so that figure doesn’t change.
+
 ## 0.42.1
 - **The demo’s 1D graph no longer goes blank** if the demo is open when the US market closes. Your own graphs were never affected.
 
