@@ -158,12 +158,13 @@ A step-by-step guide opens on first use, for every user. One step per screen, in
 2. **New here, or restoring?** Restoring asks for the backup and its passphrase, then only for what a backup leaves out: the price keys.
 3. **Finnhub key** for live US stock prices. Links to the sign-up page, then tests the pasted key. UNVERIFIED: which personal details sign-up asks for.
 4. **Twelve Data key** for price history and the live exchange rate. Tested the same way.
-5. **Backup passphrase.** Four suggested words, or the user's own, always visible, with a tick that must be given that it is saved, and a clear warning that it cannot be recovered.
-6. **Choose where backups go:** a file on the device or iCloud Drive, which needs no account, or Google Drive.
-7. **Positions and cash:** by hand or from a file.
-8. **Assets and watchlist.**
-9. **First backup.**
-10. **Load statements from email automatically** (owner, 29 December 2026). Optional, and last because it needs Google Drive. The same steps are on the Statement inbox. They are the user's own Gmail filter, connectors and Claude, started by the words in `claudePrompt.ts`, which rely on `scripts/read-statement.ts` keeping its output. It needs a paid Claude plan and IG Australia. UNVERIFIED with those words on another person's account.
+5. **Financial Modeling Prep key** for indicators (owner, 1 January 2027). Optional, and tested the same way. The indicators themselves are chosen on Home.
+6. **Backup passphrase.** Four suggested words, or the user's own, always visible, with a tick that must be given that it is saved, and a clear warning that it cannot be recovered.
+7. **Choose where backups go:** a file on the device or iCloud Drive, which needs no account, or Google Drive.
+8. **Positions and cash:** by hand or from a file.
+9. **Assets and watchlist.**
+10. **First backup.**
+11. **Load statements from email automatically** (owner, 29 December 2026). Optional, and last because it needs Google Drive. The same steps are on the Statement inbox. They are the user's own Gmail filter, connectors and Claude, started by the words in `claudePrompt.ts`, which rely on `scripts/read-statement.ts` keeping its output. It needs a paid Claude plan and IG Australia. UNVERIFIED with those words on another person's account.
 
 Rules:
 - Start with an overview of every step: what it is for and how long it takes. It can be opened again from any step.

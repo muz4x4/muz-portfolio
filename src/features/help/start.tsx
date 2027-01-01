@@ -78,7 +78,7 @@ export const gettingStarted: HelpSection = {
       </ol>
     )],
     ['Still make backups', 'An icon doesn’t lock your data or replace a backup. Removing the app from your Home Screen can delete everything on that device.'],
-    ['Free price keys', 'Live prices and graphs need two free keys, which are like passwords for a price service. Finnhub gives live US stock prices. Twelve Data gives past prices and the exchange rate. Tap the gear, then Price keys. It links to each sign-up page and tests the key you paste. If Google won’t let you sign up from the app’s own icon, open the link in Safari or Chrome.'],
+    ['Free price keys', 'Live prices and graphs need two free keys, which are like passwords for a price service. Finnhub gives live US stock prices. Twelve Data gives past prices and the exchange rate. A third, from Financial Modeling Prep, is only for Indicators, such as the S&P 500. Setup asks for all three, and you can skip any. To add one later, tap the gear, then Price keys. It links to each sign-up page and tests the key you paste. If Google won’t let you sign up from the app’s own icon, open the link in Safari or Chrome.'],
     ['The first graphs', 'The free Twelve Data plan allows only a few requests a minute, so the first graphs of a dozen stocks can take a few minutes to fill in. After that they’re kept on your device and open at once. When the US market has traded since, a 1D or 5D graph shows the saved prices, says how old they are, and updates by itself in a minute or two.'],
   ],
 };

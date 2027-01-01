@@ -245,7 +245,7 @@ test('opened from its own icon, setup starts after the step that adds one', asyn
   });
   await page.goto('./');
   await page.getByRole('button', { name: 'Restore' }).click();
-  await expect(page.getByText(/^Step 2 of 9/).filter({ visible: true })).toBeVisible();
+  await expect(page.getByText(/^Step 2 of 10/).filter({ visible: true })).toBeVisible();
   await page.getByRole('button', { name: 'See all the steps' }).filter({ visible: true }).click();
   await expect(page.getByRole('button', { name: /^Keep it handy.*Done$/ })).toBeVisible();
 });

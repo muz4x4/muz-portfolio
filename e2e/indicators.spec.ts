@@ -37,3 +37,21 @@ test('an indicator shows its name, or says why it has no level', async ({ page, 
   await page.getByRole('button', { name: /^\^TNX/ }).click();
   await expect(page.getByText(/refused this index/)).toBeVisible();
 });
+
+test('setup asks for the indicators key, and saves it', async ({ page, context }) => {
+  await context.route((url) => url.hostname !== 'localhost', (route) => {
+    const url = new URL(route.request().url());
+    if (url.hostname !== 'financialmodelingprep.com') return route.abort();
+    return route.fulfill({ json: [{ symbol: '^GSPC', price: 6500.25, previousClose: 6490, timestamp: Math.floor(Date.now() / 1000) }] });
+  });
+  await page.goto('./');
+  await page.getByRole('button', { name: /^5\s*Market indicators/ }).click();
+  await expect(page.getByText(/^Step 5 of 10/)).toBeVisible();
+  await page.getByLabel('Financial Modeling Prep key').fill('made-up-key');
+  await page.getByRole('button', { name: 'Test and save' }).click();
+  await expect(page.getByText('Key works ✓')).toBeVisible();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Choose a passphrase' }).filter({ visible: true })).toBeVisible();
+  await page.getByRole('button', { name: 'See all the steps' }).filter({ visible: true }).click();
+  await expect(page.getByRole('button', { name: /^Market indicators.*Done$/ })).toBeVisible();
+});

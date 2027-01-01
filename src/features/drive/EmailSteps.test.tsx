@@ -7,6 +7,7 @@ import { startApp, type AppServices, type DriveState, type InboxContents } from 
 import { createStatementLoader } from '../../services/statementLoader';
 import { createStore } from '../../services/store';
 import { App } from '../App';
+import { STEPS } from '../setup/steps';
 
 let real: AppServices;
 beforeAll(async () => {
@@ -19,7 +20,7 @@ beforeAll(async () => {
 afterEach(cleanup);
 
 const EMPTY: InboxContents = { statements: [], unreadable: [] };
-const LAST_STEP = 8;
+const LAST_STEP = STEPS.length - 1;
 
 async function open(stage: DriveState['stage'], step: number | 'done') {
   let sheet: InboxContents | null = step === 'done' ? EMPTY : null;

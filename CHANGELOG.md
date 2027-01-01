@@ -1,5 +1,8 @@
 # Changes
 
+## 0.38.3
+- **Setup now asks for the indicators key too,** from Financial Modeling Prep, after the other two. Skip it if you don’t follow indicators. Before, it was only under the gear, in Price keys.
+
 ## 0.38.2
 - **The top of the app is sharp again on an iPhone or iPad.** iOS 26 and later blurs the top edge of an app opened from the Home Screen. If yours is still blurred after this update, don’t remove the app to clear it: that deletes what is on that device.
 
