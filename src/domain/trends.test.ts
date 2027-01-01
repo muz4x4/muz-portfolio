@@ -23,6 +23,14 @@ it('keeps the longer look, and each share’s newest reason, when a week’s loo
   expect(trendsView([])).toBeNull();
 });
 
+it('keeps the newest list of dates when a later look has none, and reads looks from before there were any', () => {
+  const dates = [{ date: '2026-03-18', time: '14:00', kind: 'economy', title: 'Made-up decision', more: 'More.', link: null }];
+  const dated = toTrendsRow(look('2026-02-06T21:20:00Z', 'month', {}, { dates, calendarChecked: true }));
+  const view = trendsView(trendsRows([dated, week], NOW));
+  expect([view?.ahead?.dates, view?.ahead?.writtenAt, view?.calendarCheckedAt]).toEqual([dates, Date.parse('2026-02-06T21:20:00Z'), Date.parse('2026-02-06T21:20:00Z')]);
+  expect(trendsView([week])).toMatchObject({ ahead: null, calendarCheckedAt: null });
+});
+
 it('passes over rows that are half written, from the future or not trends, and keeps only the last few', () => {
   const later = toTrendsRow(look('2026-04-03T21:20:00Z', 'month', {}));
   expect(trendsRows([{ ...week, contents: week.contents.slice(0, 50) }, later, { key: 'insights:2026-02-13T21:20:00.000Z' }, {}, month, month], NOW)).toEqual([month]);
@@ -38,6 +46,8 @@ it('refuses a row with any fault whole', () => {
   const good = look('2026-02-06T21:20:00Z', 'month', {});
   for (const [fault, says] of [
     [{ kind: 'year' }, 'kind must be week or month'],
+    [{ dates: [{ date: '2026-03-01', time: '2 pm', kind: 'economy', title: 'x', more: 'x', link: null }] }, 'dates[0].time'],
+    [{ dates: [{ date: '2026-03-01', time: null, kind: 'rumour', title: 'x', more: 'x', link: null }] }, 'dates[0].kind'],
     [{ topics: [{ ...good.topics[0], direction: 'sideways' }] }, 'topics[0].direction'],
     [{ topics: [{ ...good.topics[0], link: { title: 'x', url: 'http://www.example.com' } }] }, 'https'],
     [{ shares: [good.shares[0], good.shares[0]] }, 'listed twice'],

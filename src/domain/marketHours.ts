@@ -1,7 +1,8 @@
-import { addDays, isWeekend } from './dates';
+// The scripts run this file without a build, so it needs the ending.
+import { addDays, isWeekend } from './dates.ts';
 import type { IsoDate, MarketSession, Timestamp } from './types';
 
-/** US market hours, in minutes after midnight in New York. Public holidays are not known here. */
+/** US market hours, in minutes after midnight in New York. Public holidays are in `marketCalendar.ts`. */
 const PRE_MARKET_OPENS = 4 * 60;
 const REGULAR_OPENS = 9 * 60 + 30;
 const REGULAR_CLOSES = 16 * 60;

@@ -55,7 +55,8 @@ Agreed with the owner on 27 December 2026. Sections below describe the whole app
 31. **0.36.0:** Cash and shares keeps its amount, which can be typed (owner, 1 January 2027; `docs/screens.md`).
 32. **0.37.0:** what each loaded statement changed (owner, 1 January 2027; `docs/loading-files.md`).
 33. **0.38.0:** a message when something holds up an update, and the Cash and shares amount on every device (owner, 1 January 2027; `docs/backup-and-sync.md`).
-34. **Later:** pairs trading.
+34. **0.39.0:** when the US market opens and closes, and key dates from Insights (owner, 1 January 2027; `docs/screens.md`).
+35. **Later:** pairs trading.
 
 ## 2. Screens
 **Read [docs/screens.md](docs/screens.md) before changing a screen.** It holds every design decision and why. The ones that apply everywhere:
@@ -162,7 +163,7 @@ React is the owner's choice (27 December 2026).
    | `src/backup` | Encryption, Google Drive, restore | `domain`, `storage` |
    | `src/imports` | Reads brokers' files and plans what loading them would change | `domain` |
    | `src/services` | Joins the parts, such as the price service | All of the above |
-   | `src/features` | One folder per screen: home, help, insights, stock, assets, ticker, analysis, portfolio, watchlist, indicators, money, load, drive, settings | `services`, `domain`, `ui` |
+   | `src/features` | One folder per screen: home, help, insights, market, stock, assets, ticker, analysis, portfolio, watchlist, indicators, money, load, drive, settings | `services`, `domain`, `ui` |
    | `src/ui` | Shared buttons, rows and charts | Nothing else |
 
    A lint rule enforces the last column. Tests sit beside the code they test.

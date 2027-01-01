@@ -73,6 +73,8 @@ One word for one idea. Use these words in code, tests and comments. The types ar
 | **device file** | One device's own encrypted copy in Google Drive. Only that device writes it, and the others merge it in. |
 | **insights** | One market summary, written by the user's own assistant. It arrives as a row of the Insights sheet. |
 | **trends** | What has been building over weeks and months, written by the user's own assistant. A `week` or a `month` look, which is the longer one. |
+| **key date** | Something ahead that could move the market or what is held, found by the user's own assistant. Its date and time are New York's. |
+| **special day** | A holiday or an early close of the US market, worked out by the exchange's rules. |
 | **yardstick** | A fund or index that stands for an idea in the trends, so its price can show how the idea went. |
 | **wishes** | What the user wants in their insights, in their own words. On screen: "Guide my Insights". |
 | **mover** | Something held or watched with a line of its own in the insights, because it moved a lot or made the most difference. |

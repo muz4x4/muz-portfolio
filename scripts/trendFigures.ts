@@ -95,12 +95,18 @@ export function trendsDue(keys: readonly string[], zone: string, now: number): T
 
 /** Puts the figures beside the words an assistant wrote, in the layout that `domain/trends.ts` reads. */
 export function joinTrends(words: unknown, { kind, markets, shares, lookUp, checks }: TrendFigures, written: Date): Record<string, unknown> {
-  const { summary, topics, notes, signs, ideas, checks: told } = words as Record<string, unknown>;
+  const { summary, topics, notes, dates, calendarChecked, signs, ideas, checks: told } = words as Record<string, unknown>;
   const noteOf = new Map(listOf(notes, 'notes').map(({ symbol, ...note }) => [symbol, note]));
   for (const symbol of noteOf.keys()) if (!shares.some((share) => share.symbol === symbol)) throw new Error(`${String(symbol)} isn’t in the figures`);
   const missing = lookUp.filter((symbol) => !noteOf.has(symbol));
   if (missing.length > 0) throw new Error(`notes has nothing on ${missing.join(', ')}`);
-  const base = { kind, written: `${written.toISOString().slice(0, 19)}Z`, summary, markets, topics, shares: shares.map((share) => ({ ...share, note: noteOf.get(share.symbol) ?? null })) };
+  // A link is the only proof that hours change, and a wrong one could cost the user a night.
+  const today = written.toLocaleDateString('sv-SE', { timeZone: NEW_YORK });
+  for (const { title, date, kind: about, link } of listOf(dates, 'dates')) {
+    if (typeof date === 'string' && date < today) throw new Error(`dates: ${String(title)} is in the past`);
+    if (about === 'hours' && !link) throw new Error(`dates: ${String(title)} needs a link to a page that says so`);
+  }
+  const base = { kind, written: `${written.toISOString().slice(0, 19)}Z`, summary, markets, topics, dates, calendarChecked: calendarChecked === true, shares: shares.map((share) => ({ ...share, note: noteOf.get(share.symbol) ?? null })) };
   if (kind === 'week') return base;
   const isAbout = (check: Record<string, unknown>, { yardstick, since }: { yardstick: string | null; since: string }) => (check['yardstick'] ?? null) === yardstick && check['since'] === since;
   const checked = checks.map((marked) => {

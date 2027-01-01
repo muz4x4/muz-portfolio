@@ -74,6 +74,18 @@ it('gives a layout in the steps that the app can read', () => {
   expect([month.signs.length, month.ideas.length, month.checks[0]?.result]).toEqual([1, 1, 'wrong']);
 });
 
+it('tells it which closures the app expects, and takes an unexpected one only with a link', () => {
+  const steps = trendSteps('week', null, at('2027-01-02T12:00:00Z'));
+  expect(steps).toContain('in the next month: 2027-01-18 closed (Martin Luther King Jr. Day). Add');
+  const words = layoutIn(steps);
+  const closure = { date: '2099-01-09', time: null, kind: 'hours', title: 'Closed', more: 'More.', link: null };
+  expect(() => joinTrends({ ...words, dates: [closure] }, figures('week'), new Date())).toThrow('needs a link');
+  expect(() => joinTrends({ ...words, dates: [{ ...closure, date: '2026-01-09' }] }, figures('week'), at2027)).toThrow('in the past');
+  const read = openTrendsRow(toTrendsRow(joinTrends(words, figures('week'), new Date())));
+  expect([read.dates[0]?.time, read.isCalendarChecked]).toEqual(['14:00', true]);
+});
+const at2027 = new Date('2027-01-02T00:00:00Z');
+
 it('refuses words that leave out a share or an earlier call', () => {
   const words = layoutIn(trendSteps('month', null));
   expect(() => joinTrends({ ...words, notes: [] }, figures('month'), new Date())).toThrow('nothing on DEMO1');
