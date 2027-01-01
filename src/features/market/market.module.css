@@ -1,10 +1,10 @@
 /* In the coloured box on Home, so its colours are the box's own. */
 .market { margin: 2px 0 0; }
 .market > button { min-height: 44px; margin: -4px 0 -4px -4px; padding: 0 4px; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--on-brand); }
-.market > button [data-state='later'] { color: #fff; }
 .market > button [data-state='open'] { color: #9dffce; }
-/* Red text alone is hard to read on the box's blue, so the red sits on white. */
-.market > button [data-state='closed'] { padding: 1px 7px; border-radius: 6px; background: #fff; color: #c8102e; }
+/* Red has to be pale to be read on the box's blue. On white it can be a real red. */
+.market > button [data-state='closed'] { color: #ffb3ad; }
+.market > button [data-state='extended'] { padding: 1px 7px; border-radius: 6px; background: #fff; color: #c8102e; }
 .market > button svg { rotate: 90deg; }
 .market > button[aria-expanded='true'] svg { rotate: -90deg; }
 .market p { font-size: 14px; line-height: 1.35; }

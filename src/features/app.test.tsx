@@ -377,7 +377,7 @@ describe('Home', () => {
   it('opens the US market’s hours and key dates from its dropdown', async () => {
     await open({ screen: 'home' });
     expect(screen.queryByRole('button', { name: /^Holidays/ })).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: /^US (Open|Closed)$/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^US (Open|Closed) until / }));
     await userEvent.click(screen.getByRole('button', { name: 'Holidays and key dates' }));
     expect(await screen.findByText('Made-up interest rate decision')).toBeTruthy();
     expect(screen.getByText('Main session')).toBeTruthy();

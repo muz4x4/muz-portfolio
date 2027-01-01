@@ -1,7 +1,7 @@
 # Changes
 
 ## 0.39.3
-- **The US market label on Home now has three wordings and no dot.** US Open, in green, means it’s trading now. US Opens, with a time such as 12:30 am, means later today or tonight. US Closed, in red, means neither.
+- **The US market label on Home now says until when,** such as “US Open until 7:00 am” in green or “US Closed until Tue 12:30 am” in red, with no dot. Closed is on a white label while early or after-hours trading is on, and pale red when nothing trades.
 
 ## 0.39.2
 - **Early and after-hours prices are now a thinner, fainter line** on a stock’s 1D graph, so the main session stands out.

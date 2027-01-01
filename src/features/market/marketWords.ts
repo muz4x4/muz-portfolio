@@ -32,11 +32,14 @@ export function timeLeft(until: Timestamp, now: Timestamp): string {
   return [hours > 0 && `${hours} h`, minutes % 60 > 0 && `${minutes % 60} min`].filter(Boolean).join(' ').replaceAll(' ', JOINED);
 }
 
-/** The small label on Home: trading now, opening later today or tonight, or neither (owner, 2 January 2027). */
-export function marketLabel({ isOpen, day }: MarketStatus, now: Timestamp): { state: 'open' | 'later' | 'closed'; words: string } {
-  if (isOpen) return { state: 'open', words: 'US Open' };
-  if (['today', 'tonight'].includes(dayInWords(day.opens, now))) return { state: 'later', words: `US Opens ${formatTime(day.opens)}` };
-  return { state: 'closed', words: 'US Closed' };
+/**
+ * The small label on Home (owner, 2 January 2027). It names the day only when the market doesn't open today or tonight.
+ * `extended` is closed, with shares still trading before or after the main session.
+ */
+export function marketLabel({ isOpen, day, extended }: MarketStatus, now: Timestamp): { state: 'open' | 'extended' | 'closed'; words: string } {
+  if (isOpen) return { state: 'open', words: `US Open until ${formatTime(day.closes)}` };
+  const isSoon = ['today', 'tonight'].includes(dayInWords(day.opens, now));
+  return { state: extended ? 'extended' : 'closed', words: `US Closed until ${isSoon ? '' : `${weekday(day.opens, 'short')}${JOINED}`}${formatTime(day.opens)}` };
 }
 
 /** The state of the market in two lines. */

@@ -92,6 +92,8 @@ export interface MarketStatus {
   day: MarketDay;
   /** Why no session comes sooner: each holiday, and `weekend`, in order. Empty on an ordinary night. */
   closedFor: string[];
+  /** Trading going on outside the main session, if any. */
+  extended: 'pre-market' | 'after-hours' | null;
 }
 
 const isTradingDay = (date: IsoDate) => !isWeekend(date) && holidayOn(date) === null;
@@ -104,11 +106,16 @@ function marketDay(date: IsoDate): MarketDay {
 
 export function marketStatus(now: Timestamp): MarketStatus {
   let date = exchangeDate(now);
-  if (isTradingDay(date) && marketDay(date).closes <= now) date = addDays(date, 1);
+  const today = isTradingDay(date) ? marketDay(date) : null;
+  const hasClosed = today !== null && today.closes <= now;
+  if (hasClosed) date = addDays(date, 1);
   const closedFor = new Set<string>();
   for (; !isTradingDay(date); date = addDays(date, 1)) closedFor.add(holidayOn(date) ?? 'weekend');
   const day = marketDay(date);
-  return { isOpen: day.opens <= now, day, closedFor: [...closedFor] };
+  const isOpen = day.opens <= now;
+  const isAfterHours = hasClosed && now < today.afterEnds;
+  const isPreMarket = !isOpen && day.preOpens <= now;
+  return { isOpen, day, closedFor: [...closedFor], extended: isAfterHours ? 'after-hours' : isPreMarket ? 'pre-market' : null };
 }
 
 /** A day that isn't an ordinary one. */
