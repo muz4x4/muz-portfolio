@@ -33,9 +33,10 @@ export function timeLeft(until: Timestamp, now: Timestamp): string {
 }
 
 /** The small label on Home: trading now, opening later today or tonight, or neither (owner, 2 January 2027). */
-export function marketLabel({ isOpen, day }: MarketStatus, now: Timestamp): 'US Open' | 'US will open' | 'US Closed' {
-  if (isOpen) return 'US Open';
-  return ['today', 'tonight'].includes(dayInWords(day.opens, now)) ? 'US will open' : 'US Closed';
+export function marketLabel({ isOpen, day }: MarketStatus, now: Timestamp): { state: 'open' | 'later' | 'closed'; words: string } {
+  if (isOpen) return { state: 'open', words: 'US Open' };
+  if (['today', 'tonight'].includes(dayInWords(day.opens, now))) return { state: 'later', words: `US Opens ${formatTime(day.opens)}` };
+  return { state: 'closed', words: 'US Closed' };
 }
 
 /** The state of the market in two lines. */

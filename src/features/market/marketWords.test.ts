@@ -31,14 +31,16 @@ it.each([
 });
 
 it.each([
-  ['2027-01-04T17:40:00Z', 'US Open'],
-  // Monday evening, just after midnight, and Tuesday morning once it has closed: it opens again that night.
-  ['2027-01-04T09:00:00Z', 'US will open'], ['2027-01-04T14:22:00Z', 'US will open'], ['2027-01-04T21:30:00Z', 'US will open'],
+  ['2027-01-04T17:40:00Z', 'open', 'US Open'],
+  // Monday evening, just after midnight, and Tuesday morning once it has closed: it opens again that night. Then once US clocks have changed.
+  ['2027-01-04T09:00:00Z', 'later', 'US Opens 12:30 am'], ['2027-01-04T14:22:00Z', 'later', 'US Opens 12:30 am'], ['2027-01-04T21:30:00Z', 'later', 'US Opens 12:30 am'],
+  ['2027-03-15T03:00:00Z', 'later', 'US Opens 11:30 pm'],
   // New Year's night, Saturday morning after Friday's close, and the Monday night of a holiday.
-  ['2027-01-01T12:31:00Z', 'US Closed'], ['2027-01-08T21:30:00Z', 'US Closed'], ['2027-01-18T09:00:00Z', 'US Closed'],
-])('labels it for Brisbane at %s: %s', (iso, label) => {
+  ['2027-01-01T12:31:00Z', 'closed', 'US Closed'], ['2027-01-08T21:30:00Z', 'closed', 'US Closed'], ['2027-01-18T09:00:00Z', 'closed', 'US Closed'],
+])('labels it for Brisbane at %s: %s, %s', (iso, state, words) => {
   const now = Date.parse(iso);
-  expect(marketLabel(marketStatus(now), now)).toBe(label);
+  const label = marketLabel(marketStatus(now), now);
+  expect({ ...label, words: label.words.replaceAll('\u00a0', ' ') }).toEqual({ state, words });
 });
 
 it('rounds the time left up, so it never says none', () => {

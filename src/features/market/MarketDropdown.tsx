@@ -19,7 +19,7 @@ export function MarketDropdown() {
   return (
     <div className={styles.market} data-market>
       <button type="button" aria-expanded={isShown} onClick={() => setIsShown(!isShown)}>
-        <span data-label={label}>{label}</span><Icon name="next" size={14} weight={2.6} />
+        <span data-state={label.state}>{label.words}</span><Icon name="next" size={14} weight={2.6} />
       </button>
       {/* Shown even while folded, because it may mean that the label is wrong. */}
       {warning && <p className={styles.alert}>Insights says: {warning.title}. Check it under Holidays and key dates.</p>}

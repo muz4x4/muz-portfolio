@@ -117,7 +117,7 @@ export const findingYourWay: HelpSection = {
     )],
     ['When the US market is open', (
       <>
-        <p>At the bottom of the Portfolio card, US Open, in green, means it’s trading now. US will open means it opens later today or tonight. US Closed, in red, means neither. Tap it for when it opens and closes in your own time, and why it’s closed, such as a holiday. In Australia it opens late at night, so it names the night and the day it ends.</p>
+        <p>At the bottom of the Portfolio card, US Open, in green, means it’s trading now. US Opens, with a time, means it opens later today or tonight, at that time on your clock. US Closed, in red, means neither. Tap it for when it opens and closes in your own time, and why it’s closed, such as a holiday. In Australia it opens late at night, so it names the night and the day it ends.</p>
         <p>Then tap Holidays and key dates for the hours before and after the main session, the next holidays and early closes, and the day your hours move because US clocks change. This works offline.</p>
         <p>Key dates come from Insights, if you use it: interest rate decisions, inflation figures and your companies’ profit reports, about a month ahead. Once a week, it also reads the New York Stock Exchange’s own page. If that shows a closure the app didn’t expect, such as a day of mourning, the card warns you, and that page has the link. Claude can be wrong, so check it.</p>
       </>
