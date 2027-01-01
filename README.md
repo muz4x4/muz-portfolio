@@ -13,7 +13,7 @@ It shows live prices, gains and losses, and what everything is worth in Australi
 - Price companies see your internet address and the tickers you follow, never how many you hold or what you paid.
 - Backups are encrypted with your passphrase before they leave the device. Nobody can recover a forgotten one.
 
-Live US prices and charts need two free keys, from Finnhub and Twelve Data. The setup guide shows how to get them.
+Live US prices and charts need two free keys, from Finnhub and Twelve Data. A third, from Financial Modeling Prep, is only for market indicators. The setup guide shows how to get them.
 
 ## For programmers
 Needs Node 22.18 or newer.
