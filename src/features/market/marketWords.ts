@@ -32,6 +32,17 @@ export function timeLeft(until: Timestamp, now: Timestamp): string {
   return [hours > 0 && `${hours} h`, minutes % 60 > 0 && `${minutes % 60} min`].filter(Boolean).join(' ').replaceAll(' ', JOINED);
 }
 
+/** How the small label on Home puts it: trading now, opening later today or tonight, or neither. */
+export type MarketLight = 'trading' | 'later' | 'closed';
+
+export function marketLight({ isOpen, day }: MarketStatus, now: Timestamp): MarketLight {
+  if (isOpen) return 'trading';
+  return ['today', 'tonight'].includes(dayInWords(day.opens, now)) ? 'later' : 'closed';
+}
+
+/** Open means an ordinary day or night, even before it opens (owner, 2 January 2027). */
+export const LIGHT_WORDS: Record<MarketLight, string> = { trading: 'US Open', later: 'US Open', closed: 'US Closed' };
+
 /** The state of the market in two lines. */
 export function marketInWords({ isOpen, day, closedFor }: MarketStatus, now: Timestamp): { title: string; detail: string; early: string | null } {
   const early = day.early && `Closes early: ${day.early}.`;

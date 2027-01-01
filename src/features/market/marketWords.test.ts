@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { marketStatus } from '../../domain';
-import { marketInWords, timeLeft } from './marketWords';
+import { marketInWords, marketLight, timeLeft } from './marketWords';
 
 const zone = process.env['TZ'];
 const { toLocaleTimeString, toLocaleDateString } = Date.prototype;
@@ -28,6 +28,17 @@ it.each([
   const now = Date.parse(iso);
   const words = marketInWords(marketStatus(now), now);
   expect({ ...words, detail: words.detail.replaceAll('\u00a0', ' ') }).toEqual({ title, detail, early });
+});
+
+it.each([
+  ['2027-01-04T17:40:00Z', 'trading'],
+  // Monday evening, just after midnight, and Tuesday morning once it has closed: it opens again that night.
+  ['2027-01-04T09:00:00Z', 'later'], ['2027-01-04T14:22:00Z', 'later'], ['2027-01-04T21:30:00Z', 'later'],
+  // New Year's night, Saturday morning after Friday's close, and the Monday night of a holiday.
+  ['2027-01-01T12:31:00Z', 'closed'], ['2027-01-08T21:30:00Z', 'closed'], ['2027-01-18T09:00:00Z', 'closed'],
+])('lights the label for Brisbane at %s: %s', (iso, light) => {
+  const now = Date.parse(iso);
+  expect(marketLight(marketStatus(now), now)).toBe(light);
 });
 
 it('rounds the time left up, so it never says none', () => {
