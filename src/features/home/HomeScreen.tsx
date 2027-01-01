@@ -3,7 +3,7 @@ import { Button, Icon, formatDate, formatMoney, formatMove, formatPercent, moveC
 import { HomeCashButton, HomeCashNote } from '../cash/HomeCash';
 import { OldVersion } from '../drive/OldVersion';
 import { describeDay } from '../describeDay';
-import { useApp, useIsOffline, useLatestDay, useNow, usePortfolio, useStore, useSummary, useToday, useWorkspace } from '../hooks';
+import { useApp, useIsOffline, useLatestDay, useNow, usePortfolio, useRangeDay, useStore, useSummary, useWorkspace } from '../hooks';
 import { MarketDropdown } from '../market/MarketDropdown';
 import { RangePicker } from '../RangePicker';
 import { go } from '../router';
@@ -31,9 +31,9 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
   const range = useStore(app.range);
   const stocks = useSummary(range);
   const portfolio = usePortfolio();
-  const today = useToday();
+  const rangeDay = useRangeDay(range);
   const day = useLatestDay();
-  const summary = summaryWithIncome(stocks, portfolio, range, range === '1D' ? day.localDate : today);
+  const summary = summaryWithIncome(stocks, portfolio, range, range === '1D' ? day.localDate : rangeDay);
   const isHidden = useStore(app.areAmountsHidden);
   const { mode } = useWorkspace();
   const isEmpty = summary.holdings.length === 0;

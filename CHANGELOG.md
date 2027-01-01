@@ -1,5 +1,10 @@
 # Changes
 
+## 0.42.0
+- **5D now covers five US trading days.** In Australia it covered only four from Monday to Friday, because the newest US day is usually yesterday here. US holidays are stepped over too.
+- **5D agrees everywhere.** Home, the portfolio graph and a stock’s own screen now all start from the close before those five days. Each used a different start.
+- **The gain on the portfolio graph now always matches Home.** Over a range longer than your records, the graph left out the gain or loss on your first day. It also counted everything a stock marked “Already hold” had made before you added it.
+
 ## 0.41.0
 - **Profit now counts dividends, and fees and interest that aren’t part of a trade.** Open the arrow beside Profit on Home to see each part, to the cent, adding up to Total profit. The change under your total and the profit graph count them too, each on its own day.
 - **Each share’s profit counts its own dividends,** in Shares, on its own screen and for shares you’ve sold. The app matches a dividend to a share by the name in IG’s files. One it can’t match, such as one you typed, counts only in the total on Home.

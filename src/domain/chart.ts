@@ -1,7 +1,7 @@
 import { closeOn } from './dailySeries';
 import { isIndicator } from './instrument';
 import { exchangeDate, extendedDay, sessionAt } from './marketHours';
-import { rangeStart, type Range } from './range';
+import { rangeDay, rangeStart, type Range } from './range';
 import type { DailySeries, Instrument, IsoDate, PricePoint, Quote, Timestamp } from './types';
 
 /** What a chart can cover: a range, or the last few hours on the ticker display. */
@@ -55,7 +55,7 @@ export function buildChart(inputs: ChartInputs, range: ChartSpan): PriceChart {
   if (range === '1D' && isIndicator(inputs.instrument)) return { ...stockDay(inputs), points: [], extendedPoints: [], day: null, isPatchy: false };
   if (range === '1D') return inputs.instrument.kind === 'stock' ? stockDay(inputs) : lastDay(inputs);
   // Indicators have no history within the day, so a week is drawn from closes.
-  if (range === '5D' && !isIndicator(inputs.instrument)) return { ...withChange(inputs, fiveDays(inputs)), volumes: volumesByQuarterHour(volumesOf(inputs.intraday, inputs.now - 7 * DAY)) };
+  if (range === '5D' && !isIndicator(inputs.instrument)) return fiveDays(inputs);
   return { ...withChange(inputs, longRange(inputs, range)), volumes: dailyVolumes(inputs, range) };
 }
 
@@ -123,10 +123,15 @@ function lastHours({ intraday, recent, quote, now }: ChartInputs, hours: number)
   return { ...EMPTY, points, reference: { kind: 'range-start', value: first.price }, change: last.price - first.price, changeBase: first.price, volumes: volumesOf(intraday, start) };
 }
 
-function fiveDays(inputs: ChartInputs): PricePoint[] {
-  return inputs.intraday
-    .filter((point) => point.time >= inputs.now - 7 * DAY && (inputs.instrument.kind !== 'stock' || sessionAt(point.time) === 'regular'))
-    .map(({ time, price }) => ({ time, price }));
+/** The last five sessions, measured from the close before them, as Home does. */
+function fiveDays(inputs: ChartInputs): PriceChart {
+  const { intraday, instrument, daily, now } = inputs;
+  const before = rangeStart('5D', rangeDay('5D', now)) ?? '';
+  const isStock = instrument.kind === 'stock';
+  // A coin's day ends at midnight UTC.
+  const bars = intraday.filter(({ time }) => (isStock ? exchangeDate(time) > before && sessionAt(time) === 'regular' : new Date(time).toISOString().slice(0, 10) > before));
+  const chart = withChange(inputs, bars.map(({ time, price }) => ({ time, price })), daily && closeOn(daily, before));
+  return { ...chart, volumes: volumesByQuarterHour(volumesOf(bars)) };
 }
 
 function longRange(inputs: ChartInputs, range: Range): PricePoint[] {
@@ -139,8 +144,8 @@ function longRange(inputs: ChartInputs, range: Range): PricePoint[] {
   return closes.map(({ date, close }) => ({ time: Date.parse(`${date}T00:00:00Z`), price: close }));
 }
 
-function longRangeStart({ daily, firstTradeDate, today }: ChartInputs, range: Range): IsoDate {
-  return rangeStart(range, today) ?? firstTradeDate ?? daily?.closes[0]?.date ?? '';
+function longRangeStart({ daily, firstTradeDate, today, now }: ChartInputs, range: Range): IsoDate {
+  return rangeStart(range, range === '5D' ? rangeDay(range, now) : today) ?? firstTradeDate ?? daily?.closes[0]?.date ?? '';
 }
 
 function dailyVolumes(inputs: ChartInputs, range: Range): PriceChart['volumes'] {
@@ -148,7 +153,7 @@ function dailyVolumes(inputs: ChartInputs, range: Range): PriceChart['volumes'] 
   return (inputs.daily?.closes ?? []).flatMap(({ date, volume }) => (volume && date >= start ? [{ time: Date.parse(`${date}T00:00:00Z`), volume }] : []));
 }
 
-function volumesOf(points: readonly PricePoint[], from: Timestamp, to = Infinity): PriceChart['volumes'] {
+function volumesOf(points: readonly PricePoint[], from: Timestamp = -Infinity, to = Infinity): PriceChart['volumes'] {
   return points.flatMap(({ time, volume }) => (volume && time >= from && time <= to ? [{ time, volume }] : []));
 }
 
@@ -162,14 +167,15 @@ function volumesByQuarterHour(volumes: PriceChart['volumes']): PriceChart['volum
   return [...byTime].map(([time, volume]) => ({ time, volume }));
 }
 
-/** Ends the line at the live price and measures the change from its first point, which is also the reference for one not held. */
-function withChange(inputs: ChartInputs, history: PricePoint[]): PriceChart {
+/** Ends the line at the live price and measures the change from `before`, or else its first point. That is also the reference for one not held. */
+function withChange(inputs: ChartInputs, history: PricePoint[], before: number | null = null): PriceChart {
   const { quote, averageCost } = inputs;
   const first = history[0];
-  const reference = averageCost !== null ? { kind: 'average-cost' as const, value: averageCost } : first ? { kind: 'range-start' as const, value: first.price } : null;
-  if (!first || !quote) return { ...EMPTY, points: history, reference };
+  const start = before ?? first?.price;
+  const reference = averageCost !== null ? { kind: 'average-cost' as const, value: averageCost } : start !== undefined ? { kind: 'range-start' as const, value: start } : null;
+  if (!first || start === undefined || !quote) return { ...EMPTY, points: history, reference };
   const points = [...history.filter((point) => point.time < quote.time), { time: quote.time, price: quote.price }];
-  return { ...EMPTY, points, reference, change: quote.price - first.price, changeBase: first.price };
+  return { ...EMPTY, points, reference, change: quote.price - start, changeBase: start };
 }
 
 function livePoints(quote: Quote | undefined): PricePoint[] {

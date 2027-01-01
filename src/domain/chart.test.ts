@@ -87,6 +87,22 @@ describe('a day with its start missing', () => {
   });
 });
 
+describe('five-day chart', () => {
+  // Five sessions to Monday 5 January, over New Year's Day, go back to the close on Friday 26 December.
+  const daily = { currency: 'USD' as const, closes: [{ date: '2025-12-24', close: 70 }, { date: '2025-12-26', close: 80 }, { date: '2025-12-29', close: 85 }] };
+  const before = { time: at('2025-12-26T20:55:00Z'), price: 79 };
+  const first = { time: at('2025-12-29T14:30:00Z'), price: 83 };
+
+  it('measures the change from the close before the first session, as Home does', () => {
+    const chart = buildChart({ ...inputs, daily, averageCost: null, intraday: [before, first, ...inputs.intraday] }, '5D');
+    expect(prices(chart.points)).toEqual([83, 99, 101, 109, 110]);
+    expect(chart).toMatchObject({ change: 30, changeBase: 80, reference: { kind: 'range-start', value: 80 } });
+  });
+  it('measures it from the first price when that close isn’t known', () => {
+    expect(buildChart({ ...inputs, daily: null, intraday: [before, first] }, '5D')).toMatchObject({ change: 27, changeBase: 83 });
+  });
+});
+
 describe('volumes', () => {
   it('adds up each quarter of an hour on the 5D chart', () => {
     const minutes = (past: number, volume: number) => ({ time: at('2026-01-05T15:00:00Z') + past * 60_000, price: 100, volume });

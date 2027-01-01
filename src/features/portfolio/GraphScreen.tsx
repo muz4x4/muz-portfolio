@@ -6,7 +6,7 @@ import { addedSince, AssetsGraph, startMarks } from '../assets/AssetsGraph';
 import { ChartTools } from '../charts/ChartTools';
 import { SavedPrices, useSavedNote } from '../charts/SavedPrices';
 import { describeDay } from '../describeDay';
-import { useApp, useLatestDay, usePortfolio, useStore, useSummary, useToday, useWorkspace } from '../hooks';
+import { useApp, useLatestDay, usePortfolio, useRangeDay, useStore, useSummary, useToday, useWorkspace } from '../hooks';
 import { RangePicker } from '../RangePicker';
 import { goBack, goInstead, type Graph } from '../router';
 import styles from './portfolio.module.css';
@@ -45,27 +45,30 @@ function PortfolioGraph({ graph }: { graph: Exclude<Graph, 'assets'> }) {
   const isTotal = graph === 'total';
   const history = usePortfolioHistory(range, isTotal);
   const day = useLatestDay();
-  const dayGain = withIncome(useSummary('1D').gain, portfolio, '1D', day.localDate);
+  const rangeDay = useRangeDay(range);
+  const rangeGain = withIncome(useSummary(range).gain, portfolio, range, range === '1D' ? day.localDate : rangeDay);
   const current = history.now[graph];
 
   const [first] = history.points;
 
-  // A day is measured from the previous close, as on Home. Anything longer starts at the graph's first point.
+  // The same sum as Home. The graph's first point can't give it: on the first day of trading it already holds that day's gain.
   // The value also moves when money goes in or out, so its change alone would show a deposit as a gain.
-  const stocksGain = range === '1D' ? dayGain.amount : gainSince(first, history.now, range === 'ALL');
+  const stocksGain = range === '1D' || rangeGain.missing === 0 ? rangeGain.amount : gainSince(first, history.now, range === 'ALL');
   // The first point of 5D is a moment, and of anything longer a date.
   const from = range === 'ALL' ? null : range === '1D' ? addDays(day.localDate, -1) : first ? (range === '5D' ? localDate(first.time) : new Date(first.time).toISOString().slice(0, 10)) : today;
   const gain = isTotal && stocksGain !== null ? stocksGain + assetsChange(portfolio, from) : stocksGain;
   const base = range === '1D' && graph !== 'cash' ? current - (gain ?? 0) : (first?.[graph] ?? null);
   const change = graph === 'cash' ? (base === null ? null : current - base) : gain;
-  const percent = range === '1D' && graph !== 'cash' && !isTotal ? gainPercent(dayGain) : null;
+  const percent = range === '1D' && graph !== 'cash' && !isTotal ? gainPercent(rangeGain) : null;
+
+  const period = graph !== 'cash' && rangeGain.since ? `since ${formatDate(rangeGain.since)}` : range === '1D' ? describeDay(day) : RANGE_NAMES[range];
 
   return (
     <>
       <div className={styles.top}>
         <div className={styles.amount}>{graph === 'profit' ? formatMove(current, { isHidden }) : formatMoney(current, { decimals, isHidden })}</div>
         <div className={styles.change}>
-          {change !== null && <Move direction={moveColour(change)}>{formatMove(change, { decimals, isHidden })}{percent !== null && ` (${formatPercent(percent)})`}{graph === 'value' && (change < 0 ? ' lost' : ' made')}{isTotal && ' with valuations'} {range === '1D' ? describeDay(day) : RANGE_NAMES[range]}</Move>}
+          {change !== null && <Move direction={moveColour(change)}>{formatMove(change, { decimals, isHidden })}{percent !== null && ` (${formatPercent(percent)})`}{graph === 'value' && (change < 0 ? ' lost' : ' made')}{isTotal && ' with valuations'} {period}</Move>}
         </div>
         {(graph === 'value' || isTotal) && <FlowsLeftOut from={first} isFromStart={range === 'ALL'} assetsAdded={isTotal ? addedSince(portfolio, from) : 0} isHidden={isHidden} />}
       </div>
@@ -185,7 +188,7 @@ function Caveats({ graph, history, range }: { graph: HistoryProps['graph']; hist
       {graph !== 'cash' && names.length > 0 && <Note>Counted at what you paid on days with no price: {names.join(', ')}.</Note>}
       {graph !== 'profit' && cashFrom && <Note>Cash counts from {formatDate(cashFrom)}, when you first entered it. Load your broker’s Transactions file to fill in the days before.</Note>}
       {graph === 'total' && <Note>Your portfolio and your other assets. An asset counts from its first valuation, and each value holds until the next.</Note>}
-      {(range === '1D' || range === '5D') && graph !== 'cash' && <Note>Main session only, at today’s exchange rate.</Note>}
+      {(range === '1D' || range === '5D') && graph !== 'cash' && <Note>The line shows the main session only, at today’s exchange rate.{range === '5D' && ' The gain above counts the change in the rate too.'}</Note>}
     </>
   );
 }

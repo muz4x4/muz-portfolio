@@ -616,3 +616,18 @@ it('adds an indicator, shows it on Home as a level, and removes it', async () =>
   await user.type(screen.getByLabelText(/^Stock/), 'Demo 500');
   expect(screen.queryByRole('button', { name: /Demo 500 index/ })).toBeNull();
 });
+
+it('gives the same gain on Home and on the portfolio graph, over every range', async () => {
+  for (const range of ['1D', '5D', '1M', '6M', 'YTD', '1Y', '5Y', 'ALL'] as const) {
+    act(() => { services.setRange(range); });
+    await open({ screen: 'home' });
+    const onHome = document.querySelector('[data-direction] span')?.textContent ?? 'none';
+    cleanup();
+    await open({ screen: 'graph', id: 'value' });
+    await screen.findByRole('img', { name: 'Portfolio value over time' }).catch(() => undefined);
+    expect(onHome).toMatch(/\d/);
+    expect(screen.getByText(/ (made|lost) /).textContent, range).toContain(onHome);
+    cleanup();
+  }
+  act(() => { services.setRange('1D'); });
+});

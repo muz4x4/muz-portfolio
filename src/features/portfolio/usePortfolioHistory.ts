@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import {
-  currentPoint, dailyHistory, exchangeDate, extendedDay, heldLately, intradayHistory, isGold, lastRegularMoment, localDate, rangeStart, upToOldest,
+  currentPoint, dailyHistory, exchangeDate, extendedDay, heldLately, intradayHistory, isGold, lastRegularMoment, localDate, rangeDay, rangeStart, sessionsBefore, upToOldest,
   type HistoryPoint, type PortfolioHistory, type PricePoint, type Range,
 } from '../../domain';
 import { TOTAL_FRESH_FOR } from '../../services';
@@ -50,9 +50,9 @@ export function usePortfolioHistory(range: Range, withAssets = false): HistorySt
   return { ...past, now, progress, saved, isEarlierDay };
 }
 
-/** One day starts at the latest main session's opening. A coin never closes, so with only coins it is 24 hours. */
+/** Five days start at the opening of the first of them, and one at that of the latest. A coin never closes, so with only coins it is 24 hours. */
 function startOf(days: 1 | 5, prices: ReadonlyMap<string, readonly PricePoint[]>, now: number): number {
-  if (days === 5) return now - 7 * DAY;
+  if (days === 5) return extendedDay(sessionsBefore(rangeDay('5D', now), 4)).regularOpens;
   const newest = newestStockTime(prices);
   return newest === 0 ? now - DAY : extendedDay(exchangeDate(newest)).regularOpens;
 }

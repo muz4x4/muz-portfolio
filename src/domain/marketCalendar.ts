@@ -98,6 +98,23 @@ export interface MarketStatus {
 
 const isTradingDay = (date: IsoDate) => !isWeekend(date) && holidayOn(date) === null;
 
+/** The date, in New York, of the newest main session to have begun. In Australia that is often yesterday. */
+export function newestSession(now: Timestamp): IsoDate {
+  let date = exchangeDate(now);
+  while (!isTradingDay(date) || exchangeTime(date, 9, 30) > now) date = addDays(date, -1);
+  return date;
+}
+
+/** The trading day this many sessions before a date, or before the last trading day if it isn't one. */
+export function sessionsBefore(date: IsoDate, count: number): IsoDate {
+  let day = date;
+  for (let left = isTradingDay(date) ? count : count + 1; left > 0;) {
+    day = addDays(day, -1);
+    if (isTradingDay(day)) left -= 1;
+  }
+  return day;
+}
+
 function marketDay(date: IsoDate): MarketDay {
   const early = earlyCloseOn(date);
   const closeHour = early ? 13 : 16;

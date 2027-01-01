@@ -58,7 +58,8 @@ Agreed with the owner on 27 December 2026. Sections below describe the whole app
 34. **0.39.0:** when the US market opens and closes, and key dates from Insights (owner, 1 January 2027; `docs/screens.md`).
 35. **0.40.0:** profit on only what is still held, in Shares and on a stock's own screen, and how much came from the exchange rate (owner, 2 January 2027; `docs/screens.md`).
 36. **0.41.0:** dividends and other fees in profit and its graph, and a profit line that opens on a stock's own screen. Also 1D on a day of trading, and labels that misled (owner, 2 January 2027; `docs/screens.md`).
-37. **Later:** pairs trading.
+37. **0.42.0:** 5D covers five US sessions, and the portfolio graph's gain is Home's (`docs/screens.md`).
+38. **Later:** pairs trading.
 
 ## 2. Screens
 **Read [docs/screens.md](docs/screens.md) before changing a screen.** It holds every design decision and why. The ones that apply everywhere:

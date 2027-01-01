@@ -1,5 +1,6 @@
-import { addDays, subtractMonths } from './dates';
-import type { IsoDate } from './types';
+import { localDate, subtractMonths } from './dates';
+import { newestSession, sessionsBefore } from './marketCalendar';
+import type { IsoDate, Timestamp } from './types';
 
 export const RANGES = ['1D', '5D', '1M', '6M', 'YTD', '1Y', '5Y', 'ALL'] as const;
 export type Range = (typeof RANGES)[number];
@@ -21,9 +22,15 @@ export function priceSince(range: Range, hasTrades: boolean): string {
   return hasTrades ? 'since your first buy' : 'since records start';
 }
 
+/** The day a range counts back from. For 5D that is the newest US session, which in Australia is often yesterday's date. */
+export function rangeDay(range: Range, now: Timestamp): IsoDate {
+  return range === '5D' ? newestSession(now) : localDate(now);
+}
+
 /**
  * The date whose close a range is measured from. Null for 1D, which uses the previous
  * close, and for ALL, which counts everything.
+ * `today` is the `rangeDay`.
  */
 export function rangeStart(range: Range, today: IsoDate): IsoDate | null {
   switch (range) {
@@ -31,7 +38,7 @@ export function rangeStart(range: Range, today: IsoDate): IsoDate | null {
     case 'ALL':
       return null;
     case '5D':
-      return addDays(today, -7); // Five trading days.
+      return sessionsBefore(today, 5);
     case '1M':
       return subtractMonths(today, 1);
     case '6M':

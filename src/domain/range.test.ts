@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { rangeStart } from './range';
+import { addDays } from './dates';
+import { rangeDay, rangeStart } from './range';
 
 describe('rangeStart', () => {
   it.each([
@@ -7,5 +8,26 @@ describe('rangeStart', () => {
     ['YTD', '2025-12-31'], ['1Y', '2025-03-31'], ['5Y', '2021-03-31'], ['1D', null], ['ALL', null],
   ] as const)('%s', (range, start) => {
     expect(rangeStart(range, '2026-03-31')).toBe(start);
+  });
+});
+
+describe('5D', () => {
+  const startAt = (iso: string) => rangeStart('5D', rangeDay('5D', Date.parse(iso)));
+
+  it('covers the last five US sessions on every morning of an Australian week', () => {
+    // 9 am in Brisbane is 11 pm the day before in UTC. The Monday there still has Friday's session as its newest.
+    const starts = ['22', '23', '24', '25', '26', '27', '28'].map((day) => startAt(`2026-03-${day}T23:00:00Z`));
+    expect(starts).toEqual(['2026-03-13', '2026-03-16', '2026-03-17', '2026-03-18', '2026-03-19', '2026-03-20', '2026-03-20']);
+  });
+  it('moves on when a session begins, not at midnight', () => {
+    expect(startAt('2026-03-24T13:29:00Z')).toBe('2026-03-16');
+    expect(startAt('2026-03-24T13:30:00Z')).toBe('2026-03-17');
+  });
+  it('steps over a holiday', () => {
+    // Good Friday 2026 is 3 April.
+    expect(startAt('2026-04-06T20:00:00Z')).toBe('2026-03-27');
+  });
+  it('counts back from the last trading day when given a day without trading', () => {
+    expect(rangeStart('5D', '2026-03-28')).toBe(rangeStart('5D', addDays('2026-03-28', -1)));
   });
 });
