@@ -1,5 +1,8 @@
 # Changes
 
+## 0.42.1
+- **The demo’s 1D graph no longer goes blank** if the demo is open when the US market closes. Your own graphs were never affected.
+
 ## 0.42.0
 - **5D now covers five US trading days.** In Australia it covered only four from Monday to Friday, because the newest US day is usually yesterday here. US holidays are stepped over too.
 - **5D agrees everywhere.** Home, the portfolio graph and a stock’s own screen now all start from the close before those five days. Each used a different start.

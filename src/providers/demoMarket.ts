@@ -80,6 +80,9 @@ function lastSession(now: Timestamp): IsoDate {
 }
 
 export function createDemoMarket() {
+  // Settled once. If the market closes while the demo is open, a later day's price would sit beside graphs that end the day before.
+  const latest = lastSession(Date.now());
+
   const quotes: QuoteProviderFactory = (events) => {
     let wanted: readonly Instrument[] = [];
     let tick = 0;
@@ -88,7 +91,7 @@ export function createDemoMarket() {
       const drift = 1 + 0.0015 * Math.sin(tick * 0.7 + seedOf(instrument)) + 0.0008 * (noise(tick + seedOf(instrument)) - 0.5);
       const isStock = instrument.kind === 'stock';
       const now = Date.now();
-      const time = isStock ? extendedDay(lastSession(now)).regularCloses : now;
+      const time = isStock ? extendedDay(latest).regularCloses : now;
       const price = priceDaysAgo(instrument, 0) * drift;
       events.onSnapshot(instrument.id, { price, time, previousClose: priceDaysAgo(instrument, 1) });
       if (isStock && !isIndicator(instrument)) events.onTrade(instrument.id, { price: price * (1 + 0.012 * (noise(seedOf(instrument)) - 0.4)), time: time + 90 * 60_000 + tick });
@@ -112,10 +115,9 @@ export function createDemoMarket() {
 
   const history: HistoryProvider = {
     async daily(instrument, from) {
-      const last = lastSession(Date.now());
       const closes: DailySeries['closes'] = [];
       for (let days = HISTORY_DAYS; days >= 0; days -= 1) {
-        const date = addDays(last, -days);
+        const date = addDays(latest, -days);
         if ((from && date < from) || (instrument.kind === 'stock' && isWeekend(date))) continue;
         closes.push(demoDay(instrument, date, days));
       }
@@ -132,7 +134,7 @@ export function createDemoMarket() {
         }
         return { currency: instrument.currency, points };
       }
-      let date = lastSession(now);
+      let date = latest;
       for (let session = 0; session < days; session += 1) {
         const { regularOpens, regularCloses } = extendedDay(date);
         const opened = priceDaysAgo(instrument, session + 1);
