@@ -1,5 +1,8 @@
 # Changes
 
+## 0.39.1
+- **The US market line is now a very small dropdown in the coloured box on Home.** It says US Open when the market is trading (green dot) or opens later today or tonight (yellow dot), and US Closed when it doesn’t. Tap it for the hours, the reason and how long to go.
+
 ## 0.39.0
 - **See when the US market opens and closes, in your own time.** A line under your total says whether it’s open, such as “US market opens tonight”, with the hours and how long to go. When it’s closed, it says why, such as New Year’s Day or the weekend. It works offline, and the holidays never run out.
 - **Tap it for more:** early and after-hours trading, the next holidays and early closes, and the day your hours move because US clocks change.
