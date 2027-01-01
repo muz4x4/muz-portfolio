@@ -25,7 +25,7 @@ export const insights: HelpSection = {
     )],
     ['Risk', (
       <>
-        <p>At the top of Insights, tap Risk. The app works this out by itself from what’s on your device, so it uses none of your Claude allowance.</p>
+        <p>At the top of Insights, tap Risk. The app works this out by itself from what’s on your device, so it uses none of your Claude allowance. The time at the top is when the newest price it used was made.</p>
         <ol className={styles.points}>
           <li><strong>How long it lasts:</strong> your shares and cash, less what you take out each month, if shares grow, stand still or halve. Set the amount on the Cash and shares screen, in your cash rules. Until you do, it uses the average of your last three months.</li>
           <li><strong>Biggest holdings:</strong> how much rests on a few shares.</li>

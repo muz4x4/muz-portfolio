@@ -65,7 +65,7 @@ describe('every screen opens', () => {
     [{ screen: 'loaded-statements' }, /Statements loaded/],
     [{ screen: 'insights' }, /Biggest moves/],
     [{ screen: 'trends' }, /The big picture/],
-    [{ screen: 'risk' }, /What falls together/],
+    [{ screen: 'risk' }, /^Prices as of .*\d/],
     [{ screen: 'insights-setup' }, /Set up Insights/],
     [{ screen: 'insights-guide' }, /what you want to read/],
     [{ screen: 'ig-check' }, /IG check/],

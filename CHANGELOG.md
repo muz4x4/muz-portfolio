@@ -5,6 +5,9 @@
 - **Dividends are in a stock’s list of buys and sells,** in date order. Three buttons above the list, Buys, Sells and Dividends, choose what it shows, and the app remembers.
 - **The button under the graph now says “My buys, sells and dividends”.**
 
+## 0.42.3
+- **Risk, in Insights, now says how recent its prices are,** at the top, as Daily and Trends say when they were written. The app works Risk out when you open it, and again each minute. If a share’s price is older than the rest, it’s named.
+
 ## 0.42.2
 - **Dividends that IG calls a “distribution” now count in their own share’s profit,** sold shares included. They were already in Total profit on Home, so that figure doesn’t change.
 

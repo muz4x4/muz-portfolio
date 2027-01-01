@@ -1,11 +1,11 @@
 import { useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import { concentration, convertSeries, currencySplit, howLongItLasts, movingTogether, summarise, usualMonthlyOut, withdrawalRate, worstFall, HOME_CURRENCY } from '../../domain';
-import { Actions, Amounts, Button, formatDate, formatMoney, Note, ScreenHeader } from '../../ui';
+import { Actions, Amounts, Button, formatDate, formatMoney, formatWeekdayTime, Note, ScreenHeader } from '../../ui';
 import { useApp, useNow, usePortfolio, useStore, useToday, useWorkspace } from '../hooks';
 import { go, goBack } from '../router';
 import styles from './insights.module.css';
 import { InsightsTabs } from './InsightsTabs';
-import { lengthOf, named } from './riskText';
+import { lengthOf, named, pricesUsed } from './riskText';
 
 /** What the withdrawal rises by each year, in %. The Reserve Bank aims for 2 to 3. */
 const PRICES = 3;
@@ -21,15 +21,16 @@ const FUTURES = [
 
 /** How much rests on a few things, and how long the money lasts. Fixed sums on what is already on the device, so it works offline and needs no assistant. */
 export function RiskScreen() {
-  const { stocksValue, cash, total, missingPrices, spread, together, fall, currencies } = useRisk();
+  const { stocksValue, cash, total, missingPrices, spread, together, fall, currencies, prices } = useRisk();
 
   return (
     <>
-      <ScreenHeader title="Insights" subtitle="Your whole portfolio" onBack={goBack} />
+      <ScreenHeader title="Insights" subtitle={prices.newest === null ? 'Your whole portfolio' : `Prices as of ${formatWeekdayTime(prices.newest)}`} onBack={goBack} />
       <InsightsTabs shown="risk" />
       {!spread ? <Note>You need shares with a price first.</Note> : (
         <article className={styles.page}>
           {missingPrices > 0 && <p className={styles.quiet}>{missingPrices} of your shares {missingPrices === 1 ? 'has' : 'have'} no price now, so {missingPrices === 1 ? 'it isn’t' : 'they aren’t'} counted here.</p>}
+          {prices.older.length > 0 && <p className={styles.quiet}>The {prices.older.length === 1 ? 'price' : 'prices'} of {named(prices.older)} {prices.older.length === 1 ? 'is' : 'are'} older than that.</p>}
           <Lasting shares={stocksValue} cash={cash} total={total} />
           <section>
             <h2>Biggest holdings</h2>
@@ -47,7 +48,10 @@ export function RiskScreen() {
             <LeftOut symbols={[...new Set([...(together?.tooShort ?? []), ...(fall?.tooShort ?? [])])]} />
           </section>
           {currencies && <Currencies split={currencies} />}
-          <footer className={styles.quiet}><p>Fixed sums on what this device knows, not a forecast and not financial advice.</p></footer>
+          <footer className={styles.quiet}>
+            <p>Worked out on this device when you open it, and again each minute while it’s open.</p>
+            <p>Fixed sums on what this device knows, not a forecast and not financial advice.</p>
+          </footer>
         </article>
       )}
     </>
@@ -118,7 +122,12 @@ function useRisk() {
     const { holdings, cash, stocksValue, total, missingPrices } = summarise(portfolio, view, '1D', today);
     const held = holdings.flatMap(({ instrument: { id, symbol, currency }, value, position: { units } }) => (value === null ? [] : [{ symbol, currency, units, value, closes: view.historyOf(id)?.closes ?? [] }]));
     const atHome = held.map((holding) => ({ ...holding, closes: convertSeries(holding, HOME_CURRENCY, (date) => view.rateOn(holding.currency, date)).closes }));
+    const used = holdings.flatMap(({ instrument: { id, symbol, kind }, value }) => {
+      const quote = view.quoteOf(id);
+      return value === null || !quote ? [] : [{ symbol, kind, quote }];
+    });
     return {
+      prices: pricesUsed(used, minute),
       cash, stocksValue, total, missingPrices,
       spread: concentration(held), currencies: currencySplit(held, cash), together: movingTogether(held, today), fall: worstFall(atHome, today),
     };
