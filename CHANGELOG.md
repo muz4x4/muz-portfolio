@@ -1,5 +1,15 @@
 # Changes
 
+## 0.41.0
+- **Profit now counts dividends, and fees and interest that aren’t part of a trade.** Open the arrow beside Profit on Home to see each part, to the cent, adding up to Total profit. The change under your total and the profit graph count them too, each on its own day.
+- **Each share’s profit counts its own dividends,** in Shares, on its own screen and for shares you’ve sold. The app matches a dividend to a share by the name in IG’s files. One it can’t match, such as one you typed, counts only in the total on Home.
+- **A stock’s blue box is tidier.** Total profit is one line. Tap it to see Still held, with how much came from the price and the exchange rate, then Sold and Dividends. Shares you’ve sold have the same under Final profit. The app remembers if you left it open.
+- **Nothing is counted twice.** Brokerage is already inside the profit on each trade, so only other fees and interest are added.
+- **1D is now right on a day you buy or sell.** Shares bought that day count from the price you paid, and shares sold count up to the price you got. Before, a buy counted from the previous close, as if you’d held it overnight, and a sale dropped out.
+- **On weekends and US holidays, 1D names the day,** such as “Thu 31 Dec (US)”, instead of saying “today”.
+- **The % on shares no longer held now works as it does everywhere else.** If you bought and sold a share more than once, money you used again is counted once, so the % can be larger. The dollars haven’t changed.
+- **Clearer words.** The % under your total says “on shares”. No longer held says “all time”. “Since you bought” now says what it means: since your first buy, what you still hold, or your average price.
+
 ## 0.40.0
 - **See the profit on only what you still hold.** In Shares, tap Held beside Value and Price. Each share then shows its profit since you bought, without what you’ve sold, whatever time you choose above. The app remembers your choice.
 - **Total profit on a stock’s own screen now counts the shares you’ve sold,** so it matches the Shares list on Home when ALL is chosen. Before, it covered only the shares you still hold. If you’ve sold some, the blue box now shows Still held, Sold and Total profit.

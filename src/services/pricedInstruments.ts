@@ -1,9 +1,14 @@
-import { HOME_CURRENCY, pairPrice, positionOf, pricedFrom, type DailySeries, type Instrument, type Portfolio, type Quote } from '../domain';
+import { addDays, HOME_CURRENCY, localDate, pairPrice, positionOf, pricedFrom, type DailySeries, type Instrument, type Portfolio, type Quote, type Timestamp } from '../domain';
 
-/** What the feeds are asked for. Leaves out stocks that are fully sold and not watched, unless the user has one open. */
-export function stillFollowed(portfolio: Portfolio, openId: string | null): Instrument[] {
+/** Longer than a long weekend, when 1D still shows the last day stocks traded. */
+const DAYS_AFTER_SALE = 5;
+
+/** What the feeds are asked for. Leaves out stocks that are not watched and were fully sold, except lately, unless the user has one open. */
+export function stillFollowed(portfolio: Portfolio, openId: string | null, now: Timestamp = Date.now()): Instrument[] {
+  const lately = addDays(localDate(now), -DAYS_AFTER_SALE);
+  const traded = new Set(portfolio.trades.filter(({ date }) => date >= lately).map(({ instrumentId }) => instrumentId));
   const followed = Object.values(portfolio.instruments).filter(
-    ({ id }) => id === openId || portfolio.watchlist.includes(id) || positionOf(portfolio, id).units > 0,
+    ({ id }) => id === openId || traded.has(id) || portfolio.watchlist.includes(id) || positionOf(portfolio, id).units > 0,
   );
   // A stock followed in two currencies is one price to ask for.
   return [...new Map(followed.map(pricedFrom).map((instrument) => [instrument.id, instrument])).values()];

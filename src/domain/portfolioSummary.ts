@@ -2,6 +2,7 @@ import { cashNow } from './cashRecord';
 import { buildPosition, type Position } from './position';
 import type { Range } from './range';
 import { inUnitsNow } from './splitRecord';
+import { isSincePreviousClose } from './tradingDay';
 import type { CurrencyCode, DailySeries, Instrument, IsoDate, Portfolio, Quote, Trade } from './types';
 import { sumGains, valueHolding, type Gain, type HoldingValue, type TotalGain } from './valuation';
 
@@ -66,6 +67,7 @@ export function valueInstrument(
       rate: market.rateOf(instrument.currency),
       history: market.historyOf(instrument.id),
       rateOn: (date) => market.rateOn(instrument.currency, date),
+      isSinceClose: (trade, quote) => isSincePreviousClose(instrument.kind, trade, quote),
     },
     range,
     today,

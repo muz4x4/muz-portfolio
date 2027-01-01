@@ -66,7 +66,7 @@ function About({ instrument, insights }: Props & { insights: Insights | null }) 
             {mover && <>
               <p><strong><Amounts>{mover.reason}</Amounts></strong></p>
               <p><Amounts>{mover.more}</Amounts></p>
-              {mover.profit && <p>Since you bought: <Move direction={moveColour(mover.profit.amount)}>{formatMove(mover.profit.amount, { isHidden })} ({formatPercent(mover.profit.percent)})</Move></p>}
+              {mover.profit && <p>On what you still hold: <Move direction={moveColour(mover.profit.amount)}>{formatMove(mover.profit.amount, { isHidden })} ({formatPercent(mover.profit.percent)})</Move></p>}
               <StoryLink link={mover.link} />
             </>}
           </section>

@@ -10,7 +10,7 @@ const b = createInstrument('stock', 'DEMO2', '', 'USD');
 const gone = createInstrument('stock', 'DEMO3', '', 'USD');
 const trade = (id: string, instrumentId: string, side: Trade['side'], units: number, totalHome: number): Trade =>
   ({ id, instrumentId, side, units, totalHome, date: '2026-01-05', priceEach: null, reference: null, source: 'typed', enteredAt: Number(id) });
-const quote = (price: number, previousClose: number): Quote => ({ price, previousClose, time: 0, delivery: 'live', extended: null });
+const quote = (price: number, previousClose: number): Quote => ({ price, previousClose, time: Date.UTC(2026, 0, 9, 21), delivery: 'live', extended: null });
 
 const portfolio: Portfolio = {
   ...EMPTY_PORTFOLIO,

@@ -78,7 +78,7 @@ const PROFIT = 50;
 /** Set against the user's own past prices. It says nothing about what a share is worth, so it never chooses one. */
 export function tagOf(side: PlanSide, { share: { sincePaid, sinceSold } }: PlannedTrade): string | null {
   if (side === 'buy') return sinceSold !== null && sinceSold <= BARGAIN ? `Bargain? ${Math.round(-sinceSold)}% below your last sale` : null;
-  return sincePaid !== null && sincePaid >= PROFIT ? `Take profits? Up ${Math.round(sincePaid)}% since you bought` : null;
+  return sincePaid !== null && sincePaid >= PROFIT ? `Take profits? Up ${Math.round(sincePaid)}% on your average price` : null;
 }
 
 function countMonths(months: number): string {

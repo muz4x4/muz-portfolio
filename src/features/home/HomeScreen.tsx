@@ -1,8 +1,9 @@
-import { assetsNow, currentPoint, gainPercent, orderHoldings, RANGE_NAMES, splitProfit, splitWatchlist, withHeldGain, type HoldingOrder, type PortfolioSummary, type Range } from '../../domain';
+import { assetsNow, currentPoint, gainPercent, orderHoldings, RANGE_NAMES, splitProfit, splitWatchlist, summaryWithIncome, withHeldGain, type HoldingOrder, type LatestDay, type MovementKind, type PortfolioSummary, type Range } from '../../domain';
 import { Button, Icon, formatDate, formatMoney, formatMove, formatPercent, moveColour, SectionTitle, Segments } from '../../ui';
 import { HomeCashButton, HomeCashNote } from '../cash/HomeCash';
 import { OldVersion } from '../drive/OldVersion';
-import { useApp, useIsOffline, useNow, usePortfolio, useStore, useSummary, useWorkspace } from '../hooks';
+import { describeDay } from '../describeDay';
+import { useApp, useIsOffline, useLatestDay, useNow, usePortfolio, useStore, useSummary, useToday, useWorkspace } from '../hooks';
 import { MarketDropdown } from '../market/MarketDropdown';
 import { RangePicker } from '../RangePicker';
 import { go } from '../router';
@@ -28,8 +29,11 @@ const ORDERS: Record<HoldingOrder, { name: string; spoken: string }> = {
 export function HomeScreen({ openId, isChartBeside }: { openId: string | null; isChartBeside: boolean }) {
   const app = useApp();
   const range = useStore(app.range);
-  const summary = useSummary(range);
+  const stocks = useSummary(range);
   const portfolio = usePortfolio();
+  const today = useToday();
+  const day = useLatestDay();
+  const summary = summaryWithIncome(stocks, portfolio, range, range === '1D' ? day.localDate : today);
   const isHidden = useStore(app.areAmountsHidden);
   const { mode } = useWorkspace();
   const isEmpty = summary.holdings.length === 0;
@@ -51,7 +55,7 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
         <FinishSetup />
         <LikelySplits />
         <div className={styles.oldVersion}><OldVersion /></div>
-        <Hero summary={summary} range={range} isHidden={isHidden} />
+        <Hero summary={summary} day={day} range={range} isHidden={isHidden} />
         {/* The buttons under a chart beside Home change both, so there is only ever one set. */}
         {!isChartBeside && <div className={styles.ranges}><RangePicker /></div>}
       </div>
@@ -77,7 +81,7 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
               {mode === 'real' && <Button look="link" onClick={() => void app.enterDemo()}>Try the demo</Button>}
             </div>
           )}
-          {areHoldingsOpen && !isEmpty && isHeld && <p className={styles.heldNote}>Profit on units still held, since you bought</p>}
+          {areHoldingsOpen && !isEmpty && isHeld && <p className={styles.heldNote}>Profit on units still held, against your average price</p>}
           {areHoldingsOpen && orderHoldings(shares, order).map(({ instrument, value, gain }) => (
             <HoldingRow
               key={instrument.id} id={instrument.id} symbol={instrument.symbol} name={instrument.name} kind={instrument.kind}
@@ -132,7 +136,7 @@ function LikelySplits() {
   ));
 }
 
-function Hero({ summary, range, isHidden }: { summary: PortfolioSummary; range: Range; isHidden: boolean }) {
+function Hero({ summary, day, range, isHidden }: { summary: PortfolioSummary; day: LatestDay; range: Range; isHidden: boolean }) {
   const { gain, total, missingPrices, holdings } = summary;
   const app = useApp();
   const isSplitOpen = useStore(app.isProfitSplitOpen);
@@ -145,7 +149,7 @@ function Hero({ summary, range, isHidden }: { summary: PortfolioSummary; range: 
   const isOffline = useIsOffline();
   const newest = Math.max(0, ...holdings.map(({ instrument }) => market.view.quoteOf(instrument.id)?.time ?? 0));
   const isGainKnown = holdings.length > 0 && gain.missing < holdings.length;
-  const period = gain.since ? `since ${formatDate(gain.since)}` : RANGE_NAMES[range];
+  const period = gain.since ? `since ${formatDate(gain.since)}` : range === '1D' ? describeDay(day) : RANGE_NAMES[range];
 
   return (
     <section className={styles.hero}>
@@ -164,7 +168,7 @@ function Hero({ summary, range, isHidden }: { summary: PortfolioSummary; range: 
         {holdings.length > 0 && (
           <div className={styles.gain} data-direction={moveColour(isGainKnown ? gain.amount : null)}>
             {isGainKnown && <>
-              <div><span>{formatMove(gain.amount, { isHidden })}</span> <span>{formatPercent(gainPercent(gain))}</span></div>
+              <div><span>{formatMove(gain.amount, { isHidden })}</span> <span>{formatPercent(gainPercent(gain))} on shares</span></div>
               {/* Yellow on every other range, so that an older loss isn't taken for today's. */}
               <small>{range === '1D' ? period : <mark>{period}<span>, not today</span></mark>}</small>
             </>}
@@ -190,15 +194,21 @@ function Hero({ summary, range, isHidden }: { summary: PortfolioSummary; range: 
   );
 }
 
-/** Sold and still held together, whatever the range, so a loss that was sold can't drop out of sight. */
+/** Every part of the profit, whatever the range, so a loss that was sold can't drop out of sight. With cents, so it can be added up by hand. */
 function ProfitSoFar({ isHidden }: { isHidden: boolean }) {
   const portfolio = usePortfolio();
   const { market } = useWorkspace();
-  const { sold, held, total } = splitProfit(portfolio, currentPoint(portfolio, market.view, useNow(60_000)));
+  const { sold, held, dividends, other, total } = splitProfit(portfolio, currentPoint(portfolio, market.view, useNow(60_000)));
+  const has = (kind: MovementKind) => portfolio.movements.some((movement) => movement.kind === kind);
+  const parts: [string, number][] = [
+    ['Sold', sold], ['Still held', held], ...(has('dividend') ? [['Dividends', dividends] as [string, number]] : []),
+    // A trade's own fees are already in the two above.
+    ...(has('other') ? [['Other fees and interest', other] as [string, number]] : []), ['Total profit', total],
+  ];
   return (
     <button type="button" className={styles.soFar} onClick={() => go({ screen: 'graph', id: 'profit' })}>
-      {([['Sold', sold], ['Still held', held], ['Total profit', total]] as const).map(([name, amount]) => (
-        <span key={name}><small>{name}</small><b data-direction={moveColour(amount)}>{formatMove(amount, { isHidden })}</b></span>
+      {parts.map(([name, amount]) => (
+        <span key={name}><small>{name}</small><b data-direction={moveColour(amount)}>{formatMove(amount, { decimals: 2, isHidden })}</b></span>
       ))}
     </button>
   );

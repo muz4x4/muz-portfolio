@@ -147,7 +147,7 @@ function Mover({ mover, isHidden }: { mover: InsightMover; isHidden: boolean }) 
     <More title={symbol} detail={reason} end={<Moved move={mover} isHidden={isHidden} />}>
       <p><Amounts>{more}</Amounts></p>
       {profit && (
-        <p>Since you bought: <Move direction={moveColour(profit.amount)}>{formatMove(profit.amount, { isHidden })} ({formatPercent(profit.percent)})</Move></p>
+        <p>On what you still hold: <Move direction={moveColour(profit.amount)}>{formatMove(profit.amount, { isHidden })} ({formatPercent(profit.percent)})</Move></p>
       )}
       <StoryLink link={link} />
     </More>

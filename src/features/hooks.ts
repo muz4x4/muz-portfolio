@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useSyncExternalStore } from 'react';
 import {
-  localDate, summarise, summariseMoney, type MoneySummary, type Portfolio, type PortfolioSummary, type Quote, type Range,
+  latestDay, localDate, summarise, summariseMoney, type LatestDay, type MoneySummary, type Portfolio, type PortfolioSummary, type Quote, type Range,
 } from '../domain';
 import type { AppServices, IndicatorProblem, Store, Workspace } from '../services';
 import { useRoute, type Route } from './router';
@@ -64,6 +64,17 @@ export function useSummary(range: Range): PortfolioSummary {
 /** What went in, came out and was made, checked against what there is now. */
 export function useMoneySummary(): MoneySummary {
   return summariseMoney(usePortfolio(), useSummary('ALL').holdings);
+}
+
+/** The day that the change on 1D is for, from the newest price of what is held. */
+export function useLatestDay(): LatestDay {
+  const { market } = useWorkspace();
+  const { holdings } = useSummary('1D');
+  const now = useNow(60_000);
+  return latestDay(holdings.flatMap(({ instrument: { id, kind } }) => {
+    const quote = market.view.quoteOf(id);
+    return quote && quote.delivery !== 'typed' ? [{ kind, time: quote.time }] : [];
+  }), now);
 }
 
 /** Today's date on this device. */

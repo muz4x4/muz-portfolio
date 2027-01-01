@@ -8,7 +8,7 @@ export const privacy: HelpSection = {
     ['How it can be lost', 'Removing the app from your Home Screen, clearing browser data or losing the device can delete everything for good, unless you have a backup. So back up first.'],
     ['What the price companies see', 'Your internet address and the tickers you follow or search for, linked to the email you signed up with if you use a price key. Never how many you hold, what you paid or who you are from this app.'],
     ['Wrong or late prices', 'Prices can be wrong or late. The app never trades, and nothing here is financial advice.'],
-    ['What’s left out', 'Tax and debts. Dividends and fees never count in a stock’s gain. They show on Money in and out when they come from a file or you type them.'],
+    ['What’s left out', 'Tax and debts. Dividends, and fees not part of a trade, count in your total profit on Home when they come from a file or you type them. A dividend counts in its share’s profit too, when the file names a share the app knows.'],
   ],
 };
 

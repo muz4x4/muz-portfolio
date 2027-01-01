@@ -11,6 +11,24 @@ export function moneyMoved(movements: readonly Movement[], after: IsoDate | null
   return { moneyIn, moneyOut };
 }
 
+/** Profit that no trade holds: dividends, and fees and interest charged on their own. A trade's own fees are already in its total. */
+export interface Income {
+  dividends: number;
+  /** Fees, interest and corrections. Below zero when more was charged than earned. */
+  other: number;
+}
+
+/** What came in up to and including a day, or ever. `after` leaves out that day and any before it. */
+export function incomeBetween(movements: readonly Movement[], after: IsoDate | null, upTo: IsoDate | null = null): Income {
+  const income: Income = { dividends: 0, other: 0 };
+  for (const { kind, amount, date } of movements) {
+    if ((after !== null && date <= after) || (upTo !== null && date > upTo)) continue;
+    if (kind === 'dividend') income.dividends += amount;
+    if (kind === 'other') income.other += amount;
+  }
+  return income;
+}
+
 export interface Flow {
   /** The latest day in the group. */
   date: IsoDate;

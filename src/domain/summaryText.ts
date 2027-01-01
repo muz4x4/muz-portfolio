@@ -10,7 +10,8 @@ import { gainPercent } from './valuation';
  */
 export function writeSummary(portfolio: Portfolio, market: MarketView, today: IsoDate, now: Timestamp): string {
   const { holdings, stocksValue, cash, total, gain, missingPrices } = summarise(portfolio, market, '1D', today);
-  const { sold, held, total: profit } = splitProfit(portfolio, currentPoint(portfolio, market, now));
+  // Only what stocks made, as it says. Dividends stay out of a file that isn't locked.
+  const { sold, held } = splitProfit(portfolio, currentPoint(portfolio, market, now));
   // Indicators are levels, not something to follow the news of.
   const { prices: watched } = splitWatchlist(portfolio);
   const leftOut = missingPrices > 0 ? `, leaving out ${missingPrices} with no price` : '';
@@ -25,7 +26,7 @@ export function writeSummary(portfolio: Portfolio, market: MarketView, today: Is
     `Change today: ${change(gain.amount, gainPercent(gain))}${gain.missing > 0 ? `, leaving out ${gain.missing} with no earlier price` : ''}`,
     `Profit on stocks sold: ${change(sold)}`,
     `Profit on stocks still held: ${change(held)}`,
-    `Total profit: ${change(profit)}`,
+    `Total profit: ${change(sold + held)}`,
     'Dividends are not in any profit.',
     '',
     holdings.length === 0 ? 'Holdings: none' : 'Holdings, largest first:',

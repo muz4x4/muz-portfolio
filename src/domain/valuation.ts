@@ -1,7 +1,10 @@
 import { closeOn } from './dailySeries';
+import { addDays } from './dates';
 import { buildPosition, type Position } from './position';
 import { rangeStart, type Range } from './range';
 import type { DailySeries, IsoDate, Quote, Trade } from './types';
+
+const DUST = 1e-9;
 
 export interface Gain {
   /** In the home currency. */
@@ -29,6 +32,8 @@ export interface HoldingInputs {
   history: DailySeries | null;
   /** The same rate on a past date. */
   rateOn: (date: IsoDate) => number | null;
+  /** Whether a trade was made after the price's previous close. */
+  isSinceClose: (trade: Trade, quote: Quote) => boolean;
 }
 
 export interface HoldingValue {
@@ -46,14 +51,21 @@ export function valueHolding(inputs: HoldingInputs, range: Range, today: IsoDate
 }
 
 function gainOver(range: Range, inputs: HoldingInputs, position: Position, value: number, today: IsoDate): Gain | null {
-  if (range === '1D') {
-    const { quote, rate } = inputs;
-    if (position.units === 0) return makeGain(value, 0);
-    if (!quote || rate === null || quote.previousClose === null) return null;
-    return makeGain(value, position.units * quote.previousClose * rate);
-  }
+  if (range === '1D') return gainSinceClose(inputs, position, value, today);
   const start = rangeStart(range, today);
-  return start === null ? gainFromStart(inputs, value) : gainSince(start, inputs, value);
+  return start === null ? gainFromStart(inputs.trades, value) : gainSince(start, inputs, value);
+}
+
+/** What was already held counts from the previous close, and what was bought or sold since then from its own price. */
+function gainSinceClose({ trades, quote, rate, isSinceClose }: HoldingInputs, { units }: Position, value: number, today: IsoDate): Gain | null {
+  if (!quote || rate === null) {
+    // Only what was sold gets here. Without a price, a sale that may be today's can't be counted.
+    return trades.some(({ side, date }) => side === 'sell' && date >= addDays(today, -1)) ? null : makeGain(value, 0);
+  }
+  const since = trades.filter((trade) => trade.side !== 'opening' && isSinceClose(trade, quote));
+  const unitsBefore = since.reduce((sum, trade) => sum + (trade.side === 'sell' ? trade.units : -trade.units), units);
+  if (unitsBefore < DUST) return makeGain(value, 0, flowsOf(since));
+  return quote.previousClose === null ? null : makeGain(value, unitsBefore * quote.previousClose * rate, flowsOf(since));
 }
 
 /** Made or lost on the units still held, against the average paid for them. Sales are left out. */
@@ -62,7 +74,7 @@ export function heldGain({ value, position }: Pick<HoldingValue, 'value' | 'posi
 }
 
 /** Everything made or lost, on what has been sold as well as what is still held. */
-function gainFromStart({ trades }: HoldingInputs, value: number): Gain {
+export function gainFromStart(trades: readonly Trade[], value: number): Gain {
   const opening = trades.filter(({ side }) => side === 'opening').reduce((sum, { totalHome }) => sum + totalHome, 0);
   return makeGain(value, opening, flowsOf(trades));
 }

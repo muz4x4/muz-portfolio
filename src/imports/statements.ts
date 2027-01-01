@@ -1,6 +1,5 @@
-import { addDays, cashRecord, latestCash, type IsoDate, type Movement, type Portfolio, type Timestamp, type Trade } from '../domain';
+import { addDays, cashRecord, isMomentKnown, latestCash, type IsoDate, type Movement, type Portfolio, type Timestamp, type Trade } from '../domain';
 import type { FileMovement, FileTrade, StatementFile } from './importedRecords';
-import { FROM_SLIP } from './slip';
 
 /** Every statement chosen together, each counted once. */
 export interface StatementContents {
@@ -42,7 +41,7 @@ export interface StatementCash {
 export function checkStatement(portfolio: Portfolio, { closing, printedAt, printedOn }: StatementContents): StatementCash | null {
   // It is printed early in the morning, so the day before is the last one it covers in full.
   const covers = addDays(printedOn, -1);
-  const isNewer = (record: Trade | Movement) => ((record.source === 'file' && record.reference !== null) || record.id.startsWith(FROM_SLIP) ? record.enteredAt > printedAt : record.date > covers);
+  const isNewer = (record: Trade | Movement) => (isMomentKnown(record) ? record.enteredAt > printedAt : record.date > covers);
   if ((portfolio.cashFileOn ?? '') > covers || portfolio.movements.some(isNewer)) return null;
   if (portfolio.trades.some((trade) => trade.side !== 'opening' && isNewer(trade))) return null;
   const outBy = toCents(closing - cashRecord(portfolio).balance);

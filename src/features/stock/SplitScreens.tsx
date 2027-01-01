@@ -102,7 +102,7 @@ function Effect({ instrument, before, after }: { instrument: Instrument; before:
   return (
     <>
       <Card isBrand>
-        <dl className={styles.facts} style={{ margin: 0 }}>
+        <dl className={`${styles.facts} ${styles.beforeAfter}`} style={{ margin: 0 }}>
           <div><dt>Units held</dt><dd>{units(was.units)} → {units(now.units)}</dd></div>
           <div><dt>Average price paid</dt><dd><Amounts>{`${price(was)} → ${price(now)}`}</Amounts></dd></div>
           {Math.abs(was.salesProfit - now.salesProfit) >= 0.5 && (

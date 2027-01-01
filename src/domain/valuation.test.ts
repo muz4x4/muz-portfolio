@@ -10,18 +10,43 @@ function trade(side: Trade['side'], units: number, totalHome: number, date: stri
 }
 const closes = (...pairs: [string, number][]): DailySeries => ({ currency: 'USD', closes: pairs.map(([date, close]) => ({ date, close })) });
 
+const today = '2026-03-27';
 const base: HoldingInputs = {
   trades: [trade('buy', 10, 1_000, '2025-01-10')],
   quote,
   rate: usdToAud,
   history: closes(['2025-01-10', 60], ['2025-12-31', 80], ['2026-02-27', 90]),
   rateOn: () => usdToAud,
+  isSinceClose: ({ date }) => date === today,
 };
-const today = '2026-03-27';
+
 
 describe('valueHolding', () => {
   it('values units at the regular price in the home currency, never the after-hours price', () => {
     expect(valueHolding(base, '1D', today).value).toBe(1_500);
+  });
+
+  it('counts what was bought or sold that day from its own price, and the rest from the previous close', () => {
+    const day = (...trades: Trade[]) => valueHolding({ ...base, trades }, '1D', today).gain;
+    const held = trade('buy', 10, 1_000, '2025-01-10');
+    // 10 units × US$100 × 1.5 = $1,500 now, after paying $1,600 for them.
+    expect(day(trade('buy', 10, 1_600, today))).toMatchObject({ amount: -100, base: 1_600 });
+    // The 10 units held rose $75, and the 10 bought fell $100.
+    expect(day(held, trade('buy', 10, 1_600, today))?.amount).toBe(-25);
+    // Sold for $1,300 what was worth $1,425 at the previous close.
+    expect(day(held, trade('sell', 10, 1_300, today))).toMatchObject({ amount: -125, base: 1_425 });
+    expect(day(held, trade('sell', 4, 520, today))?.amount).toBe(6 * 7.5 + 520 - 4 * 142.5);
+    // Bought and sold on one day needs no previous close.
+    const both = [trade('buy', 10, 1_000, today), trade('sell', 10, 1_200, today, 1)];
+    expect(valueHolding({ ...base, trades: both, quote: { ...quote, previousClose: null } }, '1D', today).gain).toMatchObject({ amount: 200, base: 1_000 });
+    // A position entered today was held before, so it has no price of its own.
+    expect(day(trade('opening', 10, 1_000, today))?.amount).toBe(75);
+  });
+
+  it('says a sale that day is missing when there is no price, and leaves older ones at nothing', () => {
+    const sold = (date: string) => valueHolding({ ...base, quote: undefined, trades: [...base.trades, trade('sell', 10, 1_300, date)] }, '1D', today).gain;
+    expect(sold(today)).toBeNull();
+    expect(sold('2026-01-10')).toMatchObject({ amount: 0, base: 0 });
   });
 
   it('takes the day gain from the previous close at the current exchange rate', () => {

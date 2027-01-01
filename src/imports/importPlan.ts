@@ -1,5 +1,5 @@
 import {
-  cashRecord, checkTrades, dropUnused, isCashWorkedOut, latestCash, setCash, type Instrument, type IsoDate, type Movement, type Portfolio, type Timestamp, type Trade,
+  cashRecord, checkTrades, dropUnused, FROM_SLIP, isCashWorkedOut, latestCash, setCash, type Instrument, type IsoDate, type Movement, type Portfolio, type Timestamp, type Trade,
 } from '../domain';
 import type { ImportContents } from './importContents';
 import type { FileMovement, FileTrade } from './importedRecords';
@@ -7,7 +7,6 @@ import { isYahoos, type ImportQuestion, type Merged } from './importMatching';
 import { mergeMovements } from './mergeMovements';
 import { mergeSlips } from './mergeSlips';
 import { mergeTrades } from './mergeTrades';
-import { FROM_SLIP } from './slip';
 import { checkStatement, IMPORTED_CASH, toCents, type StatementCash } from './statements';
 
 export interface ImportChoices {
