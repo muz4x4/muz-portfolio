@@ -40,7 +40,7 @@ export function marketLabel({ isOpen, day, extended }: MarketStatus, now: Timest
   if (isOpen) return { state: 'open', words: `US Open until ${formatTime(day.closes)}` };
   if (extended?.session === 'pre-market') return { state: 'pre-market', words: `US Early trading until ${formatTime(extended.ends)}` };
   // Where a narrow phone can't fit it on one line, it breaks after `US Closed.`
-  if (extended) return { state: 'after-hours', words: `US Closed. ${`After hours trading until ${formatTime(extended.ends)}`.replaceAll(' ', JOINED)}` };
+  if (extended) return { state: 'after-hours', words: `US Closed. ${`After hours until ${formatTime(extended.ends)}`.replaceAll(' ', JOINED)}` };
   if (['today', 'tonight'].includes(dayInWords(day.opens, now))) return { state: 'soon', words: `US Opening ${formatTime(day.opens)}` };
   return { state: 'closed', words: `US Closed until ${weekday(day.opens, 'short')}${JOINED}${formatTime(day.opens)}` };
 }

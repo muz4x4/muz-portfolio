@@ -1,7 +1,7 @@
 # Changes
 
 ## 0.39.3
-- **The US market label on Home now says what’s happening and until when,** with no dot: “US Open until 7:00 am” in green, “US Closed. After hours trading until 11:00 am” in red on white, “US Opening 12:30 am” in grey, “US Early trading until 12:30 am” in white, and “US Closed until Tue 12:30 am” in pale red at weekends and holidays.
+- **The US market label on Home now says what’s happening and until when,** with no dot: “US Open until 7:00 am” in green, “US Closed. After hours until 11:00 am” in red on white, “US Opening 12:30 am” in grey, “US Early trading until 12:30 am” in white, and “US Closed until Tue 12:30 am” in pale red at weekends and holidays.
 
 ## 0.39.2
 - **Early and after-hours prices are now a thinner, fainter line** on a stock’s 1D graph, so the main session stands out.

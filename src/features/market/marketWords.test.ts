@@ -33,18 +33,18 @@ it.each([
 it.each([
   ['2027-01-04T17:40:00Z', 'open', 'US Open until 7:00 am'],
   // Tuesday morning: just closed, the last minute of after-hours trading, nothing until early trading at 7 pm, and the last minute of that.
-  ['2027-01-04T21:00:00Z', 'after-hours', 'US Closed. After hours trading until 11:00 am'], ['2027-01-05T00:59:00Z', 'after-hours', 'US Closed. After hours trading until 11:00 am'],
+  ['2027-01-04T21:00:00Z', 'after-hours', 'US Closed. After hours until 11:00 am'], ['2027-01-05T00:59:00Z', 'after-hours', 'US Closed. After hours until 11:00 am'],
   ['2027-01-05T01:00:00Z', 'soon', 'US Opening 12:30 am'], ['2027-01-05T08:59:00Z', 'soon', 'US Opening 12:30 am'],
   ['2027-01-05T09:00:00Z', 'pre-market', 'US Early trading until 12:30 am'], ['2027-01-05T14:29:00Z', 'pre-market', 'US Early trading until 12:30 am'],
   ['2027-01-05T14:30:00Z', 'open', 'US Open until 7:00 am'],
   // The day after Thanksgiving closes early, and so does its after-hours trading.
   ['2027-11-26T17:30:00Z', 'open', 'US Open until 4:00 am'],
-  ['2027-11-26T21:59:00Z', 'after-hours', 'US Closed. After hours trading until 8:00 am'], ['2027-11-26T22:00:00Z', 'closed', 'US Closed until Tue 12:30 am'],
+  ['2027-11-26T21:59:00Z', 'after-hours', 'US Closed. After hours until 8:00 am'], ['2027-11-26T22:00:00Z', 'closed', 'US Closed until Tue 12:30 am'],
   // Once US clocks have changed.
   ['2027-03-15T03:00:00Z', 'soon', 'US Opening 11:30 pm'],
   // New Year's night, Saturday either side of the end of Friday's after-hours trading, and the Monday night of a holiday.
   ['2027-01-01T12:31:00Z', 'closed', 'US Closed until Tue 12:30 am'],
-  ['2027-01-09T00:59:00Z', 'after-hours', 'US Closed. After hours trading until 11:00 am'], ['2027-01-09T01:00:00Z', 'closed', 'US Closed until Tue 12:30 am'],
+  ['2027-01-09T00:59:00Z', 'after-hours', 'US Closed. After hours until 11:00 am'], ['2027-01-09T01:00:00Z', 'closed', 'US Closed until Tue 12:30 am'],
   ['2027-01-18T09:00:00Z', 'closed', 'US Closed until Wed 12:30 am'],
 ])('labels it for Brisbane at %s: %s, %s', (iso, state, words) => {
   const now = Date.parse(iso);

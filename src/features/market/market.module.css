@@ -6,8 +6,7 @@
 .market > button [data-state='soon'] { color: #c9ccd6; }
 /* Red has to be pale to be read on the box's blue. On white it can be a real red. */
 .market > button [data-state='closed'] { color: #ffb3ad; }
-/* The longest label: a little smaller on a phone, so that it stays on one line. */
-.market > button [data-state='after-hours'] { font-size: clamp(12px, 3.35vw, 14px); text-align: left; padding: 1px 7px; border-radius: 6px; background: #fff; color: #c8102e; }
+.market > button [data-state='after-hours'] { text-align: left; padding: 1px 7px; border-radius: 6px; background: #fff; color: #c8102e; }
 .market > button svg { rotate: 90deg; }
 .market > button[aria-expanded='true'] svg { rotate: -90deg; }
 .market p { font-size: 14px; line-height: 1.35; }
