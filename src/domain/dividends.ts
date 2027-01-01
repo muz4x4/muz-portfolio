@@ -36,7 +36,7 @@ export function withDividend<T extends Gain | null>(gain: T, dividends = 0): T {
 
 /** A gain on stocks over a range, with every dividend and other fee of the same days, so that it agrees with the profit graph. */
 export function withIncome(gain: TotalGain, { movements }: Pick<Portfolio, 'movements'>, range: Range, today: IsoDate): TotalGain {
-  const { dividends, other } = incomeBetween(movements, startOf(range, today), today);
+  const { dividends, other } = incomeBetween(movements, startOf(range, today), range === '1D' ? today : null);
   return { ...gain, amount: gain.amount + dividends + other };
 }
 

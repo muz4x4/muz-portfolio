@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useSyncExternalStore } from 'react';
 import {
   latestDay, localDate, summarise, summariseMoney, type LatestDay, type MoneySummary, type Portfolio, type PortfolioSummary, type Quote, type Range,
+  rangeDay,
 } from '../domain';
 import type { AppServices, IndicatorProblem, Store, Workspace } from '../services';
 import { useRoute, type Route } from './router';
@@ -58,7 +59,7 @@ export function useSummary(range: Range): PortfolioSummary {
   const portfolio = usePortfolio();
   const { market } = useWorkspace();
   useMarketVersion();
-  return summarise(portfolio, market.view, range, useToday());
+  return summarise(portfolio, market.view, range, useRangeDay(range));
 }
 
 /** What went in, came out and was made, checked against what there is now. */
@@ -80,6 +81,11 @@ export function useLatestDay(): LatestDay {
 /** Today's date on this device. */
 export function useToday(): string {
   return localDate(useNow(60_000));
+}
+
+/** The day a range counts back from. */
+export function useRangeDay(range: Range): string {
+  return rangeDay(range, useNow(60_000));
 }
 
 /** The time now, updated every `gap` milliseconds. */
