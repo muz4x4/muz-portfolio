@@ -32,16 +32,18 @@ export function timeLeft(until: Timestamp, now: Timestamp): string {
   return [hours > 0 && `${hours} h`, minutes % 60 > 0 && `${minutes % 60} min`].filter(Boolean).join(' ').replaceAll(' ', JOINED);
 }
 
-/** How the small label on Home puts it: trading now, opening later today or tonight, or neither. */
-export type MarketLight = 'trading' | 'later' | 'closed';
+/** What the small label on Home says, which also picks its colour. `soon` is later today or tonight. */
+type MarketState = 'open' | 'pre-market' | 'after-hours' | 'soon' | 'closed';
 
-export function marketLight({ isOpen, day }: MarketStatus, now: Timestamp): MarketLight {
-  if (isOpen) return 'trading';
-  return ['today', 'tonight'].includes(dayInWords(day.opens, now)) ? 'later' : 'closed';
+/** The small label on Home, in the owner's own words (2 January 2027). */
+export function marketLabel({ isOpen, day, extended }: MarketStatus, now: Timestamp): { state: MarketState; words: string } {
+  if (isOpen) return { state: 'open', words: `US Open until ${formatTime(day.closes)}` };
+  if (extended?.session === 'pre-market') return { state: 'pre-market', words: `US Early trading until ${formatTime(extended.ends)}` };
+  // Where a narrow phone can't fit it on one line, it breaks after `US Closed.`
+  if (extended) return { state: 'after-hours', words: `US Closed. ${`After hours until ${formatTime(extended.ends)}`.replaceAll(' ', JOINED)}` };
+  if (['today', 'tonight'].includes(dayInWords(day.opens, now))) return { state: 'soon', words: `US Opening ${formatTime(day.opens)}` };
+  return { state: 'closed', words: `US Closed until ${weekday(day.opens, 'short')}${JOINED}${formatTime(day.opens)}` };
 }
-
-/** Open means an ordinary day or night, even before it opens (owner, 2 January 2027). */
-export const LIGHT_WORDS: Record<MarketLight, string> = { trading: 'US Open', later: 'US Open', closed: 'US Closed' };
 
 /** The state of the market in two lines. */
 export function marketInWords({ isOpen, day, closedFor }: MarketStatus, now: Timestamp): { title: string; detail: string; early: string | null } {
