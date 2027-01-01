@@ -1,23 +1,29 @@
-import { useState } from 'react';
-import { buildPosition, inTradeOrder, isLeftOver, recordOf, splitsOf, tradesOf, type Instrument, type StockSplit, type Trade } from '../../domain';
+import { useState, type ReactNode } from 'react';
+import { buildPosition, dividendsOf, inTradeOrder, isLeftOver, recordOf, splitsOf, tradesOf, type Instrument, type IsoDate, type Movement, type StockSplit, type Trade } from '../../domain';
 import {
   Actions, Amounts, Button, Card, formatDate, formatMoney, formatMove, formatPercent, formatUnits, Icon, MASK, Message, Move, moveColour, Note, ScreenHeader, SectionTitle,
 } from '../../ui';
+import type { TransactionKind } from '../../storage';
 import { describeSplit } from '../describeSplit';
 import { useApp, usePortfolio, useQuote, useStore, useWorkspace } from '../hooks';
 import { go, goBack } from '../router';
 import { showPrice } from '../showPrice';
 import { tradePrice } from '../tradePrice';
 import { PositionFacts, SoldFacts } from './StockScreen';
+import chartStyles from '../charts/charts.module.css';
 import styles from './stock.module.css';
 
+/** The switches above the list. Splits have none, because they explain the units in all the rest. */
+const SWITCHES: { kind: TransactionKind; text: string }[] = [{ kind: 'buy', text: 'Buys' }, { kind: 'sell', text: 'Sells' }, { kind: 'dividend', text: 'Dividends' }];
 const SIDE_NAMES = { buy: 'Buy', sell: 'Sell', opening: 'Held' };
 
-/** Every trade in one stock, newest first, with the profit or loss on each. */
+/** Every trade in one stock, newest first, with the profit or loss on each, and its dividends among them. */
 export function TradesScreen({ instrument }: { instrument: Instrument }) {
   const portfolio = usePortfolio();
   const { market } = useWorkspace();
-  const isHidden = useStore(useApp().areAmountsHidden);
+  const app = useApp();
+  const isHidden = useStore(app.areAmountsHidden);
+  const hidden = useStore(app.hiddenTransactions);
   const quote = useQuote(instrument.id);
   const rate = market.view.rateOf(instrument.currency);
   const priceNow = quote && rate !== null ? quote.price * rate : null;
@@ -31,25 +37,41 @@ export function TradesScreen({ instrument }: { instrument: Instrument }) {
   const typed = trades.filter(({ source }) => source === 'typed');
   const [chosen, setChosen] = useState<readonly string[] | null>(null);
   const choose = (id: string) => setChosen((ids) => (ids?.includes(id) ? ids.filter((other) => other !== id) : [...(ids ?? []), id]));
+  const dividends = dividendsOf(portfolio, instrument.id);
+  const dividendTotal = dividends.reduce((total, { amount }) => total + amount, 0);
+  // Oldest first. A split counts from the start of its day, so it comes before that day's trades.
+  const rows: { date: IsoDate; kind?: TransactionKind; row: ReactNode }[] = [
+    ...splits.map((split) => ({ date: split.date, row: splitRow(split) })),
+    ...trades.flatMap((trade, index) => (isLeftOver(trade) ? [] : [{
+      date: trade.date,
+      kind: trade.side === 'sell' ? 'sell' as const : 'buy' as const,
+      row: <TradeRow
+        key={trade.id} trade={trade} asMade={asMade.get(trade.id) ?? trade} instrument={instrument} priceNow={priceNow} isHidden={isHidden}
+        isChosen={chosen?.includes(trade.id)} onChoose={chosen === null ? undefined : () => choose(trade.id)}
+        unitsLeft={position.unitsLeft.get(trade.id) ?? 0} averageBefore={buildPosition(trades.slice(0, index)).averageHome}
+      />,
+    }])),
+    ...dividends.map((dividend) => ({ date: dividend.date, kind: 'dividend' as const, row: <DividendRow key={dividend.id} dividend={dividend} isHidden={isHidden} isDisabled={chosen !== null} /> })),
+  ].sort((a, b) => a.date.localeCompare(b.date));
+  // Choosing what to delete shows everything, so nothing chosen can be out of sight.
+  const shown = chosen === null ? rows.filter(({ kind }) => !kind || !hidden.includes(kind)) : rows;
   const heldProfit = priceNow === null ? null : position.units * priceNow - position.costHome;
 
   return (
     <>
       <ScreenHeader
-        title={`${instrument.symbol} buys and sells`} onBack={goBack}
+        title={`${instrument.symbol} transactions`} onBack={goBack}
         subtitle={`${instrument.name}${!quote ? '' : `, now ${showPrice(instrument, quote.price)}`}`}
       />
       {position.units > 0 ? <PositionFacts instrument={instrument} /> : <SoldFacts id={instrument.id} />}
       <SectionTitle title="Transactions" note="Newest first" />
-      {trades.flatMap((trade, index) => [
-        // A split counts from the start of its day, so it comes before that day's trades.
-        ...splits.filter(({ date }) => date <= trade.date && date > (trades[index - 1]?.date ?? '')).map(splitRow),
-        isLeftOver(trade) ? null : <TradeRow
-          key={trade.id} trade={trade} asMade={asMade.get(trade.id) ?? trade} instrument={instrument} priceNow={priceNow} isHidden={isHidden}
-          isChosen={chosen?.includes(trade.id)} onChoose={chosen === null ? undefined : () => choose(trade.id)}
-          unitsLeft={position.unitsLeft.get(trade.id) ?? 0} averageBefore={buildPosition(trades.slice(0, index)).averageHome}
-        />,
-      ]).concat(splits.filter(({ date }) => date > (trades.at(-1)?.date ?? '')).map(splitRow)).reverse()}
+      {chosen === null && (
+        <div className={styles.switches}><div className={chartStyles.options} role="group" aria-label="Shown in this list">
+          {SWITCHES.map(({ kind, text }) => <button key={kind} type="button" aria-pressed={!hidden.includes(kind)} onClick={() => app.toggleTransactions(kind)}>{text}</button>)}
+        </div></div>
+      )}
+      {shown.map(({ row }) => row).reverse()}
+      {shown.length === 0 && <Note>Nothing to show. Turn on more of the buttons above.</Note>}
       {typed.length > 1 && (chosen === null
         ? <Actions><Button look="link" onClick={() => setChosen([])}>Select several to delete</Button></Actions>
         : <DeleteChosen ids={chosen} hasBrokerTrades={typed.length < trades.length} onDone={() => setChosen(null)} />)}
@@ -61,6 +83,7 @@ export function TradesScreen({ instrument }: { instrument: Instrument }) {
           <dd><Move direction={moveColour(heldProfit)}>{heldProfit === null ? '–' : formatMove(heldProfit, { isHidden })}</Move></dd>
           <dt>Profit on sales</dt>
           <dd><Move direction={moveColour(position.salesProfit)}>{formatMove(position.salesProfit, { isHidden })}</Move></dd>
+          {dividends.length > 0 && <><dt>Dividends</dt><dd><Move direction={moveColour(dividendTotal)}>{formatMove(dividendTotal, { isHidden })}</Move></dd></>}
         </dl>
       </Card>
       <Note>A sale takes the same share from each earlier buy, so the buys add up to the profit still held. Tap a transaction to see all of it.</Note>
@@ -104,6 +127,18 @@ function SplitRow({ split, isRecorded }: { split: StockSplit; /** Whether the br
     <button type="button" className={styles.trade} onClick={() => go({ screen: 'split', id: split.id })}>
       <span><span className={styles.side} data-side="split">Split</span><b>{describeSplit(split)}</b></span>
       <span><span className={styles.muted}>{formatDate(split.date)}{isRecorded && ', with your broker’s sale and new buy'}</span></span>
+    </button>
+  );
+}
+
+function DividendRow({ dividend, isHidden, isDisabled }: { dividend: Movement; isHidden: boolean; isDisabled: boolean }) {
+  return (
+    <button type="button" className={styles.trade} disabled={isDisabled} onClick={() => go({ screen: 'edit-movement', id: dividend.id })}>
+      <span>
+        <span className={styles.side} data-side="dividend">Dividend</span>
+        <b>{formatDate(dividend.date)}</b>
+        <strong>{formatMove(dividend.amount, { decimals: 2, isHidden })}</strong>
+      </span>
     </button>
   );
 }

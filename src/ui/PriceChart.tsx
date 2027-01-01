@@ -19,6 +19,20 @@ export type { ChartFlow, ChartLine, ChartPoint, PriceChartProps } from './priceC
 const SOLID = { width: 3, line: 'ff', fill: '4d' } as const;
 const FAINT = { width: 2, line: '8c', fill: '1f' } as const;
 const AREA = { hasVolumes: { top: 0.13, bottom: 0.26 }, plain: { top: 0.13, bottom: 0.13 }, /* Room for the amounts beyond the high and low. */ hasFlows: { top: 0.2, bottom: 0.2 } };
+/** In pixels: two lines of words, then the label of the highest price. */
+const TALL_FLOWS = 64;
+/** How near a finger must be to a line for its words to show. */
+const REACH = 12;
+
+/**
+ * Flows with a second line of words need more room above the prices, so that the highest price's label fits under them,
+ * and none below as they are all money in. That room is the same on any screen, so its share depends on the height.
+ */
+function marginsFor({ volumes, flowsFor }: PriceChartProps, height: number) {
+  const margins = volumes && volumes.length > 0 ? AREA.hasVolumes : flowsFor ? AREA.hasFlows : AREA.plain;
+  if (!flowsFor?.(Infinity).some(({ under }) => under)) return margins;
+  return { top: Math.min(Math.max(TALL_FLOWS / Math.max(height, 1), AREA.plain.top), 0.4), bottom: volumes && volumes.length > 0 ? margins.bottom : AREA.plain.bottom };
+}
 
 /**
  * A chart of prices over time: a filled line, bright vertical time lines, and labels on the
@@ -34,7 +48,7 @@ export default function PriceChart(props: PriceChartProps) {
   const isZoomed = useRef(false);
   const shownView = useRef('');
   const [layout, setLayout] = useState<Layout>(EMPTY_LAYOUT);
-  const [inspected, setInspected] = useState<string | null>(null);
+  const [inspected, setInspected] = useState<{ text: string; x: number } | null>(null);
   const latest = useRef(props);
 
   useEffect(() => {
@@ -58,7 +72,10 @@ export default function PriceChart(props: PriceChartProps) {
       frameRequest = requestAnimationFrame(() => setLayout(measure(api, series.current, latest.current)));
     };
     // The library's own size event leaves out a change of height alone. Its observer was set up first, so it has resized by then.
-    const resizes = new ResizeObserver(place);
+    const resizes = new ResizeObserver(() => {
+      api.applyOptions({ rightPriceScale: { scaleMargins: marginsFor(latest.current, api.paneSize().height) } });
+      place();
+    });
     resizes.observe(holder.current);
     api.timeScale().subscribeSizeChange(place);
     api.timeScale().subscribeVisibleLogicalRangeChange((shown) => {
@@ -66,7 +83,7 @@ export default function PriceChart(props: PriceChartProps) {
       isZoomed.current = shown !== null && shown.to - shown.from < count - 2;
       place();
     });
-    api.subscribeCrosshairMove(({ time, seriesData }) => {
+    api.subscribeCrosshairMove(({ time, seriesData, point: finger }) => {
       const valueOf = (line: ISeriesApi<'Area'>) => {
         const data = seriesData.get(line);
         return data && 'value' in data ? data : undefined;
@@ -75,7 +92,7 @@ export default function PriceChart(props: PriceChartProps) {
       if (time === undefined || !point) return setInspected(null);
       const { step: size, formatPrice: priceText, formatChange } = latest.current;
       const change = formatChange?.(point.value);
-      setInspected(`${momentLabel(time, size)}, ${priceText(point.value)}${change ? `, ${change} from start` : ''}`);
+      setInspected({ text: `${momentLabel(time, size)}, ${priceText(point.value)}${change ? `, ${change} from start` : ''}`, x: finger?.x ?? -REACH });
     });
     return () => {
       cancelAnimationFrame(frameRequest);
@@ -155,7 +172,7 @@ export default function PriceChart(props: PriceChartProps) {
     }
     api.applyOptions({
       grid: { vertLines: { visible: hasTimeLines } },
-      rightPriceScale: { scaleMargins: volumeSeries.current ? AREA.hasVolumes : flowsFor ? AREA.hasFlows : AREA.plain },
+      rightPriceScale: { scaleMargins: marginsFor(latest.current, api.paneSize().height) },
     });
     if (!wasZoomed) {
       isZoomed.current = false;
@@ -166,17 +183,21 @@ export default function PriceChart(props: PriceChartProps) {
     return () => cancelAnimationFrame(place);
   }, [lines, reference, referenceName, step, shade, view, volumes, flowsFor, isStepped, dots, hasExtremes, hasTimeLines]);
 
+  const touched = inspected && layout.flows
+    .filter(({ x, detail }) => detail && Math.abs(x - inspected.x) <= REACH)
+    .sort((a, b) => Math.abs(a.x - inspected.x) - Math.abs(b.x - inspected.x))[0];
+
   return (
     <div className={styles.frame} role="img" aria-label={label}>
       {layout.shade && <div className={styles.session} style={layout.shade} />}
       <div ref={holder} className={styles.canvas} />
-      {layout.flows.map(({ id, x, isIn, text, isOnLeft }) => (
-        <div key={id} className={styles.flow} data-direction={isIn ? 'in' : 'out'} data-side={isOnLeft ? 'left' : 'right'} style={{ left: x }}>{text && <span>{text}</span>}</div>
+      {layout.flows.map(({ id, x, isIn, text, under, isOnLeft }) => (
+        <div key={id} className={styles.flow} data-direction={isIn ? 'in' : 'out'} data-side={isOnLeft ? 'left' : 'right'} style={{ left: x }}>{text && <span>{text}{under && <small>{under}</small>}</span>}</div>
       ))}
       {!inspected && layout.high && <Mark position={layout.high} arrow="down" text={`High ${formatPrice(layout.high.price)}`} />}
       {!inspected && layout.low && <Mark position={layout.low} arrow="up" text={`Low ${formatPrice(layout.low.price)}`} />}
       {layout.reference && <div className={styles.reference} style={{ left: layout.reference.left, top: layout.reference.top }}><Amounts>{layout.reference.text}</Amounts>{layout.reference.beyond && <Icon name={layout.reference.beyond} size={13} weight={3.5} />}</div>}
-      {inspected && <div className={styles.inspect}><Amounts>{inspected}</Amounts></div>}
+      {inspected && <div className={styles.inspect}><Amounts>{inspected.text}</Amounts>{touched?.detail && <small>{touched.detail}</small>}</div>}
     </div>
   );
 }

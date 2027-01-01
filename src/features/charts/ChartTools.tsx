@@ -6,6 +6,7 @@ import styles from './charts.module.css';
 
 const NAMES: Record<keyof ChartOptions, string> = {
   flows: 'Cash in and out',
+  dividends: 'Dividends',
   volumes: 'Volume',
   extremes: 'High and low',
   reference: 'Dashed line',

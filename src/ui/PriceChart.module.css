@@ -15,3 +15,7 @@
 .flow[data-direction='in'] span { top: 0; }
 .flow[data-direction='out'] span { bottom: 0; }
 .flow[data-side='left'] span { left: auto; right: 3px; }
+/* Two lines, such as an amount and its date. */
+.flow small { display: block; font-size: 12px; font-weight: 400; line-height: 16px; color: var(--ink); }
+.flow span:has(small) { line-height: 18px; }
+.inspect small { display: block; font-size: 14px; }

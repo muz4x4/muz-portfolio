@@ -37,6 +37,7 @@ export const graphs: HelpSection = {
         <li>Reset puts everything back.</li>
       </ol>
     )],
+    ['Dividends', 'A green upright line on a stock’s graph marks each dividend, with its amount in Australian dollars and the date. Press and hold on a line for the exact amount. When there’s no room for every amount, the lines stay. Turn them off with Show or hide, Dividends. They show on 5D and longer, because the app knows the day a dividend arrived but not the time. The app finds them by the stock’s name in your broker’s file, so one you typed isn’t shown.'],
     ['The dashed line', 'Its name and price are on the graph beside it: yesterday’s close, your average price, or where the graph starts. If it’s too far away to fit, only its name and price show, at the top or bottom, with an arrow pointing towards it.'],
     ['Ticker display', (
       <Illustrated name="ticker" label="Bitcoin filling the screen">

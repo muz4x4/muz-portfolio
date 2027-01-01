@@ -13,7 +13,8 @@ const SOLD = { company: 17, boughtDaysAgo: 240, soldDaysAgo: 60, units: 8 };
 /** The last payment comes out of the sale. */
 const PAYMENTS = { daysAgo: [132, 102, 72, 42, 12], amount: 600 };
 export const DEMO_CASH_GOALS: CashGoals = { percent: 8, monthlyOut: PAYMENTS.amount, months: 3 };
-const DIVIDENDS = [{ daysAgo: 200, amount: 24 }, { daysAgo: 75, amount: 26 }];
+/** From the stock that was partly sold and the one sold completely, so that one list has everything. */
+const DIVIDENDS = [{ company: SALE.company, daysAgo: 200, amount: 24 }, { company: SALE.company, daysAgo: 110, amount: 26.5 }, { company: SALE.company, daysAgo: 20, amount: 28 }, { company: SOLD.company, daysAgo: 75, amount: 14 }];
 const FINAL_CASH = 2_500;
 const FILE_DAYS_AGO = 3;
 /** Small enough that everything together is still under $50,000. */
@@ -62,7 +63,7 @@ export async function createDemoPortfolio(market: ProviderSet, now: Timestamp): 
   }
 
   // As if a broker's files had been loaded, so the demo's cash works itself out.
-  portfolio = { ...portfolio, trades, movements: demoMovements(trades, today), cashFileOn: addDays(today, -FILE_DAYS_AGO) };
+  portfolio = { ...portfolio, trades, movements: demoMovements(trades, today), brokerNames: demoBrokerNames(), cashFileOn: addDays(today, -FILE_DAYS_AGO) };
   portfolio = { ...portfolio, ...demoAssets(today) };
   const watched = [
     createCoin('BTC', 'Bitcoin', 'USD'),
@@ -75,6 +76,11 @@ export async function createDemoPortfolio(market: ProviderSet, now: Timestamp): 
     createIndicator('DEMOVIX', 'Demo volatility index'),
   ];
   return watched.reduce(addToWatchlist, portfolio);
+}
+
+/** As in a broker's file, where a dividend names its stock in words. */
+function demoBrokerNames(): Portfolio['brokerNames'] {
+  return Object.fromEntries(DIVIDENDS.map(({ company }) => demoInstrument(company)).map(({ id, name }) => [name, id]));
 }
 
 function demoAssets(today: IsoDate): Pick<Portfolio, 'assets' | 'valuations'> {
@@ -111,7 +117,7 @@ function demoMovements(trades: Trade[], today: IsoDate): Movement[] {
     .reduce((total, trade) => total + trade.totalHome, 0);
   add('money-in', latestBuys + 5, Math.ceil(latestCost / 1_000) * 1_000, 'Added to invest');
   PAYMENTS.daysAgo.forEach((daysAgo) => add('money-out', daysAgo, -PAYMENTS.amount, 'Pension payment'));
-  DIVIDENDS.forEach(({ daysAgo, amount }) => add('dividend', daysAgo, amount, 'Demo dividend'));
+  DIVIDENDS.forEach(({ company, daysAgo, amount }) => add('dividend', daysAgo, amount, `${demoInstrument(company).name} DIVIDEND`));
   // The first payment in is whatever makes the rest add up.
   add('money-in', Math.max(...BUYS) + 5, FINAL_CASH - cashRecord({ movements, trades }).balance, 'Moved from another fund');
   return movements;

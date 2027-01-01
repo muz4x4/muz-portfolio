@@ -24,6 +24,8 @@ export interface DeviceSettings {
   showStockProfit: boolean;
   /** Lists on Home that the user has folded away. */
   foldedLists: readonly HomeList[];
+  /** What the user has switched off in a stock's list of transactions. Missing before 0.43.0. */
+  hiddenTransactions: readonly TransactionKind[];
   /** Whether Home's shares show the price on the top line. Only read, for a choice made before 0.40.0. */
   showPriceFirst: boolean;
   /** What each of Home's shares shows. Missing before 0.40.0. */
@@ -98,6 +100,9 @@ export interface DriveRecord {
 }
 
 /** The lists on Home that start open and can be folded away. */
+/** What a stock's list of transactions can leave out. A position entered as already held counts as a buy. */
+export type TransactionKind = 'buy' | 'sell' | 'dividend';
+
 export type HomeList = 'holdings' | 'watching' | 'assets' | 'indicators';
 
 export interface SettingsStore {

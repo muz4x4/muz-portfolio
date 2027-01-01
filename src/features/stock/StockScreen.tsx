@@ -65,7 +65,7 @@ export function StockScreen({ instrument, isBeside }: { instrument: Instrument; 
       </div>
       {position.units > 0 ? <PositionFacts instrument={instrument} /> : <SoldFacts id={id} />}
       <div className={styles.actions}><Actions>
-        {hasTrades && <Button look="plain" onClick={() => go({ screen: 'trades', id })}>My buys and sells</Button>}
+        {hasTrades && <Button look="plain" onClick={() => go({ screen: 'trades', id })}>{kind === 'stock' ? 'My buys, sells and dividends' : 'My buys and sells'}</Button>}
         {isInHome && source && <Button look="plain" onClick={() => go({ screen: 'stock', id: source.id })}>Open {source.symbol} in {currencySymbol(source.currency)}</Button>}
         {(instrument.priceSource === 'typed' || !quote || quote.delivery === 'typed') && kind !== 'currency' && !isInHome && !isLevel && (
           <Button look="link" onClick={() => go({ screen: 'typed-price', id })}>Type a price myself</Button>
