@@ -1,4 +1,4 @@
-import { assetsNow, currentPoint, gainPercent, orderHoldings, RANGE_NAMES, splitProfit, splitWatchlist, type HoldingOrder, type PortfolioSummary, type Range } from '../../domain';
+import { assetsNow, currentPoint, gainPercent, orderHoldings, RANGE_NAMES, splitProfit, splitWatchlist, withHeldGain, type HoldingOrder, type PortfolioSummary, type Range } from '../../domain';
 import { Button, Icon, formatDate, formatMoney, formatMove, formatPercent, moveColour, SectionTitle, Segments } from '../../ui';
 import { HomeCashButton, HomeCashNote } from '../cash/HomeCash';
 import { OldVersion } from '../drive/OldVersion';
@@ -16,7 +16,7 @@ import { NoLongerHeld } from './NoLongerHeld';
 import { OverdueBar, StatusBar } from './StatusBar';
 import { WatchRow } from './WatchRow';
 
-const LINES = [{ value: 'value', text: 'Value' }, { value: 'price', text: 'Price' }] as const;
+const VIEWS = [{ value: 'value', text: 'Value' }, { value: 'price', text: 'Price' }, { value: 'held', text: 'Held' }] as const;
 
 const ORDERS: Record<HoldingOrder, { name: string; spoken: string }> = {
   value: { name: 'Value', spoken: 'largest value first' },
@@ -34,7 +34,9 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
   const { mode } = useWorkspace();
   const isEmpty = summary.holdings.length === 0;
   const folded = useStore(app.foldedLists);
-  const isPriceFirst = useStore(app.isPriceFirst);
+  const view = useStore(app.holdingView);
+  const isHeld = view === 'held';
+  const shares = isHeld ? withHeldGain(summary.holdings) : summary.holdings;
   const order = useStore(app.holdingOrder);
   const areHoldingsOpen = !folded.includes('holdings');
   const { prices: watched, indicators } = splitWatchlist(portfolio);
@@ -59,10 +61,10 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
             <header className={styles.columns}>
               <FoldHeading isOpen={areHoldingsOpen} onToggle={() => app.toggleList('holdings')}>{areHoldingsOpen ? 'Shares' : `Shares (${summary.holdings.length})`}</FoldHeading>
               {areHoldingsOpen ? <>
-                <div className={styles.topLine}><Segments label="Top line" options={LINES} value={isPriceFirst ? 'price' : 'value'} onChange={(line) => app.setPriceFirst(line === 'price')} /></div>
-                {/* Profit is over the range chosen above, so the button names it. */}
+                <div className={styles.shows}><Segments label="Shares show" options={VIEWS} value={view} onChange={app.setHoldingView} /></div>
+                {/* Profit is over the range chosen above, so the button names it, except on Held, which has no range. */}
                 <button type="button" className={styles.order} aria-label={`Order: ${ORDERS[order].spoken}. Change`} onClick={app.changeHoldingOrder}>
-                  {ORDERS[order].name}{order === 'profit' && ` ${range}`}<Icon name="next" size={14} weight={2.6} />
+                  {ORDERS[order].name}{order === 'profit' && !isHeld && ` ${range}`}<Icon name="next" size={14} weight={2.6} />
                 </button>
               </> : <b>{formatMoney(summary.stocksValue, { isHidden })}</b>}
             </header>
@@ -75,7 +77,8 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
               {mode === 'real' && <Button look="link" onClick={() => void app.enterDemo()}>Try the demo</Button>}
             </div>
           )}
-          {areHoldingsOpen && orderHoldings(summary.holdings, order).map(({ instrument, value, gain }) => (
+          {areHoldingsOpen && !isEmpty && isHeld && <p className={styles.heldNote}>Profit on units still held, since you bought</p>}
+          {areHoldingsOpen && orderHoldings(shares, order).map(({ instrument, value, gain }) => (
             <HoldingRow
               key={instrument.id} id={instrument.id} symbol={instrument.symbol} name={instrument.name} kind={instrument.kind}
               currency={instrument.currency}
@@ -84,7 +87,7 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
               gain={gain ? formatMove(gain.amount, { isHidden }) : 'No history yet'}
               direction={moveColour(gain?.amount ?? null)}
               isOpen={instrument.id === openId}
-              isPriceFirst={isPriceFirst}
+              isPriceFirst={view === 'price'}
             />
           ))}
         </section>

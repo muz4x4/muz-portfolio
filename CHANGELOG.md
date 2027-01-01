@@ -1,5 +1,10 @@
 # Changes
 
+## 0.40.0
+- **See the profit on only what you still hold.** In Shares, tap Held beside Value and Price. Each share then shows its profit since you bought, without what you’ve sold, whatever time you choose above. The app remembers your choice.
+- **Total profit on a stock’s own screen now counts the shares you’ve sold,** so it matches the Shares list on Home when ALL is chosen. Before, it covered only the shares you still hold. If you’ve sold some, the blue box now shows Still held, Sold and Total profit.
+- **It also shows how much came from the exchange rate.** For shares priced in another currency, a line under the profit splits what you still hold into price, and exchange rate and fees. It updates as the rate does.
+
 ## 0.39.3
 - **The US market label on Home now says what’s happening and until when,** with no dot: “US Open until 7:00 am” in green, “US Closed. After hours until 11:00 am” in red on white, “US Opening 12:30 am” in grey, “US Early trading until 12:30 am” in white, and “US Closed until Tue 12:30 am” in pale red at weekends and holidays.
 

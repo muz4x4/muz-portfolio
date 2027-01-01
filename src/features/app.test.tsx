@@ -181,6 +181,33 @@ it('opens a stock no longer held from Home, with how it turned out', async () =>
   for (const name of ['My buys and sells', 'Analyse', 'Ticker display']) expect(screen.getByRole('button', { name })).toBeTruthy();
 });
 
+it('gives a partly sold stock the same total profit as its row on Home', async () => {
+  const user = userEvent.setup();
+  const portfolio = services.workspace.get().portfolio.get().portfolio;
+  const sold = portfolio.trades.find(({ side, instrumentId }) => side === 'sell' && positionOf(portfolio, instrumentId).units > 0);
+  const instrument = sold && portfolio.instruments[sold.instrumentId];
+  if (!instrument) throw new Error('The demo needs a stock that was partly sold');
+  await open({ screen: 'home' });
+  await user.click(screen.getByRole('button', { name: 'ALL' }));
+  const onHome = screen.getByRole('button', { name: new RegExp(`^${instrument.symbol}\\D`) }).lastElementChild?.textContent ?? '';
+  cleanup();
+  await open({ screen: 'stock', id: instrument.id });
+  const fact = (name: string) => screen.getByText(name, { selector: 'dt' }).nextElementSibling?.textContent ?? '';
+  const dollars = (text: string) => Number((/[+−-]?\$[\d,]+/.exec(text)?.[0] ?? '').replace('−', '-').replace(/[$,+]/g, ''));
+  const [percent] = /^[^%]+%/.exec(onHome) ?? [];
+  expect(fact('Total profit')).toBe(`${onHome.slice(percent?.length)} (${percent})`);
+  expect(dollars(fact('Sold'))).not.toBe(0);
+  expect(Math.abs(dollars(fact('Still held')) + dollars(fact('Sold')) - dollars(fact('Total profit')))).toBeLessThanOrEqual(1);
+  const parts = () => [...(screen.getByText(/rice .*exchange rate and fees/).textContent ?? '').matchAll(/[+−-]?\$[\d,]+/g)].map(([part]) => dollars(part));
+  const [price = NaN, exchange = NaN] = parts();
+  expect(Math.abs(price + exchange - dollars(fact('Still held')))).toBeLessThanOrEqual(1);
+  // Nothing sold, so there is only one profit.
+  cleanup();
+  await open({ screen: 'stock', id: 'stock:DEMO1' });
+  expect(screen.queryByText('Still held')).toBeNull();
+  expect(fact('Total profit')).toMatch(/%/);
+});
+
 it('folds the profit split away, and remembers when it is opened', async () => {
   const user = userEvent.setup();
   await open({ screen: 'home' });
@@ -204,6 +231,30 @@ it('swaps the value and the price of each share, and remembers it', async () => 
   expect(lines()[3]).toMatch(/^\$[\d.,]+, /);
   await user.click(screen.getByRole('button', { name: 'Value' }));
   expect(lines()[2]).toMatch(/^\$/);
+});
+
+it('shows the profit on only what is still held, whatever the range, and remembers it', async () => {
+  const user = userEvent.setup();
+  const made = () => screen.getByRole('button', { name: /^DEMO4\D/ }).lastElementChild?.textContent ?? '';
+  await open({ screen: 'home' });
+  await user.click(screen.getByRole('button', { name: 'ALL' }));
+  const all = made();
+  await user.click(screen.getByRole('button', { name: 'Held' }));
+  cleanup();
+  await open({ screen: 'home' });
+  const held = made();
+  expect(held).not.toBe(all);
+  await user.click(screen.getByRole('button', { name: '1D' }));
+  expect(made()).toBe(held);
+  expect(screen.getByText('Profit on units still held, since you bought')).toBeTruthy();
+  cleanup();
+  await open({ screen: 'stock', id: 'stock:DEMO4' });
+  const [percent = ''] = /^[^%]+%/.exec(held) ?? [];
+  expect(screen.getByText('Still held', { selector: 'dt' }).nextElementSibling?.textContent).toBe(`${held.slice(percent.length)} (${percent})`);
+  cleanup();
+  await open({ screen: 'home' });
+  await user.click(screen.getByRole('button', { name: 'Value' }));
+  expect(made()).not.toBe(held);
 });
 
 it('puts the shares in order of value, profit or ticker, and remembers it', async () => {

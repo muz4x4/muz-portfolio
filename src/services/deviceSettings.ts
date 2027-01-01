@@ -1,4 +1,4 @@
-import { nextHoldingOrder, readHoldingOrder, type HoldingOrder, type Range, type TickerPeriod } from '../domain';
+import { nextHoldingOrder, readHoldingOrder, readHoldingView, type HoldingOrder, type HoldingView, type Range, type TickerPeriod } from '../domain';
 import type { HomeList, SettingsStore } from '../storage';
 import { createStore, type Store, type WritableStore } from './store';
 
@@ -23,9 +23,9 @@ export interface DeviceSettings {
   /** The lists on Home that are folded away. */
   foldedLists: Store<readonly HomeList[]>;
   toggleList(list: HomeList): void;
-  /** Whether Home's shares show the price on the top line, with the value under it. */
-  isPriceFirst: Store<boolean>;
-  setPriceFirst(isPriceFirst: boolean): void;
+  /** What each of Home's shares shows. */
+  holdingView: Store<HoldingView>;
+  setHoldingView(view: HoldingView): void;
   /** The order of Home's shares. */
   holdingOrder: Store<HoldingOrder>;
   changeHoldingOrder(): void;
@@ -56,7 +56,7 @@ export async function openDeviceSettings(settings: SettingsStore, onUnsaved: () 
   let signInPutOffAt = (await settings.get('signInPutOffAt')) ?? 0;
   const isProfitSplitOpen = createStore((await settings.get('showProfitSplit')) ?? false);
   const foldedLists = createStore((await settings.get('foldedLists')) ?? []);
-  const isPriceFirst = createStore((await settings.get('showPriceFirst')) ?? false);
+  const holdingView = createStore(readHoldingView(await settings.get('holdingView'), await settings.get('showPriceFirst')));
   const holdingOrder = createStore(readHoldingOrder(await settings.get('holdingOrder')));
   const saveHoldingOrder = remember(holdingOrder, (order) => settings.set('holdingOrder', order), onUnsaved);
   const declinedSplits = createStore((await settings.get('declinedSplits')) ?? []);
@@ -107,8 +107,8 @@ export async function openDeviceSettings(settings: SettingsStore, onUnsaved: () 
       const folded = foldedLists.get();
       foldLists(folded.includes(list) ? folded.filter((other) => other !== list) : [...folded, list]);
     },
-    isPriceFirst,
-    setPriceFirst: remember(isPriceFirst, (isFirst) => settings.set('showPriceFirst', isFirst), onUnsaved),
+    holdingView,
+    setHoldingView: remember(holdingView, (view) => settings.set('holdingView', view), onUnsaved),
     holdingOrder,
     changeHoldingOrder: () => saveHoldingOrder(nextHoldingOrder(holdingOrder.get())),
     toggleAmounts() {

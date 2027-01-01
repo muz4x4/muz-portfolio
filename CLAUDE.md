@@ -56,7 +56,8 @@ Agreed with the owner on 27 December 2026. Sections below describe the whole app
 32. **0.37.0:** what each loaded statement changed (owner, 1 January 2027; `docs/loading-files.md`).
 33. **0.38.0:** a message when something holds up an update, and the Cash and shares amount on every device (owner, 1 January 2027; `docs/backup-and-sync.md`).
 34. **0.39.0:** when the US market opens and closes, and key dates from Insights (owner, 1 January 2027; `docs/screens.md`).
-35. **Later:** pairs trading.
+35. **0.40.0:** profit on only what is still held, in Shares and on a stock's own screen, and how much came from the exchange rate (owner, 2 January 2027; `docs/screens.md`).
+36. **Later:** pairs trading.
 
 ## 2. Screens
 **Read [docs/screens.md](docs/screens.md) before changing a screen.** It holds every design decision and why. The ones that apply everywhere:

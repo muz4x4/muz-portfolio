@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DailySeries, Quote, Trade } from './types';
-import { sumGains, valueHolding, type Gain, type HoldingInputs } from './valuation';
+import { gainPercent, heldGain, sumGains, valueHolding, type Gain, type HoldingInputs } from './valuation';
 
 const quote: Quote = { price: 100, time: 0, previousClose: 95, delivery: 'live', extended: { price: 500, time: 1, session: 'after-hours' } };
 const usdToAud = 1.5;
@@ -69,6 +69,19 @@ describe('valueHolding', () => {
     // Half was sold for 200 less than it cost, and the other half is worth 250 more than it cost.
     const sold = { ...base, trades: [...base.trades, trade('sell', 5, 300, '2026-03-10')] };
     expect(valueHolding(sold, 'ALL', today).gain).toMatchObject({ amount: 750 + 300 - 1_000, base: 1_000 });
+  });
+
+  it('gives the profit on what is still held without the sales, which with them makes ALL', () => {
+    const sold = { ...base, trades: [...base.trades, trade('sell', 4, 700, '2026-01-10')] };
+    for (const range of ['1D', 'ALL'] as const) {
+      const holding = valueHolding(sold, range, today);
+      const held = heldGain(holding);
+      expect(held).toMatchObject({ amount: 300, base: 600, since: null });
+      expect(held && gainPercent(held)).toBe(50);
+    }
+    const all = valueHolding(sold, 'ALL', today);
+    expect(300 + all.position.salesProfit).toBe(all.gain?.amount);
+    expect(heldGain(valueHolding({ ...sold, rate: null }, 'ALL', today))).toBeNull();
   });
 
   it('gives ALL the same answer as a range that every trade falls in', () => {

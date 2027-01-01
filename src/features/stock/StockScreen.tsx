@@ -1,12 +1,13 @@
 import {
-  averagePaidIn, HOME_CURRENCY, isIndicator, isStockInHome, listSold, nameOf, positionOf, pricedFrom, priceSince, removeFromWatchlist, sessionAt, type Instrument, type Quote,
+  averagePaidIn, brokerCheck, buildPosition, gainPercent, heldGain, HOME_CURRENCY, isIndicator, isStockInHome, listSold, nameOf, positionOf, pricedFrom, priceSince, removeFromWatchlist, sessionAt, tradesOf,
+  valueInstrument, type Holding, type Instrument, type Quote,
 } from '../../domain';
 import {
   Actions, Amounts, Button, Card, formatDate, formatMoney, formatMove, formatPercent, formatPrice, formatUnits, Icon, IconButton, MASK, Move, moveColour, ScreenHeader,
 } from '../../ui';
 import { currencyName, currencySymbol } from '../currencySymbol';
 import { PROBLEM_WORDS } from '../indicators/problemWords';
-import { useApp, useIndicatorProblem, useNow, usePortfolio, useQuote, useStore, useSummary, useWorkspace } from '../hooks';
+import { useApp, useIndicatorProblem, useMarketVersion, useNow, usePortfolio, useQuote, useStore, useSummary, useToday, useWorkspace } from '../hooks';
 import { StockInsightsButton } from '../insights/StockInsights';
 import { RangePicker } from '../RangePicker';
 import { goBack, go, goInstead } from '../router';
@@ -116,17 +117,22 @@ export function PositionFacts({ instrument }: { instrument: Instrument }) {
   const portfolio = usePortfolio();
   const { market } = useWorkspace();
   const isHidden = useStore(useApp().areAmountsHidden);
-  const quote = useQuote(instrument.id);
-  const position = positionOf(portfolio, instrument.id);
-  const { units, costHome, averageHome } = position;
+  // Draws this again with each new price or exchange rate, which `market.view` then gives.
+  useMarketVersion();
+  const today = useToday();
+  const trades = tradesOf(portfolio, instrument.id);
+  const position = buildPosition(trades);
+  const { units, averageHome, salesProfit } = position;
   const averagePaid = averagePaidIn(instrument.currency, position);
   const averageInHome = averageHome === null ? null : formatPrice(averageHome, currencySymbol(HOME_CURRENCY));
-  const rate = market.view.rateOf(instrument.currency);
-  const value = quote && rate !== null ? units * quote.price * rate : null;
-  const profit = value === null ? null : value - costHome;
+  // The same sum as this stock's row on Home with ALL chosen, so the two always agree.
+  const holding = { instrument, ...valueInstrument(instrument, trades, market.view, 'ALL', today) };
+  const { value, gain } = holding;
+  const hasSold = trades.some(({ side }) => side === 'sell');
+  const held = heldGain(holding);
   return (
     <Card isBrand>
-      <dl className={styles.facts} style={{ margin: 0 }}>
+      <dl className={styles.facts} data-has-sold={hasSold || undefined} style={{ margin: 0 }}>
         <div>
           <dt>Average price paid</dt>
           <dd>{averagePaid === null ? (averageInHome ?? '–') : <Amounts>{showPrice(instrument, averagePaid)}</Amounts>}</dd>
@@ -134,14 +140,36 @@ export function PositionFacts({ instrument }: { instrument: Instrument }) {
         </div>
         <div><dt>Total value</dt><dd>{value === null ? 'No price yet' : formatMoney(value, { isHidden })}</dd></div>
         <div><dt>Units held</dt><dd>{isHidden ? MASK : formatUnits(units)}</dd></div>
-        <div>
-          <dt>Total profit</dt>
-          <dd data-direction={moveColour(profit)}>
-            {profit === null ? '–' : `${formatMove(profit, { isHidden })} (${formatPercent(costHome > 0 ? (profit / costHome) * 100 : null)})`}
-          </dd>
-        </div>
+        {hasSold && <>
+          <ProfitFact name="Still held" amount={held?.amount ?? null} percent={held && gainPercent(held)} isHidden={isHidden} />
+          <ProfitFact name="Sold" amount={salesProfit} isHidden={isHidden} />
+        </>}
+        <ProfitFact name="Total profit" amount={gain?.amount ?? null} percent={gain && gainPercent(gain)} isHidden={isHidden} />
       </dl>
+      {instrument.currency !== HOME_CURRENCY && <HeldParts holding={holding} hasSold={hasSold} />}
     </Card>
+  );
+}
+
+/** How much of the profit still held came from the price, and how much from the exchange rate. The same split as IG check. */
+function HeldParts({ holding, hasSold }: { holding: Holding; hasSold: boolean }) {
+  const { market } = useWorkspace();
+  const isHidden = useStore(useApp().areAmountsHidden);
+  const { profit, difference, leftOut } = brokerCheck([holding], market.view);
+  // Without the price paid in the stock's own currency there is nothing to split.
+  if (leftOut.length > 0) return null;
+  return <p className={styles.parts}>{hasSold ? 'Still held: price' : 'Price'} {formatMove(profit, { isHidden })}, exchange rate and fees {formatMove(difference, { isHidden })}</p>;
+}
+
+function ProfitFact({ name, amount, percent, isHidden }: { name: string; amount: number | null; /** Left out where there is none to give. */ percent?: number | null; isHidden: boolean }) {
+  return (
+    <div>
+      <dt>{name}</dt>
+      <dd data-direction={moveColour(amount)}>
+        {amount === null ? '–' : formatMove(amount, { isHidden })}
+        {amount !== null && percent != null && <> <small>({formatPercent(percent)})</small></>}
+      </dd>
+    </div>
   );
 }
 
