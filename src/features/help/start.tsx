@@ -115,6 +115,13 @@ export const findingYourWay: HelpSection = {
         </ol>
       </Illustrated>
     )],
+    ['When the US market is open', (
+      <>
+        <p>The line under your total says whether the US market is open, when it opens and closes in your own time, and why it’s closed, such as a holiday. A green dot means it’s open. In Australia it opens late at night, so the line names the night and the day it ends.</p>
+        <p>Tap it for the hours before and after the main session, the next holidays and early closes, and the day your hours move because US clocks change. This works offline.</p>
+        <p>Key dates come from Insights, if you use it: interest rate decisions, inflation figures and your companies’ profit reports, about a month ahead. Once a week, it also reads the New York Stock Exchange’s own page. If that shows a closure the app didn’t expect, such as a day of mourning, the line warns you and links to the page. Claude can be wrong, so check it.</p>
+      </>
+    )],
     ['Further down Home', (
       <Illustrated name="home-lists" label="Assets, a stock no longer held, and the watchlist">
         <p>Under your shares are your assets, the stocks you’ve sold, and the prices you’re only watching. What you’re watching never counts in a total. Tap a heading to fold a list away.</p>

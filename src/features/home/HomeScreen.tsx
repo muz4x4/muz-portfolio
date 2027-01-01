@@ -3,6 +3,7 @@ import { Button, Icon, formatDate, formatMoney, formatMove, formatPercent, moveC
 import { HomeCashButton, HomeCashNote } from '../cash/HomeCash';
 import { OldVersion } from '../drive/OldVersion';
 import { useApp, useIsOffline, useNow, usePortfolio, useStore, useSummary, useWorkspace } from '../hooks';
+import { MarketLine } from '../market/MarketLine';
 import { RangePicker } from '../RangePicker';
 import { go } from '../router';
 import { describeSplit } from '../describeSplit';
@@ -49,6 +50,7 @@ export function HomeScreen({ openId, isChartBeside }: { openId: string | null; i
         <LikelySplits />
         <div className={styles.oldVersion}><OldVersion /></div>
         <Hero summary={summary} range={range} isHidden={isHidden} />
+        <MarketLine />
         {/* The buttons under a chart beside Home change both, so there is only ever one set. */}
         {!isChartBeside && <div className={styles.ranges}><RangePicker /></div>}
       </div>

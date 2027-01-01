@@ -1,0 +1,13 @@
+.line { width: calc(100% - 24px); min-height: 52px; margin: 8px 12px 0; padding: 7px 14px; border-radius: 18px; background: var(--card); display: flex; align-items: center; gap: 10px; text-align: left; }
+.line i { flex: none; width: 10px; height: 10px; border-radius: 5px; background: var(--muted); }
+.line i[data-open='true'] { background: var(--up); }
+.line span { flex: 1; min-width: 0; }
+.line b { display: block; font-size: 15px; line-height: 1.25; }
+.line small { display: block; font-size: 13px; line-height: 1.3; color: var(--muted); }
+.line svg { flex: none; color: var(--muted); }
+.line .warning, .warning { color: var(--warn); }
+
+.times { margin: 8px 0 10px; display: grid; gap: 6px; }
+.times div { display: flex; justify-content: space-between; gap: 12px; }
+.times dt { color: var(--muted); }
+.times dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }

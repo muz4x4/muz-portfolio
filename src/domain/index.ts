@@ -26,6 +26,7 @@ export type { InsightLink } from './writtenValues';
 export * from './instrument';
 export * from './knownIndicators';
 export * from './knownInstruments';
+export * from './marketCalendar';
 export * from './marketHours';
 export * from './moneySummary';
 export * from './movementEntry';

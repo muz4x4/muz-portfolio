@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { TrendChanges, TrendsView } from '../../domain';
+import { addDays, exchangeDate, isWeekend, type TrendChanges, type TrendsView } from '../../domain';
 import { usePortfolio, useSummary } from '../hooks';
 
 const REASONS = ['Likely a run of made-up profit reports', 'Likely a made-up new product', 'No clear reason found'];
@@ -8,6 +8,12 @@ const changesFor = (index: number): TrendChanges => {
   const step = index % 5;
   return { month: 3.1 - step * 2.4, quarter: 12.4 - step * 6.3, half: 18.2 - step * 7.1, year: step === 3 ? null : 31.5 - step * 9.2 };
 };
+
+function weekdayAfter(time: number, days: number): string {
+  let date = addDays(exchangeDate(time), days);
+  while (isWeekend(date)) date = addDays(date, 1);
+  return date;
+}
 
 /** Made-up trends on what the demo holds. */
 export function useDemoTrends(): TrendsView {
@@ -26,6 +32,12 @@ export function useDemoTrends(): TrendsView {
         { title: 'Tech and AI', direction: 'up', more: 'Made-up spending on computers is still growing.', wrongIf: 'A big made-up buyer cuts its spending.', link: null },
         { title: 'Crypto', direction: 'down', more: 'Made-up money has been leaving it for three months.', wrongIf: 'It climbs back over its made-up yearly average.', link: null },
       ],
+      dates: [
+        { date: weekdayAfter(writtenAt, 5), time: '14:00', kind: 'economy', title: 'Made-up interest rate decision', more: 'It says why the date matters to you.', link: null },
+        { date: weekdayAfter(writtenAt, 20), time: null, kind: 'shares', title: `${symbols[0] ?? 'DEMO1'} reports its profit, after the close`, more: 'It says why the date matters to you.', link: null },
+        { date: weekdayAfter(writtenAt, 27), time: '08:30', kind: 'economy', title: 'Made-up inflation figures', more: 'It says why the date matters to you.', link: null },
+      ],
+      isCalendarChecked: true,
       signs: [
         { title: 'Global money supply (M2)', reading: 'helping', more: 'A made-up figure rose 5% in a year.', against: 'There is no official figure, and a falling US dollar raises it by itself.', link: null },
         { title: 'US presidential cycle', reading: 'neutral', more: 'Made-up year three.', against: 'It rests on about 24 cycles, which is few.', link: null },
@@ -35,7 +47,7 @@ export function useDemoTrends(): TrendsView {
       }],
       checks: [{ title: 'Made-up shipping would recover', since: '2026-06-06', yardstick: 'DEMO8', result: 'wrong', more: 'It fell further behind the market.' }],
     };
-    return { newest, month: newest, shares: shares.map((share) => ({ ...share, note: { ...share.note, writtenAt } })) };
+    return { newest, month: newest, ahead: { dates: newest.dates, writtenAt }, calendarCheckedAt: writtenAt, shares: shares.map((share) => ({ ...share, note: { ...share.note, writtenAt } })) };
   });
   return trends;
 }

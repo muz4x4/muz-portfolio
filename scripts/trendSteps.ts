@@ -1,10 +1,11 @@
+import { specialDays } from '../src/domain/marketCalendar.ts';
 import type { TrendsKind } from '../src/domain/trends.ts';
 
 /**
  * What an assistant is told to do when Trends are due. It is printed only then, so on other days it costs
  * nothing, and a better version reaches everyone's task without new words to paste.
  */
-export function trendSteps(kind: TrendsKind, lastMonth: string | null): string {
+export function trendSteps(kind: TrendsKind, lastMonth: string | null, now = Date.now()): string {
   const isMonth = kind === 'month';
   return `${isMonth ? 'The longer look is due: Trends over the past 6 to 12 months.' : 'Trends are due: what changed this week, and how it fits the past one to three months.'} Do these steps, and keep them as short and cheap as they allow.
 
@@ -15,12 +16,13 @@ ${isMonth && lastMonth ? `   After --ideas, give the "yardstick" and day of each
 ` : ''}   It prints how far everything has moved, and the shares to look up.
 C. Find out why. Send searches together, and pages together. For each share to look up, do one web search on why it has risen or fallen over the past ${isMonth ? 'three to six months' : 'one to three months'}, with the month and year in the search, then open the one page most likely to say why. Ask it only for its date and the reason. One search and page can cover several that moved for the same reason, such as coins. ${isMonth
     ? 'For everything else, use at most 9 searches and open at most 8 pages. One search is for the newest global M2 figure, and each idea needs a page you have opened.'
-    : 'For the topics, use at most 3 searches and open at most 3 pages, each from the past two weeks.'} Choose news agencies, the companies’ own results and official figures before stock-tip blogs and coin news sites. Never open a browser or an app. Search shows only titles, and a title isn't proof, so link only to a page you opened that says it. For figures the app's code printed as the Federal Reserve's, you can link to https://fred.stlouisfed.org. If a page won't open, try one other at most. Use null for a link you don't have. News finds a neat reason for every move, and it is often wrong. So say "likely", not "because", and write "No clear reason found" when that is the truth.
+    : 'For the topics, use at most 3 searches and open at most 3 pages, each from the past two weeks.'} For "dates", open https://www.nyse.com/trade/hours-calendars and ask it for every closure and early close in the next month. Then use at most 3 more searches and open at most 3 more pages, for the next Federal Reserve decision, the next US inflation (CPI) and jobs figures, and the next profit reports of what I hold. Choose news agencies, the companies’ own results and official figures before stock-tip blogs and coin news sites. Never open a browser or an app. Search shows only titles, and a title isn't proof, so link only to a page you opened that says it. For figures the app's code printed as the Federal Reserve's, you can link to https://fred.stlouisfed.org. If a page won't open, try one other at most. Use null for a link you don't have, except where step D asks for one. News finds a neat reason for every move, and it is often wrong. So say "likely", not "because", and write "No clear reason found" when that is the truth.
 D. Save only the words as a JSON file, outside the app's code, in this layout:
 
 ${isMonth ? MONTH_LAYOUT : WEEK_LAYOUT}
 
-   "topics" are the US and world economy, then tech and AI, then crypto. "direction" is up, down or mixed${isMonth ? ', over 6 to 12 months' : ''}. "wrongIf" is one thing that could be seen in the coming months and would prove it wrong, with a figure or a date. "notes" has one for each share to look up, and no others.${isMonth ? monthRules(lastMonth !== null) : ''}
+   "topics" are the US and world economy, then tech and AI, then crypto. "direction" is up, down or mixed${isMonth ? ', over 6 to 12 months' : ''}. "wrongIf" is one thing that could be seen in the coming months and would prove it wrong, with a figure or a date. "notes" has one for each share to look up, and no others.
+   "dates" are up to 12 dates in the next month, soonest first: Federal Reserve decisions, inflation and jobs figures ("economy"), and profit reports or other big days for what I hold ("shares"). Put only dates that a page you opened gives, and never work one out from last year's. "date" and "time" are New York's, just as the source gives them, because the app changes them to my time. Use null for "time" when only the day is known, and say in "title" if it's before the open or after the close. "hours" is for a US stock market closure or early close that the app doesn't expect. It expects these in the next month: ${usualDays(now)}. Add one only if the exchange's page, or its own announcement, gives a day that isn't in that list, and link to that page. Never add an expected one. "calendarChecked" is true only if you opened the exchange's page and it gave its dates. With no dates at all, give an empty list.${isMonth ? monthRules(lastMonth !== null) : ''}
    Copy figures from what was printed. A title or reason is at most 150 characters, and anything else at most ${isMonth ? '500' : '350'}. Write short, plain Australian English. Don't cheer me on: where most of what I hold depends on the same trend, say so. Never write my units, or what anything of mine is worth or has made. Never tell me to buy or sell.
    In the same command, run "node scripts/check-trends.ts" with the path of your words and then /tmp/trends.json. It prints a row as JSON, with version, key and contents. If it says something is wrong, fix that.
 E. In the sheet "Insights", put the row under its three headings, each value exactly as printed, as plain text. If there are fewer than 6 rows whose key starts with "trends-", use the next empty row. If there are 6, write over the oldest of those 6. Change nothing else. Read it back and check that every value is the same as what was printed.`;
@@ -29,17 +31,30 @@ E. In the sheet "Insights", put the row under its three headings, each value exa
 const WEEK_LAYOUT = `{
   "summary": "One to three sentences: what changed this week, and whether it fits the longer trend.",
   "topics": [{ "title": "US and world economy", "direction": "mixed", "more": "Two or three sentences.", "wrongIf": "One sentence.", "link": { "title": "Who published it", "url": "https://…" } }],
+  "dates": [{ "date": "2099-01-28", "time": "14:00", "kind": "economy", "title": "US Federal Reserve decides on interest rates", "more": "One sentence on why it matters to what I hold.", "link": { "title": "Who published it", "url": "https://…" } }],
+  "calendarChecked": true,
   "notes": [{ "symbol": "DEMO1", "reason": "The likely reason in a few words", "more": "One or two sentences.", "link": { "title": "Who published it", "url": "https://…" } }]
 }`;
 
 const MONTH_LAYOUT = `{
   "summary": "Two or three sentences: the main trends of the past 6 to 12 months, and what has changed since the last longer look, if there was one.",
   "topics": [{ "title": "US and world economy", "direction": "mixed", "more": "Two to four sentences.", "wrongIf": "One sentence.", "link": { "title": "Who published it", "url": "https://…" } }],
+  "dates": [{ "date": "2099-01-28", "time": "14:00", "kind": "economy", "title": "US Federal Reserve decides on interest rates", "more": "One sentence on why it matters to what I hold.", "link": { "title": "Who published it", "url": "https://…" } }],
+  "calendarChecked": true,
   "notes": [{ "symbol": "DEMO1", "reason": "The likely reason in a few words", "more": "One or two sentences.", "link": { "title": "Who published it", "url": "https://…" } }],
   "signs": [{ "title": "Global money supply (M2)", "reading": "neutral", "more": "One to three sentences, with the figure and its date.", "against": "Why some experts give it little weight.", "link": { "title": "Who published it", "url": "https://…" } }],
   "ideas": [{ "title": "A trend to look into", "evidence": "What has happened so far.", "against": "The case against it.", "priced": "How much is probably in the price already.", "watchFor": "What would show it is growing or fading.", "yardstick": "XLU", "link": { "title": "Who published it", "url": "https://…" } }],
   "checks": [{ "title": "What was said", "since": "2027-01-02", "yardstick": "XLU", "more": "One or two sentences on how it went." }]
 }`;
+
+/** Claude looks this far ahead (owner, 1 January 2027), and a few days more, so the next look comes before it runs out. */
+const AHEAD = 38 * 86_400_000;
+
+/** What the app already expects, so that only a difference needs writing down. */
+function usualDays(now: number): string {
+  const days = specialDays(now, 12).filter(({ date }) => Date.parse(date) < now + AHEAD).map(({ date, name, closes }) => `${date} ${closes === null ? 'closed' : 'closes at 13:00'} (${name})`);
+  return days.length > 0 ? days.join(', ') : 'none';
+}
 
 /** Checked against their sources on 31 December 2026. The averages by year are worked out from the index's closes, 1928 to 2025. */
 const monthRules = (hasLast: boolean) => `

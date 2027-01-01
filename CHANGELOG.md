@@ -1,5 +1,10 @@
 # Changes
 
+## 0.39.0
+- **See when the US market opens and closes, in your own time.** A line under your total says whether it’s open, such as “US market opens tonight”, with the hours and how long to go. When it’s closed, it says why, such as New Year’s Day or the weekend. It works offline, and the holidays never run out.
+- **Tap it for more:** early and after-hours trading, the next holidays and early closes, and the day your hours move because US clocks change.
+- **Insights now brings key dates for the month ahead,** such as interest rate decisions, inflation figures and your companies’ profit reports. Once a week it also reads the New York Stock Exchange’s own page, and warns you about a closure the app didn’t expect, with a link. Your task in Claude needs no change if it already writes Trends.
+
 ## 0.38.3
 - **Setup now asks for the indicators key too,** from Financial Modeling Prep, after the other two. Skip it if you don’t follow indicators. Before, it was only under the gear, in Price keys.
 

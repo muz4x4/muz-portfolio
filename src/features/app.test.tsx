@@ -49,6 +49,7 @@ describe('every screen opens', () => {
     [{ screen: 'add-movement' }, /Amount/],
     [{ screen: 'load-files' }, /Load files/],
     [{ screen: 'changes' }, /just as the broker gave it/],
+    [{ screen: 'us-market' }, /Holidays and early closes/],
     [{ screen: 'indicators' }, /Add an indicator/],
     [{ screen: 'watchlist' }, /Add a price to follow/],
     [{ screen: 'backup' }, /Back up/],
@@ -287,7 +288,7 @@ it('opens the graphs of the portfolio, the assets and both, and those of profit 
 });
 
 it('has a way back on every screen but Home', async () => {
-  for (const name of ['trade', 'cash', 'money', 'add-movement', 'load-files', 'watchlist', 'indicators', 'backup', 'restore', 'settings', 'keys', 'help', 'drive', 'statement-inbox', 'loaded-statements', 'assistant-summary', 'insights', 'trends', 'risk', 'insights-setup', 'insights-guide', 'ig-check', 'changes', 'assets', 'add-asset'] as const) {
+  for (const name of ['trade', 'cash', 'money', 'add-movement', 'load-files', 'watchlist', 'us-market', 'indicators', 'backup', 'restore', 'settings', 'keys', 'help', 'drive', 'statement-inbox', 'loaded-statements', 'assistant-summary', 'insights', 'trends', 'risk', 'insights-setup', 'insights-guide', 'ig-check', 'changes', 'assets', 'add-asset'] as const) {
     await open({ screen: name });
     expect(screen.getByRole('button', { name: 'Back' }), name).toBeTruthy();
     cleanup();
@@ -373,6 +374,13 @@ it('asks on Home about a split that the old prices point to, until told it never
 });
 
 describe('Home', () => {
+  it('opens the US market’s hours and key dates from its line', async () => {
+    await open({ screen: 'home' });
+    await userEvent.click(screen.getByRole('button', { name: /^US (market|closed)/ }));
+    expect(await screen.findByText('Made-up interest rate decision')).toBeTruthy();
+    expect(screen.getByText('Main session')).toBeTruthy();
+  });
+
   it('hides every amount with one tap, and shows them again', async () => {
     const user = userEvent.setup();
     /** The watchlist's prices are public, so they always show. */

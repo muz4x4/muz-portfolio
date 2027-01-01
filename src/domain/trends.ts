@@ -63,6 +63,19 @@ export interface TrendCheck {
   more: string;
 }
 
+/** Something ahead that could move the market or what is held. */
+export interface KeyDate {
+  /** In New York, as its time is, so the app works out the user's own. */
+  date: IsoDate;
+  /** Such as `08:30`, or null when only the day is known. */
+  time: string | null;
+  /** `hours` is a closure or change in trading hours that isn't on the usual calendar. `shares` is about something held. */
+  kind: 'hours' | 'economy' | 'shares';
+  title: string;
+  more: string;
+  link: InsightLink | null;
+}
+
 export interface Trends {
   kind: TrendsKind;
   writtenAt: Timestamp;
@@ -71,6 +84,10 @@ export interface Trends {
   topics: TrendTopic[];
   /** Everything held. A week's look explains only those that moved most. */
   shares: { symbol: string; changes: TrendChanges; note: TrendNote | null }[];
+  /** What is ahead. Empty in those written before 0.39.0. */
+  dates: KeyDate[];
+  /** Whether the assistant read the exchange's own page, and put any day the app doesn't expect in `dates`. */
+  isCalendarChecked: boolean;
   /** These three come only with the longer look. */
   signs: TrendSign[];
   ideas: TrendIdea[];
@@ -90,6 +107,10 @@ export interface TrendsView {
   /** The last longer look, unless its row has been written over. */
   month: Trends | null;
   shares: TrendShare[];
+  /** The newest list of what is ahead, and when it was written. Null if none of them has one. */
+  ahead: { dates: KeyDate[]; writtenAt: Timestamp } | null;
+  /** When the exchange's own page was last read. */
+  calendarCheckedAt: Timestamp | null;
 }
 
 const VERSION = '1';
@@ -140,8 +161,11 @@ export function trendsView(rows: readonly InsightsRow[]): TrendsView | null {
   const all = rows.map(openTrendsRow);
   const [newest] = all;
   if (!newest) return null;
+  const withDates = all.find(({ dates }) => dates.length > 0);
   return {
     newest,
+    ahead: withDates ? { dates: withDates.dates, writtenAt: withDates.writtenAt } : null,
+    calendarCheckedAt: all.find(({ isCalendarChecked }) => isCalendarChecked)?.writtenAt ?? null,
     month: all.find(({ kind }) => kind === 'month') ?? null,
     shares: newest.shares.map(({ symbol, changes }) => {
       for (const { writtenAt, shares } of all) {
@@ -170,6 +194,11 @@ function readContents(value: unknown): Trends {
     shares: list(all['shares'], 'shares', (item, at) => ({
       symbol: text(item['symbol'], `${at}.symbol`, 20), changes: readChanges(item['changes'], `${at}.changes`), note: item['note'] == null ? null : readNote(record(item['note'], `${at}.note`), `${at}.note`),
     })),
+    dates: list(all['dates'] ?? [], 'dates', (item, at) => ({
+      ...titled(item, at), date: readDate(item['date'], `${at}.date`), time: item['time'] == null ? null : readTime(item['time'], `${at}.time`),
+      kind: oneOf(item['kind'], `${at}.kind`, ['hours', 'economy', 'shares']), link: readLink(item['link'], `${at}.link`),
+    })),
+    isCalendarChecked: all['calendarChecked'] === true,
     signs: list(all['signs'] ?? [], 'signs', (item, at) => ({
       ...titled(item, at), reading: oneOf(item['reading'], `${at}.reading`, ['helping', 'neutral', 'hurting']), against: paragraph(item, 'against', at), link: readLink(item['link'], `${at}.link`),
     })),
@@ -197,6 +226,11 @@ function readChanges(value: unknown, at: string): TrendChanges {
 
 function readDate(value: unknown, at: string): IsoDate {
   if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(value) || Number.isNaN(Date.parse(value))) throw new Error(`${at} must be a date such as 2027-01-02`);
+  return value;
+}
+
+function readTime(value: unknown, at: string): string {
+  if (typeof value !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) throw new Error(`${at} must be a New York time such as 08:30`);
   return value;
 }
 
