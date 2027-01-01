@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { marketStatus } from '../../domain';
-import { marketInWords, marketLight, timeLeft } from './marketWords';
+import { isOpenOrSoon, marketInWords, timeLeft } from './marketWords';
 
 const zone = process.env['TZ'];
 const { toLocaleTimeString, toLocaleDateString } = Date.prototype;
@@ -31,14 +31,14 @@ it.each([
 });
 
 it.each([
-  ['2027-01-04T17:40:00Z', 'trading'],
+  ['2027-01-04T17:40:00Z', true],
   // Monday evening, just after midnight, and Tuesday morning once it has closed: it opens again that night.
-  ['2027-01-04T09:00:00Z', 'later'], ['2027-01-04T14:22:00Z', 'later'], ['2027-01-04T21:30:00Z', 'later'],
+  ['2027-01-04T09:00:00Z', true], ['2027-01-04T14:22:00Z', true], ['2027-01-04T21:30:00Z', true],
   // New Year's night, Saturday morning after Friday's close, and the Monday night of a holiday.
-  ['2027-01-01T12:31:00Z', 'closed'], ['2027-01-08T21:30:00Z', 'closed'], ['2027-01-18T09:00:00Z', 'closed'],
-])('lights the label for Brisbane at %s: %s', (iso, light) => {
+  ['2027-01-01T12:31:00Z', false], ['2027-01-08T21:30:00Z', false], ['2027-01-18T09:00:00Z', false],
+])('says US Open for Brisbane at %s: %s', (iso, isOpen) => {
   const now = Date.parse(iso);
-  expect(marketLight(marketStatus(now), now)).toBe(light);
+  expect(isOpenOrSoon(marketStatus(now), now)).toBe(isOpen);
 });
 
 it('rounds the time left up, so it never says none', () => {
