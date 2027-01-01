@@ -18,6 +18,12 @@ describe('isSincePreviousClose', () => {
     expect(isSincePreviousClose('stock', trade({ date: '2026-01-02', enteredAt: at('2026-01-02T20:00:00Z') }), quote)).toBe(false);
   });
 
+  it('goes by the US date of a trade from a file with no time, such as Yahoo’s', () => {
+    const undated = (date: string) => trade({ reference: null, date, enteredAt: at(`${date}T00:00:00Z`) });
+    expect(isSincePreviousClose('stock', undated('2026-01-05'), quote)).toBe(true);
+    expect(isSincePreviousClose('stock', undated('2026-01-04'), quote)).toBe(false);
+  });
+
   it('takes one typed after the close as made in the session before it', () => {
     expect(isSincePreviousClose('stock', typed('2026-01-06T02:00:00Z'), quote)).toBe(true);
     // Typed on the Sunday, so it was made on the Friday at the latest.

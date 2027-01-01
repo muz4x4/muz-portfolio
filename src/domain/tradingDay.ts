@@ -14,7 +14,7 @@ export function isMomentKnown({ id, source, reference }: Pick<Trade, 'id' | 'sou
 
 /**
  * Whether a trade came after the previous close, so that it belongs to the same day as the price. A broker's trade
- * says when it happened. A typed one has only a date on this device, and in Australia one US session falls on two
+ * says when it happened, or at least on which US day. A typed one has only a date on this device, and in Australia one US session falls on two
  * of those, so it belongs to the last session that had begun by then. A coin never closes, so its day is 24 hours.
  */
 export function isSincePreviousClose(kind: InstrumentKind, trade: Trade, quote: Quote): boolean {
@@ -26,6 +26,8 @@ export function isSincePreviousClose(kind: InstrumentKind, trade: Trade, quote: 
   const isExact = isMomentKnown(trade) && isNear;
   const moment = isExact || localDate(enteredAt) === date ? enteredAt : startOfDay(addDays(date, 1)) - 1;
   if (kind !== 'stock') return moment > quote.time - DAY;
+  // A file with no times, such as Yahoo's, gives the date in New York.
+  if (trade.source === 'file' && !isMomentKnown(trade)) return date >= exchangeDate(quote.time);
   return exchangeDate(isExact ? moment : lastRegularMoment(moment)) >= exchangeDate(quote.time);
 }
 

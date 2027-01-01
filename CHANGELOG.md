@@ -1,7 +1,7 @@
 # Changes
 
 ## 0.41.0
-- **Profit now counts dividends, and fees and interest that aren’t part of a trade.** Open the arrow beside Profit on Home to see each part, to the cent, adding up to Total profit. The change under your total and the profit graph count them too, each on its own day, so all three agree.
+- **Profit now counts dividends, and fees and interest that aren’t part of a trade.** Open the arrow beside Profit on Home to see each part, to the cent, adding up to Total profit. The change under your total and the profit graph count them too, each on its own day.
 - **Each share’s profit counts its own dividends,** in Shares, on its own screen and for shares you’ve sold. The app matches a dividend to a share by the name in IG’s files. One it can’t match, such as one you typed, counts only in the total on Home.
 - **A stock’s blue box is tidier.** Total profit is one line. Tap it to see Still held, with how much came from the price and the exchange rate, then Sold and Dividends. Shares you’ve sold have the same under Final profit. The app remembers if you left it open.
 - **Nothing is counted twice.** Brokerage is already inside the profit on each trade, so only other fees and interest are added.
