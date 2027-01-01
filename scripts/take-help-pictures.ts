@@ -107,7 +107,7 @@ const demoHome: Scene = async (page, shoot) => {
   await shoot('home');
   const card = page.locator('[class*="_hero_"]');
   await shoot('home-parts', {
-    rings: [page.locator('[class*="_total_"]'), button(page, /^Cash/), button(page, 'Graph'), button(page, 'Profit so far'), button(page, /^Total assets/), page.getByRole('group').first(), button(page, 'Shares'), page.getByRole('group', { name: 'Top line' }), button(page, /^Order:/), button(page, /^DEMO2/)],
+    rings: [page.locator('[class*="_total_"]'), button(page, /^Cash/), button(page, 'Graph'), button(page, 'Profit so far'), button(page, /^Total assets/), page.getByRole('group').first(), button(page, 'Shares'), page.getByRole('group', { name: 'Shares show' }), button(page, /^Order:/), button(page, /^DEMO2/)],
     to: button(page, /^DEMO7/),
   });
   await button(page, 'Profit so far').click();

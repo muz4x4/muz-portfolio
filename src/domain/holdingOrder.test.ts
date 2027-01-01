@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { nextHoldingOrder, orderHoldings, readHoldingOrder } from './holdingOrder';
+import { nextHoldingOrder, orderHoldings, readHoldingOrder, readHoldingView } from './holdingOrder';
 import type { Holding } from './portfolioSummary';
 
 const holding = (symbol: string, value: number | null, gain: number | null) =>
@@ -28,6 +28,11 @@ it('leaves the summary’s own list alone', () => {
 
 it('moves through every order and back to the start', () => {
   expect((['value', 'profit', 'name'] as const).map(nextHoldingOrder)).toEqual(['profit', 'name', 'value']);
+});
+
+it('reads back a saved view, or what was chosen before there were three', () => {
+  expect(readHoldingView('held', true)).toBe('held');
+  expect([readHoldingView(undefined, true), readHoldingView(undefined, false), readHoldingView('size')]).toEqual(['price', 'value', 'value']);
 });
 
 it('reads back a saved order, and goes by value when there is none it knows', () => {

@@ -292,7 +292,8 @@ test('the gear is in the same place on every screen', async ({ app }) => {
 test('several typed trades can be deleted at once, and brought back', async ({ app }) => {
   await app.getByRole('button', { name: /Try the demo/ }).click();
   await show(app, 'trades/stock:DEMO1');
-  const trades = app.getByRole('button', { name: /^(Buy|Sell|Held)/ });
+  // More than the one word, because on a wide screen Home is beside this, with a switch named Held.
+  const trades = app.getByRole('button', { name: /^(Buy|Sell|Held) ./ });
   await expect(trades.first()).toBeVisible();
   const count = await trades.count();
   await app.getByRole('button', { name: 'Select several to delete' }).click();

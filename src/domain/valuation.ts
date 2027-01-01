@@ -56,6 +56,11 @@ function gainOver(range: Range, inputs: HoldingInputs, position: Position, value
   return start === null ? gainFromStart(inputs, value) : gainSince(start, inputs, value);
 }
 
+/** Made or lost on the units still held, against the average paid for them. Sales are left out. */
+export function heldGain({ value, position }: Pick<HoldingValue, 'value' | 'position'>): Gain | null {
+  return value === null ? null : makeGain(value, position.costHome);
+}
+
 /** Everything made or lost, on what has been sold as well as what is still held. */
 function gainFromStart({ trades }: HoldingInputs, value: number): Gain {
   const opening = trades.filter(({ side }) => side === 'opening').reduce((sum, { totalHome }) => sum + totalHome, 0);

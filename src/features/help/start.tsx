@@ -109,7 +109,7 @@ export const findingYourWay: HelpSection = {
           <li>Total assets: your portfolio plus your other assets. It shows once you add an asset.</li>
           <li>The time everything on this screen covers. It starts on 1D each time you open the app, or come back after half an hour. On any other choice, the words above it turn yellow, so you don’t take an older loss for today’s.</li>
           <li>Tap the heading to fold the list away, and again to open it.</li>
-          <li>Choose which goes on top, in large print: what each holding is worth in Australian dollars, or its price. The app remembers your choice.</li>
+          <li>Value or Price chooses which goes on top, in large print: what each holding is worth in Australian dollars, or its price. Held shows its value with the profit on only what you still hold, since you bought, whatever time you choose above. The app remembers your choice.</li>
           <li>Tap to change the order: largest value first, biggest profit first, or ticker from A to Z. Profit is in dollars, over the time chosen above, so on ALL it’s since you started. The app remembers your choice.</li>
           <li>One holding: its value and price, how old the price is, and its change. Tap it for more.</li>
         </ol>

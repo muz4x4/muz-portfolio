@@ -1,4 +1,4 @@
-import type { AnalysisOptions, CashGoals, ChartOptions, ChoiceTimes, HoldingOrder, InsightsRow, IsoDate, Quote, SliderChoice, TickerPeriod, Timestamp } from '../domain';
+import type { AnalysisOptions, CashGoals, ChartOptions, ChoiceTimes, HoldingOrder, HoldingView, InsightsRow, IsoDate, Quote, SliderChoice, TickerPeriod, Timestamp } from '../domain';
 import type { Database } from './database';
 import { createSaveLimit } from './saveLimit';
 
@@ -22,8 +22,10 @@ export interface DeviceSettings {
   showProfitSplit: boolean;
   /** Lists on Home that the user has folded away. */
   foldedLists: readonly HomeList[];
-  /** Whether Home's shares show the price on the top line, with the value under it. Missing before 0.25.0. */
+  /** Whether Home's shares show the price on the top line. Only read, for a choice made before 0.40.0. */
   showPriceFirst: boolean;
+  /** What each of Home's shares shows. Missing before 0.40.0. */
+  holdingView: HoldingView;
   /** The order of Home's shares. Missing before 0.35.0. */
   holdingOrder: HoldingOrder;
   /** Splits the app asked about that the user said never happened, such as `stock:DEMO1 10:1`. */
