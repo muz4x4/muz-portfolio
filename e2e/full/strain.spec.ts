@@ -46,8 +46,8 @@ test('eight years of trades open, with dates in the device’s own style', async
   }));
   await page.evaluate(() => { location.hash = '#/trades/stock%3ADEMO1'; });
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'DEMO1 buys and sells' })).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByRole('button', { name: /^Buy/ })).toHaveCount(200);
+  await expect(page.getByRole('heading', { name: 'DEMO1 transactions' })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole('button', { name: /^Buy(?!s)/ })).toHaveCount(200);
   // The newest one's date is the same day in every time zone.
   await expect(page.getByText(locale === 'en-US' ? 'Mar 5, 2024' : '5 Mar 2024').first()).toBeVisible();
   await page.evaluate(() => { location.hash = '#/graph/value'; });

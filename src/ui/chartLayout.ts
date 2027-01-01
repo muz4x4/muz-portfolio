@@ -38,13 +38,13 @@ const GAP = 8;
  * Drops the words from flows whose labels would run into each other, keeping the largest amounts.
  * Their lines stay. Labels sit on their line's right, or on its left near the chart's edge.
  */
-export function fitLabels<T extends { x: number; text: string }>(flows: readonly T[], width: number): (T & { isOnLeft: boolean })[] {
-  const isPastEdge = ({ x, text }: T) => x + lengthOf(text) > width;
+export function fitLabels<T extends { x: number } & FlowWords>(flows: readonly T[], width: number): (T & { isOnLeft: boolean })[] {
+  const isPastEdge = (flow: T) => flow.x + widthOf(flow) > width;
   const taken: { from: number; to: number }[] = [];
   const kept = new Set<T>();
   // The longest text is the largest amount, near enough, and those matter most.
   for (const flow of [...flows].sort((a, b) => b.text.length - a.text.length)) {
-    const length = lengthOf(flow.text);
+    const length = widthOf(flow);
     const from = isPastEdge(flow) ? flow.x - length : flow.x;
     const to = from + length;
     if (taken.some((other) => from < other.to && to > other.from)) continue;
@@ -52,6 +52,19 @@ export function fitLabels<T extends { x: number; text: string }>(flows: readonly
     kept.add(flow);
   }
   return flows.map((flow) => ({ ...flow, isOnLeft: isPastEdge(flow), text: kept.has(flow) ? flow.text : '' }));
+}
+
+interface FlowWords {
+  text: string;
+  under?: string | undefined;
+}
+
+export function widthOf({ text, under = '' }: FlowWords): number {
+  return Math.max(lengthOf(text), lengthOf(under));
+}
+
+export function heightOf({ under }: FlowWords): number {
+  return under ? 36 : 20;
 }
 
 /** Roughly how wide a label is, since it is placed before it is drawn. */

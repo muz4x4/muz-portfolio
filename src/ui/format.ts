@@ -75,6 +75,11 @@ export function formatDate(isoDate: string): string {
   return new Date(`${isoDate}T00:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 }
 
+/** Without the year, for a tight spot such as a graph that names its years along the bottom. */
+export function formatDayMonth(isoDate: string): string {
+  return new Date(`${isoDate}T00:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+}
+
 /** A moment, in the device's time zone. */
 export function formatDateTime(time: number): string {
   const day = new Date(time).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });

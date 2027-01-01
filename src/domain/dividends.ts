@@ -2,7 +2,7 @@ import { addDays } from './dates';
 import { incomeBetween } from './moneyFlows';
 import type { PortfolioSummary } from './portfolioSummary';
 import { rangeStart, type Range } from './range';
-import type { IsoDate, Portfolio } from './types';
+import type { IsoDate, Movement, Portfolio } from './types';
 import type { Gain, TotalGain } from './valuation';
 
 type Names = Pick<Portfolio, 'movements' | 'brokerNames'>;
@@ -26,6 +26,13 @@ export function dividendsByStock({ movements, brokerNames }: Names, after: IsoDa
     if (id !== null) totals.set(id, (totals.get(id) ?? 0) + amount);
   }
   return totals;
+}
+
+/** Each dividend a stock paid, oldest first. They add up to its `dividendsByStock`. */
+export function dividendsOf({ movements, brokerNames }: Names, instrumentId: string): Movement[] {
+  return movements
+    .filter(({ kind, note }) => kind === 'dividend' && stockOf(note, brokerNames) === instrumentId)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.enteredAt - b.enteredAt);
 }
 
 const startOf = (range: Range, today: IsoDate) => (range === '1D' ? addDays(today, -1) : rangeStart(range, today));

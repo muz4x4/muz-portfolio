@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { dividendsByStock, summaryWithIncome } from './dividends';
+import { dividendsByStock, dividendsOf, summaryWithIncome } from './dividends';
 import { createInstrument } from './instrument';
 import { EMPTY_PORTFOLIO } from './portfolio';
 import { currentPoint, splitProfit } from './portfolioHistory';
@@ -34,6 +34,13 @@ it('gives a dividend to the stock its broker’s line names, and guesses at no o
   expect([...dividendsByStock(portfolio)]).toEqual([[one.id, 17], [two.id, 4]]);
   expect([...dividendsByStock(portfolio, '2026-01-19')]).toEqual([[one.id, 2]]);
   expect(dividendsByStock({ brokerNames: {}, movements: [movement('x', 1, today, 'constructor DIVIDEND 1@1')] }).size).toBe(0);
+});
+
+it('lists each dividend of one stock, oldest first, adding up to its total', () => {
+  const shuffled = { ...portfolio, movements: [...portfolio.movements].reverse() };
+  expect(dividendsOf(shuffled, one.id).map(({ id }) => id)).toEqual(['m1', 'm2']);
+  for (const id of [one.id, two.id]) expect(dividendsOf(portfolio, id).reduce((total, { amount }) => total + amount, 0)).toBe(dividendsByStock(portfolio).get(id));
+  expect(dividendsOf(portfolio, 'stock:DEMO9')).toEqual([]);
 });
 
 it('adds up: each share, those no longer held, and what belongs to no stock make the total profit', () => {

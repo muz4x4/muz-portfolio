@@ -124,7 +124,7 @@ const demoHome: Scene = async (page, shoot) => {
 
 const demoStock: Scene = async (page, shoot) => {
   await show(page, 'stock/stock:DEMO3');
-  await shoot('stock', { rings: [button(page, 'Next stock'), button(page, /^Insights on/), button(page, 'Show or hide'), page.getByRole('group').first(), button(page, 'Ticker display'), button(page, 'Analyse'), page.getByText('Average price paid').locator('xpath=ancestor::section[1]'), button(page, 'My buys and sells')] });
+  await shoot('stock', { rings: [button(page, 'Next stock'), button(page, /^Insights on/), button(page, 'Show or hide'), page.getByRole('group').first(), button(page, 'Ticker display'), button(page, 'Analyse'), page.getByText('Average price paid').locator('xpath=ancestor::section[1]'), button(page, 'My buys, sells and dividends')] });
   await show(page, 'trades/stock:DEMO4');
   await shoot('trades', { to: page.getByText('Profit on sales') });
   await show(page, 'watchlist');

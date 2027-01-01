@@ -1,5 +1,5 @@
 import type { IChartApi, ISeriesApi, Logical } from 'lightweight-charts';
-import { fitLabels, highAndLow, lengthOf, placeLabel, type Box } from './chartLayout';
+import { fitLabels, heightOf, highAndLow, lengthOf, placeLabel, widthOf, type Box } from './chartLayout';
 import { chartTime } from './priceChartTime';
 import type { ChartPoint, PriceChartProps } from './priceChartTypes';
 
@@ -21,7 +21,7 @@ export interface Layout {
   shade: { left: number; width: number } | null;
   /** `beyond` says which way the dashed line lies when it is too far off to draw. */
   reference: { text: string; left: number; top: number; beyond: 'up' | 'down' | null } | null;
-  flows: { id: string; x: number; isIn: boolean; /** Blank where there is no room. */ text: string; isOnLeft: boolean }[];
+  flows: { id: string; x: number; isIn: boolean; /** Blank where there is no room. */ text: string; under?: string | undefined; detail?: string | undefined; isOnLeft: boolean }[];
 }
 
 export const EMPTY_LAYOUT: Layout = { high: null, low: null, shade: null, reference: null, flows: [] };
@@ -57,9 +57,9 @@ export function measure(api: IChartApi, series: ISeriesApi<'Area'>[], { lines, r
     return index === null ? null : scale.logicalToCoordinate(index as unknown as Logical);
   };
   const pixelsPerDay = (width * DAY) / Math.max((to - from) * 1000, DAY);
-  const flows = (flowsFor?.(pixelsPerDay) ?? []).flatMap(({ time, isIn, text }, index) => {
+  const flows = (flowsFor?.(pixelsPerDay) ?? []).flatMap(({ time, isIn, text, under, detail }, index) => {
     const x = nearest(time);
-    return x === null || x < 0 || x > width || chartTime(time, step) < from ? [] : [{ id: `${index} ${time} ${isIn}`, x, isIn, text }];
+    return x === null || x < 0 || x > width || chartTime(time, step) < from ? [] : [{ id: `${index} ${time} ${isIn}`, x, isIn, text, under, detail }];
   });
 
   const left = shade && nearest(shade.start);
@@ -82,7 +82,7 @@ export function measure(api: IChartApi, series: ISeriesApi<'Area'>[], { lines, r
       ...(high ? [boxOf(high, 'down', `High ${formatPrice(high.price)}`)] : []),
       ...(low ? [boxOf(low, 'up', `Low ${formatPrice(low.price)}`)] : []),
       ...shownFlows.filter((flow) => flow.text).map((flow): Box => ({
-        left: flow.isOnLeft ? flow.x - lengthOf(flow.text) : flow.x, top: flow.isIn ? 0 : height - 20, width: lengthOf(flow.text), height: 20,
+        left: flow.isOnLeft ? flow.x - widthOf(flow) : flow.x, top: flow.isIn ? 0 : height - heightOf(flow), width: widthOf(flow), height: heightOf(flow),
       })),
     ];
     const prices = visible.flatMap((point) => place(point) ?? []);

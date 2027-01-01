@@ -12,8 +12,8 @@ import { routeAddress, type Route } from './router';
 
 /** The whole app in its demo, so every screen is drawn with real services and made-up data. */
 vi.mock('../ui/PriceChart', () => ({
-  default: ({ label, lines, reference, referenceName, formatChange }: PriceChartProps) => (
-    <div role="img" aria-label={label} data-change-at-start={formatChange?.(lines.flatMap(({ points }) => points).sort((a, b) => a.time - b.time)[0]?.price ?? 0)}>{reference !== null && `Line: ${referenceName}`}</div>
+  default: ({ label, lines, reference, referenceName, formatChange, flowsFor }: PriceChartProps) => (
+    <div role="img" aria-label={label} data-flows={flowsFor?.(1).map(({ detail }) => detail ?? '').join('; ')} data-change-at-start={formatChange?.(lines.flatMap(({ points }) => points).sort((a, b) => a.time - b.time)[0]?.price ?? 0)}>{reference !== null && `Line: ${referenceName}`}</div>
   ),
 }));
 vi.mock('../ui/AnalysisChart', () => ({ default: ({ label }: { label: string }) => <div role="img" aria-label={label} /> }));
@@ -74,7 +74,7 @@ describe('every screen opens', () => {
     [{ screen: 'stock', id: coin }, /^In \$/],
     [{ screen: 'analyse', id: stock }, /Close/],
     [{ screen: 'ticker', id: coin }, /Minimise/],
-    [{ screen: 'trades', id: stock }, /buys and sells/],
+    [{ screen: 'trades', id: stock }, /DEMO1 transactions/],
     [{ screen: 'stock-insights', id: stock }, /DEMO1 Insights/],
     [{ screen: 'typed-price', id: stock }, /Price of DEMO1/],
     [{ screen: 'add-split', id: stock }, /First day at the new price/],
@@ -181,7 +181,7 @@ it('opens a stock no longer held from Home, with how it turned out', async () =>
   cleanup();
   await open({ screen: 'stock', id: 'stock:DEMO18' });
   for (const text of ['Paid', 'Sold for', 'Last sold', 'Final profit']) expect(screen.getByText(text)).toBeTruthy();
-  for (const name of ['My buys and sells', 'Analyse', 'Ticker display']) expect(screen.getByRole('button', { name })).toBeTruthy();
+  for (const name of ['My buys, sells and dividends', 'Analyse', 'Ticker display']) expect(screen.getByRole('button', { name })).toBeTruthy();
 });
 
 it('gives a partly sold stock the same total profit as its row on Home', async () => {
@@ -205,7 +205,7 @@ it('gives a partly sold stock the same total profit as its row on Home', async (
   const cents = (text: string) => Math.round(Number((/[+−]?\$[\d,.]+/.exec(text)?.[0] ?? '').replace('−', '-').replace(/[$,+]/g, '')) * 100);
   const part = (name: string) => cents(screen.getByText(name, { selector: 'dt' }).nextElementSibling?.textContent ?? '');
   expect(part('Sold')).not.toBe(0);
-  expect(Math.abs(part('Still held') + part('Sold') - cents(line().textContent))).toBeLessThanOrEqual(1);
+  expect(Math.abs(part('Still held') + part('Sold') + part('Dividends') - cents(line().textContent))).toBeLessThanOrEqual(1);
   expect(Math.abs(part('Price') + part('Exchange rate and fees') - part('Still held'))).toBeLessThanOrEqual(1);
   // Nothing sold, so no such line.
   cleanup();
@@ -580,6 +580,56 @@ it('has the same switches on the ticker display as on other charts, and never sh
   expect(services.chartOptions.get().reference).toBe(false);
   await user.click(screen.getByRole('button', { name: 'Reset' }));
   expect(await screen.findByText('Line: Start')).toBeTruthy();
+});
+
+it('marks each dividend on a stock’s graph, for stocks no longer held too, until switched off', async () => {
+  const user = userEvent.setup();
+  const marks = async () => (await screen.findByRole('img', { name: /^Price chart of/ })).getAttribute('data-flows');
+  await open({ screen: 'stock', id: 'stock:DEMO4' });
+  await user.click(screen.getByRole('button', { name: '1Y' }));
+  expect(await marks()).toMatch(/^Dividend \+\$24\.00, .+; Dividend \+\$26\.50, .+; Dividend \+\$28\.00, /);
+  await user.click(screen.getByRole('button', { name: '1M' }));
+  expect(await marks()).toMatch(/^Dividend \+\$28\.00, [^;]+$/);
+  // Only the day is known, so a graph within one day has no place for it.
+  await user.click(screen.getByRole('button', { name: '1D' }));
+  expect(await marks()).toBeNull();
+  await user.click(screen.getByRole('button', { name: '1Y' }));
+  await user.click(screen.getByRole('button', { name: 'Show or hide' }));
+  await user.click(screen.getByRole('button', { name: 'Dividends' }));
+  expect(await marks()).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Dividends' }));
+  expect(await marks()).toContain('Dividend');
+  cleanup();
+  await open({ screen: 'stock', id: 'stock:DEMO18' });
+  expect(await marks()).toMatch(/^Dividend \+\$14\.00, [^;]+$/);
+  cleanup();
+  await open({ screen: 'stock', id: 'stock:DEMO2' });
+  await user.click(screen.getByRole('button', { name: 'Show or hide' }));
+  expect(screen.queryByRole('button', { name: 'Dividends' })).toBeNull();
+  await user.click(screen.getByRole('button', { name: '1D' }));
+});
+
+it('lists dividends among the buys and sells, and shows only the kinds switched on', async () => {
+  const user = userEvent.setup();
+  const rows = () => screen.queryAllByRole('button', { name: /^(Buy|Sell|Dividend)(?!s)/ }).map(({ textContent }) => /^(Buy|Sell|Dividend)/.exec(textContent)?.[0]);
+  const press = (name: string) => user.click(screen.getByRole('button', { name }));
+  await open({ screen: 'trades', id: 'stock:DEMO4' });
+  // Newest first: sold 15 days ago, paid 20 and 110, bought 165, paid 200, bought 300.
+  expect(rows()).toEqual(['Sell', 'Dividend', 'Dividend', 'Buy', 'Dividend', 'Buy']);
+  await press('Buys');
+  expect(rows()).toEqual(['Sell', 'Dividend', 'Dividend', 'Dividend']);
+  cleanup();
+  await open({ screen: 'trades', id: 'stock:DEMO18' });
+  expect(rows()).toEqual(['Sell', 'Dividend']);
+  await press('Sells');
+  await press('Dividends');
+  expect(screen.getByText(/Nothing to show/)).toBeTruthy();
+  // Nothing may be chosen for deleting while out of sight.
+  await press('Select several to delete');
+  expect(rows()).toEqual(['Sell', 'Dividend', 'Buy']);
+  await press('Cancel');
+  for (const name of ['Buys', 'Sells', 'Dividends']) await press(name);
+  expect(rows()).toEqual(['Sell', 'Dividend', 'Buy']);
 });
 
 it('measures the change on a stock’s graph from its first point, and leaves it off the portfolio’s', async () => {

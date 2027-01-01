@@ -1,5 +1,5 @@
 import { nextHoldingOrder, readHoldingOrder, readHoldingView, type HoldingOrder, type HoldingView, type Range, type TickerPeriod } from '../domain';
-import type { HomeList, SettingsStore } from '../storage';
+import type { HomeList, SettingsStore, TransactionKind } from '../storage';
 import { createStore, type Store, type WritableStore } from './store';
 
 /** How many times the bar after a change says where the list is. */
@@ -26,6 +26,9 @@ export interface DeviceSettings {
   /** The lists on Home that are folded away. */
   foldedLists: Store<readonly HomeList[]>;
   toggleList(list: HomeList): void;
+  /** What is switched off in every stock's list of transactions. */
+  hiddenTransactions: Store<readonly TransactionKind[]>;
+  toggleTransactions(kind: TransactionKind): void;
   /** What each of Home's shares shows. */
   holdingView: Store<HoldingView>;
   setHoldingView(view: HoldingView): void;
@@ -75,6 +78,8 @@ export async function openDeviceSettings(settings: SettingsStore, onUnsaved: () 
 
   const showProfitSplit = remember(isProfitSplitOpen, (isOpen) => settings.set('showProfitSplit', isOpen), onUnsaved);
   const foldLists = remember(foldedLists, (lists) => settings.set('foldedLists', lists), onUnsaved);
+  const hiddenTransactions = createStore((await settings.get('hiddenTransactions')) ?? []);
+  const hideTransactions = remember(hiddenTransactions, (kinds) => settings.set('hiddenTransactions', kinds), onUnsaved);
   const hideAmounts = remember(areAmountsHidden, (isHidden) => settings.set('hideAmounts', isHidden), onUnsaved);
 
   return {
@@ -113,9 +118,10 @@ export async function openDeviceSettings(settings: SettingsStore, onUnsaved: () 
     },
     foldedLists,
     toggleList(list) {
-      const folded = foldedLists.get();
-      foldLists(folded.includes(list) ? folded.filter((other) => other !== list) : [...folded, list]);
+      foldLists(toggled(foldedLists.get(), list));
     },
+    hiddenTransactions,
+    toggleTransactions: (kind) => hideTransactions(toggled(hiddenTransactions.get(), kind)),
     holdingView,
     setHoldingView: remember(holdingView, (view) => settings.set('holdingView', view), onUnsaved),
     holdingOrder,
@@ -130,6 +136,11 @@ export async function openDeviceSettings(settings: SettingsStore, onUnsaved: () 
     tickerPeriods,
     setTickerPeriod: (id, period) => saveTickerPeriods({ ...tickerPeriods.get(), [id]: period }),
   };
+}
+
+/** The list without an item it had, or with one it hadn't. */
+function toggled<T>(list: readonly T[], item: T): T[] {
+  return list.includes(item) ? list.filter((other) => other !== item) : [...list, item];
 }
 
 /** Uses a choice at once and saves it, saying so if that fails. */

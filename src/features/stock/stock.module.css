@@ -48,10 +48,13 @@
 [aria-pressed='true'] .choice { background: var(--accent); border-color: var(--accent); color: var(--ink-dark); }
 .trade b { flex: 1; font-size: 17px; }
 .trade strong { font-size: 17px; }
+.switches { margin-bottom: 8px; }
 .side { min-width: 48px; text-align: center; border-radius: 9px; padding: 4px 8px; font-size: 14px; font-weight: 700; color: var(--ink-dark); background: var(--buy); }
 .side[data-side='sell'] { background: var(--sell); }
 .side[data-side='opening'] { background: #c5f04a; }
 .side[data-side='split'] { background: var(--accent); }
+.side[data-side='dividend'] { background: var(--up); }
+.trade > span:only-child { margin-top: 0; font-size: inherit; }
 .muted { color: var(--muted); }
 .profits { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
 .profits dt, .profits dd { margin: 0; }

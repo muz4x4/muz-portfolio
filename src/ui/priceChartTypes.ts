@@ -19,6 +19,10 @@ export interface ChartFlow {
   time: number;
   isIn: boolean;
   text: string;
+  /** A second line under the words, such as a date. */
+  under?: string;
+  /** Said in full while a finger is on the line. */
+  detail?: string;
 }
 
 export interface PriceChartProps {

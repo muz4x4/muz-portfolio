@@ -15,6 +15,10 @@ describe('fitLabels', () => {
   it('keeps the larger of two that would overlap, and both lines', () => {
     expect(texts([{ x: 10, text: '+$5K' }, { x: 20, text: '+$125K' }])).toEqual(['', '+$125K']);
   });
+  it('allows for a second line of words that is wider than the first', () => {
+    expect(texts([{ x: 10, text: '+$5' }, { x: 50, text: '+$60' }])).toEqual(['+$5', '+$60']);
+    expect(fitLabels([{ x: 10, text: '+$5', under: '15 Dec' }, { x: 50, text: '+$60', under: '20 Dec' }], 400).map(({ text }) => text)).toEqual(['', '+$60']);
+  });
   it('allows for labels that turn left at the edge', () => {
     expect(texts([{ x: 360, text: '+$5K' }, { x: 398, text: '+$125K' }])).toEqual(['', '+$125K']);
   });

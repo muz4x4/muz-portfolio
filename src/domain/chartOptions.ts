@@ -2,6 +2,8 @@
 export interface ChartOptions {
   /** Green and red lines for money in and out. */
   flows: boolean;
+  /** Green lines where a stock paid a dividend. */
+  dividends: boolean;
   /** The highest and lowest points. */
   extremes: boolean;
   /** The dashed line, such as the previous close. */
@@ -12,4 +14,4 @@ export interface ChartOptions {
   timeLines: boolean;
 }
 
-export const DEFAULT_CHART_OPTIONS: ChartOptions = { flows: true, extremes: true, reference: true, volumes: false, timeLines: true };
+export const DEFAULT_CHART_OPTIONS: ChartOptions = { flows: true, dividends: true, extremes: true, reference: true, volumes: false, timeLines: true };

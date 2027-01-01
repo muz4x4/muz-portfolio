@@ -126,7 +126,7 @@ test('the Portfolio box stays the same height on every range', async ({ app }) =
 test('the last button on a screen scrolls clear of the edge', async ({ app }) => {
   await app.getByRole('button', { name: /Try the demo/ }).click();
   await show(app, 'stock/stock:DEMO1');
-  const last = app.getByRole('main').last().getByRole('button', { name: 'My buys and sells' });
+  const last = app.getByRole('main').last().getByRole('button', { name: 'My buys, sells and dividends' });
   await expect(last).toBeVisible();
   await app.locator('main:visible').last().evaluate((screen) => { screen.scrollTo(0, screen.scrollHeight); });
   const button = await last.boundingBox();
@@ -329,13 +329,27 @@ test('a 1D graph fills its width, whichever hours have prices', async ({ app }) 
   }
 });
 
+test('a stock’s dividends are lines on its graph, and holding one gives the exact amount', async ({ app }) => {
+  await app.getByRole('button', { name: /Try the demo/ }).click();
+  await show(app, 'stock/stock:DEMO4');
+  await app.getByRole('button', { name: '1Y', exact: true }).click();
+  const graph = app.getByRole('img', { name: /Price chart/ }).last();
+  const lines = graph.locator('[class*="_flow_"]');
+  await expect(lines).toHaveCount(3);
+  await expect(lines.first()).toContainText('+$24');
+  const box = await lines.first().boundingBox();
+  if (!box) throw new Error('The line is missing.');
+  await app.mouse.move(box.x + 2, box.y + box.height / 2);
+  await expect(graph).toContainText('Dividend +$24.00');
+});
+
 test('a stock’s buttons are in view on an iPad, and stay put from one stock to the next', async ({ app }) => {
   await app.setViewportSize({ width: 1366, height: 1024 });
   await app.getByRole('button', { name: /Try the demo/ }).click();
   await show(app, 'stock/stock:DEMO1');
   // The largest holding shows beside Home until this one replaces it, and its button can go while it is being measured.
   await expect(app.getByRole('heading', { name: 'DEMO1', exact: true })).toBeVisible();
-  const button = app.getByRole('button', { name: 'My buys and sells' });
+  const button = app.getByRole('button', { name: 'My buys, sells and dividends' });
   const before = await button.boundingBox();
   expect((before?.y ?? 0) + (before?.height ?? 0)).toBeLessThanOrEqual(1024);
   await app.getByRole('button', { name: 'Next stock' }).click();

@@ -1,5 +1,10 @@
 # Changes
 
+## 0.43.0
+- **See each dividend on a stock’s graph,** as a green upright line with its amount and date. Press and hold on a line for the exact amount. They show on 5D and longer, for shares you’ve sold too. Turn them off with Show or hide, Dividends.
+- **Dividends are in a stock’s list of buys and sells,** in date order. Three buttons above the list, Buys, Sells and Dividends, choose what it shows, and the app remembers.
+- **The button under the graph now says “My buys, sells and dividends”.**
+
 ## 0.42.2
 - **Dividends that IG calls a “distribution” now count in their own share’s profit,** sold shares included. They were already in Total profit on Home, so that figure doesn’t change.
 

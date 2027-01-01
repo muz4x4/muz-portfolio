@@ -9,6 +9,7 @@ import { PROBLEM_WORDS } from '../indicators/problemWords';
 import { showPrice } from '../showPrice';
 import styles from './stock.module.css';
 import type { ChartState } from './useChart';
+import { useDividendLines } from './useDividendLines';
 
 const PriceChart = lazy(() => import('../../ui/PriceChart'));
 
@@ -17,8 +18,9 @@ const DOWN = '#ff8278';
 const MINUTE = 60_000;
 /** How far apart the points of a 1D chart sit. */
 const DAY_STEP = 5 * MINUTE;
-/** What a stock's charts can show or hide. */
+/** What a stock's charts can show or hide, besides its dividends. */
 export const OFFERED = ['volumes', 'extremes', 'reference', 'timeLines'] as const;
+const WITH_DIVIDENDS = ['dividends', ...OFFERED] as const;
 
 interface StockChartProps {
   instrument: Instrument;
@@ -62,7 +64,10 @@ export function StockChart({ instrument, range, state, isTicker = false }: Stock
   // A day's line can start before the market opens.
   const [first, early] = [points[0], extendedPoints[0]];
   const start = early && (!first || early.time < first.time) ? early : first;
-  const tools = !isTicker && <div className={styles.tools}><ChartTools chart={handle} offered={OFFERED} onReset={() => setResets(resets + 1)} /></div>;
+  const dividends = useDividendLines(instrument, range, start?.time);
+  // The ticker display shows nothing of what the user holds.
+  const offered = !isTicker && dividends.hasAny ? WITH_DIVIDENDS : OFFERED;
+  const tools = !isTicker && <div className={styles.tools}><ChartTools chart={handle} offered={offered} onReset={() => setResets(resets + 1)} /></div>;
   // Beside the user's own figures this line keeps its place while empty, so nothing below it jumps from one stock to the next.
   const hasSessions = isTicker ? sessions !== null : range === '1D' && instrument.kind === 'stock' && !isIndicator(instrument);
   if (isTooSoon || points.length + extendedPoints.length < 2) {
@@ -82,6 +87,7 @@ export function StockChart({ instrument, range, state, isTicker = false }: Stock
             {...drawing} ref={handle} view={`${instrument.id} ${range} ${resets}`} label={`Price chart of ${instrument.name}`}
             reference={options.reference ? (reference?.value ?? null) : null} referenceName={reference ? REFERENCE_NAMES[reference.kind] : undefined}
             volumes={options.volumes ? volumes : undefined}
+            flowsFor={!isTicker && options.dividends ? dividends.flowsFor : undefined}
             hasExtremes={options.extremes} hasTimeLines={options.timeLines}
             step={range === '1H' || range === '4H' ? MINUTE : range === '1D' ? DAY_STEP : range === '5D' && !isIndicator(instrument) ? 15 * MINUTE : 'days'} formatPrice={show}
             formatChange={(price) => changeFromStart(price, start?.price)}
