@@ -32,14 +32,17 @@ export function timeLeft(until: Timestamp, now: Timestamp): string {
   return [hours > 0 && `${hours} h`, minutes % 60 > 0 && `${minutes % 60} min`].filter(Boolean).join(' ').replaceAll(' ', JOINED);
 }
 
-/**
- * The small label on Home (owner, 2 January 2027). It names the day only when the market doesn't open today or tonight.
- * `extended` is closed, with shares still trading before or after the main session.
- */
-export function marketLabel({ isOpen, day, extended }: MarketStatus, now: Timestamp): { state: 'open' | 'extended' | 'closed'; words: string } {
+/** What the small label on Home says, which also picks its colour. `soon` is later today or tonight. */
+type MarketState = 'open' | 'pre-market' | 'after-hours' | 'soon' | 'closed';
+
+/** The small label on Home, in the owner's own words (2 January 2027). */
+export function marketLabel({ isOpen, day, extended }: MarketStatus, now: Timestamp): { state: MarketState; words: string } {
   if (isOpen) return { state: 'open', words: `US Open until ${formatTime(day.closes)}` };
-  const isSoon = ['today', 'tonight'].includes(dayInWords(day.opens, now));
-  return { state: extended ? 'extended' : 'closed', words: `US Closed until ${isSoon ? '' : `${weekday(day.opens, 'short')}${JOINED}`}${formatTime(day.opens)}` };
+  if (extended?.session === 'pre-market') return { state: 'pre-market', words: `US Early trading until ${formatTime(extended.ends)}` };
+  // Where a narrow phone can't fit it on one line, it breaks after `US Closed.`
+  if (extended) return { state: 'after-hours', words: `US Closed. ${`After hours trading until ${formatTime(extended.ends)}`.replaceAll(' ', JOINED)}` };
+  if (['today', 'tonight'].includes(dayInWords(day.opens, now))) return { state: 'soon', words: `US Opening ${formatTime(day.opens)}` };
+  return { state: 'closed', words: `US Closed until ${weekday(day.opens, 'short')}${JOINED}${formatTime(day.opens)}` };
 }
 
 /** The state of the market in two lines. */
