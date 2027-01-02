@@ -1,4 +1,5 @@
-import { isIndicator, latestDay, type Instrument, type LatestDay, type Quote } from '../domain';
+import { isIndicator, latestDay, RANGE_NAMES, type Instrument, type IsoDate, type LatestDay, type Quote, type Range } from '../domain';
+import { formatDate } from '../ui';
 import { useNow } from './hooks';
 
 /** What a change on 1D is called: today, or the day it was. */
@@ -13,6 +14,11 @@ export function useDayName(instrument: Instrument, quote: Quote | undefined): st
   if (!quote) return 'today';
   // An index may be another country's.
   return describeDay(latestDay([{ kind: instrument.kind, time: quote.extended?.time ?? quote.time }], now), !isIndicator(instrument));
+}
+
+/** The words beside how far a price has moved. `since` is from its `PricePeriod`. */
+export function describePeriod(range: Range, since: IsoDate | null): string {
+  return since === null ? RANGE_NAMES[range] : `since ${formatDate(since)}`;
 }
 
 function formatDay(date: string): string {

@@ -153,6 +153,7 @@ Agreed with the owner on 30 December 2026. An asset is anything the user values 
 
 ## Charts
 1. Ranges at every level: 1D, 5D, 1M, 6M, YTD, 1Y, 5Y, ALL.
+   - On a graph of one price, ALL is every price there is, held or not, so it never shows less than 5Y. It and any range that starts before the prices do say “since” and the first day, such as “since 3 Mar 2025” (`pricePeriod`, which a stock's own screen and Analysis share; 2 January 2027). Profit on ALL still counts from the first trade. Analysis, My holding starts at the first trade, and so does the change beside it.
 2. **Portfolio** (Graph on Home): three buttons, Portfolio, Assets and Total (owner, 30 December 2026). Profit opens from the profit row on Home, and cash from Cash. All are zoomed by pinching and moved by dragging. Green upright lines are money in, red ones money out, with amounts, added up by month or year when zoomed out.
    - The value's headline is what the stocks made or lost, not the change in value, because a deposit would look like a gain.
    - Profit is stocks, sales included, with dividends and other fees on their own dates (`incomeBetween`; owner, 2 January 2027), so its last point equals Total profit and the card's gain on ALL (`withIncome`). Money in or out never changes it. The Shares list and a stock's own screen count the dividends matched to that stock (`dividendsByStock`, `summaryWithIncome`). The unlocked summary for an assistant leaves them out, as it says.

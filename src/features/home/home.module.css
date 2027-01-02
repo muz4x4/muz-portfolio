@@ -48,6 +48,8 @@
 /* The period always has a line of its own, so the box is the same height whichever range is picked, even before prices arrive. */
 .gain { min-width: 0; min-height: 44px; font-weight: 700; font-size: 20px; line-height: 1.2; white-space: nowrap; }
 .gain div span + span { margin-left: 5px; }
+.gain i { font-size: 14px; font-style: normal; font-weight: 600; }
+.gain[data-long] { font-size: 17px; }
 .gain[data-direction='up'] { color: #9dffce; }
 .gain[data-direction='down'] { color: #ffb0a6; }
 .gain small { display: block; font-size: 14px; font-weight: 500; color: var(--on-brand); }
@@ -66,7 +68,7 @@
 .ranges { margin: 8px 12px; }
 
 /* The cash figure must fit, so on the narrowest phones Graph is only its icon. */
-@container hero (max-width: 300px) { .gain mark span { display: none; } .hero header button span:last-child:not(:only-child) { display: none; } .hero header { gap: 4px; } .hero header button { padding: 0 9px; font-size: 14px; } .total { font-size: 38px; } .total[data-long] { font-size: 30px; } .gain, .totalAssets b { font-size: 17px; } }
+@container hero (max-width: 300px) { .gain mark span { display: none; } .hero header button span:last-child:not(:only-child) { display: none; } .hero header { gap: 4px; } .hero header button { padding: 0 9px; font-size: 14px; } .total { font-size: 38px; } .total[data-long] { font-size: 30px; } .gain, .totalAssets b { font-size: 17px; } .gain[data-long] { font-size: 15px; } .gain i { font-size: 12px; } }
 
 /* Each list on Home, so that its heading stands out. The heading's own height is the panel's when folded. */
 .panel { margin: 10px 12px; border-radius: 22px; background: var(--card); overflow: hidden; }

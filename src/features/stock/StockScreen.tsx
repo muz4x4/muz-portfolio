@@ -1,12 +1,12 @@
 import {
-  averagePaidIn, brokerCheck, buildPosition, dividendsByStock, gainPercent, heldGain, HOME_CURRENCY, isIndicator, isStockInHome, listSold, nameOf, positionOf, pricedFrom, priceSince, removeFromWatchlist, sessionAt, tradesOf,
+  averagePaidIn, brokerCheck, buildPosition, dividendsByStock, gainPercent, heldGain, HOME_CURRENCY, isIndicator, isStockInHome, listSold, nameOf, positionOf, pricedFrom, removeFromWatchlist, sessionAt, tradesOf,
   valueInstrument, withDividend, type Instrument, type Quote,
 } from '../../domain';
 import {
   Actions, Amounts, Button, Card, formatDate, formatMoney, formatMove, formatPercent, formatPrice, formatUnits, Icon, IconButton, MASK, Move, moveColour, ScreenHeader,
 } from '../../ui';
 import { currencyName, currencySymbol } from '../currencySymbol';
-import { useDayName } from '../describeDay';
+import { describePeriod, useDayName } from '../describeDay';
 import { PROBLEM_WORDS } from '../indicators/problemWords';
 import { useApp, useIndicatorProblem, useMarketVersion, useNow, usePortfolio, useQuote, useStore, useSummary, useToday, useWorkspace } from '../hooks';
 import { StockInsightsButton } from '../insights/StockInsights';
@@ -34,9 +34,9 @@ export function StockScreen({ instrument, isBeside }: { instrument: Instrument; 
   const isInHome = isStockInHome(instrument);
   const source = portfolio.instruments[pricedFrom(instrument).id];
   const hasTrades = portfolio.trades.some((trade) => trade.instrumentId === id);
-  const { change, changeBase } = state.chart;
+  const { change, changeBase, since } = state.chart;
   const day = useDayName(instrument, quote);
-  const since = range === '1D' ? day : priceSince(range, hasTrades);
+  const period = range === '1D' ? day : describePeriod(range, since);
 
   return (
     <div className={styles.page}>
@@ -51,7 +51,7 @@ export function StockScreen({ instrument, isBeside }: { instrument: Instrument; 
         <div className={styles.change}>
           <Move direction={moveColour(change)}>
             {change !== null && changeBase !== null && (
-              <>{showPriceMove(instrument, change)} ({formatPercent((change / changeBase) * 100)}) {since}</>
+              <>{showPriceMove(instrument, change)} ({formatPercent((change / changeBase) * 100)}) {period}</>
             )}
           </Move>
         </div>

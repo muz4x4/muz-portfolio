@@ -37,7 +37,6 @@ export function useChart(instrument: Instrument, range: ChartSpan, { hidesHoldin
         samples: market.samplesOf(instrument.id),
         recent: market.recentOf(instrument.id),
         averageCost: averagePaidIn(instrument.currency, buildPosition(trades)),
-        firstTradeDate: trades[0]?.date ?? null,
         now,
         today: localDate(now),
       },
