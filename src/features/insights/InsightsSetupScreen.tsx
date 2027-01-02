@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { claudeAddress, CLAUDE_TASKS, daysOf, placeOf, suggestTimes, timesInWords } from '../../domain';
+import { claudeAddress, CLAUDE_TASKS, placeOf, suggestTimes, timesInWords } from '../../domain';
 import { Actions, Button, Card, Field, FieldClear, LinkButton, Message, Note, ScreenHeader, SectionTitle, Stack } from '../../ui';
 import { CopyButton } from '../CopyButton';
 import { DriveProblem, NotConnected, useNeedsSignIn } from '../drive/SignInButton';
@@ -17,7 +17,7 @@ export function InsightsSetupScreen() {
       <ScreenHeader title="Set up Insights" onBack={goBack} />
       {mode === 'demo' ? <Note>Leave the demo first. Demo data is never sent anywhere.</Note> : (
         <>
-          <Note>A short read on how the US market went overnight, what moved your stocks and why, with links to the stories. Your own Claude writes it on US trading days, at the times you choose, and leaves it in your Google Drive. The app shows the newest.</Note>
+          <Note>A short read on how the US market went overnight, what moved your stocks and why, with links to the stories. On days without US trading, it covers the world economy instead. Your own Claude writes it every day, at the times you choose, and leaves it in your Google Drive. The app shows the newest.</Note>
           {stage === 'on' ? <Steps /> : <NotConnected />}
         </>
       )}
@@ -47,7 +47,7 @@ function Steps() {
       <SectionTitle title="Good to know" />
       <Note>Each run uses some of your Claude allowance, whether you read it or not. Claude knows what you hold only as of the last time you opened this app, and the page says when that was.</Note>
       <Note>To change the times later, send Claude this, with your own times: “{CHANGE_TIMES}”</Note>
-      <Note>On a day the US market is closed, the schedule writes nothing and the last one stays, with its date. New Insights now works at any time.</Note>
+      <Note>On weekends and US holidays it’s shorter: news from the world economy, and any coin that moved a lot. If you set up your task before version 0.44.0, it skips those days until you give it the new words. Help, Insights says how.</Note>
       <Note>To stop it, delete the task in Claude and turn off the switch above. You can delete the sheet in your Drive.</Note>
     </>
   );
@@ -75,8 +75,7 @@ function InClaude() {
       </>
     );
   }
-  const schedule = { times: [...times], zone };
-  const words = insightsPrompt(schedule, now);
+  const words = insightsPrompt({ times: [...times], zone });
   const hasTime = times.length > 0;
 
   function choose(next: { first: string; second: string }): void {
@@ -96,7 +95,7 @@ function InClaude() {
       </div>
       <div role="status">{boxes && <Note>Saved in this app ✓{latest && ' This doesn’t change the task you already have, because its times are kept in Claude.'}</Note>}</div>
       {hasTime
-        ? <Note>With {times.length > 1 ? 'these times' : 'this time'}, a new task will run {daysOf(schedule, now)} at {timesInWords(times)}. More runs use more of your Claude allowance.</Note>
+        ? <Note>With {times.length > 1 ? 'these times' : 'this time'}, a new task will run every day at {timesInWords(times)}. More runs use more of your Claude allowance.</Note>
         : <Stack><Message tone="warning">Choose at least one time. Then you can copy the words for Claude.</Message></Stack>}
       {latest && insightsTimes && hasTime && (
         <>

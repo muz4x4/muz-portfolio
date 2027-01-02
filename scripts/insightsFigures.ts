@@ -90,6 +90,12 @@ export function expectedSession(now: Date): string {
   }
 }
 
+/** In seconds. Less than from a close to the next day's first suggested time, and more than to the next opening. */
+const QUIET_AFTER = 20 * 3_600;
+
+/** Whether the last session is so old that an earlier run has told of it, as on most of a weekend or a holiday. */
+export const isQuietDay = (lastTraded: number, now: number) => now - lastTraded > QUIET_AFTER;
+
 export interface Headline { title: string; publisher: string; link: string; providerPublishTime: number }
 
 const RECENT = 30 * 3_600;

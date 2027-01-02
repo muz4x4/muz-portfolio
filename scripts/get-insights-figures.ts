@@ -9,7 +9,7 @@
  * The prices and headlines come from Yahoo. It needs no account, but nobody promises that this keeps working.
  */
 import { writeFile } from 'node:fs/promises';
-import { expectedSession, followedFrom, percentInWords, recentHeadlines, workOut, type Figures, type Price } from './insightsFigures.ts';
+import { expectedSession, followedFrom, isQuietDay, percentInWords, recentHeadlines, workOut, type Figures, type Price } from './insightsFigures.ts';
 import { coinSymbol, headlinesOn, isRate, priceChart, yahooSymbol, type Chart } from './yahoo.ts';
 
 const DAY = 86_400;
@@ -47,7 +47,7 @@ if (!path || Number.isNaN(holdingsAsOf.getTime()) || !asOf.endsWith('Z')) {
   console.error('Give a path for the figures, when the holdings were written, such as 2026-01-31T09:05Z, and what is held and watched.');
   process.exit(2);
 }
-const followed = followedFrom(words.slice(0, split), words.slice(split + 1));
+const wanted = followedFrom(words.slice(0, split), words.slice(split + 1));
 const prices = new Map<string, Price>();
 const rates = new Map<string, number>();
 const missing: string[] = [];
@@ -57,6 +57,9 @@ const session = dayIn(NEW_YORK, index.meta.regularMarketTime);
 const { start, end } = index.meta.currentTradingPeriod.regular;
 const now = Date.now() / 1000;
 const isOpen = now >= start && now < end && now - index.meta.regularMarketTime < QUIET;
+const isQuiet = isQuietDay(index.meta.regularMarketTime, now);
+// Only coins have moved since an earlier run told of the rest.
+const followed = isQuiet ? wanted.filter(({ isCoin }) => isCoin) : wanted;
 await Promise.all(followed.map(async ({ symbol, isCoin }) => {
   try {
     const price = isCoin ? await coinPrice(symbol) : await stockPrice(symbol);
@@ -76,17 +79,18 @@ const figures: Figures = {
   holdingsAsOf: `${holdingsAsOf.toISOString().slice(0, 19)}Z`,
   ...workOut(followed.filter(({ symbol }) => prices.has(symbol)), prices, rates),
   markets: [
-    { name: 'S&P 500', text: moveOf({ now: index.meta.regularMarketPrice, before: closesBefore(index, (seconds) => dayIn(NEW_YORK, seconds) < session) }) },
-    { name: 'Nasdaq', text: moveOf(nasdaq) },
+    ...(isQuiet ? [] : [{ name: 'S&P 500', text: moveOf({ now: index.meta.regularMarketPrice, before: closesBefore(index, (seconds) => dayIn(NEW_YORK, seconds) < session) }) },
+    { name: 'Nasdaq', text: moveOf(nasdaq) }]),
     { name: 'Bitcoin', text: `about US$${(Math.round(bitcoin.now / 100) * 100).toLocaleString('en-AU')}` },
   ],
 };
 await writeFile(path, JSON.stringify(figures));
 
 const expected = expectedSession(new Date());
+// Tasks set up before 0.44.0 look for these words, and write nothing then.
 const holiday = session < expected ? ` The market was closed for a holiday on ${expected}.` : '';
 console.log(`US market ${figures.market}. Newest session ${session}${session === dayIn(NEW_YORK, now) ? ', today in New York' : ''}.${holiday}`);
-console.log(`My shares ${percentInWords(figures.shares.percent)}, $${figures.shares.change}. ${figures.markets.map(({ name, text }) => `${name} ${text}`).join(', ')}, ${moveOf(bitcoin)} in 24 hours.`);
+console.log(`${isQuiet ? 'Quiet day: shares are left out, and only coins are below.' : `My shares ${percentInWords(figures.shares.percent)}, $${figures.shares.change}.`} ${figures.markets.map(({ name, text }) => `${name} ${text}`).join(', ')}, ${moveOf(bitcoin)} in 24 hours.`);
 const lines = [
   ...figures.held.map(({ symbol, percent, change }) => ({ symbol, percent, more: `, $${change}` })),
   ...figures.watching.map(({ symbol, percent }) => ({ symbol, percent, more: ', watched' })),
@@ -95,10 +99,11 @@ for (const { symbol, percent, more } of lines) console.log(`${symbol} ${percentI
 if (missing.length > 0) console.log(`No price, so left out: ${missing.join(', ')}`);
 
 // Yahoo's news goes by stock, so it has little on coins and rates.
-const stocks = new Set(followed.filter(({ symbol, isCoin }) => !isCoin && !isRate(symbol)).map(({ symbol }) => symbol));
+const stocks = new Set(wanted.filter(({ symbol, isCoin }) => !isCoin && !isRate(symbol)).map(({ symbol }) => symbol));
 const isStock = ({ symbol }: { symbol: string }) => stocks.has(symbol);
-// The biggest by percent, then by dollars.
-const topics = new Set([...lines.filter(isStock).slice(0, 4), ...figures.held.filter(isStock).slice(0, 2)].map(({ symbol }) => symbol));
+// The biggest by percent, then by dollars. On a quiet day, the ones that cost most.
+const dearest = wanted.filter((one) => one.held && isStock(one)).sort((a, b) => (b.held?.cost ?? 0) - (a.held?.cost ?? 0)).slice(0, 4);
+const topics = new Set(isQuiet ? dearest.map(({ symbol }) => symbol) : [...lines.filter(isStock).slice(0, 4), ...figures.held.filter(isStock).slice(0, 2)].map(({ symbol }) => symbol));
 console.log('Headlines, in UTC:');
 const headlines = await Promise.all([...topics, '^GSPC'].map(async (topic) => {
   const name = topic === '^GSPC' ? 'The market' : topic;

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { daysOf, placeOf, suggestTimes, timesInWords } from './insightsSchedule';
+import { placeOf, suggestTimes, timesInWords } from './insightsSchedule';
 
 const january = Date.parse('2026-01-14T00:00:00Z');
 const july = Date.parse('2026-07-15T00:00:00Z');
@@ -14,15 +14,6 @@ it('suggests a time while the US market is open and one after it closes, all yea
     // The latest close there is midnight.
     expect(suggestTimes('Asia/Riyadh', now)).toEqual(['21:15', '00:15']);
   }
-});
-
-it('runs on the days that follow a US session', () => {
-  const days = (zone: string, times: string[]) => [january, july].map((now) => daysOf({ zone, times }, now));
-  expect(days('Australia/Brisbane', ['04:15', '07:15'])).toEqual(['from Tuesday to Saturday', 'from Tuesday to Saturday']);
-  expect(days('Australia/Brisbane', ['20:00'])).toEqual(['from Tuesday to Saturday', 'from Tuesday to Saturday']);
-  expect(days('Europe/London', ['18:15', '21:15'])).toEqual(['from Monday to Friday', 'from Monday to Friday']);
-  // One is before midnight and one is after.
-  expect(days('Asia/Riyadh', ['21:15', '00:15'])).toEqual(['from Monday to Saturday', 'from Monday to Saturday']);
 });
 
 it('says times and places in words', () => {

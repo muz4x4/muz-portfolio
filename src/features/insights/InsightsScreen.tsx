@@ -8,7 +8,7 @@ import { useApp, useNow, useStore, useWorkspace } from '../hooks';
 import { go, goBack } from '../router';
 import styles from './insights.module.css';
 import { lastColumn, More, Moved, StoryLink, StoryList, WATCHING } from './insightsParts';
-import { isBehind, isOld } from './insightsText';
+import { isBehind, isOld, quietSince } from './insightsText';
 import { InsightsTabs } from './InsightsTabs';
 import { useDemoInsights } from './useDemoInsights';
 
@@ -20,7 +20,7 @@ export function InsightsScreen() {
 
 function DemoInsights() {
   const insights = useDemoInsights();
-  return <><Header insights={insights} /><InsightsTabs shown="insights" /><Page insights={insights} /><Actions><GuideButton /></Actions></>;
+  return <><Header insights={insights} /><InsightsTabs shown="insights" /><Page insights={insights} quiet={null} /><Actions><GuideButton /></Actions></>;
 }
 
 function RealInsights() {
@@ -57,10 +57,10 @@ function RealInsights() {
       <DriveProblem problem={problem} />
       {askedAt !== null && <Waiting />}
       {latest && askedAt === null && !isLooking && isBehind(latest.writtenAt, now) && (
-        <Stack><Message tone="warning">This one was written {describeAge(latest.writtenAt, now)}. Nothing newer has come since the US market last closed. It may have been a public holiday there. If not, check the scheduled task in Claude.</Message></Stack>
+        <Stack><Message tone="warning">This one was written {describeAge(latest.writtenAt, now)}. Nothing newer has come since the US market last closed. Check the scheduled task in Claude. One made before version 0.44.0 skips US holidays.</Message></Stack>
       )}
       {wantsNew && <Actions>{latest && !isBehind(latest.writtenAt, now) && <p className={styles.age}>This one was written {describeAge(latest.writtenAt, now)}.</p>}<AskButton look="primary">New Insights now</AskButton></Actions>}
-      {latest && <Page key={latest.writtenAt} insights={latest} />}
+      {latest && <Page key={latest.writtenAt} insights={latest} quiet={quietSince(latest.writtenAt)} />}
       {!latest && !isLooking && <Note>Nothing has been written yet. The first one shows here after Claude’s next run.</Note>}
       <Actions>{askedAt === null && !isLooking && !wantsNew && <AskButton>New Insights now</AskButton>}<GuideButton /><Button look="link" onClick={() => go({ screen: 'insights-setup' })}>Insights settings</Button></Actions>
     </>
@@ -97,15 +97,18 @@ function Header({ insights }: { insights: Insights | null }) {
   return <ScreenHeader title="Insights" subtitle={insights && formatWeekdayTime(insights.writtenAt)} onBack={goBack} />;
 }
 
-function Page({ insights }: { insights: Insights }) {
-  const { market, shares, summary, markets, movers, others, watching, news, comingUp, sections, holdingsAt } = insights;
+/** `quiet` is the day US shares last traded, when an earlier one has told of it. The demo shows a day of trading, whatever the day. */
+function Page({ insights, quiet }: { insights: Insights; quiet: string | null }) {
+  const { market, shares, summary, markets, movers, watching, news, comingUp, sections, holdingsAt } = insights;
   const isHidden = useStore(useApp().areAmountsHidden);
+  // Moves that were in the one before.
+  const others = quiet ? [] : insights.others;
   const moved = [...movers, ...others].map(({ change }) => (change === null ? WATCHING : formatMove(change, { isHidden })));
   return (
     <article className={styles.page}>
       <section>
-        <p className={styles.quiet}>{market === 'open' ? 'Your shares so far. The US market is open.' : 'Your shares at the close. The US market is closed.'}</p>
-        <p className={styles.headline}><Move direction={moveColour(shares.change)}>{formatMove(shares.change, { isHidden })} ({formatPercent(shares.percent)})</Move></p>
+        <p className={styles.quiet}>{quiet ? `US shares haven’t traded since ${quiet}.` : market === 'open' ? 'Your shares so far. The US market is open.' : 'Your shares at the close. The US market is closed.'}</p>
+        {!quiet && <p className={styles.headline}><Move direction={moveColour(shares.change)}>{formatMove(shares.change, { isHidden })} ({formatPercent(shares.percent)})</Move></p>}
         <p><Amounts>{summary}</Amounts></p>
         {markets.length > 0 && <p className={styles.quiet}><Amounts>{markets.map(({ name, text }) => `${name} ${text}`).join(' · ')}</Amounts></p>}
       </section>
@@ -130,7 +133,7 @@ function Page({ insights }: { insights: Insights }) {
           </More>
         </section>
       )}
-      <Stories title="The market" stories={news} />
+      <Stories title={quiet ? 'Latest events' : 'The market'} stories={news} />
       <Stories title="Coming up (your time)" stories={comingUp} />
       {sections.map(({ title, stories }) => <Extra key={title} title={title} stories={stories} />)}
       <footer className={styles.quiet}>

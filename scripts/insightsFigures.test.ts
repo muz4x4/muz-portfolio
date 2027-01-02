@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { openInsightsRow, toInsightsRow } from '../src/domain/insights';
 import { insightsTask } from '../src/features/insights/insightsPrompt';
-import { expectedSession, followedFrom, inWords, joinWords, percentInWords, readFollowed, recentHeadlines, workOut, type Figures, type Price } from './insightsFigures';
+import { expectedSession, followedFrom, inWords, isQuietDay, joinWords, percentInWords, readFollowed, recentHeadlines, workOut, type Figures, type Price } from './insightsFigures';
 
 const prices = new Map<string, Price>([
   ['DEMO1', { currency: 'USD', now: 9, before: 10 }],
@@ -54,7 +54,7 @@ it('takes only new posts from X, by the time in their number', () => {
 });
 
 it('accepts the layout in the words for Claude', () => {
-  const task = insightsTask({ times: ['07:15'], zone: 'Australia/Brisbane' }, 0);
+  const task = insightsTask('Australia/Brisbane');
   const example = task.slice(task.indexOf('\n{\n'), task.indexOf('\n}\n') + 2).replaceAll('https://…', 'https://www.example.com/story');
   const page = openInsightsRow(toInsightsRow(joinWords(JSON.parse(example), figures, new Date())));
   expect([page.movers.length, page.news.length, page.comingUp.length]).toEqual([1, 1, 1]);
@@ -68,6 +68,19 @@ it('looks up each thing once, and never mixes a coin with a stock', () => {
 it('knows which session should be the newest, so a holiday shows', () => {
   // In New York: Friday 10 am, Monday 9 am, and Monday 10 am.
   expect(['2026-01-16T15:00Z', '2026-01-19T14:00Z', '2026-01-19T15:00Z'].map((time) => expectedSession(new Date(time)))).toEqual(['2026-01-16', '2026-01-16', '2026-01-19']);
+});
+
+it('knows a day when the last session was already reported', () => {
+  const isQuiet = (closed: string, now: string) => isQuietDay(Date.parse(closed) / 1000, Date.parse(now) / 1000);
+  const friday = '2026-01-16T21:00Z';
+  // In Brisbane: 7:15 am Saturday, then 4:15 and 7:15 am Sunday, 7:15 am Monday, and Tuesday after a US holiday.
+  expect(['2026-01-16T21:15Z', '2026-01-17T18:15Z', '2026-01-17T21:15Z', '2026-01-18T21:15Z', '2026-01-19T21:15Z'].map((now) => isQuiet(friday, now))).toEqual([false, true, true, true, true]);
+  // Just before the next opening, the day before is still the newest to tell of.
+  expect(isQuiet('2026-01-14T21:00Z', '2026-01-15T14:00Z')).toBe(false);
+});
+
+it('accepts a quiet day with no movers', () => {
+  expect(openInsightsRow(toInsightsRow(joinWords({ ...words, movers: [] }, figures, new Date()))).movers).toEqual([]);
 });
 
 it('refuses a stock that has no figures', () => {
