@@ -1,4 +1,4 @@
-import { addDays, isWeekend } from './dates';
+import { addDays } from './dates';
 import { exchangeDate, exchangeTime } from './marketHours';
 import type { IsoDate, Timestamp } from './types';
 
@@ -15,7 +15,6 @@ const DAY = 24 * 60;
 const AFTER_CLOSE = 15;
 /** The earlier one comes while the market is open. */
 const APART = 3 * 60;
-const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 /**
  * One time while the US market is open and one after it closes. The clocks change on different days in
@@ -36,20 +35,6 @@ export function suggestTimes(zone: string, now: Timestamp): string[] {
 export const areInsightsTimes = (value: unknown): value is string[] =>
   Array.isArray(value) && value.length <= 2 && value.every((time, index) => typeof time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(time) && (index === 0 || time > value[index - 1]));
 
-/** The days in words. Each time runs on the days when the US market has opened since the day before. */
-export function daysOf({ times, zone }: InsightsSchedule, now: Timestamp): string {
-  const today = localClock(now, zone).date;
-  const isOn = DAYS.map(() => false);
-  for (let ahead = 0; ahead < 7; ahead++) {
-    const date = addDays(today, ahead);
-    if (times.some((time) => !isWeekend(lastOpening(atLocal(date, toMinutes(time), zone))))) isOn[weekdayOf(date)] = true;
-  }
-  if (isOn.every(Boolean)) return 'every day';
-  const first = isOn.findIndex((on, day) => on && !isOn[(day + 6) % 7]);
-  const count = isOn.filter(Boolean).length;
-  return `from ${DAYS[first]} to ${DAYS[(first + count - 1) % 7]}`;
-}
-
 /** Such as `4:15 am and 7:15 am`. */
 export const timesInWords = (times: readonly string[]) => times.map((time) => {
   const minutes = toMinutes(time);
@@ -60,21 +45,9 @@ export const timesInWords = (times: readonly string[]) => times.map((time) => {
 /** Such as `Brisbane`. */
 export const placeOf = (zone: string) => (zone.split('/').at(-1) ?? zone).replaceAll('_', ' ');
 
-/** The date in New York when the main session last opened, by the clock alone. */
-const lastOpening = (time: Timestamp): IsoDate => exchangeDate(time - (9 * 60 + 30) * 60_000);
-
-const weekdayOf = (date: IsoDate) => (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7;
-
 function localClock(time: Timestamp, zone: string): { date: IsoDate; minutes: number } {
   const [date = '', clock = ''] = new Date(time).toLocaleString('sv-SE', { timeZone: zone, dateStyle: 'short', timeStyle: 'short' }).split(' ');
   return { date, minutes: toMinutes(clock) };
-}
-
-/** The moment a clock there shows this time. Right to within the hour on the night the clocks change. */
-function atLocal(date: IsoDate, minutes: number, zone: string): Timestamp {
-  const asIfUtc = Date.parse(`${date}T00:00:00Z`) + minutes * 60_000;
-  const shown = localClock(asIfUtc, zone);
-  return asIfUtc - (Date.parse(`${shown.date}T00:00:00Z`) + shown.minutes * 60_000 - asIfUtc);
 }
 
 function toMinutes(time: string): number {

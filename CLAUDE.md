@@ -60,7 +60,8 @@ Agreed with the owner on 27 December 2026. Sections below describe the whole app
 36. **0.41.0:** dividends and other fees in profit and its graph, and a profit line that opens on a stock's own screen. Also 1D on a day of trading, and labels that misled (owner, 2 January 2027; `docs/screens.md`).
 37. **0.42.0:** 5D covers five US sessions, and the portfolio graph's gain is Home's (`docs/screens.md`).
 38. **0.43.0:** dividends on a stock's graph and in its list of transactions, with switches for the list (owner, 2 January 2027; `docs/screens.md`).
-39. **Later:** pairs trading.
+39. **0.44.0:** Insights every day, weekends and US holidays included (owner, 2 January 2027; `docs/screens.md`).
+40. **Later:** pairs trading.
 
 ## 2. Screens
 **Read [docs/screens.md](docs/screens.md) before changing a screen.** It holds every design decision and why. The ones that apply everywhere:
