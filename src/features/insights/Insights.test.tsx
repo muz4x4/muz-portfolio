@@ -9,11 +9,11 @@ import { createInsightsFeed } from '../../services/insightsFeed';
 import { createStore } from '../../services/store';
 import { createMemorySettings } from '../../storage';
 import { App } from '../App';
-import { isBehind } from './insightsText';
+import { isBehind, quietSince } from './insightsText';
 
 /** What the scripts print for the sheet, as made-up figures. */
 const example = JSON.stringify({
-  written: '2026-01-31T21:20:00Z', market: 'closed', holdingsAsOf: '2026-01-31T09:05:00Z',
+  written: '2026-01-30T21:20:00Z', market: 'closed', holdingsAsOf: '2026-01-30T09:05:00Z',
   shares: { change: -120, percent: -0.8 }, summary: 'One or two plain sentences on how I went and why.',
   markets: [{ name: 'S&P 500', text: '−0.3%' }, { name: 'Nasdaq', text: '−0.6%' }, { name: 'Bitcoin', text: 'about US$50,000' }],
   movers: [
@@ -218,9 +218,9 @@ it('saves the times the user chooses, lets either be emptied, and puts them in t
   expect(boxes().map(({ value }) => value)).toEqual(['', '08:30']);
   expect(choices.get().insightsTimes).toEqual(['08:30']);
   expect(screen.getByText('Saved in this app ✓')).toBeTruthy();
-  expect(screen.getByText(/^With this time, a new task will run from .+ at 8:30 am\./)).toBeTruthy();
+  expect(screen.getByText(/^With this time, a new task will run every day at 8:30 am\./)).toBeTruthy();
   // Once for the schedule, and once for the task to know its own times.
-  expect(screen.getByText(/^Please set up one scheduled task/).textContent?.match(/at 8:30 am[.,]/g)).toHaveLength(2);
+  expect(screen.getByText(/^Please set up one scheduled task/).textContent?.match(/at 8:30 am[.,]/g)).toHaveLength(1);
   // Without a time there is nothing to ask Claude for.
   await user.click(screen.getByRole('button', { name: 'Empty the second time' }));
   expect(choices.get().insightsTimes).toEqual([]);
@@ -233,7 +233,7 @@ it('saves the times the user chooses, lets either be emptied, and puts them in t
   const again = await open('insights-setup', [toInsightsRow(JSON.parse(example))]);
   await again.user.click(await screen.findByRole('button', { name: 'Show the steps again' }));
   expect(boxes().map(({ value }) => value)).toEqual(['07:15', '']);
-  expect(screen.getByText(/Change my Insights task to run at 7:15 am, and change/)).toBeTruthy();
+  expect(screen.getByText(/Change my Insights task to run at 7:15 am\. If its/)).toBeTruthy();
   await again.user.click(screen.getByRole('button', { name: 'Empty the first time' }));
   expect(screen.getByText(/^Saved in this app ✓ This doesn’t change the task you already have/)).toBeTruthy();
   act(() => choices.change({ insightsTimes: null }));
@@ -246,6 +246,21 @@ it('says when a newer one should have come, but not over a weekend', () => {
   expect(isBehind(after, Date.parse('2026-01-11T12:00:00Z'))).toBe(false);
   expect(isBehind(before, closed + 5 * 3_600_000)).toBe(false);
   expect(isBehind(before, closed + 7 * 3_600_000)).toBe(true);
+});
+
+it('leaves out what the shares did when they haven’t traded since the last one', async () => {
+  // 7:15 am in Brisbane on a Saturday, Sunday and Monday, and on the Tuesday after a US holiday and after an ordinary Monday.
+  expect(['2026-01-16T21:15Z', '2026-01-17T21:15Z', '2026-01-18T21:15Z', '2026-01-19T21:15Z', '2026-01-12T21:15Z'].map((time) => quietSince(Date.parse(time)))).toEqual([null, 'Friday', 'Friday', 'Friday', null]);
+  await open('insights', [toInsightsRow({ ...JSON.parse(example) as object, written: '2026-01-31T21:20:00Z' })]);
+  expect(await screen.findByText('US shares haven’t traded since Friday.')).toBeTruthy();
+  expect(screen.getByText('Latest events')).toBeTruthy();
+  expect(screen.queryByText(/120/)).toBeNull();
+  expect(screen.queryByText('Your other stock')).toBeNull();
+  cleanup();
+  await open('insights', [toInsightsRow(JSON.parse(example))]);
+  expect(await screen.findByText(/^Your shares at the close/)).toBeTruthy();
+  expect(screen.getByText('Your other stock')).toBeTruthy();
+  cleanup();
 });
 
 it('moves to the trends and back without a step to go back through, and says so when there are none', async () => {

@@ -9,7 +9,7 @@ export const insights: HelpSection = {
   topics: [
     ['What it looks like', (
       <Illustrated name="insights" label="Insights: how your shares went, and the biggest moves">
-        <p>A short read on how the US market went overnight, the biggest moves in what you hold and watch and why, the biggest stories, and what’s coming up. Every line starts closed. Tap one for more, and a link to the story.</p>
+        <p>A short read on how the US market went overnight, the biggest moves in what you hold and watch and why, the biggest stories, and what’s coming up. On weekends and US holidays it’s shorter, with news from the world economy. Every line starts closed. Tap one for more, and a link to the story.</p>
         <p>To see one now, open the demo from Settings and tap Insights at the top of Home. Your own Insights button shows there once you’ve set it up.</p>
       </Illustrated>
     )],
@@ -78,9 +78,10 @@ export const insights: HelpSection = {
     ['When it’s written', (
       <>
         <p>At the times you set in your task in Claude. The app can’t see them, so it doesn’t say when the next one is due. Your task’s page in Claude shows them. One you ask for with New Insights now is extra: the next scheduled run still happens.</p>
-        <p>When you make the task, the setup suggests two times for where you live: one while the US market is still open, and one after it closes. In Brisbane that’s 4:15 and 7:15 am, from Tuesday to Saturday. The US changes its clocks in March and November, so the second time is late enough all year. One time is enough: tap the cross in the other box to empty it. The app saves your choice, but that doesn’t change a task you’ve already made.</p>
+        <p>When you make the task, the setup suggests two times for where you live: one while the US market is still open, and one after it closes. In Brisbane that’s 4:15 and 7:15 am. It runs every day. The US changes its clocks in March and November, so the second time is late enough all year. One time is enough: tap the cross in the other box to empty it. The app saves your choice, but that doesn’t change a task you’ve already made.</p>
         <p>To change the times later, send Claude this in a new chat, with your own times: “{CHANGE_TIMES}”</p>
-        <p>The schedule writes nothing on a US public holiday, so the last one stays, with its date. Trends still come that weekend. Each run uses some of your Claude allowance, whether you read it or not, so fewer times cost less.</p>
+        <p>On weekends and US holidays your shares don’t move, so it leaves them out and covers the latest world events, and any coin that moved a lot.</p>
+        <p>If you set up Insights before version 0.44.0, your task skips those days. In Insights settings, tap Show the steps again, then See the words. Copy only the part between the lines, use it to replace the instructions of your task in Claude, and set the task to run every day. Each run uses some of your Claude allowance, whether you read it or not, so fewer times cost less.</p>
       </>
     )],
     ['How far to trust it', 'Claude writes it from news pages, so it can be wrong. The app refuses one whose figures don’t add up, but it can’t check the prices or the reasons. News finds a neat reason for every trend, often a wrong one. It uses what you held when you last opened this app, and says when that was. It isn’t financial advice.'],

@@ -1,5 +1,9 @@
 # Changes
 
+## 0.44.0
+- **Insights can come every day,** weekends and US holidays too. When US shares haven’t traded, it leaves your shares out and gives the latest world events, and any coin that moved a lot.
+- **A task you’ve already set up needs the new words.** Help, Insights, When it’s written says how.
+
 ## 0.43.0
 - **See each dividend on a stock’s graph,** as a green upright line with its amount and date. Press and hold on a line for the exact amount. They show on 5D and longer, for shares you’ve sold too. Turn them off with Show or hide, Dividends.
 - **Dividends are in a stock’s list of buys and sells,** in date order. Three buttons above the list, Buys, Sells and Dividends, choose what it shows, and the app remembers.
