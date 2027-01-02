@@ -1,7 +1,7 @@
 import { closeOn } from './dailySeries';
 import { isIndicator } from './instrument';
 import { exchangeDate, extendedDay, sessionAt } from './marketHours';
-import { rangeDay, rangeStart, type Range } from './range';
+import { pricePeriod, rangeDay, rangeStart, type Range } from './range';
 import type { DailySeries, Instrument, IsoDate, PricePoint, Quote, Timestamp } from './types';
 
 /** What a chart can cover: a range, or the last few hours on the ticker display. */
@@ -19,7 +19,6 @@ export interface ChartInputs {
   recent: readonly PricePoint[];
   /** Average price paid for one unit in the instrument's currency, if held and known. */
   averageCost: number | null;
-  firstTradeDate: IsoDate | null;
   now: Timestamp;
   today: IsoDate;
 }
@@ -33,6 +32,8 @@ export interface PriceChart {
   /** Price change over the range, and what it is a percentage of. Null when the start is unknown. */
   change: number | null;
   changeBase: number | null;
+  /** The day a long chart begins, when its range's own name would be wrong. See `PricePeriod`. */
+  since: IsoDate | null;
   /** The frame of a one-day stock chart. Null for every other chart. */
   day: ReturnType<typeof extendedDay> | null;
   /** Units traded, for the same moments as the points. Empty where nobody reports them. */
@@ -46,7 +47,7 @@ const HOUR = 3_600_000;
 const SLOW_START = HOUR / 2;
 const DAY = 24 * HOUR;
 const QUARTER_HOUR = HOUR / 4;
-const EMPTY: PriceChart = { points: [], extendedPoints: [], reference: null, change: null, changeBase: null, day: null, volumes: [], isPatchy: false };
+const EMPTY: PriceChart = { points: [], extendedPoints: [], reference: null, change: null, changeBase: null, since: null, day: null, volumes: [], isPatchy: false };
 
 export function buildChart(inputs: ChartInputs, range: ChartSpan): PriceChart {
   if (range === '1H') return lastHours(inputs, 1);
@@ -56,7 +57,9 @@ export function buildChart(inputs: ChartInputs, range: ChartSpan): PriceChart {
   if (range === '1D') return inputs.instrument.kind === 'stock' ? stockDay(inputs) : lastDay(inputs);
   // Indicators have no history within the day, so a week is drawn from closes.
   if (range === '5D' && !isIndicator(inputs.instrument)) return fiveDays(inputs);
-  return { ...withChange(inputs, longRange(inputs, range)), volumes: dailyVolumes(inputs, range) };
+  const period = pricePeriod(range, range === '5D' ? rangeDay(range, inputs.now) : inputs.today, inputs.daily?.closes[0]?.date);
+  if (!period) return withChange(inputs, []);
+  return { ...withChange(inputs, closesFrom(inputs, period.from)), since: period.since, volumes: dailyVolumes(inputs, period.from) };
 }
 
 function stockDay(inputs: ChartInputs): PriceChart {
@@ -87,6 +90,7 @@ function stockDay(inputs: ChartInputs): PriceChart {
     reference: previousClose === null ? null : { kind: 'previous-close', value: previousClose },
     change: previousClose === null || current === null ? null : current - previousClose,
     changeBase: previousClose,
+    since: null,
     day,
     volumes: volumesOf(inputs.intraday, day.opens, day.closes),
     isPatchy: isPatchy(inputs.intraday, inFrame.filter(({ time }) => time >= day.regularOpens), day.regularOpens),
@@ -134,23 +138,16 @@ function fiveDays(inputs: ChartInputs): PriceChart {
   return { ...chart, volumes: volumesByQuarterHour(volumesOf(bars)) };
 }
 
-function longRange(inputs: ChartInputs, range: Range): PricePoint[] {
-  const { daily } = inputs;
+function closesFrom({ daily }: ChartInputs, start: IsoDate): PricePoint[] {
   if (!daily) return [];
-  const start = longRangeStart(inputs, range);
   let closes = daily.closes.filter((entry) => entry.date > start);
   const startClose = closeOn(daily, start);
   if (startClose !== null) closes = [{ date: start, close: startClose }, ...closes];
   return closes.map(({ date, close }) => ({ time: Date.parse(`${date}T00:00:00Z`), price: close }));
 }
 
-function longRangeStart({ daily, firstTradeDate, today, now }: ChartInputs, range: Range): IsoDate {
-  return rangeStart(range, range === '5D' ? rangeDay(range, now) : today) ?? firstTradeDate ?? daily?.closes[0]?.date ?? '';
-}
-
-function dailyVolumes(inputs: ChartInputs, range: Range): PriceChart['volumes'] {
-  const start = longRangeStart(inputs, range);
-  return (inputs.daily?.closes ?? []).flatMap(({ date, volume }) => (volume && date >= start ? [{ time: Date.parse(`${date}T00:00:00Z`), volume }] : []));
+function dailyVolumes({ daily }: ChartInputs, start: IsoDate): PriceChart['volumes'] {
+  return (daily?.closes ?? []).flatMap(({ date, volume }) => (volume && date >= start ? [{ time: Date.parse(`${date}T00:00:00Z`), volume }] : []));
 }
 
 function volumesOf(points: readonly PricePoint[], from: Timestamp = -Infinity, to = Infinity): PriceChart['volumes'] {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDays } from './dates';
-import { rangeDay, rangeStart } from './range';
+import { pricePeriod, rangeDay, rangeStart } from './range';
 
 describe('rangeStart', () => {
   it.each([
@@ -29,5 +29,25 @@ describe('5D', () => {
   });
   it('counts back from the last trading day when given a day without trading', () => {
     expect(rangeStart('5D', '2026-03-28')).toBe(rangeStart('5D', addDays('2026-03-28', -1)));
+  });
+});
+
+describe('pricePeriod', () => {
+  const today = '2026-03-31';
+  it('is every price for ALL, and names its first day', () => {
+    expect(pricePeriod('ALL', today, '2007-05-01')).toEqual({ from: '2007-05-01', since: '2007-05-01' });
+  });
+  it('is the range itself when the prices go back far enough', () => {
+    expect(pricePeriod('5Y', today, '2007-05-01')).toEqual({ from: '2021-03-31', since: null });
+  });
+  it('says so when the prices begin after the range does', () => {
+    expect(pricePeriod('5Y', today, '2024-08-01')).toEqual({ from: '2024-08-01', since: '2024-08-01' });
+    expect(pricePeriod('1Y', today, '2024-08-01')).toEqual({ from: '2025-03-31', since: null });
+  });
+  it('doesn’t mind a few days without trading at the start', () => {
+    expect(pricePeriod('5Y', today, '2021-04-05')).toEqual({ from: '2021-04-05', since: null });
+  });
+  it('is nothing without prices', () => {
+    expect(pricePeriod('ALL', today, null)).toBeNull();
   });
 });

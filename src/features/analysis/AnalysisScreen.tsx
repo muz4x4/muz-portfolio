@@ -1,10 +1,11 @@
 import { useId, useMemo, useRef, useState } from 'react';
 import {
-  ANALYSIS_RANGES, closeOn, DEFAULT_ANALYSIS_SWITCHES, isIndicator, MOST_COMPARED, nameOf, positionOf, priceSince, rangeStart, tradesOf, type AnalysisMode, type AnalysisOptions,
+  ANALYSIS_RANGES, closeOn, DEFAULT_ANALYSIS_SWITCHES, isIndicator, MOST_COMPARED, nameOf, positionOf, pricePeriod, tradesOf, type AnalysisMode, type AnalysisOptions,
   type Instrument, type Portfolio, type Range,
 } from '../../domain';
 import { Amounts, formatPercent, Move, moveColour, Segments } from '../../ui';
 import type { ChartHandle } from '../../ui/chartSetup';
+import { describePeriod } from '../describeDay';
 import { useApp, usePortfolio, useStore, useToday, useWorkspace } from '../hooks';
 import { RangePicker } from '../RangePicker';
 import { goBack } from '../router';
@@ -44,10 +45,10 @@ export function AnalysisScreen({ instrument }: { instrument: Instrument }) {
   const prices = useDailyPrices(instruments, instrument.currency);
   const { days } = prices[0] ?? { days: [] };
 
-  const firstDay = days[0]?.date ?? today;
+  const period = pricePeriod(range, today, days[0]?.date) ?? { from: today, since: null };
   const firstTrade = trades.reduce<string | null>((first, { date }) => (first === null || date < first ? date : first), null);
-  const start = rangeStart(range, today) ?? firstTrade ?? firstDay;
-  const from = start < firstDay ? firstDay : start;
+  // What is held has no value before the first trade, so the change beside that chart starts there too.
+  const { from, since } = options.mode === 'holding' && firstTrade !== null && firstTrade > period.from ? { from: firstTrade, since: firstTrade } : period;
   const isPanelShown = isPanelOpen || needsChoice;
 
   function changeMode(next: AnalysisMode) {
@@ -64,7 +65,7 @@ export function AnalysisScreen({ instrument }: { instrument: Instrument }) {
         <header className={styles.header}>
           <button type="button" className={styles.close} onClick={goBack}>Close</button>
           <h1>{instrument.kind === 'stock' && !isIndicator(instrument) ? instrument.symbol : nameOf(instrument)}</h1>
-          <PriceNow instrument={instrument} prices={prices[0]} from={from} since={priceSince(range, trades.length > 0)} />
+          <PriceNow instrument={instrument} prices={prices[0]} from={from} since={describePeriod(range, since)} />
           <DemoTag />
         </header>
         <Segments label="What to look at" options={MODES} value={options.mode} onChange={changeMode} />

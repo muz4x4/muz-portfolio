@@ -136,6 +136,9 @@ function LikelySplits() {
   ));
 }
 
+/** More characters than this, such as −$12,345 −12.3%, would run into Total assets beside them. */
+const LONG_GAIN = 13;
+
 function Hero({ summary, day, range, isHidden }: { summary: PortfolioSummary; day: LatestDay; range: Range; isHidden: boolean }) {
   const { gain, total, missingPrices, holdings } = summary;
   const app = useApp();
@@ -149,6 +152,8 @@ function Hero({ summary, day, range, isHidden }: { summary: PortfolioSummary; da
   const isOffline = useIsOffline();
   const newest = Math.max(0, ...holdings.map(({ instrument }) => market.view.quoteOf(instrument.id)?.time ?? 0));
   const isGainKnown = holdings.length > 0 && gain.missing < holdings.length;
+  const amountText = formatMove(gain.amount, { isHidden });
+  const percentText = formatPercent(gainPercent(gain));
   const period = gain.since ? `since ${formatDate(gain.since)}` : range === '1D' ? describeDay(day) : RANGE_NAMES[range];
 
   return (
@@ -166,9 +171,9 @@ function Hero({ summary, day, range, isHidden }: { summary: PortfolioSummary; da
       </div>
       <div className={styles.change}>
         {holdings.length > 0 && (
-          <div className={styles.gain} data-direction={moveColour(isGainKnown ? gain.amount : null)}>
+          <div className={styles.gain} data-direction={moveColour(isGainKnown ? gain.amount : null)} data-long={amountText.length + percentText.length > LONG_GAIN ? '' : undefined}>
             {isGainKnown && <>
-              <div><span>{formatMove(gain.amount, { isHidden })}</span> <span>{formatPercent(gainPercent(gain))} on shares</span></div>
+              <div><span>{amountText}</span> <span>{percentText} <i>on shares</i></span></div>
               {/* Yellow on every other range, so that an older loss isn't taken for today's. */}
               <small>{range === '1D' ? period : <mark>{period}<span>, not today</span></mark>}</small>
             </>}

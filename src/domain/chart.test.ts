@@ -21,14 +21,13 @@ const inputs: ChartInputs = {
   samples: [],
   recent: [],
   averageCost: 75,
-  firstTradeDate: '2025-12-31',
   now: at('2026-01-05T18:00:01Z'),
   today: '2026-01-06',
 };
 const prices = (points: PricePoint[]) => points.map((p) => p.price);
 
 describe('an indicator, which has only daily levels', () => {
-  const indicator = { ...inputs, instrument: createIndicator('DEMO500'), intraday: [], averageCost: null, firstTradeDate: null };
+  const indicator = { ...inputs, instrument: createIndicator('DEMO500'), intraday: [], averageCost: null };
   it('gives the change today without drawing a line', () => {
     expect(buildChart({ ...indicator, samples: [{ time: at('2026-01-05T15:00:00Z'), price: 104 }] }, '1D')).toMatchObject({ points: [], extendedPoints: [], day: null, change: 10, changeBase: 100 });
   });
@@ -131,8 +130,13 @@ describe('longer charts', () => {
     expect(buildChart({ ...inputs, averageCost: null }, '1M').reference).toEqual({ kind: 'range-start', value: 80 });
     expect(buildChart({ ...inputs, averageCost: null, daily: null }, '1M').reference).toBeNull();
   });
-  it('starts ALL at the first purchase', () => {
-    expect(prices(buildChart(inputs, 'ALL').points)).toEqual([90, 100, 110]);
+  it('starts ALL at the first price, and names that day', () => {
+    const all = buildChart(inputs, 'ALL');
+    expect(prices(all.points)).toEqual([80, 90, 100, 110]);
+    expect(all.since).toBe('2025-12-05');
+  });
+  it('makes ALL and 5Y the same for a share younger than five years', () => {
+    expect(buildChart(inputs, '5Y')).toEqual(buildChart(inputs, 'ALL'));
   });
   it('is empty, not flat, when there is no history', () => {
     const chart = buildChart({ ...inputs, daily: null }, '1Y');

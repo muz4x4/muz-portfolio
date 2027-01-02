@@ -1,5 +1,11 @@
 # Changes
 
+## 0.43.1
+- **ALL on a share’s graph now shows every price there is.** It used to start at your first buy, so it could show less than 5Y. For a share younger than five years, ALL and 5Y are now the same.
+- **Graphs say what they really cover.** If a share’s prices start partway through the range, you’ll see “since” and the date, not “past 5 years”. Analyse says the same as the share’s own screen.
+- **In Analyse, My holding,** the change at the top now starts at your first buy, as the graph under it does.
+- **“On shares” no longer runs into Total assets** on the Portfolio card when the amounts are long.
+
 ## 0.43.0
 - **See each dividend on a stock’s graph,** as a green upright line with its amount and date. Press and hold on a line for the exact amount. They show on 5D and longer, for shares you’ve sold too. Turn them off with Show or hide, Dividends.
 - **Dividends are in a stock’s list of buys and sells,** in date order. Three buttons above the list, Buys, Sells and Dividends, choose what it shows, and the app remembers.

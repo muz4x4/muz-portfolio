@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { addDays, assetsNow, exchangeDate, NOTHING_PLANNED, positionOf, splitId } from '../domain';
@@ -680,4 +680,39 @@ it('gives the same gain on Home and on the portfolio graph, over every range', a
     cleanup();
   }
   act(() => { services.setRange('1D'); });
+});
+
+describe('a stock’s own screen and Analyse', () => {
+  const percentAndPeriod = /([+−]?[\d,.]+%)\)? (.+)$/;
+  const moveOn = async (route: Route, range: string) => {
+    await open(route);
+    fireEvent.click(screen.getByRole('button', { name: range }));
+    const words = await waitFor(() => {
+      const found = [...document.querySelectorAll('[class*=_up_], [class*=_down_], [class*=_flat_]')].map(({ textContent }) => percentAndPeriod.exec(textContent ?? '')).find((match) => match !== null);
+      if (!found) throw new Error('No change shown');
+      return found.slice(1).join(' ');
+    });
+    cleanup();
+    return words;
+  };
+  // Held, partly sold, sold completely, and only watched.
+  it.each(['DEMO1', 'DEMO4', 'DEMO18', 'DEMO16'])('agree on every range for %s', async (symbol) => {
+    const id = `stock:${symbol}`;
+    for (const range of ['1M', '6M', 'YTD', '1Y', '5Y', 'ALL']) {
+      const own = await moveOn({ screen: 'stock', id }, range);
+      expect(own, range).toMatch(range === 'ALL' ? /% since .*\d{4}/ : /% (past|this)/);
+      expect(await moveOn({ screen: 'analyse', id }, range), range).toBe(own);
+    }
+  });
+  it('say when the prices begin, for a share younger than the range', async () => {
+    const id = 'stock:DEMO18';
+    const { history: series } = services.workspace.get().market;
+    const whole = series.get(id);
+    if (!whole) throw new Error('No prices');
+    act(() => series.set(id, { ...whole, closes: whole.closes.slice(-300) }));
+    const since = await moveOn({ screen: 'stock', id }, 'ALL');
+    expect(since).toMatch(/% since .*\d{4}/);
+    for (const range of ['5Y', 'ALL']) for (const name of ['stock', 'analyse'] as const) expect(await moveOn({ screen: name, id }, range), `${name} ${range}`).toBe(since);
+    act(() => series.set(id, whole));
+  });
 });
